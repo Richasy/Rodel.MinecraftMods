@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": "hearthharvest:apple_pie_slice"
+  },
+  "result": {
+    "id": "hearthharvest:apple_pie"
+  },
+  "group": "fd_apple_pie"
+}

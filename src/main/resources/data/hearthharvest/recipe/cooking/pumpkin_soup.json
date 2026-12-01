@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:pumpkin_slice",
+    "#hearthharvest:crops/cabbage",
+    "#hearthharvest:foods/raw_bacon",
+    "#hearthharvest:drinks/milk"
+  ],
+  "result": {
+    "id": "hearthharvest:pumpkin_soup"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

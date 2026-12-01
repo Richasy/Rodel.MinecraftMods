@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "hearthharvest:block/rich_soil"
+      },
+      {
+        "model": "hearthharvest:block/rich_soil",
+        "y": 90
+      },
+      {
+        "model": "hearthharvest:block/rich_soil",
+        "y": 180
+      },
+      {
+        "model": "hearthharvest:block/rich_soil",
+        "y": 270
+      }
+    ]
+  }
+}

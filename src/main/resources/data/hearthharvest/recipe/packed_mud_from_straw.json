@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "hearthharvest:straw",
+    "minecraft:mud",
+    "minecraft:mud"
+  ],
+  "result": {
+    "id": "minecraft:packed_mud",
+    "count": 2
+  }
+}

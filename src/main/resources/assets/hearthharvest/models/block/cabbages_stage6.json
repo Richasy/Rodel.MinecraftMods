@@ -1,0 +1,6 @@
+{
+  "parent": "hearthharvest:block/template_crop_cross",
+  "textures": {
+    "cross": "hearthharvest:block/cabbages_stage6"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:bread",
+    "hearthharvest:beef_patty",
+    "#hearthharvest:crops/cabbage",
+    "#hearthharvest:crops/tomato",
+    "#hearthharvest:crops/onion"
+  ],
+  "result": {
+    "id": "hearthharvest:hamburger"
+  }
+}

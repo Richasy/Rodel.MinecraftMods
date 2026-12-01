@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "hearthharvest:canvas_rug",
+    "hearthharvest:canvas_rug"
+  ],
+  "result": {
+    "id": "hearthharvest:canvas"
+  },
+  "group": "fd_canvas"
+}

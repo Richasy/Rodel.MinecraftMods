@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "cs",
+    "sc"
+  ],
+  "key": {
+    "c": "hearthharvest:canvas",
+    "s": "hearthharvest:straw"
+  },
+  "result": {
+    "id": "hearthharvest:tatami",
+    "count": 2
+  },
+  "group": "fd_tatami"
+}

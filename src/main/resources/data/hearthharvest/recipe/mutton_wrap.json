@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:bread",
+    "#hearthharvest:foods/cooked_mutton",
+    "#hearthharvest:crops/cabbage",
+    "#hearthharvest:crops/onion"
+  ],
+  "result": {
+    "id": "hearthharvest:mutton_wrap"
+  }
+}

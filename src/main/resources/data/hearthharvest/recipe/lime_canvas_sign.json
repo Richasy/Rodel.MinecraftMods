@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "hh_canvas_sign",
+  "ingredients": [
+    "#hearthharvest:canvas_signs",
+    "minecraft:lime_dye"
+  ],
+  "result": {
+    "id": "hearthharvest:lime_canvas_sign",
+    "count": 1
+  }
+}

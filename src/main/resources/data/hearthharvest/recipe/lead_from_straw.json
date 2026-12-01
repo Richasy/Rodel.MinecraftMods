@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ss ",
+    "ss ",
+    "  s"
+  ],
+  "key": {
+    "s": "hearthharvest:straw"
+  },
+  "result": {
+    "id": "minecraft:lead"
+  }
+}

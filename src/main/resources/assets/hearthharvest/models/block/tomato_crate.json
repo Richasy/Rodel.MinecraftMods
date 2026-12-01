@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "hearthharvest:block/crate_bottom",
+    "side": "hearthharvest:block/tomato_crate_side",
+    "top": "hearthharvest:block/tomato_crate_top"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#hearthharvest:foods/cooked_bacon",
+    "#hearthharvest:foods/cooked_bacon",
+    "minecraft:bowl",
+    "#hearthharvest:foods/cooked_eggs",
+    "#hearthharvest:foods/cooked_eggs"
+  ],
+  "result": {
+    "id": "hearthharvest:bacon_and_eggs"
+  }
+}

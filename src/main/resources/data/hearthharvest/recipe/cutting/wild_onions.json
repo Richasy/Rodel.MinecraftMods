@@ -1,0 +1,24 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:wild_onions",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:onion"
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:magenta_dye",
+        "count": 2
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:lime_dye"
+      },
+      "chance": 0.1
+    }
+  ]
+}

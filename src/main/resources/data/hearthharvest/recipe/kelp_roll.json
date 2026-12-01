@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RXR",
+    "###"
+  ],
+  "key": {
+    "#": "minecraft:dried_kelp",
+    "R": "hearthharvest:cooked_rice",
+    "X": "#hearthharvest:foods/vegetables"
+  },
+  "result": {
+    "id": "hearthharvest:kelp_roll"
+  }
+}

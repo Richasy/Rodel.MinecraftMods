@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "minecraft:rotten_flesh",
+    "minecraft:bone_meal",
+    "#hearthharvest:foods/raw_meats",
+    "#hearthharvest:crops/rice"
+  ],
+  "result": {
+    "id": "hearthharvest:dog_food"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

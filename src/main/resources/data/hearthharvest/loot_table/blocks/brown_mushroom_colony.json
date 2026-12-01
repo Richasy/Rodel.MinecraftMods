@@ -1,0 +1,86 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:all_of",
+                "terms": [
+                  "minecraft:tool/can_shear",
+                  {
+                    "type": "minecraft:match_block",
+                    "blocks": "hearthharvest:brown_mushroom_colony",
+                    "state": {
+                      "age": "3"
+                    }
+                  }
+                ]
+              },
+              "name": "hearthharvest:brown_mushroom_colony"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "hearthharvest:brown_mushroom_colony",
+                "state": {
+                  "age": "3"
+                }
+              },
+              "modifier": {
+                "type": "minecraft:set_count",
+                "count": 5
+              },
+              "name": "minecraft:brown_mushroom"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "hearthharvest:brown_mushroom_colony",
+                "state": {
+                  "age": "2"
+                }
+              },
+              "modifier": {
+                "type": "minecraft:set_count",
+                "count": 4
+              },
+              "name": "minecraft:brown_mushroom"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "hearthharvest:brown_mushroom_colony",
+                "state": {
+                  "age": "1"
+                }
+              },
+              "modifier": {
+                "type": "minecraft:set_count",
+                "count": 3
+              },
+              "name": "minecraft:brown_mushroom"
+            },
+            {
+              "type": "minecraft:item",
+              "modifier": {
+                "type": "minecraft:set_count",
+                "count": 2
+              },
+              "name": "minecraft:brown_mushroom"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "hearthharvest:blocks/brown_mushroom_colony"
+}

@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:wool",
+    "#minecraft:wool_carpets",
+    "minecraft:cobweb",
+    "minecraft:cake",
+    "hearthharvest:apple_pie",
+    "hearthharvest:sweet_berry_cheesecake",
+    "hearthharvest:chocolate_pie",
+    "hearthharvest:rope",
+    "hearthharvest:safety_net",
+    "hearthharvest:canvas_rug",
+    "hearthharvest:pumpkin_pie",
+    "hearthharvest:gleaming_salad_block"
+  ]
+}

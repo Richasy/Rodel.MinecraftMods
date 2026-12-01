@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "hearthharvest:block/rice_bale",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "hearthharvest:block/rice_bale",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "hearthharvest:block/rice_bale",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "hearthharvest:block/rice_bale",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "hearthharvest:block/rice_bale"
+    },
+    "facing=west": {
+      "model": "hearthharvest:block/rice_bale",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

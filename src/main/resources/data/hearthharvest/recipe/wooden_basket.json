@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "hearthharvest:canvas",
+    "/": "minecraft:stick"
+  },
+  "pattern": [
+    "/ /",
+    "# #",
+    "/#/"
+  ],
+  "result": {
+    "id": "hearthharvest:wooden_basket",
+    "count": 1
+  }
+}

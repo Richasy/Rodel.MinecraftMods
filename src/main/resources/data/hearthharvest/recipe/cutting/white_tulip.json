@@ -1,0 +1,13 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:white_tulip",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:light_gray_dye",
+        "count": 2
+      }
+    }
+  ]
+}

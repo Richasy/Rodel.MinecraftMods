@@ -1,0 +1,13 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:pumpkin_pie",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:pumpkin_pie_slice",
+        "count": 4
+      }
+    }
+  ]
+}

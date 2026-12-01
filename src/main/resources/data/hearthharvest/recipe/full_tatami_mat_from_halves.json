@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "hearthharvest:half_tatami_mat",
+    "hearthharvest:half_tatami_mat"
+  ],
+  "result": {
+    "id": "hearthharvest:full_tatami_mat"
+  },
+  "group": "fd_full_tatami_mat"
+}

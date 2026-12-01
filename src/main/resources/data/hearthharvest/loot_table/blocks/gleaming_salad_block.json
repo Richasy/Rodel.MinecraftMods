@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "hearthharvest:gleaming_salad_block",
+                "state": {
+                  "servings": "4"
+                }
+              },
+              "name": "hearthharvest:gleaming_salad_block"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:bowl"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "hearthharvest:blocks/gleaming_salad_block"
+}

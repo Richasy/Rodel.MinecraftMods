@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:dark_oak_chest_boat",
+  "tool": "#minecraft:hoes",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:dark_oak_boat"
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:chest"
+      }
+    }
+  ]
+}

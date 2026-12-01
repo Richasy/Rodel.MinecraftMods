@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:glow_berries",
+    "minecraft:honey_bottle",
+    "minecraft:glow_berries",
+    "hearthharvest:tomato",
+    "minecraft:golden_carrot",
+    "minecraft:beetroot",
+    "hearthharvest:cabbage",
+    "minecraft:bowl",
+    "hearthharvest:cabbage"
+  ],
+  "result": {
+    "id": "hearthharvest:gleaming_salad_block",
+    "count": 1
+  }
+}

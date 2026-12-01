@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "hearthharvest:kelp_roll_slice",
+    "hearthharvest:kelp_roll_slice",
+    "hearthharvest:kelp_roll_slice",
+    "hearthharvest:salmon_roll",
+    "hearthharvest:salmon_roll",
+    "hearthharvest:salmon_roll",
+    "hearthharvest:cod_roll",
+    "minecraft:bowl",
+    "hearthharvest:cod_roll"
+  ],
+  "result": {
+    "id": "hearthharvest:rice_roll_medley_block"
+  }
+}

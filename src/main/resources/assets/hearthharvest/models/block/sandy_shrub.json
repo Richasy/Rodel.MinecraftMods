@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "hearthharvest:block/sandy_shrub"
+  }
+}

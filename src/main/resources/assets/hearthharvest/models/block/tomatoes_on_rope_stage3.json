@@ -1,0 +1,8 @@
+{
+  "parent": "hearthharvest:block/template_crop_with_rope",
+  "textures": {
+    "crop": "hearthharvest:block/tomatoes_on_rope_stage3",
+    "rope_side": "hearthharvest:block/tomatoes_coiled_rope",
+    "rope_top": "hearthharvest:block/rope_top"
+  }
+}

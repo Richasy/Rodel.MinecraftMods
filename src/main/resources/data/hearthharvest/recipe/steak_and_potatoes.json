@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:baked_potato",
+    "minecraft:cooked_beef",
+    "minecraft:bowl",
+    "#hearthharvest:crops/onion",
+    "hearthharvest:cooked_rice"
+  ],
+  "result": {
+    "id": "hearthharvest:steak_and_potatoes"
+  }
+}

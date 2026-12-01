@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:mangrove_chest_boat",
+  "tool": "#minecraft:hoes",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:mangrove_boat"
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:chest"
+      }
+    }
+  ]
+}

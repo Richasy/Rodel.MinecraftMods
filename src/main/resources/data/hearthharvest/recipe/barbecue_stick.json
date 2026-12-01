@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#hearthharvest:crops/tomato",
+    "#hearthharvest:crops/onion",
+    "#hearthharvest:foods/cooked_meats",
+    "minecraft:stick"
+  ],
+  "result": {
+    "id": "hearthharvest:barbecue_stick"
+  }
+}

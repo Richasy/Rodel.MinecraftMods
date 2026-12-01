@@ -1,0 +1,13 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:quartz_block",
+  "tool": "#minecraft:axes",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:quartz",
+        "count": 4
+      }
+    }
+  ]
+}

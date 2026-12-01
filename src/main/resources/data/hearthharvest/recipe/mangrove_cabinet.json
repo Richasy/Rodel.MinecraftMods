@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "___",
+    "D D",
+    "___"
+  ],
+  "key": {
+    "D": "minecraft:mangrove_trapdoor",
+    "_": "minecraft:mangrove_slab"
+  },
+  "result": {
+    "id": "hearthharvest:mangrove_cabinet"
+  },
+  "group": "fd_cabinet"
+}

@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:wild_carrots",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:carrot"
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:light_gray_dye",
+        "count": 2
+      },
+      "chance": 0.5
+    }
+  ]
+}

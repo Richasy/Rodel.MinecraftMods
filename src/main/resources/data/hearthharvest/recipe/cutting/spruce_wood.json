@@ -1,0 +1,18 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:spruce_wood",
+  "tool": "#minecraft:axes",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:stripped_spruce_wood"
+      }
+    },
+    {
+      "item": {
+        "id": "hearthharvest:tree_bark"
+      }
+    }
+  ],
+  "sound": "minecraft:item.axe.strip"
+}

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "hearthharvest:cabbage",
+    "hearthharvest:cabbage_leaf",
+    "minecraft:beetroot",
+    "hearthharvest:tomato",
+    "hearthharvest:onion"
+  ]
+}

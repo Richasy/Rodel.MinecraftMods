@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:foods/raw_mutton",
+    "#hearthharvest:foods/pasta",
+    "hearthharvest:tomato_sauce"
+  ],
+  "result": {
+    "id": "hearthharvest:pasta_with_mutton_chop"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

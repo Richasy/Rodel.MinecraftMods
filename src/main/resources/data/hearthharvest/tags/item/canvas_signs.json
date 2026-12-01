@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "hearthharvest:canvas_sign",
+    "hearthharvest:white_canvas_sign",
+    "hearthharvest:orange_canvas_sign",
+    "hearthharvest:magenta_canvas_sign",
+    "hearthharvest:light_blue_canvas_sign",
+    "hearthharvest:yellow_canvas_sign",
+    "hearthharvest:lime_canvas_sign",
+    "hearthharvest:pink_canvas_sign",
+    "hearthharvest:gray_canvas_sign",
+    "hearthharvest:light_gray_canvas_sign",
+    "hearthharvest:cyan_canvas_sign",
+    "hearthharvest:purple_canvas_sign",
+    "hearthharvest:blue_canvas_sign",
+    "hearthharvest:brown_canvas_sign",
+    "hearthharvest:green_canvas_sign",
+    "hearthharvest:red_canvas_sign",
+    "hearthharvest:black_canvas_sign"
+  ]
+}

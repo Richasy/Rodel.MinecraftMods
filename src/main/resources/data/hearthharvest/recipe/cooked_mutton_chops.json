@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "hearthharvest:mutton_chops",
+  "result": {
+    "id": "hearthharvest:cooked_mutton_chops"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

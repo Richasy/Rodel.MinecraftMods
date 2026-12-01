@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "seeds": {
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "background": "minecraft:block/bricks",
+    "description": {
+      "translate": "advancements.hearthharvest.root.description"
+    },
+    "icon": {
+      "id": "hearthharvest:cooking_pot"
+    },
+    "show_toast": false,
+    "title": {
+      "translate": "advancements.hearthharvest.root.title"
+    }
+  },
+  "requirements": [
+    [
+      "seeds"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

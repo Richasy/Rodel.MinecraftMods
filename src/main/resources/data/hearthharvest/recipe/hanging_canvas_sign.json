@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "hearthharvest:canvas",
+    "X": "minecraft:iron_chain",
+    "w": "#minecraft:logs"
+  },
+  "pattern": [
+    "X X",
+    "w#w",
+    "w#w"
+  ],
+  "result": {
+    "id": "hearthharvest:hanging_canvas_sign",
+    "count": 6
+  }
+}

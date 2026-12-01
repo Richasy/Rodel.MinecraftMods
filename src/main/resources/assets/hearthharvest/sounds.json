@@ -1,0 +1,121 @@
+{
+  "block.stove.crackle": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.campfire.crackle"
+      }
+    ],
+    "subtitle": "subtitles.hearthharvest.block.stove.crackle"
+  },
+  "block.cooking_pot.boil": {
+    "sounds": [
+      "hearthharvest:block/cooking_pot/boil_water1",
+      "hearthharvest:block/cooking_pot/boil_water2"
+    ],
+    "subtitle": "subtitles.hearthharvest.block.cooking_pot.boil"
+  },
+  "block.cooking_pot.boil_soup": {
+    "sounds": [
+      "hearthharvest:block/cooking_pot/boil_soup1",
+      "hearthharvest:block/cooking_pot/boil_soup2",
+      "hearthharvest:block/cooking_pot/boil_soup3"
+    ],
+    "subtitle": "subtitles.hearthharvest.block.cooking_pot.boil"
+  },
+  "block.cutting_board.knife": {
+    "sounds": [
+      "hearthharvest:block/cutting_board/knife1",
+      "hearthharvest:block/cutting_board/knife2"
+    ],
+    "subtitle": "subtitles.hearthharvest.block.cutting_board.knife"
+  },
+  "block.cabinet.open": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.barrel.open"
+      }
+    ],
+    "subtitle": "subtitles.hearthharvest.block.cabinet.open"
+  },
+  "block.cabinet.close": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.barrel.close"
+      }
+    ],
+    "subtitle": "subtitles.hearthharvest.block.cabinet.close"
+  },
+  "block.skillet.sizzle": {
+    "sounds": [
+      "hearthharvest:block/skillet/sizzle1",
+      "hearthharvest:block/skillet/sizzle2",
+      "hearthharvest:block/skillet/sizzle3"
+    ],
+    "subtitle": "subtitles.hearthharvest.block.skillet.sizzle"
+  },
+  "block.skillet.add_food": {
+    "sounds": [
+      "hearthharvest:block/skillet/add_food1",
+      "hearthharvest:block/skillet/add_food2"
+    ],
+    "subtitle": "subtitles.hearthharvest.block.skillet.add_food"
+  },
+  "item.skillet.attack.strong": {
+    "sounds": [
+      "hearthharvest:block/skillet/attack_strong"
+    ]
+  },
+  "item.skillet.attack.weak": {
+    "sounds": [
+      "hearthharvest:block/skillet/attack_weak"
+    ]
+  },
+  "block.tomato_bush.pick_tomatoes": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.sweet_berry_bush.pick_berries"
+      }
+    ],
+    "subtitle": "subtitles.hearthharvest.block.tomato_bush.pick_tomatoes"
+  },
+  "entity.rotten_tomato.throw": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "entity.snowball.throw"
+      }
+    ],
+    "subtitle": "subtitles.hearthharvest.entity.rotten_tomato.throw"
+  },
+  "entity.rotten_tomato.hit": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "entity.slime.attack"
+      }
+    ],
+    "subtitle": "subtitles.hearthharvest.entity.rotten_tomato.hit"
+  },
+  "block.rope_fence_gate.open": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "entity.leash_knot.break"
+      }
+    ],
+    "subtitle": "subtitles.hearthharvest.block.rope_fence_gate.open"
+  },
+  "block.rope_fence_gate.close": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "entity.leash_knot.place"
+      }
+    ],
+    "subtitle": "subtitles.hearthharvest.block.rope_fence_gate.close"
+  }
+}

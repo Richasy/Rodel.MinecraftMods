@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "hearthharvest:tree_bark",
+    "hearthharvest:tree_bark",
+    "hearthharvest:tree_bark"
+  ],
+  "result": {
+    "id": "minecraft:paper"
+  }
+}

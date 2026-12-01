@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:foods/raw_cod",
+    "minecraft:potato",
+    "minecraft:egg",
+    "#hearthharvest:crops/tomato"
+  ],
+  "result": {
+    "id": "hearthharvest:baked_cod_stew"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

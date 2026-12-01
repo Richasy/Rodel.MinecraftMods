@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "/##",
+    "/##"
+  ],
+  "key": {
+    "#": "#minecraft:planks",
+    "/": "minecraft:stick"
+  },
+  "result": {
+    "id": "hearthharvest:cutting_board"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:foods/raw_chicken",
+    "minecraft:carrot",
+    "#hearthharvest:crops/cabbage",
+    "#hearthharvest:foods/vegetables"
+  ],
+  "result": {
+    "id": "hearthharvest:chicken_soup"
+  },
+  "container": {
+    "id": "minecraft:bowl"
+  },
+  "experience": 1.0,
+  "cookingtime": 200
+}

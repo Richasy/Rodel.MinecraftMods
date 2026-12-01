@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "hearthharvest:cake_slice",
+    "hearthharvest:cake_slice",
+    "hearthharvest:cake_slice",
+    "hearthharvest:cake_slice",
+    "hearthharvest:cake_slice",
+    "hearthharvest:cake_slice",
+    "hearthharvest:cake_slice"
+  ],
+  "result": {
+    "id": "minecraft:cake"
+  },
+  "group": "cake"
+}

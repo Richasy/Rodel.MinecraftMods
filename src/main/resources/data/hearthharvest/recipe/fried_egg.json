@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "minecraft:egg",
+  "result": {
+    "id": "hearthharvest:fried_egg"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

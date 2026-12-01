@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "#hearthharvest:foods/raw_chicken",
+    "#hearthharvest:foods/raw_bacon",
+    "#hearthharvest:foods/raw_beef",
+    "minecraft:brown_mushroom"
+  ]
+}

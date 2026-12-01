@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:baked_potato",
+    "#hearthharvest:drinks/milk",
+    "minecraft:baked_potato",
+    "#hearthharvest:foods/cooked_mutton",
+    "#hearthharvest:foods/cooked_mutton",
+    "#hearthharvest:foods/cooked_mutton",
+    "#hearthharvest:crops/onion",
+    "minecraft:bowl",
+    "#hearthharvest:crops/onion"
+  ],
+  "result": {
+    "id": "hearthharvest:shepherds_pie_block"
+  }
+}

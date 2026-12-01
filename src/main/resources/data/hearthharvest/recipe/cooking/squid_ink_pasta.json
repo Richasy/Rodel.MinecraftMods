@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:foods/raw_fishes",
+    "#hearthharvest:foods/pasta",
+    "#hearthharvest:crops/tomato",
+    "minecraft:ink_sac"
+  ],
+  "result": {
+    "id": "hearthharvest:squid_ink_pasta"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

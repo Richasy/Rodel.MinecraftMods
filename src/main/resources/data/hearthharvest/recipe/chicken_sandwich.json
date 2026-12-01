@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:bread",
+    "#hearthharvest:foods/cooked_chicken",
+    "#hearthharvest:crops/cabbage",
+    "minecraft:carrot"
+  ],
+  "result": {
+    "id": "hearthharvest:chicken_sandwich"
+  }
+}

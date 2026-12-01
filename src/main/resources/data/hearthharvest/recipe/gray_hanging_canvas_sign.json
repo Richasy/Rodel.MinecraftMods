@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "hh_hanging_canvas_sign",
+  "ingredients": [
+    "#hearthharvest:hanging_canvas_signs",
+    "minecraft:gray_dye"
+  ],
+  "result": {
+    "id": "hearthharvest:gray_hanging_canvas_sign",
+    "count": 1
+  }
+}

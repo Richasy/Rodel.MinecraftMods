@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "hearthharvest:salmon_slice",
+  "result": {
+    "id": "hearthharvest:cooked_salmon_slice"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

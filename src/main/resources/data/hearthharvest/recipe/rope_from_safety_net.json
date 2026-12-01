@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "hearthharvest:safety_net"
+  ],
+  "result": {
+    "id": "hearthharvest:rope",
+    "count": 4
+  },
+  "group": "fd_rope"
+}

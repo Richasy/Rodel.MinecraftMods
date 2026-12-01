@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": "hearthharvest:rice_panicle"
+  },
+  "result": {
+    "id": "hearthharvest:rice_bale"
+  }
+}

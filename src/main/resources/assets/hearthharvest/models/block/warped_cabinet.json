@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "hearthharvest:block/warped_cabinet_front",
+    "side": "hearthharvest:block/warped_cabinet_side",
+    "top": "hearthharvest:block/warped_cabinet_top"
+  }
+}

@@ -1,0 +1,138 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/hearthharvest.accesswidener')
+    splitEnvironmentSourceSets()
+
+    mods {
+        hearthharvest {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+loom.runConfigs.named('client') {
+    runDirectory = file('run/client')
+}
+loom.runConfigs.named('server') {
+    runDirectory = file('run/server')
+}
+
+configurations {
+    bundledFabricApi {
+        canBeConsumed = false
+        canBeResolved = true
+        transitive = false
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    bundledFabricApi "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    testImplementation platform('org.junit:junit-bom:6.0.1')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'hearthharvest_test'
+        enableGameTests = false
+        enableClientGameTests = true
+        clearRunDirectory = false
+    }
+}
+
+tasks.named('runClientGameTest') {
+    jvmArgs '-Dfabric.noGui=true'
+}
+
+loom.runConfigs.named('clientGameTest') {
+    runDirectory = layout.buildDirectory.dir('run/clientGameTest').get().asFile
+}
+
+sourceSets {
+    nativeTest {
+        java.srcDir('src/nativetest/java')
+        compileClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.runtimeClasspath
+    }
+}
+
+def nativeTestMetadata = layout.buildDirectory.dir('generated/native-test')
+def generateNativeTestMetadata = tasks.register('generateNativeTestMetadata') {
+    outputs.dir(nativeTestMetadata)
+    doLast {
+        def output = new File(nativeTestMetadata.get().asFile, 'fabric.mod.json')
+        output.parentFile.mkdirs()
+        output.setText('{"schemaVersion":1,"id":"hearthharvest_nativetest","version":"1.0.0","environment":"client","entrypoints":{"client":["io.github.richasy.hearthharvest.nativetest.NativeAcceptanceClient"]}}', 'UTF-8')
+    }
+}
+
+tasks.register('nativeTestJar', Jar) {
+    dependsOn tasks.named('nativeTestClasses'), generateNativeTestMetadata
+    archiveFileName = 'hearthharvest-nativetest.jar'
+    from sourceSets.nativeTest.output
+    from nativeTestMetadata
+}
+
+tasks.register('bundleFabricApi', Copy) {
+    from configurations.bundledFabricApi
+    into layout.buildDirectory.dir('bundled-dependencies')
+    rename { 'fabric-api.jar' }
+}
+
+def resourceTokens = [
+    version: project.version.toString(),
+    minecraft_version: project.minecraft_version.toString(),
+    loader_version: project.loader_version.toString(),
+    java_version: project.java_version.toString()
+]
+
+processResources {
+    inputs.properties(resourceTokens)
+    filesMatching('fabric.mod.json') {
+        expand(resourceTokens)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = Integer.parseInt(project.java_version.toString())
+    options.encoding = 'UTF-8'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(Integer.parseInt(project.java_version.toString()))
+    }
+    withSourcesJar()
+}
+
+jar {
+    from(['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
+        rename { "${it}_${project.archives_base_name}" }
+    }
+}

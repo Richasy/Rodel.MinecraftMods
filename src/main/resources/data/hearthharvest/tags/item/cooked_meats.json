@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cooked_beef",
+    "minecraft:cooked_porkchop",
+    "minecraft:cooked_chicken",
+    "minecraft:cooked_mutton",
+    "minecraft:cooked_rabbit",
+    "hearthharvest:beef_patty",
+    "hearthharvest:cooked_bacon",
+    "hearthharvest:cooked_chicken_cuts",
+    "hearthharvest:cooked_mutton_chops",
+    "hearthharvest:smoked_ham"
+  ]
+}

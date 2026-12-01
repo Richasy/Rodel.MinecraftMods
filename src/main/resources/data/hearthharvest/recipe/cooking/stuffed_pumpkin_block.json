@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:crops/rice",
+    "#hearthharvest:crops/onion",
+    "minecraft:brown_mushroom",
+    "minecraft:potato",
+    "minecraft:sweet_berries",
+    "#hearthharvest:foods/vegetables"
+  ],
+  "result": {
+    "id": "hearthharvest:stuffed_pumpkin_block"
+  },
+  "container": {
+    "id": "minecraft:pumpkin"
+  },
+  "experience": 2.0,
+  "cookingtime": 400
+}

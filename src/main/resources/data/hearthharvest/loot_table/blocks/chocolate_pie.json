@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "hearthharvest:chocolate_pie",
+            "state": {
+              "bites": "0"
+            }
+          }
+        ]
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthharvest:chocolate_pie"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "hearthharvest:blocks/chocolate_pie"
+}

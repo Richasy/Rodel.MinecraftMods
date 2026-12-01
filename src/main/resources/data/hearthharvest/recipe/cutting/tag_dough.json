@@ -1,0 +1,12 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "#hearthharvest:foods/dough",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:raw_pasta"
+      }
+    }
+  ]
+}

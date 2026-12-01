@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "hh_pumpkin_pie",
+  "key": {
+    "#": "hearthharvest:pumpkin_pie_slice"
+  },
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "result": {
+    "id": "minecraft:pumpkin_pie",
+    "count": 1
+  }
+}

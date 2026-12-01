@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "hearthharvest_test",
+  "version": "1.0.0",
+  "name": "Hearth & Harvest Client E2E GameTests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "io.github.richasy.hearthharvest.HearthHarvestClientGameTest"
+    ]
+  }
+}

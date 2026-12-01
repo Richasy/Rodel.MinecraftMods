@@ -1,0 +1,32 @@
+{
+  "parent": "hearthharvest:main/place_campfire",
+  "criteria": {
+    "cooking_pot": {
+      "conditions": {
+        "location": {
+          "type": "minecraft:match_block",
+          "blocks": "hearthharvest:cooking_pot"
+        }
+      },
+      "trigger": "minecraft:placed_block"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.hearthharvest.place_cooking_pot.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "hearthharvest:cooking_pot"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.place_cooking_pot.title"
+    }
+  },
+  "requirements": [
+    [
+      "cooking_pot"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

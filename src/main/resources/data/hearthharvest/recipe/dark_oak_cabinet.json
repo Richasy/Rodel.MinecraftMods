@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "___",
+    "D D",
+    "___"
+  ],
+  "key": {
+    "D": "minecraft:dark_oak_trapdoor",
+    "_": "minecraft:dark_oak_slab"
+  },
+  "result": {
+    "id": "hearthharvest:dark_oak_cabinet"
+  },
+  "group": "fd_cabinet"
+}

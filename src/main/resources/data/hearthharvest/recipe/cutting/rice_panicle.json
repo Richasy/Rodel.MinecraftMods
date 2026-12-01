@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:rice_panicle",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:rice"
+      }
+    },
+    {
+      "item": {
+        "id": "hearthharvest:straw"
+      }
+    }
+  ]
+}

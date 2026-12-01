@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cod",
+    "minecraft:salmon",
+    "hearthharvest:cod_slice",
+    "hearthharvest:salmon_slice"
+  ]
+}

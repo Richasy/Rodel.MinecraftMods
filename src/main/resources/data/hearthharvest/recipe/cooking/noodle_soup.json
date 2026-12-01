@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:foods/pasta",
+    "minecraft:egg",
+    "minecraft:dried_kelp",
+    "#hearthharvest:foods/raw_bacon"
+  ],
+  "result": {
+    "id": "hearthharvest:noodle_soup"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

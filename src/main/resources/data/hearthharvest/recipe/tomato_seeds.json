@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    [
+      "hearthharvest:tomato",
+      "hearthharvest:rotten_tomato"
+    ]
+  ],
+  "result": {
+    "id": "hearthharvest:tomato_seeds"
+  }
+}

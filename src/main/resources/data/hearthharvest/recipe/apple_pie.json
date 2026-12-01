@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "aaa",
+    "xOx"
+  ],
+  "key": {
+    "#": "minecraft:wheat",
+    "O": "hearthharvest:pie_crust",
+    "a": "minecraft:apple",
+    "x": "minecraft:sugar"
+  },
+  "result": {
+    "id": "hearthharvest:apple_pie"
+  },
+  "group": "fd_apple_pie"
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "waterlogged=false": {
+      "model": "hearthharvest:block/safety_net"
+    },
+    "waterlogged=true": {
+      "model": "hearthharvest:block/safety_net"
+    }
+  }
+}
