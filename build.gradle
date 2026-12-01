@@ -145,7 +145,7 @@ loom.runConfigs.named('gameTest') {
     runDir project.findProperty('gameTestRunDir') ?: 'build\\run\\fullPortGameTest'
     vmArg '-Dfabric.noGui=true'
     vmArg '-XX:ActiveProcessorCount=4'
-    vmArg '-Xmx2G'
+    vmArg '-Xmx4G'
     if (project.hasProperty('gameTestFilter')) {
         vmArg "-Dfabric-api.gametest.filter=${project.property('gameTestFilter')}"
     }

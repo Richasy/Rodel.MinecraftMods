@@ -137,6 +137,16 @@ public final class UpstreamHydrology {
                             }
                         }
                     }
+                } else if ((cell.terrain.isShallowOcean() || cell.terrain.isDeepOcean()) && height <= oceanY) {
+                    // Guard narrow coastal inlets/fjords where the aquifer's chunk-offset grid can step over water.
+                    if (chunk.getBlockState(position.set(bx, oceanY, bz)).isAir()) {
+                        int minFill = Math.max(chunk.getMinY() + 1, height - 6);
+                        for (int y = oceanY; y >= minFill; y--) {
+                            position.set(bx, y, bz);
+                            if (!chunk.getBlockState(position).isAir()) break;
+                            chunk.setBlockState(position, water, 0);
+                        }
+                    }
                 } else if (!fitted && height >= oceanY) {
                     int ceiling = height;
                     for (int i = 0; i < 4; i++) {

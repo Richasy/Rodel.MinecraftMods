@@ -124,8 +124,10 @@ public final class UpstreamGraph implements DensityFunction {
                     case "overworld/erosion" -> field(UpstreamField.Field.EROSION);
                     case "overworld/ridges" -> field(UpstreamField.Field.WEIRDNESS);
                     case "overworld/base_3d_noise", "overworld/jaggedness" -> DensityFunctions.zero();
-                    case "overworld/preliminary_surface_level", "overworld/chunk_surface_level" ->
-                            field(UpstreamField.Field.SURFACE);
+                    // Vanilla NoiseBasedAquifer adds +8 via adjustSurfaceLevel and expects a lower-bound
+                    // surface estimate; offset by -10 to cover +8 plus coastal quart/smoothing slack.
+                    case "overworld/preliminary_surface_level" -> field(UpstreamField.Field.SURFACE).sub(10);
+                    case "overworld/chunk_surface_level" -> field(UpstreamField.Field.SURFACE);
                     case "overworld/caves/entrances" ->
                             probability(caves.entranceCaveProbability, rewrite(holder.function().value()));
                     case "overworld/caves/spaghetti_2d" ->

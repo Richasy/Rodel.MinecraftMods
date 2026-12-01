@@ -231,7 +231,9 @@ public final class IslandRelief {
                 h=7*smooth(shore/23)+smooth(shore/36)*(peak*(flank-collapse-calderaDeepen-0.33f*gap+fissure+counterSpur+lavaApron)+2.6f*fine);
                 if((Math.abs(radius-rim)<0.082f || radius<rim && gap<0.7f || fissure>0.11f || counterSpur>0.09f) && shore>12)skin=Skin.VOLCANIC_ROCK;
                 else if (version >= 5 && shore < 11 && fetch > 0.62f && (fissure > 0.05f || lavaApron > 0.05f)) skin = Skin.VOLCANIC_ROCK;
-                else if(shore<7)skin=Skin.SAND;
+                else if (version >= 6) {
+                    if (shore < 12.0f + 5.0f * (1 - fetch) + 2.5f * fine && h < 14.0f) skin = Skin.SAND;
+                } else if (shore < 7) skin = Skin.SAND;
                 if (version >= 6 && promontoryArch > 0.35f && shore > 1.5f) {
                     h = Math.max(h, (13.5f + 5.5f * promontoryArch + 1.5f * fine) * smooth(shore / 5.5f));
                     skin = Skin.VOLCANIC_ROCK;
@@ -252,7 +254,9 @@ public final class IslandRelief {
                     skin = Skin.CLIFF;
                 }
                 if((shore<19 && face>0.28f) || (version >= 5 && upperBluff > 0.06f && upperBluff < 0.115f && shore < 46))skin=Skin.CLIFF;
-                else if(shore<12 && (slot>0.18f || fetch<0.42f))skin=Skin.SAND;
+                else if (version >= 6) {
+                    if (skin == Skin.ORDINARY && shore < 12.0f + 4.5f * Math.max(slot, 1 - fetch) + 2.2f * fine && h < 13.0f) skin = Skin.SAND;
+                } else if (shore < 12 && (slot > 0.18f || fetch < 0.42f)) skin = Skin.SAND;
             }
             default -> {
                 if (ridge != null) {
@@ -271,8 +275,16 @@ public final class IslandRelief {
                         h = Math.max(h, (13.0f + 5.5f * promontoryArch + 1.5f * fine) * smooth(shore / 5.5f));
                         skin = Skin.CLIFF;
                     }
-                    if (shore < 7) skin = Skin.SAND;
-                    else if (version >= 5 && ((shore < 15 && fetch > 0.68f && h > 13) || (h > 46 && gully > 0.75f))) skin = Skin.CLIFF;
+                    if (version >= 6) {
+                        if ((shore < 16 && fetch > 0.68f && h > 13) || (h > 46 && gully > 0.75f)) {
+                            skin = Skin.CLIFF;
+                        } else if (skin == Skin.ORDINARY && shore < 12.0f + 5.0f * (1 - fetch) + 2.5f * fine && h < 13.5f) {
+                            skin = Skin.SAND;
+                        }
+                    } else {
+                        if (shore < 7) skin = Skin.SAND;
+                        else if (version >= 5 && ((shore < 15 && fetch > 0.68f && h > 13) || (h > 46 && gully > 0.75f))) skin = Skin.CLIFF;
+                    }
                     break;
                 }
                 float axis=0.16f+0.25f*sin(2.7f*a+p)+0.16f*warpB;
@@ -283,6 +295,13 @@ public final class IslandRelief {
                         +0.085f*warpA)+2.5f*fine);
                 if(shore<7)skin=Skin.SAND;
             }
+        }
+        if (version >= 6) {
+            // Keep the coastal foreshore rising cleanly out of sea level into a dry beach berm (Y>=63 by shore>=3)
+            // while remaining continuous with the shoreline at shore=0 and below inland relief peaks.
+            float berm = Math.min(shore * 1.05f,
+                    3.45f * smooth(shore / 6.0f) + 1.05f * smooth(shore / 2.2f) + 0.30f * fine * smooth(shore / 5.0f));
+            h = Math.max(h, berm);
         }
         if (version==3 && kind!=Kind.FOLDED_RIDGE) {
             // Concentrate the new divide at one end; leave room for the original dune coast,

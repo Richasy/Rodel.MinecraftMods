@@ -91,6 +91,51 @@ class IslandReliefTest {
         assertTrue(seaArches >= 1, "Rocky v6 islands should produce natural coastal sea arches: " + seaArches);
     }
 
+    @Test void version6CoastsRiseAboveSeaWithSandyNonCliffShores() {
+        long[] seeds = {4030261487659391L, -6879726259017187849L, 4L, 9251L, 18421L, 60L, 7777L, 2026L};
+        for (long seed : seeds) {
+            var island = SurvivalIsland.select(seed, 62, 100, 40, true, true, IslandSize.MEDIUM,
+                    IslandLayout.ARCHIPELAGO, 1, 6, (x, z) -> 30);
+            int shore3 = 0, lowShore3 = 0, coast = 0, sand = 0, rock = 0, ord = 0;
+            for (int dz = -340; dz <= 340; dz += 3) for (int dx = -340; dx <= 340; dx += 3) {
+                var g = island.homeGround(island.centerX() + dx, island.centerZ() + dz);
+                if (g.shore() > 0 && g.shore() <= 14) {
+                    coast++;
+                    switch (g.skin()) {
+                        case SAND -> sand++;
+                        case CLIFF, VOLCANIC_ROCK -> rock++;
+                        default -> ord++;
+                    }
+                }
+                if (g.shore() >= 3 && g.shore() <= 14) {
+                    shore3++;
+                    if (g.height() < 64.0f) lowShore3++;
+                }
+            }
+            int nonRock = Math.max(1, sand + ord);
+            double nonRockSandRatio = sand / (double) nonRock;
+            double totalSandRatio = sand / (double) Math.max(1, coast);
+            if (island.homeKind() == IslandRelief.Kind.SAND_KEY) {
+                assertTrue(lowShore3 <= shore3 * 0.02,
+                        "Sand key main coast must sit above sea level (allowing tidal offshore bars): seed="
+                                + seed + " low=" + lowShore3 + "/" + shore3);
+                assertTrue(totalSandRatio >= 0.90, "Sand key coast must be sandy: " + seed + " " + totalSandRatio);
+            } else {
+                assertEquals(0, lowShore3,
+                        "v6 island coast at shore>=3 must sit strictly above sea level (>=64): seed="
+                                + seed + " kind=" + island.homeKind() + " low=" + lowShore3 + "/" + shore3);
+                assertTrue(nonRockSandRatio >= 0.85,
+                        "Non-cliff v6 coastal band must be predominantly sandy: seed=" + seed + " kind="
+                                + island.homeKind() + " nonRockSand=" + nonRockSandRatio);
+                if (island.homeKind() != IslandRelief.Kind.SEA_CLIFF) {
+                    assertTrue(totalSandRatio >= 0.75,
+                            "Non-sea-cliff v6 coast should be mostly beach: seed=" + seed + " kind="
+                                    + island.homeKind() + " sand=" + totalSandRatio);
+                }
+            }
+        }
+    }
+
     private static double coastIrregularity(SurvivalIsland island) {
         int step = 4, half = 340, n = (half * 2) / step + 1;
         boolean[] land = new boolean[n * n];

@@ -232,6 +232,122 @@ public class IslandGameTests {
         helper.succeed();
     }
 
+    @GameTest(dimension="terravista_test:survival_island",maxTicks=2400)
+    public void v6IslandCoastlineHasNoDrySubSeaBasinsAndNaturalBeaches(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var context = ((FTFRandomState)(Object)level.getChunkSource().randomState()).generatorContext();
+        var island = context.startingIsland();
+        helper.assertTrue(context.preset.world().properties.islandLandformVersion >= 6, "Expected v6 island preset");
+        int sea = context.levels.waterY;
+        int cx0 = island.centerX(), cz0 = island.centerZ();
+        int scan = Math.round(260 * island.homeScale());
+        int minChunkX = (cx0 - scan) >> 4, maxChunkX = (cx0 + scan) >> 4;
+        int minChunkZ = (cz0 - scan) >> 4, maxChunkZ = (cz0 + scan) >> 4;
+
+        int coastalChunks = 0, drySubSeaOpenAir = 0, subSeaDryGrass = 0, offshoreDryOrWall = 0;
+        int dryCoastSamples = 0, dryCoastAboveSea = 0, sandGround = 0, rockGround = 0, grassGround = 0;
+        var samples = new ArrayList<String>();
+        var pos = new BlockPos.MutableBlockPos();
+        var candidates = new ArrayList<long[]>();
+
+        for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+            for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+                // Collect chunks intersecting the island coastline & shallow offshore shelf ring.
+                float minS = Float.POSITIVE_INFINITY, maxS = Float.NEGATIVE_INFINITY;
+                for (int dz = 0; dz <= 16; dz += 8) for (int dx = 0; dx <= 16; dx += 8) {
+                    float s = island.homeGround((cx << 4) + dx, (cz << 4) + dz).shore();
+                    minS = Math.min(minS, s);
+                    maxS = Math.max(maxS, s);
+                }
+                if (maxS < -20f || minS > 18f) continue;
+                candidates.add(new long[]{cx, cz});
+            }
+        }
+        // Sample up to 64 evenly distributed FULL chunks around the full 360-degree coastline ring so the
+        // audit stays well within the shared 2G GameTest server heap alongside the other 32 tests.
+        candidates.sort(java.util.Comparator.comparingDouble(
+                c -> Math.atan2(((c[1] << 4) + 8) - cz0, ((c[0] << 4) + 8) - cx0)));
+        int targetChunks = Math.min(candidates.size(), 64);
+        for (int idx = 0; idx < targetChunks; idx++) {
+            long[] c = candidates.get((idx * candidates.size()) / targetChunks);
+            int cx = (int) c[0], cz = (int) c[1];
+            var chunk = level.getChunk(cx, cz);
+            var tile = context.cache.provideAtChunk(cx, cz);
+            coastalChunks++;
+            int bx0 = cx << 4, bz0 = cz << 4;
+            for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+                int bx = bx0 + x, bz = bz0 + z;
+                var g = island.homeGround(bx, bz);
+                var cell = tile.lookup(bx, bz);
+                int surfNoLeaves = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                var atSea = chunk.getBlockState(pos.set(bx, sea, bz));
+                if (g.shore() <= 16f && surfNoLeaves < sea && atSea.isAir()) {
+                    drySubSeaOpenAir++;
+                    if (samples.size() < 8) {
+                        samples.add("dryAir@(" + bx + "," + surfNoLeaves + "," + bz + ")shore=" + String.format("%.1f", g.shore()));
+                    }
+                    if (chunk.getBlockState(pos.set(bx, surfNoLeaves, bz)).is(Blocks.GRASS_BLOCK)) {
+                        subSeaDryGrass++;
+                    }
+                }
+                if (g.shore() <= -4f && (cell.terrain.isShallowOcean() || cell.terrain.isDeepOcean())
+                        && context.levels.scale(cell.height) <= sea
+                        && !chunk.getFluidState(pos.set(bx, sea, bz)).is(FluidTags.WATER)) {
+                    offshoreDryOrWall++;
+                    if (samples.size() < 8) {
+                        samples.add("offshoreWall@(" + bx + "," + sea + "," + bz + ")blk=" + atSea.getBlock());
+                    }
+                }
+                if (g.shore() >= 4f && g.shore() <= 14f && !dev.richasy.terravista.worldgen.full.UpstreamHydrology.isWater(cell)) {
+                    // Walk down past tree trunks or snow layers to the actual coastal terrain surface.
+                    int gy = surfNoLeaves;
+                    while (gy > sea - 6) {
+                        var st = chunk.getBlockState(pos.set(bx, gy, bz));
+                        if (st.isAir() || st.is(BlockTags.LOGS) || st.is(BlockTags.LEAVES)
+                                || st.is(Blocks.SNOW) || st.is(Blocks.SHORT_GRASS) || st.is(Blocks.TALL_GRASS)
+                                || !st.getFluidState().isEmpty()) {
+                            gy--;
+                        } else break;
+                    }
+                    var top = chunk.getBlockState(pos.set(bx, gy, bz));
+                    dryCoastSamples++;
+                    if (gy >= sea + 1) dryCoastAboveSea++;
+                    if (top.is(Blocks.SAND) || top.is(Blocks.SANDSTONE)) sandGround++;
+                    else if (top.is(Blocks.GRASS_BLOCK) || top.is(Blocks.DIRT) || top.is(Blocks.COARSE_DIRT)
+                            || top.is(Blocks.PODZOL) || top.is(Blocks.MUD)) grassGround++;
+                    else rockGround++;
+                }
+            }
+        }
+        double aboveSeaRatio = dryCoastAboveSea / (double) Math.max(1, dryCoastSamples);
+        double nonRockSandRatio = sandGround / (double) Math.max(1, sandGround + grassGround);
+        double totalSandRatio = sandGround / (double) Math.max(1, dryCoastSamples);
+        LoggerFactory.getLogger("TerraVistaTests").info(
+                "ISLAND COAST AUDIT seed={} kind={} chunks={} drySubSea={} subSeaGrass={} offshoreWall={} aboveSea={} ({}/{}) sand={} rock={} grass={} nonRockSand={} samples={}",
+                level.getSeed(), island.homeKind(), coastalChunks, drySubSeaOpenAir, subSeaDryGrass, offshoreDryOrWall,
+                String.format(java.util.Locale.ROOT, "%.1f%%", aboveSeaRatio * 100), dryCoastAboveSea, dryCoastSamples,
+                String.format(java.util.Locale.ROOT, "%.1f%%", totalSandRatio * 100),
+                String.format(java.util.Locale.ROOT, "%.1f%%", rockGround * 100.0 / Math.max(1, dryCoastSamples)),
+                String.format(java.util.Locale.ROOT, "%.1f%%", grassGround * 100.0 / Math.max(1, dryCoastSamples)),
+                String.format(java.util.Locale.ROOT, "%.1f%%", nonRockSandRatio * 100), samples);
+        helper.assertTrue(coastalChunks >= 32, "Expected 360-degree coastal ring scan: chunks=" + coastalChunks);
+        helper.assertTrue(drySubSeaOpenAir == 0,
+                "No open sub-sea dry basins may appear along the island coast: " + drySubSeaOpenAir + " " + samples);
+        helper.assertTrue(subSeaDryGrass == 0,
+                "No dry grass below sea level may appear along the island coast: " + subSeaDryGrass);
+        helper.assertTrue(offshoreDryOrWall == 0,
+                "No offshore aquifer barrier walls or dry holes may appear at sea level: " + offshoreDryOrWall + " " + samples);
+        helper.assertTrue(aboveSeaRatio >= 0.96,
+                "Coastal dry zone (shore 4..14) must sit strictly above sea level (Y>=63): " + aboveSeaRatio);
+        helper.assertTrue(nonRockSandRatio >= 0.72,
+                "Non-cliff coastal zone must be predominantly real sand blocks: " + nonRockSandRatio);
+        if (island.homeKind() != dev.richasy.terravista.terrain.landscape.IslandRelief.Kind.SEA_CLIFF) {
+            helper.assertTrue(totalSandRatio >= 0.65,
+                    "Non-sea-cliff island coast should be mostly sandy beaches: " + totalSandRatio);
+        }
+        helper.succeed();
+    }
+
     private static boolean isMineralOre(net.minecraft.world.level.block.state.BlockState s) {
         return s.is(Blocks.COAL_ORE) || s.is(Blocks.DEEPSLATE_COAL_ORE)
                 || s.is(Blocks.COPPER_ORE) || s.is(Blocks.DEEPSLATE_COPPER_ORE)
