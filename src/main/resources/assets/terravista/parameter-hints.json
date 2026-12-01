@@ -1,0 +1,878 @@
+[
+  {
+    "field": "climate.ecotoneVersion",
+    "min": 0.0,
+    "max": 2.0,
+    "label": "terravista.upstream.gui.slider.ecotoneVersion"
+  },
+  {
+    "field": "caves.entranceVersion",
+    "min": 0.0,
+    "max": 4.0,
+    "label": "terravista.upstream.gui.slider.entranceVersion"
+  },
+  {
+    "field": "structures.architectureVersion",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.architectureVersion"
+  },
+  {
+    "field": "rivers.morphologyVersion",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.morphologyVersion"
+  },
+  {
+    "field": "general.ecosystemVersion",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.ecosystemVersion"
+  },
+  {
+    "field": "general.landscapeVersion",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.landscapeVersion"
+  },
+  {
+    "field": "general.mountainChainRarity",
+    "min": 1.0,
+    "max": 8.0,
+    "label": "terravista.upstream.gui.slider.mountainChainRarity"
+  },
+  {
+    "field": "temperature.scale",
+    "min": 1.0,
+    "max": 20.0,
+    "label": "terravista.upstream.gui.slider.temperatureScale"
+  },
+  {
+    "field": "temperature.falloff",
+    "min": 1.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.temperatureFalloff"
+  },
+  {
+    "field": "temperature.min",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.temperatureMin"
+  },
+  {
+    "field": "temperature.max",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.temperatureMax"
+  },
+  {
+    "field": "temperature.bias",
+    "min": -1.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.temperatureBias"
+  },
+  {
+    "field": "moisture.scale",
+    "min": 1.0,
+    "max": 20.0,
+    "label": "terravista.upstream.gui.slider.moistureScale"
+  },
+  {
+    "field": "moisture.falloff",
+    "min": 1.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.moistureFalloff"
+  },
+  {
+    "field": "moisture.min",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.moistureMin"
+  },
+  {
+    "field": "moisture.max",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.moistureMax"
+  },
+  {
+    "field": "moisture.bias",
+    "min": -1.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.moistureBias"
+  },
+  {
+    "field": "biomeShape.macroNoiseSize",
+    "min": 1.0,
+    "max": 20.0,
+    "label": "terravista.upstream.gui.slider.macroNoiseSize"
+  },
+  {
+    "field": "biomeShape.biomeWarpScale",
+    "min": 1.0,
+    "max": 500.0,
+    "label": "terravista.upstream.gui.slider.biomeWarpScale"
+  },
+  {
+    "field": "biomeShape.biomeWarpStrength",
+    "min": 1.0,
+    "max": 500.0,
+    "label": "terravista.upstream.gui.slider.biomeWarpStrength"
+  },
+  {
+    "field": "biomeEdgeShape.scale",
+    "min": 1.0,
+    "max": 500.0,
+    "label": "terravista.upstream.gui.slider.biomeEdgeScale"
+  },
+  {
+    "field": "biomeEdgeShape.octaves",
+    "min": 1.0,
+    "max": 5.0,
+    "label": "terravista.upstream.gui.slider.biomeEdgeOctaves"
+  },
+  {
+    "field": "biomeEdgeShape.gain",
+    "min": 0.0,
+    "max": 5.5,
+    "label": "terravista.upstream.gui.slider.biomeEdgeGain"
+  },
+  {
+    "field": "biomeEdgeShape.lacunarity",
+    "min": 0.0,
+    "max": 10.5,
+    "label": "terravista.upstream.gui.slider.biomeEdgeLacunarity"
+  },
+  {
+    "field": "biomeEdgeShape.strength",
+    "min": 1.0,
+    "max": 500.0,
+    "label": "terravista.upstream.gui.slider.biomeEdgeStrength"
+  },
+  {
+    "field": "erosion.dropletsPerChunk",
+    "min": 10.0,
+    "max": 250.0,
+    "label": "terravista.upstream.gui.slider.erosion.dropletsPerChunk"
+  },
+  {
+    "field": "erosion.dropletLifetime",
+    "min": 1.0,
+    "max": 32.0,
+    "label": "terravista.upstream.gui.slider.erosion.dropletLifetime"
+  },
+  {
+    "field": "erosion.dropletVolume",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.erosion.dropletVolume"
+  },
+  {
+    "field": "erosion.dropletVelocity",
+    "min": 0.1,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.erosion.dropletVelocity"
+  },
+  {
+    "field": "erosion.erosionRate",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.erosion.rate"
+  },
+  {
+    "field": "erosion.depositeRate",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.erosion.depositeRate"
+  },
+  {
+    "field": "smoothing.iterations",
+    "min": 0.0,
+    "max": 5.0,
+    "label": "terravista.upstream.gui.slider.smoothing.iterations"
+  },
+  {
+    "field": "smoothing.smoothingRadius",
+    "min": 0.0,
+    "max": 5.0,
+    "label": "terravista.upstream.gui.slider.smoothing.radius"
+  },
+  {
+    "field": "smoothing.smoothingRate",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.smoothing.rate"
+  },
+  {
+    "field": "island.islandDensity",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.islandDensity"
+  },
+  {
+    "field": "island.macroDensityPercentage",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.islandMacroDensityPercentage"
+  },
+  {
+    "field": "island.islandSize",
+    "min": 50.0,
+    "max": 500.0,
+    "label": "terravista.upstream.gui.slider.islandSize"
+  },
+  {
+    "field": "island.islandHeight",
+    "min": 0.1,
+    "max": 3.0,
+    "label": "terravista.upstream.gui.slider.islandHeight"
+  },
+  {
+    "field": "island.islandBaseScale",
+    "min": 0.1,
+    "max": 2.0,
+    "label": "terravista.upstream.gui.slider.islandBaseScale"
+  },
+  {
+    "field": "island.islandVerticalScale",
+    "min": 0.1,
+    "max": 3.0,
+    "label": "terravista.upstream.gui.slider.islandVerticalScale"
+  },
+  {
+    "field": "island.islandHorizontalScale",
+    "min": 0.1,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.islandHorizontalScale"
+  },
+  {
+    "field": "island.mountainChance",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.islandMountainChance"
+  },
+  {
+    "field": "island.mountainScale",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.islandMountainScale"
+  },
+  {
+    "field": "island.volcanoChance",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.islandVolcanoChance"
+  },
+  {
+    "field": "island.volcanismScale",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.islandVolcanismScale"
+  },
+  {
+    "field": "island.offshoreDepth",
+    "min": 0.1,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.islandOffshoreDepth"
+  },
+  {
+    "field": "island.beachWidth",
+    "min": 0.05,
+    "max": 0.5,
+    "label": "terravista.upstream.gui.slider.islandBeachWidth"
+  },
+  {
+    "field": "island.beachCoverage",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.islandBeachCoverage"
+  },
+  {
+    "field": "island.mountainHorizontalScale",
+    "min": 0.1,
+    "max": 3.0,
+    "label": "terravista.upstream.gui.slider.islandMountainHorizontalScale"
+  },
+  {
+    "field": "island.volcanismHorizontalScale",
+    "min": 0.1,
+    "max": 3.0,
+    "label": "terravista.upstream.gui.slider.islandVolcanismHorizontalScale"
+  },
+  {
+    "field": "miscellaneous.strataRegionSize",
+    "min": 50.0,
+    "max": 1000.0,
+    "label": "terravista.upstream.gui.slider.strataRegionSize"
+  },
+  {
+    "field": "miscellaneous.mountainBiomeUsage",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.mountainBiomeUsage"
+  },
+  {
+    "field": "miscellaneous.volcanoBiomeUsage",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.volcanoBiomeUsage"
+  },
+  {
+    "field": "river.riverCount",
+    "min": 0.0,
+    "max": 30.0,
+    "label": "terravista.upstream.gui.slider.riverCount"
+  },
+  {
+    "field": "mainRivers.bedDepth",
+    "min": 1.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.river.bedDepth"
+  },
+  {
+    "field": "mainRivers.minBankHeight",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.river.minBankHeight"
+  },
+  {
+    "field": "mainRivers.maxBankHeight",
+    "min": 1.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.river.maxBankHeight"
+  },
+  {
+    "field": "mainRivers.bedWidth",
+    "min": 1.0,
+    "max": 20.0,
+    "label": "terravista.upstream.gui.slider.river.bedWidth"
+  },
+  {
+    "field": "mainRivers.bankWidth",
+    "min": 1.0,
+    "max": 50.0,
+    "label": "terravista.upstream.gui.slider.river.bankWidth"
+  },
+  {
+    "field": "mainRivers.fade",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.river.fade"
+  },
+  {
+    "field": "branchRivers.bedDepth",
+    "min": 1.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.river.bedDepth"
+  },
+  {
+    "field": "branchRivers.minBankHeight",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.river.minBankHeight"
+  },
+  {
+    "field": "branchRivers.maxBankHeight",
+    "min": 1.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.river.maxBankHeight"
+  },
+  {
+    "field": "branchRivers.bedWidth",
+    "min": 1.0,
+    "max": 20.0,
+    "label": "terravista.upstream.gui.slider.river.bedWidth"
+  },
+  {
+    "field": "branchRivers.bankWidth",
+    "min": 1.0,
+    "max": 50.0,
+    "label": "terravista.upstream.gui.slider.river.bankWidth"
+  },
+  {
+    "field": "branchRivers.fade",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.river.fade"
+  },
+  {
+    "field": "lake.chance",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.lake.chance"
+  },
+  {
+    "field": "lake.minStartDistance",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.lake.minStartDistance"
+  },
+  {
+    "field": "lake.maxStartDistance",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.lake.maxStartDistance"
+  },
+  {
+    "field": "lake.depth",
+    "min": 1.0,
+    "max": 20.0,
+    "label": "terravista.upstream.gui.slider.lake.depth"
+  },
+  {
+    "field": "lake.sizeMin",
+    "min": 1.0,
+    "max": 500.0,
+    "label": "terravista.upstream.gui.slider.lake.sizeMin"
+  },
+  {
+    "field": "lake.sizeMax",
+    "min": 1.0,
+    "max": 500.0,
+    "label": "terravista.upstream.gui.slider.lake.sizeMax"
+  },
+  {
+    "field": "lake.minBankHeight",
+    "min": 1.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.lake.minBankHeight"
+  },
+  {
+    "field": "lake.maxBankHeight",
+    "min": 1.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.lake.maxBankHeight"
+  },
+  {
+    "field": "wetland.chance",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.wetlandChance"
+  },
+  {
+    "field": "wetland.sizeMin",
+    "min": 50.0,
+    "max": 500.0,
+    "label": "terravista.upstream.gui.slider.wetland.sizeMin"
+  },
+  {
+    "field": "wetland.sizeMax",
+    "min": 50.0,
+    "max": 500.0,
+    "label": "terravista.upstream.gui.slider.wetland.sizeMax"
+  },
+  {
+    "field": "entry.spacing",
+    "min": 0.0,
+    "max": 1000.0,
+    "label": "terravista.upstream.gui.slider.spacing"
+  },
+  {
+    "field": "entry.separation",
+    "min": 0.0,
+    "max": 1000.0,
+    "label": "terravista.upstream.gui.slider.separation"
+  },
+  {
+    "field": "erosion.rockSteepness",
+    "min": 0.0,
+    "max": 3.0,
+    "label": "terravista.upstream.gui.slider.rockSteepness"
+  },
+  {
+    "field": "erosion.screeSteepness",
+    "min": 0.0,
+    "max": 3.0,
+    "label": "terravista.upstream.gui.slider.screeSteepness"
+  },
+  {
+    "field": "erosion.dirtSteepness",
+    "min": 0.0,
+    "max": 3.0,
+    "label": "terravista.upstream.gui.slider.dirtSteepness"
+  },
+  {
+    "field": "erosion.rockVariance",
+    "min": 0.0,
+    "max": 256.0,
+    "label": "terravista.upstream.gui.slider.rockVariance"
+  },
+  {
+    "field": "erosion.rockMin",
+    "min": -1024.0,
+    "max": 1024.0,
+    "label": "terravista.upstream.gui.slider.rockMin"
+  },
+  {
+    "field": "erosion.dirtVariance",
+    "min": 0.0,
+    "max": 256.0,
+    "label": "terravista.upstream.gui.slider.dirtVariance"
+  },
+  {
+    "field": "erosion.dirtMin",
+    "min": -1024.0,
+    "max": 1024.0,
+    "label": "terravista.upstream.gui.slider.dirtMin"
+  },
+  {
+    "field": "general.terrainRegionSize",
+    "min": 125.0,
+    "max": 5000.0,
+    "label": "terravista.upstream.gui.slider.terrainRegionSize"
+  },
+  {
+    "field": "general.globalHorizontalScale",
+    "min": 0.01,
+    "max": 8.0,
+    "label": "terravista.upstream.gui.slider.globalHorizontalScale"
+  },
+  {
+    "field": "general.mountainVariety",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.mountainVariety"
+  },
+  {
+    "field": "steppe.weight",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.weight"
+  },
+  {
+    "field": "steppe.baseScale",
+    "min": 0.0,
+    "max": 2.0,
+    "label": "terravista.upstream.gui.slider.terrain.baseScale"
+  },
+  {
+    "field": "steppe.verticalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.verticalScale"
+  },
+  {
+    "field": "steppe.horizontalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.horizontalScale"
+  },
+  {
+    "field": "plains.weight",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.weight"
+  },
+  {
+    "field": "plains.baseScale",
+    "min": 0.0,
+    "max": 2.0,
+    "label": "terravista.upstream.gui.slider.terrain.baseScale"
+  },
+  {
+    "field": "plains.verticalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.verticalScale"
+  },
+  {
+    "field": "plains.horizontalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.horizontalScale"
+  },
+  {
+    "field": "hills.weight",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.weight"
+  },
+  {
+    "field": "hills.baseScale",
+    "min": 0.0,
+    "max": 2.0,
+    "label": "terravista.upstream.gui.slider.terrain.baseScale"
+  },
+  {
+    "field": "hills.verticalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.verticalScale"
+  },
+  {
+    "field": "hills.horizontalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.horizontalScale"
+  },
+  {
+    "field": "dales.weight",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.weight"
+  },
+  {
+    "field": "dales.verticalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.verticalScale"
+  },
+  {
+    "field": "dales.horizontalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.horizontalScale"
+  },
+  {
+    "field": "plateau.weight",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.weight"
+  },
+  {
+    "field": "plateau.verticalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.verticalScale"
+  },
+  {
+    "field": "plateau.horizontalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.horizontalScale"
+  },
+  {
+    "field": "badlands.weight",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.weight"
+  },
+  {
+    "field": "badlands.verticalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.verticalScale"
+  },
+  {
+    "field": "badlands.horizontalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.horizontalScale"
+  },
+  {
+    "field": "torridonian.weight",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.weight"
+  },
+  {
+    "field": "torridonian.baseScale",
+    "min": 0.0,
+    "max": 2.0,
+    "label": "terravista.upstream.gui.slider.terrain.baseScale"
+  },
+  {
+    "field": "torridonian.verticalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.verticalScale"
+  },
+  {
+    "field": "torridonian.horizontalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.horizontalScale"
+  },
+  {
+    "field": "mountains.baseScale",
+    "min": 0.0,
+    "max": 2.0,
+    "label": "terravista.upstream.gui.slider.terrain.baseScale"
+  },
+  {
+    "field": "mountains.verticalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.verticalScale"
+  },
+  {
+    "field": "mountains.horizontalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.horizontalScale"
+  },
+  {
+    "field": "volcano.weight",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.weight"
+  },
+  {
+    "field": "volcano.verticalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.verticalScale"
+  },
+  {
+    "field": "volcano.horizontalScale",
+    "min": 0.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.terrain.horizontalScale"
+  },
+  {
+    "field": "caves.entranceCaveProbability",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.entranceCaveProbability"
+  },
+  {
+    "field": "caves.cheeseCaveDepthOffset",
+    "min": 1.5625,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.cheeseCaveDepthOffset"
+  },
+  {
+    "field": "caves.cheeseCaveProbability",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.cheeseCaveProbability"
+  },
+  {
+    "field": "caves.spaghettiCaveProbability",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.spaghettiCaveProbability"
+  },
+  {
+    "field": "caves.noodleCaveProbability",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.noodleCaveProbability"
+  },
+  {
+    "field": "caves.ravineCarverProbability",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.ravineProbability"
+  },
+  {
+    "field": "biomeShape.undergroundBiomeCoverage",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.undergroundBiomeCoverage"
+  },
+  {
+    "field": "biomeShape.undergroundBiomeClimateInfluence",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.undergroundBiomeClimateInfluence"
+  },
+  {
+    "field": "continent.continentScale",
+    "min": 100.0,
+    "max": 10000.0,
+    "label": "terravista.upstream.gui.slider.continentScale"
+  },
+  {
+    "field": "continent.continentJitter",
+    "min": 0.5,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.continentJitter"
+  },
+  {
+    "field": "continent.continentSkipping",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.continentSkipping"
+  },
+  {
+    "field": "continent.continentSizeVariance",
+    "min": 0.0,
+    "max": 0.75,
+    "label": "terravista.upstream.gui.slider.continentSizeVariance"
+  },
+  {
+    "field": "continent.continentNoiseOctaves",
+    "min": 1.0,
+    "max": 5.0,
+    "label": "terravista.upstream.gui.slider.continentNoiseOctaves"
+  },
+  {
+    "field": "continent.continentNoiseGain",
+    "min": 0.0,
+    "max": 0.5,
+    "label": "terravista.upstream.gui.slider.continentNoiseGain"
+  },
+  {
+    "field": "continent.continentNoiseLacunarity",
+    "min": 1.0,
+    "max": 10.0,
+    "label": "terravista.upstream.gui.slider.continentNoiseLacunarity"
+  },
+  {
+    "field": "controlPoints.islandInland",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.islandInland"
+  },
+  {
+    "field": "controlPoints.islandCoast",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.islandCoast"
+  },
+  {
+    "field": "controlPoints.deepOcean",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.deepOcean"
+  },
+  {
+    "field": "controlPoints.shallowOcean",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.shallowOcean"
+  },
+  {
+    "field": "controlPoints.beach",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.beach"
+  },
+  {
+    "field": "controlPoints.coast",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.coast"
+  },
+  {
+    "field": "controlPoints.inland",
+    "min": 0.0,
+    "max": 1.0,
+    "label": "terravista.upstream.gui.slider.inland"
+  },
+  {
+    "field": "properties.worldHeight",
+    "min": 0.0,
+    "max": 1024.0,
+    "label": "terravista.upstream.gui.slider.worldHeight"
+  },
+  {
+    "field": "properties.worldDepth",
+    "min": 0.0,
+    "max": 1024.0,
+    "label": "terravista.upstream.gui.slider.worldDepth"
+  },
+  {
+    "field": "properties.seaLevel",
+    "min": 0.0,
+    "max": 255.0,
+    "label": "terravista.upstream.gui.slider.seaLevel"
+  },
+  {
+    "field": "properties.lavaLevel",
+    "min": -1024.0,
+    "max": 128.0,
+    "label": "terravista.upstream.gui.slider.lavaLevel"
+  }
+]

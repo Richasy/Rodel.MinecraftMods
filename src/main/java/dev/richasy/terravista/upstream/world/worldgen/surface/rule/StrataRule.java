@@ -1,0 +1,186 @@
+package dev.richasy.terravista.upstream.world.worldgen.surface.rule;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.mojang.serialization.MapCodec;
+import dev.richasy.terravista.upstream.world.worldgen.FTFRandomState;
+import dev.richasy.terravista.upstream.world.worldgen.noise.NoiseUtil;
+import dev.richasy.terravista.upstream.world.worldgen.noise.module.Noises;
+import org.jetbrains.annotations.Nullable;
+
+import com.google.common.collect.ImmutableList;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
+import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+import net.minecraft.world.level.levelgen.material.rule.RuleEvaluator;
+import dev.richasy.terravista.worldgen.full.FullMaterialContext;
+import dev.richasy.terravista.upstream.world.worldgen.noise.module.Noise;
+import dev.richasy.terravista.upstream.world.worldgen.surface.FTFSurfaceSystem;
+
+public record StrataRule(Identifier name, Holder<Noise> selector, List<Strata> strata, int iterations) implements MaterialRule {
+    public static final MapCodec<StrataRule> CODEC =
+        RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Identifier.CODEC.fieldOf("name").forGetter(StrataRule::name),
+            Noise.CODEC.fieldOf("selector").forGetter(StrataRule::selector),
+            Strata.CODEC.listOf().fieldOf("strata").forGetter(StrataRule::strata),
+            Codec.INT.fieldOf("iterations").forGetter(StrataRule::iterations)
+        ).apply(instance, StrataRule::new))
+    ;
+    
+    @Override
+    public MapCodec<StrataRule> codec() {
+        return CODEC;
+    }
+
+	public StrataRule {
+		strata = ImmutableList.copyOf(strata);
+	}
+
+	@Override
+	public RuleEvaluator compile(MaterialRuleContext ctx) {
+		FullMaterialContext access = (FullMaterialContext)(Object) ctx;
+		if(access.terravista$system() instanceof FTFSurfaceSystem ftfSurfaceSystem
+			&& (Object) access.terravista$randomState() instanceof FTFRandomState ftfRandomState) {
+			return new Source(ctx, ftfRandomState.seed(this.selector.value()), ftfSurfaceSystem.getOrCreateStrata(this.name, this::generateStrata));
+		} else {
+			throw new IllegalStateException();
+		}
+	}
+
+	private List<List<Layer>> generateStrata(RandomSource random) {
+		List<List<Layer>> layers = new ArrayList<>();
+		for(int i = 0; i < this.iterations; i++) {
+			List<Layer> layer = new ArrayList<>();
+			for(Strata strata : this.strata) {
+				layer.addAll(strata.generateLayers(random));
+			}
+			layers.add(layer);
+		}
+		return layers;
+	}
+
+	public record Strata(TagKey<Block> materials, Holder<Noise> noise, int attempts, int minLayers, int maxLayers, float minDepth, float maxDepth) {
+		public static final Codec<Strata> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+				TagKey.hashedCodec(Registries.BLOCK).fieldOf("materials").forGetter(Strata::materials),
+				Noise.CODEC.fieldOf("noise").forGetter(Strata::noise),
+				Codec.INT.fieldOf("attempts").forGetter(Strata::attempts),
+				Codec.INT.fieldOf("min_layers").forGetter(Strata::minLayers),
+				Codec.INT.fieldOf("max_layers").forGetter(Strata::maxLayers),
+				Codec.FLOAT.fieldOf("min_depth").forGetter(Strata::minDepth),
+				Codec.FLOAT.fieldOf("max_depth").forGetter(Strata::maxDepth)
+		).apply(instance, Strata::new));
+
+		public List<Layer> generateLayers(RandomSource random) {
+			int lastIndex = -1;
+			int layers = this.minLayers + NoiseUtil.round(random.nextFloat() * (this.maxLayers - this.minLayers));
+			List<Layer> result = new ArrayList<>();
+			List<Holder<Block>> materials = BuiltInRegistries.BLOCK.get(this.materials)
+				.map(tag -> tag.stream().toList()).orElse(List.of());
+			if (materials.isEmpty()) throw new IllegalStateException("Empty strata material tag: " + this.materials);
+
+			int seed = random.nextInt();
+			for (int i = 0; i < layers; i++) {
+				int attempts = this.attempts;
+				int index = random.nextInt(materials.size());
+				while (--attempts >= 0 && index == lastIndex) {
+					index = random.nextInt(materials.size());
+				}
+				if (index != lastIndex) {
+					lastIndex = index;
+					BlockState material = materials.get(index).value().defaultBlockState();
+					float depth = this.minDepth + random.nextFloat() * (this.maxDepth - this.minDepth);
+					result.add(new Layer(material, Noises.shiftSeed(Noises.mul(this.noise.value(), depth), random.nextInt()), seed));
+				}
+			}
+			return result;
+		}
+	}
+
+	public record Layer(BlockState material, Noise depth, int seed) {
+		public float computeDepth(float x, float z) {
+			return this.depth.compute(x, z, this.seed);
+		}
+	}
+
+	private class Source implements RuleEvaluator {
+		private MaterialRuleContext surfaceContext;
+		private Noise selector;
+		private List<List<Layer>> strata;
+		private List<Layer> layers;
+		private float[] depthBuffer;
+		private long lastUpdateXZ;
+
+		public Source(MaterialRuleContext surfaceContext, Noise selector, List<List<Layer>> strata) {
+			this.surfaceContext = surfaceContext;
+			this.selector = selector;
+			this.strata = strata;
+			this.lastUpdateXZ = Long.MIN_VALUE;
+		}
+
+		@Nullable
+		@Override
+		public BlockState tryApply(int x, int y, int z) {
+			long column = (long) x << 32 | Integer.toUnsignedLong(z);
+			if(this.lastUpdateXZ != column) {
+				this.initBuffer(x, z);
+				this.lastUpdateXZ = column;
+			}
+
+			Layer last = null;
+			for(int i = 0; i < this.layers.size(); i++) {
+				Layer layer = last = this.layers.get(i);
+				if(y > this.depthBuffer[i]) {
+					return layer.material();
+				}
+			}
+
+			return last != null ? last.material() : null;
+		}
+
+		private void initBuffer(int x, int z) {
+			this.layers = this.selectLayers(x, z);
+			int layerCount = this.layers.size();
+
+			if (this.depthBuffer == null || this.depthBuffer.length < layerCount) {
+				this.depthBuffer = new float[layerCount];
+			}
+
+			int localX = this.surfaceContext.blockX() & 0xF;
+			int localZ = this.surfaceContext.blockZ() & 0xF;
+			int height = ((FullMaterialContext)(Object)this.surfaceContext).terravista$chunk()
+				.getHeight(Heightmap.Types.WORLD_SURFACE_WG, localX, localZ);
+
+			float sum = 0.0F;
+			for(int i = 0; i < layerCount; i++) {
+				Layer layer = this.layers.get(i);
+				float depth = layer.computeDepth(x, z);
+				sum += depth;
+				this.depthBuffer[i] = depth;
+			}
+
+			int y = height;
+			for(int i = 0; i < layerCount; i++) {
+				this.depthBuffer[i] = y -= Math.round((this.depthBuffer[i] / sum) * height);
+			}
+		}
+
+		private List<Layer> selectLayers(int x, int z) {
+			float selector = this.selector.compute(x, z, 0);
+			int index = (int) (selector * this.strata.size());
+			index = Math.min(this.strata.size() - 1, index);
+			return this.strata.get(index);
+		}
+	}
+}

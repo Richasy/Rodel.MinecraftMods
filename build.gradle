@@ -1,0 +1,202 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        terravista {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+if (file('.gradle/verified-maven').isDirectory()) {
+    def localCache = repositories.maven {
+        name = 'VerifiedLocalCache'
+        url = layout.projectDirectory.dir('.gradle/verified-maven')
+    }
+    repositories.remove(localCache)
+    repositories.addFirst(localCache)
+}
+
+configurations {
+    terrainTestRuntime {
+        canBeConsumed = false
+    }
+}
+configurations.testImplementation.extendsFrom(configurations.terrainTestRuntime)
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}@jar"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    terrainTestRuntime platform('org.junit:junit-bom:6.0.1')
+    terrainTestRuntime 'org.junit.jupiter:junit-jupiter'
+    terrainTestRuntime 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+
+sourceSets {
+    acceptanceClient {
+        compileClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.compileClasspath
+        runtimeClasspath = output + compileClasspath
+    }
+    tools {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath = output + compileClasspath
+    }
+    reference {
+        java.srcDir layout.buildDirectory.dir('reference\\src')
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath = output + compileClasspath
+    }
+}
+
+tasks.register('acceptanceClientJar', Jar) {
+    dependsOn acceptanceClientClasses
+    archiveBaseName = 'terravista-acceptance'
+    destinationDirectory = layout.buildDirectory.dir('acceptance')
+    from sourceSets.acceptanceClient.output
+}
+
+tasks.register('generateUpstreamPresets', JavaExec) {
+    group = 'fabric'
+    dependsOn toolsClasses
+    classpath = sourceSets.tools.runtimeClasspath
+    mainClass = 'dev.richasy.terravista.tools.PresetExporter'
+    args layout.projectDirectory.dir('src\\main\\resources').asFile.absolutePath
+}
+
+tasks.register('generateReferenceFixtures', JavaExec) {
+    group = 'verification'
+    dependsOn referenceClasses
+    classpath = sourceSets.reference.runtimeClasspath
+    mainClass = 'dev.richasy.terravista.reference.ReferenceFixtureExporter'
+    args layout.projectDirectory.asFile.absolutePath
+}
+
+tasks.register('generateSceneCatalogue', JavaExec) {
+    group = 'verification'
+    dependsOn referenceClasses
+    classpath = sourceSets.reference.runtimeClasspath
+    mainClass = 'dev.richasy.terravista.reference.ReferenceSceneCatalogue'
+    maxHeapSize = '2G'
+    doFirst {
+        args project.property('scenePreset'), project.findProperty('sceneSeed') ?: '0', project.property('sceneOutput')
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+test {
+    useJUnitPlatform { excludeTags 'upstream' }
+    exclude '**/upstream/**'
+    maxHeapSize = '1G'
+    // The numerical kernel does not need Minecraft, a GPU or client native libraries.
+    classpath = files(sourceSets.test.output, sourceSets.main.output, configurations.terrainTestRuntime)
+}
+
+tasks.register('upstreamTest', Test) {
+    group = 'verification'
+    description = 'Verify the ported numerical engine against the current Minecraft common APIs.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = files(sourceSets.test.output, sourceSets.main.output,
+            sourceSets.main.compileClasspath, configurations.terrainTestRuntime)
+    useJUnitPlatform { includeTags 'upstream' }
+    maxHeapSize = '1G'
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'terravista_test'
+        enableGameTests = true
+        enableClientGameTests = false
+        clearRunDirectory = false
+    }
+}
+
+configurations.named('gametestRuntimeClasspath') {
+    // Mojang's dedicated-server library list contains no LWJGL graphics/audio natives.
+    exclude group: 'org.lwjgl'
+}
+sourceSets.gametest.java.srcDir 'src/testSupport/java'
+sourceSets.acceptanceClient.java.srcDir 'src/testSupport/java'
+tasks.named('processGametestResources') {
+    // Exercise a real large island without copying the entire production noise graph into a fixture.
+    from('src/main/resources/data/terravista') {
+        include 'worldgen/noise_settings/survival_island.json', 'terravista/upstream_preset/survival_island.json'
+        into 'data/terravista_test'
+        rename 'survival_island.json', 'large_island.json'
+        filter { line -> line.replace('"terravista:survival_island"', '"terravista_test:large_island"')
+                .replace('"startingIsland": true,', '"startingIsland": true, "startingIslandSize": "large",') }
+    }
+}
+loom.runConfigs.named('gameTest') {
+    runDir project.findProperty('gameTestRunDir') ?: 'build\\run\\fullPortGameTest'
+    vmArg '-Dfabric.noGui=true'
+    vmArg '-XX:ActiveProcessorCount=4'
+    vmArg '-Xmx2G'
+    if (project.hasProperty('gameTestFilter')) {
+        vmArg "-Dfabric-api.gametest.filter=${project.property('gameTestFilter')}"
+    }
+    if (project.hasProperty('testStructures')) vmArg '-Dterravista.test.structures=true'
+    if (project.hasProperty('testWorldSeed')) vmArg "-Dterravista.test.seed=${project.property('testWorldSeed')}"
+}
+
+def modProperties = [
+    version: project.version,
+    minecraft_version: project.minecraft_version,
+    loader_version: project.loader_version,
+    fabric_api_version: project.fabric_api_version
+]
+
+processResources {
+    inputs.properties modProperties
+    filteringCharset = 'UTF-8'
+    filesMatching('fabric.mod.json') { expand modProperties }
+}
+
+tasks.withType(Jar).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+jar { from('LICENSE', 'NOTICE') }
+tasks.named('sourcesJar') { from('LICENSE', 'NOTICE') }
+
+tasks.register('benchmarkTerrain', JavaExec) {
+    group = 'verification'
+    description = 'Measure deterministic terrain generation without launching Minecraft.'
+    dependsOn testClasses
+    classpath = files(sourceSets.test.output, sourceSets.main.output, configurations.terrainTestRuntime)
+    mainClass = 'dev.richasy.terravista.terrain.TerrainBenchmark'
+}
+
+tasks.register('verifyModJar') {
+    dependsOn jar
+    doLast {
+        def artifact = tasks.named('jar').get().archiveFile.get().asFile
+        new java.util.zip.ZipFile(artifact).withCloseable { archive ->
+            def names = archive.entries().toList().collect { it.name }
+            if (names.any { it.startsWith('data/minecraft/worldgen/') || it.contains('GameTest') || it.contains('Benchmark')
+                    || it.startsWith('dev/richasy/terravista/reference/')
+                    || it.startsWith('dev/richasy/terravista/acceptance/') }) {
+                throw new GradleException('Release jar contains vanilla worldgen overrides or test code')
+            }
+            if (!names.contains('LICENSE') || !names.contains('NOTICE')) {
+                throw new GradleException('Release jar is missing attribution')
+            }
+        }
+    }
+}
+check { dependsOn verifyModJar, upstreamTest }

@@ -1,0 +1,104 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "terravista:full_default",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "terravista:upstream_biomes",
+          "input": {"type": "minecraft:multi_noise", "preset": "minecraft:overworld"},
+          "preset": "terravista:full_default"
+        },
+        "settings": "terravista:full_default"
+      }
+    },
+    "minecraft:the_nether": {
+      "type": "minecraft:the_nether",
+      "generator": {
+        "type": "minecraft:flat",
+        "settings": {
+          "biome": "minecraft:basalt_deltas",
+          "features": false,
+          "lakes": false,
+          "layers": [{"block": "minecraft:bedrock", "height": 1}, {"block": "minecraft:basalt", "height": 3}]
+        }
+      }
+    },
+    "minecraft:the_end": {
+      "type": "minecraft:the_end",
+      "generator": {
+        "type": "minecraft:flat",
+        "settings": {
+          "biome": "minecraft:the_end",
+          "features": false,
+          "lakes": false,
+          "layers": [{"block": "minecraft:bedrock", "height": 1}, {"block": "minecraft:end_stone", "height": 3}]
+        }
+      }
+    },
+    "terravista_test:perfect_world": {
+      "type": "terravista:perfect_world",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "terravista:upstream_biomes",
+          "input": {"type": "minecraft:multi_noise", "preset": "minecraft:overworld"},
+          "preset": "terravista:perfect_world"
+        },
+        "settings": "terravista:perfect_world"
+      }
+    },
+    "terravista_test:survival_island": {
+      "type": "terravista:survival_island",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "terravista:upstream_biomes",
+          "input": {"type": "minecraft:multi_noise", "preset": "minecraft:overworld"},
+          "preset": "terravista:survival_island"
+        },
+        "settings": "terravista:survival_island"
+      }
+    },
+    "terravista_test:large_island": {
+      "type": "terravista:survival_island",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "terravista:upstream_biomes",
+          "input": {"type": "minecraft:multi_noise", "preset": "minecraft:overworld"},
+          "preset": "terravista_test:large_island"
+        },
+        "settings": "terravista_test:large_island"
+      }
+    },
+    "terravista_test:standard": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {"type": "minecraft:multi_noise", "preset": "minecraft:overworld"},
+        "settings": "terravista:standard"
+      }
+    },
+    "terravista_test:full": {
+      "type": "terravista:full_default",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "terravista:upstream_biomes",
+          "input": {"type": "minecraft:multi_noise", "preset": "minecraft:overworld"},
+          "preset": "terravista:full_default"
+        },
+        "settings": "terravista:full_default"
+      }
+    },
+    "terravista_test:grand": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {"type": "minecraft:multi_noise", "preset": "minecraft:overworld"},
+        "settings": "terravista:grand"
+      }
+    }
+  }
+}

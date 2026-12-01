@@ -1,0 +1,32 @@
+{
+  "replace": false,
+  "values": [
+    "terravista:wildflower_meadow",
+    "terravista:mixed_woodland",
+    "terravista:birch_uplands",
+    "terravista:pine_foothills",
+    "terravista:misty_woodland",
+    "terravista:floodplain_woodland",
+    "terravista:reed_marsh",
+    "terravista:alpine_meadow",
+    "terravista:rocky_uplands",
+    "terravista:limestone_hills",
+    "terravista:dry_scrubland",
+    "terravista:golden_savanna",
+    "terravista:tropical_woodland",
+    "terravista:monsoon_forest",
+    "terravista:snowy_pine_woods",
+    "terravista:coastal_heath",
+    "terravista:valley_meadow",
+    "terravista:warm_meadow",
+    "terravista:snowy_clearing",
+    "terravista:cold_river",
+    "terravista:temperate_river",
+    "terravista:warm_river",
+    "terravista:tropical_river",
+    "terravista:cold_lake",
+    "terravista:clearwater_lake",
+    "terravista:warm_lake",
+    "terravista:tropical_lake"
+  ]
+}

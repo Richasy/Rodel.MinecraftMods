@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "terravista:golden_savanna",
+    "terravista:coastal_heath",
+    "terravista:valley_meadow",
+    "terravista:warm_meadow",
+    "terravista:snowy_clearing"
+  ]
+}

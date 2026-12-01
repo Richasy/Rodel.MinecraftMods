@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "terravista:pine_foothills",
+    "terravista:misty_woodland",
+    "terravista:rocky_uplands",
+    "terravista:limestone_hills",
+    "terravista:snowy_pine_woods",
+    "terravista:snowy_clearing",
+    "terravista:cold_river",
+    "terravista:cold_lake"
+  ]
+}

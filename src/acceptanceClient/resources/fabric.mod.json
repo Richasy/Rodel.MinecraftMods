@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "terravista_acceptance",
+  "version": "0.0.1",
+  "name": "Terra Vista Background Acceptance Fixture",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.richasy.terravista.acceptance.BackgroundAcceptanceClient"]
+  },
+  "mixins": ["terravista-acceptance.mixins.json"],
+  "depends": {
+    "terravista": "*",
+    "fabricloader": ">=0.19.5",
+    "fabric-api": "*",
+    "minecraft": "26.3",
+    "java": ">=25"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "terravista:reed_marsh",
+    "terravista:dry_scrubland",
+    "terravista:golden_savanna",
+    "terravista:coastal_heath",
+    "terravista:valley_meadow",
+    "terravista:warm_meadow",
+    "terravista:snowy_clearing"
+  ]
+}

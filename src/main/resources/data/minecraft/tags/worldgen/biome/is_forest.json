@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "terravista:mixed_woodland",
+    "terravista:birch_uplands",
+    "terravista:floodplain_woodland"
+  ]
+}
