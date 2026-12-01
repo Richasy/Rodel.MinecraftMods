@@ -10,8 +10,14 @@ public enum CaveHabitat {
 
     public static CaveHabitat select(NaturalColumn column, float clearance, float temperature,
                                      float surfaceMoisture, float coverage, float climateInfluence) {
+        return select(column, clearance, temperature, surfaceMoisture, coverage, climateInfluence, true);
+    }
+
+    public static CaveHabitat select(NaturalColumn column, float clearance, float temperature,
+                                     float surfaceMoisture, float coverage, float climateInfluence,
+                                     boolean allowSulfur) {
         if (column == null || coverage <= 0 || clearance < 24) return NONE;
-        if (column.volcanic() && clearance >= 36) return SULFUR;
+        if (allowSulfur && column.volcanic() && clearance >= 36) return SULFUR;
         float riparian = (float) Math.exp(-column.waterDistance() / 240);
         float moisture = riparian + (column.wetness() - riparian) * climateInfluence;
         float wet = Math.clamp((moisture * 2 + (surfaceMoisture * climateInfluence + 1) * 0.5f) / 3, 0, 1);

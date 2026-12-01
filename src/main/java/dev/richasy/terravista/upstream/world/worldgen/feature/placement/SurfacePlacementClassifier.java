@@ -20,6 +20,7 @@ import net.minecraft.world.level.levelgen.placement.CountPlacement;
 import net.minecraft.world.level.levelgen.placement.EnvironmentScanPlacement;
 import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
 import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
+import net.minecraft.world.level.levelgen.feature.RootSystemFeature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.placement.OffsetPlacement;
@@ -35,6 +36,11 @@ final class SurfacePlacementClassifier {
 	}
 
 	static Classification classify(PlacedFeature feature, HolderLookup.Provider registries) {
+		// RootSystemFeature (rooted_azalea_tree, rooted_sulfur_spring) relies on a rare
+		// cave-ceiling scan to anchor surface landmarks; rescuing failed scans inflates spawns 30-50x.
+		if (feature.feature().value() instanceof RootSystemFeature) {
+			return Classification.rejected();
+		}
 		List<PlacementModifier> modifiers = feature.placement();
 		int scanIndex = uniqueIndex(modifiers, EnvironmentScanPlacement.class);
 		if (scanIndex < 2 || scanIndex + 1 >= modifiers.size()) {

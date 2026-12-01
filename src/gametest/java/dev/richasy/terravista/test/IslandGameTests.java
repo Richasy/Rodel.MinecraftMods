@@ -348,6 +348,105 @@ public class IslandGameTests {
         helper.succeed();
     }
 
+    @GameTest(dimension="terravista_test:survival_island",maxTicks=2400)
+    public void v6VolcanicIslandKeepsSulfurSpringsRareAndInVolcanicCore(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var context = ((FTFRandomState)(Object)level.getChunkSource().randomState()).generatorContext();
+        var island = context.startingIsland();
+        if (context.preset.world().properties.islandLandformVersion < 6
+                || island.homeKind() != dev.richasy.terravista.terrain.landscape.IslandRelief.Kind.RIFT_SHIELD) {
+            helper.succeed();
+            return;
+        }
+        var sulfurBiomeKey = net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.BIOME,
+                net.minecraft.resources.Identifier.withDefaultNamespace("sulfur_caves"));
+        int sea = context.levels.waterY;
+        int cx0 = island.centerX(), cz0 = island.centerZ();
+        int scan = Math.round(250 * island.homeScale());
+        int minChunkX = (cx0 - scan) >> 4, maxChunkX = (cx0 + scan) >> 4;
+        int minChunkZ = (cz0 - scan) >> 4, maxChunkZ = (cz0 + scan) >> 4;
+
+        int landChunks = 0, undergroundSulfurChunks = 0, surfaceSulfurChunks = 0, nonVolcanicSprings = 0;
+        var springSites = new ArrayList<BlockPos>();
+        var pos = new BlockPos.MutableBlockPos();
+
+        for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
+            for (int cx = minChunkX; cx <= maxChunkX; cx++) {
+                var gCenter = island.homeGround((cx << 4) + 8, (cz << 4) + 8);
+                if (gCenter.shore() <= 0) continue;
+                landChunks++;
+                var chunk = level.getChunk(cx, cz);
+                boolean hasUgSulfur = false, hasSurfaceSpring = false;
+                for (int qy = -12; qy <= 8 && !hasUgSulfur; qy += 4) {
+                    for (int qz = 0; qz < 4 && !hasUgSulfur; qz += 2) {
+                        for (int qx = 0; qx < 4 && !hasUgSulfur; qx += 2) {
+                            if (chunk.getNoiseBiome((cx << 2) + qx, qy, (cz << 2) + qz).is(sulfurBiomeKey)) {
+                                hasUgSulfur = true;
+                            }
+                        }
+                    }
+                }
+                if (hasUgSulfur) undergroundSulfurChunks++;
+
+                int bx0 = cx << 4, bz0 = cz << 4;
+                for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+                    int bx = bx0 + x, bz = bz0 + z;
+                    int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    for (int y = Math.max(sea, top - 10); y <= Math.min(top + 2, level.getMaxY() - 1); y++) {
+                        if (chunk.getBlockState(pos.set(bx, y, bz)).is(Blocks.POTENT_SULFUR)) {
+                            hasSurfaceSpring = true;
+                            BlockPos hit = pos.immutable();
+                            boolean merged = false;
+                            for (var existing : springSites) {
+                                int dx = existing.getX() - hit.getX(), dz = existing.getZ() - hit.getZ();
+                                if (dx * dx + dz * dz <= 24 * 24) { merged = true; break; }
+                            }
+                            if (!merged) {
+                                springSites.add(hit);
+                                boolean nearVolcanic = false;
+                                for (int oz = -12; oz <= 12 && !nearVolcanic; oz += 6) {
+                                    for (int ox = -12; ox <= 12 && !nearVolcanic; ox += 6) {
+                                        if (island.homeGround(bx + ox, bz + oz).skin()
+                                                == dev.richasy.terravista.terrain.landscape.IslandRelief.Skin.VOLCANIC_ROCK) {
+                                            nearVolcanic = true;
+                                        }
+                                    }
+                                }
+                                if (!nearVolcanic) nonVolcanicSprings++;
+                            }
+                        }
+                    }
+                }
+                if (hasSurfaceSpring) surfaceSulfurChunks++;
+            }
+        }
+        BlockPos spawn = dev.richasy.terravista.worldgen.full.UpstreamSpawnFinder.findNaturalStart(
+                level.getChunkSource().randomState(), context);
+        double minSpawnDist = springSites.stream()
+                .mapToDouble(p -> Math.hypot(p.getX() - spawn.getX(), p.getZ() - spawn.getZ()))
+                .min().orElse(Double.POSITIVE_INFINITY);
+        LoggerFactory.getLogger("TerraVistaTests").info(
+                "VOLCANIC SULFUR AUDIT seed={} landChunks={} ugSulfurChunks={} ({}) surfaceSpringChunks={} distinctSprings={} nonVolcanic={} minSpawnDist={} spawn={} sites={}",
+                level.getSeed(), landChunks, undergroundSulfurChunks,
+                String.format(java.util.Locale.ROOT, "%.1f%%", undergroundSulfurChunks * 100.0 / Math.max(1, landChunks)),
+                surfaceSulfurChunks, springSites.size(), nonVolcanicSprings,
+                Double.isFinite(minSpawnDist) ? String.format(java.util.Locale.ROOT, "%.1f", minSpawnDist) : "n/a",
+                spawn, springSites);
+        helper.assertTrue(undergroundSulfurChunks >= 20,
+                "Volcanic island must still host a genuine underground sulfur cave chamber: " + undergroundSulfurChunks);
+        helper.assertTrue(undergroundSulfurChunks <= landChunks * 0.48,
+                "Underground sulfur caves must stay concentrated in the volcanic core rather than blanketing the whole island: "
+                        + undergroundSulfurChunks + "/" + landChunks);
+        helper.assertTrue(nonVolcanicSprings == 0,
+                "Surface sulfur springs must not erupt inside non-volcanic meadows/forests: " + nonVolcanicSprings + " " + springSites);
+        helper.assertTrue(springSites.size() <= 8,
+                "Surface sulfur springs on a volcanic island must remain rare geothermal accents: " + springSites.size() + " " + springSites);
+        helper.assertTrue(springSites.isEmpty() || minSpawnDist >= 32.0,
+                "Surface sulfur springs must stay clear of player spawn: minSpawnDist=" + minSpawnDist + " spawn=" + spawn + " sites=" + springSites);
+        helper.succeed();
+    }
+
     private static boolean isMineralOre(net.minecraft.world.level.block.state.BlockState s) {
         return s.is(Blocks.COAL_ORE) || s.is(Blocks.DEEPSLATE_COAL_ORE)
                 || s.is(Blocks.COPPER_ORE) || s.is(Blocks.DEEPSLATE_COPPER_ORE)

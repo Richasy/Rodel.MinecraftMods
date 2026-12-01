@@ -208,10 +208,20 @@ public final class FullBiomeSource extends BiomeSource {
         if (clearance < 24 && !nativeCandidate) return ecosystem(owner, target, original, x, z);
         if (layout.isCaveCandidate(original) && !nativeCandidate) return original;
         var settings = preset.value().climate().biomeShape;
-        var column = context.climateCell(QuartPos.toBlock(x), QuartPos.toBlock(z)).natural;
+        int bx = QuartPos.toBlock(x), bz = QuartPos.toBlock(z);
+        var column = context.climateCell(bx, bz).natural;
+        boolean allowSulfur = true;
+        var island = context.startingIsland();
+        if (island != null && preset.value().world().properties.islandLandformVersion >= 6
+                && island.weight(bx, bz) >= 0.5f) {
+            var g = island.ground(bx, bz);
+            allowSulfur = g.kind() == dev.richasy.terravista.terrain.landscape.IslandRelief.Kind.RIFT_SHIELD
+                    && g.skin() == dev.richasy.terravista.terrain.landscape.IslandRelief.Skin.VOLCANIC_ROCK
+                    && g.shore() > 14f;
+        }
         CaveHabitat habitat = CaveHabitat.select(column, clearance,
                 Climate.unquantizeCoord(target.temperature()), Climate.unquantizeCoord(target.humidity()),
-                settings.undergroundBiomeCoverage(), settings.undergroundBiomeClimateInfluence());
+                settings.undergroundBiomeCoverage(), settings.undergroundBiomeClimateInfluence(), allowSulfur);
         return switch (habitat) {
             case LUSH -> biomes.getOrThrow(Biomes.LUSH_CAVES);
             case DRIPSTONE -> biomes.getOrThrow(Biomes.DRIPSTONE_CAVES);

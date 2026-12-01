@@ -8,13 +8,15 @@ Minecraft **26.3 / Fabric / Java 25** 主世界地形模组。基于 FreeTerraFo
 
 安装 Fabric Loader **0.19.5+**、Fabric API **0.162.0+26.3 或同版本兼容更新**，以及：
 
-`build\libs\terravista-0.2.0-alpha.26+26.3.jar`
+`build\libs\terravista-0.2.0-alpha.27+26.3.jar`
 
 入口：**单人游戏 → 创建新的世界 → 世界 → 世界类型 → 完美世界**。这是新建世界菜单中唯一的 Terra Vista 模式；原版世界类型不变。右侧 **自定义** 可编辑参数、查看真实算法的 2D/3D 预览，以及保存、载入 JSON 或导出世界数据包；重置按钮恢复“完美世界”，不再轮换八套旧预设。
 
 | 世界类型 | 预设 ID | Y 范围 |
 |---|---|---|
 | 完美世界 | `terravista:perfect_world` | -64…319 |
+
+**火山岛地表硫磺喷泉收束与洞穴根系防误救（alpha.27）。** 修复 `SurfacePlacementClassifier` 在主世界（`minecraft:overworld`）将 `RootSystemFeature`（`rooted_sulfur_spring`、`rooted_azalea_tree`）误判为常规洞穴表面装饰并全列强救、导致地表硫磺喷泉被放大 30–50 倍的缺陷；同步将 v6 裂谷火山岛（`RIFT_SHIELD`）地底 `minecraft:sulfur_caves` 收束至火山岩核区（保留完整地下硫磺洞穴与硫磺池，不再铺满外围草甸与林地下方），并在 `entranceVersion >= 6` 下校准地表硫磺喷泉采样与确定性地热喷口间距门控，使火山岛地表仅在火山口与裂谷岩区零星点缀少数硫磺泉，避开草甸、森林、海岸、出生点与步入式洞廊。
 
 **孤岛海岸水文修复与自然沙滩岸带（alpha.26）。** 修复 Minecraft 26.3 `NoiseBasedAquifer` 因 `preliminary_surface_level` 未对齐原版下界偏移（`adjustSurfaceLevel(+8)`）导致的浅海与海湾误判干洞、露出 `Y=55..61` 干草地及 1 格厚挡水堤坝缺陷，并为狭窄海峡/峡湾补充海洋柱水位保护；同步抬升 v6 孤岛近岸滩肩，使 `shore>=3` 稳定高于海平面（实心顶面 `Y>=63`），并拓宽非悬崖/非火山岬角岸段的自然沙滩带，保留海蚀拱门、岩岸海蚀洞与 v0–v5 旧存档兼容性。
 

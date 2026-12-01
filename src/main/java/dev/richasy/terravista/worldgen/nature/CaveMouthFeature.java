@@ -31,6 +31,9 @@ public final class CaveMouthFeature extends Feature<NoneFeatureConfiguration> {
         if(generator.preset.caves().entranceVersion>=4) {
             // These run after density/aquifers. A sulfur pool can remove the floor under an already dry passage.
             int x=position.getX(), y=position.getY(), z=position.getZ();
+            if (generator.preset.caves().entranceVersion >= 6 && isRootedSulfurSpring(level, feature)) {
+                return allowsRootedSulfurSpring(level, generator, landscape, x, y, z);
+            }
             if(feature instanceof net.minecraft.world.level.levelgen.feature.LakeFeature
                     && crossesWalk(landscape,x,y,z,8,4,4)) return false;
             if(feature instanceof net.minecraft.world.level.levelgen.feature.WaterloggedVegetationPatchFeature
@@ -51,6 +54,77 @@ public final class CaveMouthFeature extends Feature<NoneFeatureConfiguration> {
         var cell = generator.climateCell(position.getX(), position.getZ());
         int surface = generator.levels.scale(cell.height);
         return position.getY() < surface - 16 || position.getY() > surface + 48;
+    }
+
+    private static boolean isRootedSulfurSpring(WorldGenLevel level,
+                                                net.minecraft.world.level.levelgen.feature.Feature feature) {
+        if (!(feature instanceof net.minecraft.world.level.levelgen.feature.RootSystemFeature root)) return false;
+        return root.rootStateProvider().value()
+                .getState(level, net.minecraft.util.RandomSource.create(0L), BlockPos.ZERO)
+                .is(Blocks.SULFUR);
+    }
+
+    private static boolean allowsRootedSulfurSpring(WorldGenLevel level, GeneratorContext generator,
+                                                    CoupledLandscape landscape, int x, int y, int z) {
+        var cell = generator.climateCell(x, z);
+        int surfaceY = generator.levels.scale(cell.height);
+        int midY = (y + surfaceY) / 2;
+        int halfSpan = Math.max(10, Math.abs(surfaceY - y) / 2 + 12);
+        if (crossesWalk(landscape, x, midY, z, 12, halfSpan, halfSpan) || !landscape.mouthsNear(x, z, 32).isEmpty()) {
+            return false;
+        }
+        var island = generator.startingIsland();
+        boolean onIsland = island != null && island.weight(x, z) >= 0.5f;
+        if (onIsland) {
+            var g = island.ground(x, z);
+            if (g.kind() != dev.richasy.terravista.terrain.landscape.IslandRelief.Kind.RIFT_SHIELD
+                    || g.skin() != dev.richasy.terravista.terrain.landscape.IslandRelief.Skin.VOLCANIC_ROCK
+                    || g.shore() < 18f) {
+                return false;
+            }
+        }
+        if (!inGeothermalVentPocket(generator.worldSeed, x, z, onIsland)) {
+            return false;
+        }
+        return !hasNearbySurfaceSpring(level, x, surfaceY, z, 16);
+    }
+
+    private static boolean hasNearbySurfaceSpring(WorldGenLevel level, int x, int surfaceY, int z, int radius) {
+        int minY = Math.max(level.getMinY(), surfaceY - 12);
+        int maxY = Math.min(level.getMaxY() - 1, surfaceY + 8);
+        var pos = new BlockPos.MutableBlockPos();
+        for (int dz = -radius; dz <= radius; dz++) {
+            int bz = z + dz;
+            for (int dx = -radius; dx <= radius; dx++) {
+                int bx = x + dx;
+                if (!level.hasChunk(bx >> 4, bz >> 4)) continue;
+                for (int y = minY; y <= maxY; y++) {
+                    if (level.getBlockState(pos.set(bx, y, bz)).is(Blocks.POTENT_SULFUR)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    public static boolean inGeothermalVentPocket(long worldSeed, int x, int z, boolean islandVolcanicCore) {
+        final int cellSize = islandVolcanicCore ? 56 : 84;
+        final int margin = islandVolcanicCore ? 17 : 24;
+        final int halfWindow = 8;
+        int cx = Math.floorDiv(x, cellSize);
+        int cz = Math.floorDiv(z, cellSize);
+        long h = mix64(worldSeed ^ (cx * 0x9E3779B97F4A7C15L) ^ (cz * 0xBF58476D1CE4E5B9L) ^ 0x51C0F3E1L);
+        int span = cellSize - 2 * margin + 1;
+        int vx = cx * cellSize + margin + Math.floorMod((int) h, span);
+        int vz = cz * cellSize + margin + Math.floorMod((int) (h >>> 32), span);
+        return Math.abs(x - vx) <= halfWindow && Math.abs(z - vz) <= halfWindow;
+    }
+
+    private static long mix64(long z) {
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return z ^ (z >>> 31);
     }
 
     @Override

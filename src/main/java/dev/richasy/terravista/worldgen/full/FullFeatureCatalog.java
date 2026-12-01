@@ -14,12 +14,27 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.data.worldgen.features.CaveFeatures;
+import net.minecraft.data.worldgen.placement.CavePlacements;
 import net.minecraft.data.worldgen.placement.MiscOverworldPlacements;
+import net.minecraft.data.worldgen.placement.PlacementUtils;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.valueproviders.ConstantInt;
+import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.placement.BiomeFilter;
+import net.minecraft.world.level.levelgen.placement.CountPlacement;
+import net.minecraft.world.level.levelgen.placement.EnvironmentScanPlacement;
+import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
+import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
+import net.minecraft.world.level.levelgen.placement.OffsetPlacement;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
 import com.mojang.serialization.JsonOps;
@@ -47,6 +62,19 @@ public final class FullFeatureCatalog {
         MappedRegistry<BiomeModifier> biomeModifiers = scopes.create(FTFRegistries.BIOME_MODIFIER);
         PresetConfiguredFeatures.bootstrap(preset, scopes.bootstrap(configured));
         PresetPlacedFeatures.bootstrap(preset, scopes.bootstrap(placed));
+        if (preset.caves().entranceVersion >= 6) {
+            features.get(CaveFeatures.ROOTED_SULFUR_SPRING).ifPresent(sulfurSpring -> PlacementUtils.register(
+                    scopes.bootstrap(placed),
+                    CavePlacements.ROOTED_SULFUR_SPRING,
+                    sulfurSpring,
+                    CountPlacement.of(UniformInt.of(72, 92)),
+                    InSquarePlacement.spread(),
+                    HeightRangePlacement.uniform(VerticalAnchor.aboveBottom(0), VerticalAnchor.absolute(96)),
+                    EnvironmentScanPlacement.scanningFor(Direction.UP, BlockPredicate.solid(),
+                            BlockPredicate.matchesTag(BlockTags.AIR), 24),
+                    OffsetPlacement.vertical(ConstantInt.of(-1)),
+                    BiomeFilter.biome()));
+        }
         PresetBiomeModifierData.bootstrap(preset, scopes.bootstrap(biomeModifiers));
         configured.freeze();
         placed.freeze();

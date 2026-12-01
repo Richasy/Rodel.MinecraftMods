@@ -36,8 +36,16 @@ class NaturalCavesTest {
         assertEquals(CaveHabitat.DRIPSTONE, CaveHabitat.select(dryCarbonate, 64, 0.6f, -0.8f, 0.25f));
         assertEquals(CaveHabitat.NONE, CaveHabitat.select(crystalline, 64, 0.3f, 0.5f, 0.25f));
         assertEquals(CaveHabitat.SULFUR, CaveHabitat.select(volcanic, 64, 0.3f, -0.4f, 0.25f));
+        assertEquals(CaveHabitat.NONE, CaveHabitat.select(volcanic, 64, 0.3f, -0.4f, 0.25f, 1, false));
         assertEquals(CaveHabitat.NONE, CaveHabitat.select(wetCarbonate, 8, 0.3f, 0.5f, 0.25f));
         assertEquals(CaveHabitat.NONE, CaveHabitat.select(wetCarbonate, 64, 0.3f, 0.5f, 0));
+    }
+
+    @Test
+    void sulfurHabitatRespectsAllowSulfurToggleWithoutSuppressingOtherHabitats() {
+        NaturalColumn volcanicCarbonate = column(1, 0.9f, true, 16, 0, 16, 0);
+        assertEquals(CaveHabitat.SULFUR, CaveHabitat.select(volcanicCarbonate, 64, 0.3f, 0.5f, 0.25f, 1, true));
+        assertEquals(CaveHabitat.LUSH, CaveHabitat.select(volcanicCarbonate, 64, 0.3f, 0.5f, 0.25f, 1, false));
     }
 
     private static NaturalColumn column(float carbonate, float wetness, boolean volcanic,
