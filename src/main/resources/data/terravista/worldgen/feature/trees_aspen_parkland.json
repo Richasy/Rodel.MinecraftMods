@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:random_selector",
+  "default": "minecraft:birch_checked",
+  "features": [
+    {
+      "chance": 0.52,
+      "feature": "terravista:tree_tall_aspen_checked"
+    },
+    {
+      "chance": 0.22,
+      "feature": "minecraft:super_birch_bees_0002"
+    },
+    {
+      "chance": 0.015,
+      "feature": "minecraft:fallen_birch_tree"
+    }
+  ]
+}

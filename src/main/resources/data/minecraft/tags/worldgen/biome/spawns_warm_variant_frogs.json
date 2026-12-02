@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "terravista:dry_scrubland",
+    "terravista:golden_savanna",
+    "terravista:tropical_woodland",
+    "terravista:monsoon_forest",
+    "terravista:warm_meadow",
+    "terravista:canyon_oasis",
+    "terravista:mediterranean_chaparral",
+    "terravista:cypress_hills",
+    "terravista:semiarid_steppe",
+    "terravista:blooming_desert",
+    "terravista:lush_rainforest",
+    "terravista:painted_mesa",
+    "terravista:warm_river",
+    "terravista:tropical_river",
+    "terravista:warm_lake",
+    "terravista:tropical_lake"
+  ]
+}

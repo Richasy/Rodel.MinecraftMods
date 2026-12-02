@@ -15,6 +15,7 @@ public final class DrainageBasin {
     }
 
     public static final class Sample {
+        public static final int MAX_REACHES = 32;
         public float height;
         public float filledHeight;
         public float lakeLevel;
@@ -26,9 +27,24 @@ public final class DrainageBasin {
         public float flowX;
         public float flowZ;
         public float discharge, grade, bend, signedDistance, riverX, riverZ, confinement, bankTilt;
+        public int reachCount;
+        public final float[] reachDistance = new float[MAX_REACHES];
+        public final float[] reachWater = new float[MAX_REACHES];
+        public final float[] reachDischarge = new float[MAX_REACHES];
+        public final float[] reachGrade = new float[MAX_REACHES];
+        public final float[] reachBend = new float[MAX_REACHES];
+        public final float[] reachSignedDistance = new float[MAX_REACHES];
+        public final float[] reachConfinement = new float[MAX_REACHES];
+        public final float[] reachBankTilt = new float[MAX_REACHES];
+        private float maxReachDistance;
+        private float segDist, segWater, segFlow, segDischarge, segGrade, segBend;
+        private float segFlowX, segFlowZ, segSignedDist, segX, segZ, segConf, segTilt;
         public float localRelief, terrainPosition;
         public float mountainWeight;
-        private final int[] candidates = new int[8];
+        public float rainShadow;
+        public float basinTemperature;
+        public float basinMoisture;
+        private final int[] candidates = new int[160];
     }
 
     private record QueueNode(int index, float priority, int source) {
@@ -46,11 +62,16 @@ public final class DrainageBasin {
     private final float[] water;
     private final boolean[] land;
     private final byte[] mountains;
+    private final float[] rainShadow;
+    private final float[] basinTemp;
+    private final float[] basinMoist;
     private final int[] parent;
     private final int[] accumulation;
     private final float[] runoff;
     private final float[] discharge;
     private final float[] grade;
+    private final float[] nodeConfinement;
+    private final float[] nodeBankTilt;
     private final boolean varied;
     private final int[] upstream;
     private final byte[] tributaries;
@@ -103,6 +124,8 @@ public final class DrainageBasin {
         this.height = height.clone();
         this.land = land.clone();
         this.mountains = mountains == null ? null : mountains.clone();
+        this.basinTemp = temperature == null ? null : temperature.clone();
+        this.basinMoist = moisture == null ? null : moisture.clone();
         int count = height.length;
         filled = new float[count];
         water = new float[count];
@@ -113,6 +136,8 @@ public final class DrainageBasin {
         runoff = new float[count];
         discharge = new float[count];
         grade = new float[count];
+        nodeConfinement = varied ? new float[count] : null;
+        nodeBankTilt = varied ? new float[count] : null;
         upstream = new int[count];
         tributaries = new byte[count];
         lake = new int[count];
@@ -190,7 +215,9 @@ public final class DrainageBasin {
         for (int node = 0; node < count; node++) {
             if (parent[node] >= 0) grade[node] = Math.max(0, water[node] - water[parent[node]]) / edgeLength(node, parent[node]);
         }
+        if (varied) computeSmoothConfinement();
         findNearestWater();
+        rainShadow = computeRainShadow(parameters.seed());
         livingRegions=!buildLivingRegions || regionalVolcanoes==null ? null : new LivingRegions(size,spacing,originX,originZ,seaLevel,
                 parameters.seed(),this.height,this.land,lake,nearestWater,regionalVolcanoes);
         wonders=carbonate==null ? null : new GeologicalWonders(size,spacing,originX,originZ,seaLevel,
@@ -321,6 +348,9 @@ public final class DrainageBasin {
         result.height = bilerp(height[a], height[b], height[c], height[d], fx, fz);
         result.mountainWeight = mountains == null ? 0 : bilerp(mountains[a], mountains[b], mountains[c], mountains[d],
                 fx*fx*(3-2*fx), fz*fz*(3-2*fz));
+        result.rainShadow = bilerp(rainShadow[a], rainShadow[b], rainShadow[c], rainShadow[d], fx, fz);
+        result.basinTemperature = basinTemp == null ? 0f : bilerp(basinTemp[a], basinTemp[b], basinTemp[c], basinTemp[d], fx, fz);
+        result.basinMoisture = basinMoist == null ? 0f : bilerp(basinMoist[a], basinMoist[b], basinMoist[c], basinMoist[d], fx, fz);
         result.filledHeight = bilerp(filled[a], filled[b], filled[c], filled[d], fx, fz);
         result.lakeLevel = Float.NaN;
         result.isletFloor = Float.NaN;
@@ -333,10 +363,12 @@ public final class DrainageBasin {
         result.riverX = worldX;
         result.riverZ = worldZ;
         result.confinement = result.bankTilt = 0;
+        result.reachCount = 0;
+        result.maxReachDistance = Float.POSITIVE_INFINITY;
         int candidates = 0;
         for (int corner = 0; corner < 4; corner++) {
             int i = a + (corner & 1) + (corner >>> 1) * size;
-            result.candidates[candidates++] = i;
+            if (channel(i)) candidates = addCandidate(result.candidates, candidates, i);
             if (lake[i] >= 0 && result.filledHeight - result.height > 0.15f
                     && result.height < filled[i] - 0.15f) {
                 if (!Float.isFinite(result.lakeLevel) || filled[i] < result.lakeLevel) result.lakeLevel = filled[i];
@@ -345,23 +377,37 @@ public final class DrainageBasin {
                 int nearest = nearestWater[i];
                 double dx = gx - nearest % size, dz = gz - nearest / size;
                 result.waterDistance = Math.min(result.waterDistance, (float) Math.hypot(dx, dz) * spacing);
-                boolean seen = false;
-                for (int j = 0; j < candidates; j++) if (result.candidates[j] == nearest) seen = true;
-                if (!seen && candidates < result.candidates.length) result.candidates[candidates++] = nearest;
+                if (channel(nearest)) {
+                    candidates = addCandidate(result.candidates, candidates, nearest);
+                    int p = parent[nearest];
+                    if (p >= 0 && channel(p)) candidates = addCandidate(result.candidates, candidates, p);
+                    int nx = nearest % size, nz = nearest / size;
+                    for (int dzN = -1; dzN <= 1; dzN++) {
+                        for (int dxN = -1; dxN <= 1; dxN++) {
+                            int cx = nx + dxN, cz = nz + dzN;
+                            if ((dxN == 0 && dzN == 0) || cx < 0 || cz < 0 || cx >= size || cz >= size) continue;
+                            int child = cz * size + cx;
+                            if (parent[child] == nearest && channel(child)) {
+                                candidates = addCandidate(result.candidates, candidates, child);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Scan all channel nodes across a 10x10 grid ring (>= 4 * spacing = 256+ blocks) so no carving valley
+        // reach pops in or out across grid-cell boundaries.
+        int minGx = Math.max(0, x - 4), maxGx = Math.min(size - 1, x + 5);
+        int minGz = Math.max(0, z - 4), maxGz = Math.min(size - 1, z + 5);
+        for (int gzRing = minGz; gzRing <= maxGz; gzRing++) {
+            int row = gzRing * size;
+            for (int gxRing = minGx; gxRing <= maxGx; gxRing++) {
+                int cellIdx = row + gxRing;
+                if (channel(cellIdx)) candidates = addCandidate(result.candidates, candidates, cellIdx);
             }
         }
         for (int i = 0; i < candidates; i++) {
-            int node = result.candidates[i];
-            segment(node, gx, gz, result);
-            int nx = node % size, nz = node / size;
-            for (int dz = -1; dz <= 1; dz++) {
-                for (int dx = -1; dx <= 1; dx++) {
-                    int cx = nx + dx, cz = nz + dz;
-                    if ((dx == 0 && dz == 0) || cx < 0 || cz < 0 || cx >= size || cz >= size) continue;
-                    int child = cz * size + cx;
-                    if (parent[child] == node) segment(child, gx, gz, result);
-                }
-            }
+            segment(result.candidates[i], gx, gz, result);
         }
         result.waterDistance = Math.min(result.waterDistance, result.riverDistance);
         if(pools!=null) {
@@ -372,12 +418,61 @@ public final class DrainageBasin {
             }
         }
         if (Float.isFinite(result.lakeLevel)) result.waterDistance = 0;
-        if (varied && Float.isFinite(result.riverDistance)) {
-            float rx = (result.riverX - originX) / spacing, rz = (result.riverZ - originZ) / spacing;
-            float nx = -result.flowZ * 0.75f, nz = result.flowX * 0.75f;
-            float center = heightAt(rx, rz), left = heightAt(rx + nx, rz + nz), right = heightAt(rx - nx, rz - nz);
-            result.confinement = Math.clamp(((left + right) * 0.5f - center) / (spacing * 0.5f), 0, 1);
-            result.bankTilt = Math.clamp((left - right) / spacing, -1, 1);
+    }
+
+    private static int addCandidate(int[] arr, int count, int value) {
+        for (int i = 0; i < count; i++) {
+            if (arr[i] == value) return count;
+        }
+        if (count < arr.length) arr[count++] = value;
+        return count;
+    }
+
+    /** Precomputes valley confinement and bank tilt per channel node and smooths them along the river network. */
+    private void computeSmoothConfinement() {
+        int count = height.length;
+        float[] rawConf = new float[count];
+        float[] rawTilt = new float[count];
+        for (int node = 0; node < count; node++) {
+            if (!channel(node)) continue;
+            int downstream = parent[node];
+            if (downstream < 0) continue;
+            float fx = (downstream % size) - (node % size);
+            float fz = (downstream / size) - (node / size);
+            float len = (float) Math.hypot(fx, fz);
+            if (len < 1e-4f) continue;
+            fx /= len;
+            fz /= len;
+            float rx = node % size, rz = node / size;
+            float nx = -fz * 0.85f, nz = fx * 0.85f;
+            float center = height[node];
+            float left = heightAt(rx + nx, rz + nz);
+            float right = heightAt(rx - nx, rz - nz);
+            rawConf[node] = Math.clamp(((left + right) * 0.5f - center) / (spacing * 0.5f), 0, 1);
+            rawTilt[node] = Math.clamp((left - right) / spacing, -1, 1);
+        }
+        // Two passes of along-channel smoothing eliminate abrupt bend confinement jumps.
+        float[] cSrc = rawConf, cDst = nodeConfinement;
+        float[] tSrc = rawTilt, tDst = nodeBankTilt;
+        for (int pass = 0; pass < 2; pass++) {
+            for (int node = 0; node < count; node++) {
+                if (!channel(node)) { cDst[node] = 0; tDst[node] = 0; continue; }
+                float wSum = 2f;
+                float cAcc = cSrc[node] * 2f;
+                float tAcc = tSrc[node] * 2f;
+                int p = parent[node];
+                if (p >= 0 && channel(p)) { cAcc += cSrc[p]; tAcc += tSrc[p]; wSum += 1f; }
+                if (tributaries[node] == 1) {
+                    int u = upstream[node];
+                    if (u >= 0 && channel(u)) { cAcc += cSrc[u]; tAcc += tSrc[u]; wSum += 1f; }
+                }
+                cDst[node] = cAcc / wSum;
+                tDst[node] = tAcc / wSum;
+            }
+            if (pass == 0) {
+                System.arraycopy(cDst, 0, cSrc, 0, count);
+                System.arraycopy(tDst, 0, tSrc, 0, count);
+            }
         }
     }
 
@@ -439,11 +534,16 @@ public final class DrainageBasin {
                 ? (discharge[node] + discharge[downstream]) * 0.5f : discharge[node];
         float startGrade = hasUpstream ? (grade[child] + grade[node]) * 0.5f : grade[node];
         float endGrade = continues ? (grade[node] + grade[downstream]) * 0.5f : grade[node];
+        float startConf = varied ? (hasUpstream ? (nodeConfinement[child] + nodeConfinement[node]) * 0.5f : nodeConfinement[node]) : 0f;
+        float endConf = varied ? (continues ? (nodeConfinement[node] + nodeConfinement[downstream]) * 0.5f : nodeConfinement[node]) : 0f;
+        float startTilt = varied ? (hasUpstream ? (nodeBankTilt[child] + nodeBankTilt[node]) * 0.5f : nodeBankTilt[node]) : 0f;
+        float endTilt = varied ? (continues ? (nodeBankTilt[node] + nodeBankTilt[downstream]) * 0.5f : nodeBankTilt[node]) : 0f;
         float turn = 0;
         if (hasUpstream) {
             float ix = nx - child % size, iz = nz - child / size, ox = px - nx, oz = pz - nz;
             turn = (ix * oz - iz * ox) / (float) Math.sqrt((ix * ix + iz * iz) * (ox * ox + oz * oz));
         }
+        result.segDist = Float.POSITIVE_INFINITY;
         if (hasUpstream) {
             float previousX = ax, previousZ = az;
             for (int step = 1; step <= 6; step++) {
@@ -455,41 +555,108 @@ public final class DrainageBasin {
                         lerp(startFlow, endFlow, (step - 1) / 6f), lerp(startFlow, endFlow, t),
                         lerp(startDischarge, endDischarge, (step - 1) / 6f), lerp(startDischarge, endDischarge, t),
                         lerp(startGrade, endGrade, (step - 1) / 6f), lerp(startGrade, endGrade, t),
-                        turn * 4 * ((step - 1) / 6f) * (1 - (step - 1) / 6f), turn * 4 * t * (1 - t), x, z, result);
+                        turn * 4 * ((step - 1) / 6f) * (1 - (step - 1) / 6f), turn * 4 * t * (1 - t),
+                        lerp(startConf, endConf, (step - 1) / 6f), lerp(startConf, endConf, t),
+                        lerp(startTilt, endTilt, (step - 1) / 6f), lerp(startTilt, endTilt, t),
+                        x, z, result);
                 previousX = nextX;
                 previousZ = nextZ;
             }
         } else {
             line(ax, az, cx, cz, startWater, endWater, startFlow, endFlow,
-                    startDischarge, endDischarge, startGrade, endGrade, 0, 0, x, z, result);
+                    startDischarge, endDischarge, startGrade, endGrade, 0, 0,
+                    startConf, endConf, startTilt, endTilt, x, z, result);
         }
         if (continues && tributaries[downstream] != 1) {
+            float dConf = varied ? nodeConfinement[downstream] : 0f;
+            float dTilt = varied ? nodeBankTilt[downstream] : 0f;
             line(cx, cz, px, pz, endWater, water[downstream], endFlow, accumulation[downstream],
-                    endDischarge, endDischarge, endGrade, grade[downstream], 0, 0, x, z, result);
+                    endDischarge, endDischarge, endGrade, grade[downstream], 0, 0,
+                    endConf, dConf, endTilt, dTilt, x, z, result);
         }
+        commitSegment(result);
     }
 
     private void line(float ax, float az, float bx, float bz, float startWater, float endWater,
                       float startFlow, float endFlow, float startDischarge, float endDischarge,
-                      float startGrade, float endGrade, float startBend, float endBend, float x, float z, Sample result) {
+                      float startGrade, float endGrade, float startBend, float endBend,
+                      float startConf, float endConf, float startTilt, float endTilt,
+                      float x, float z, Sample result) {
         float dx = bx - ax, dz = bz - az;
         float lengthSquared = dx * dx + dz * dz;
         if (lengthSquared < 0.000001f) return;
         float t = Math.clamp(((x - ax) * dx + (z - az) * dz) / lengthSquared, 0, 1);
         float distance = (float) Math.hypot(x - ax - t * dx, z - az - t * dz) * spacing;
-        if (distance >= result.riverDistance) return;
-        result.riverDistance = distance;
-        result.riverLevel = lerp(startWater, endWater, t);
-        result.accumulation = lerp(startFlow, endFlow, t);
-        result.discharge = lerp(startDischarge, endDischarge, t);
-        result.grade = lerp(startGrade, endGrade, t);
-        result.bend = lerp(startBend, endBend, t);
+        if (distance >= result.segDist) return;
         float length = (float) Math.sqrt(lengthSquared);
-        result.flowX = dx / length;
-        result.flowZ = dz / length;
-        result.signedDistance = (dx * (z - az) - dz * (x - ax)) / length * spacing;
-        result.riverX = originX + (ax + t * dx) * spacing;
-        result.riverZ = originZ + (az + t * dz) * spacing;
+        result.segDist = distance;
+        result.segWater = lerp(startWater, endWater, t);
+        result.segX = originX + (ax + t * dx) * spacing;
+        result.segZ = originZ + (az + t * dz) * spacing;
+        result.segFlowX = dx / length;
+        result.segFlowZ = dz / length;
+        result.segSignedDist = (dx * (z - az) - dz * (x - ax)) / length * spacing;
+        result.segFlow = lerp(startFlow, endFlow, t);
+        result.segDischarge = lerp(startDischarge, endDischarge, t);
+        result.segGrade = lerp(startGrade, endGrade, t);
+        result.segBend = lerp(startBend, endBend, t);
+        result.segConf = lerp(startConf, endConf, t);
+        result.segTilt = lerp(startTilt, endTilt, t);
+    }
+
+    private static void commitSegment(Sample result) {
+        float distance = result.segDist;
+        if (!Float.isFinite(distance)) return;
+        if (distance < result.riverDistance) {
+            writePrimary(result, distance, result.segWater, result.segFlow, result.segDischarge,
+                    result.segGrade, result.segBend, result.segFlowX, result.segFlowZ,
+                    result.segSignedDist, result.segX, result.segZ, result.segConf, result.segTilt);
+        }
+        if (distance > 260f) return;
+        int count = result.reachCount;
+        if (count < Sample.MAX_REACHES) {
+            writeReach(result, count, distance, result.segWater, result.segDischarge,
+                    result.segGrade, result.segBend, result.segSignedDist, result.segConf, result.segTilt);
+            result.reachCount = count + 1;
+            if (result.reachCount == Sample.MAX_REACHES) updateMaxReachDistance(result);
+            return;
+        }
+        if (distance >= result.maxReachDistance) return;
+        int worst = 0;
+        float worstDist = result.reachDistance[0];
+        for (int i = 1; i < Sample.MAX_REACHES; i++) {
+            if (result.reachDistance[i] > worstDist) {
+                worstDist = result.reachDistance[i];
+                worst = i;
+            }
+        }
+        if (distance < worstDist) {
+            writeReach(result, worst, distance, result.segWater, result.segDischarge,
+                    result.segGrade, result.segBend, result.segSignedDist, result.segConf, result.segTilt);
+            updateMaxReachDistance(result);
+        }
+    }
+
+    private static void writePrimary(Sample r, float d, float w, float acc, float q, float g, float b,
+                                     float fx, float fz, float sd, float rx, float rz, float c, float t) {
+        r.riverDistance = d; r.riverLevel = w; r.accumulation = acc; r.discharge = q;
+        r.grade = g; r.bend = b; r.flowX = fx; r.flowZ = fz; r.signedDistance = sd;
+        r.riverX = rx; r.riverZ = rz; r.confinement = c; r.bankTilt = t;
+    }
+
+    private static void writeReach(Sample r, int slot, float d, float w, float q, float g, float b,
+                                   float sd, float c, float t) {
+        r.reachDistance[slot] = d; r.reachWater[slot] = w;
+        r.reachDischarge[slot] = q; r.reachGrade[slot] = g; r.reachBend[slot] = b;
+        r.reachSignedDistance[slot] = sd; r.reachConfinement[slot] = c; r.reachBankTilt[slot] = t;
+    }
+
+    private static void updateMaxReachDistance(Sample r) {
+        float m = r.reachDistance[0];
+        for (int i = 1; i < Sample.MAX_REACHES; i++) {
+            if (r.reachDistance[i] > m) m = r.reachDistance[i];
+        }
+        r.maxReachDistance = m;
     }
 
     public boolean channel(int node) { return riversEnabled && land[node] && (varied ? discharge[node] : accumulation[node]) >= channelThreshold; }
@@ -515,6 +682,77 @@ public final class DrainageBasin {
 
     private float edgeLength(int a, int b) {
         return (float) Math.hypot(a % size - b % size, a / size - b / size) * spacing;
+    }
+
+    /**
+     * Precomputes continental orographic lift (+, windward) and rain shadow (-, leeward)
+     * along latitude-banded prevailing winds using the basin's actual elevation relief.
+     */
+    private float[] computeRainShadow(int seed) {
+        int count = height.length;
+        float[] raw = new float[count];
+        if (spacing <= 0 || size < 5) return raw;
+        double phase = (seed & 0xFFFF) * (Math.PI * 2.0 / 65536.0);
+        int reach = Math.clamp(Math.round(520f / spacing), 2, 7);
+        for (int z = 0; z < size; z++) {
+            float worldZ = originZ + z * spacing;
+            // Alternating trade-wind / westerly belts (~18,000-block half-wavelength), softly warped.
+            float wind = (float) Math.tanh(2.2 * Math.sin(worldZ * 0.00018 + phase));
+            int stepDir = wind >= 0 ? 1 : -1;
+            float windStrength = Math.abs(wind);
+            if (windStrength < 0.05f) continue;
+            for (int x = 0; x < size; x++) {
+                int i = z * size + x;
+                if (!land[i]) continue;
+                float h = height[i];
+                float upwindBarrier = 0f;
+                float downwindRise = 0f;
+                for (int k = 1; k <= reach; k++) {
+                    float w = 1f - (k - 1f) / (reach + 1f);
+                    int ux = x - stepDir * k;
+                    if (ux >= 0 && ux < size) {
+                        int ui = z * size + ux;
+                        float diff = height[ui] - Math.max(h, seaLevel + 14f);
+                        float boost = (mountains != null && mountains[ui] > 0) ? 1.35f : 0.85f;
+                        if (diff > 10f) {
+                            upwindBarrier = Math.max(upwindBarrier, (diff - 10f) * w * boost);
+                        }
+                    }
+                    int dx = x + stepDir * k;
+                    if (dx >= 0 && dx < size) {
+                        int di = z * size + dx;
+                        float diff = height[di] - h;
+                        float boost = (mountains != null && mountains[di] > 0) ? 1.25f : 0.75f;
+                        if (diff > 10f) {
+                            downwindRise = Math.max(downwindRise, (diff - 10f) * w * boost);
+                        }
+                    }
+                }
+                float wetLift = Math.clamp(downwindRise / 44f, 0f, 1f);
+                float dryShadow = Math.clamp(upwindBarrier / 40f, 0f, 1f);
+                raw[i] = Math.clamp((wetLift * 0.85f - dryShadow * 1.05f) * windStrength, -1f, 1f);
+            }
+        }
+        float[] smoothed = new float[count];
+        for (int z = 0; z < size; z++) {
+            for (int x = 0; x < size; x++) {
+                float sum = 0f;
+                float wSum = 0f;
+                for (int dz = -1; dz <= 1; dz++) {
+                    int nz = z + dz;
+                    if (nz < 0 || nz >= size) continue;
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int nx = x + dx;
+                        if (nx < 0 || nx >= size) continue;
+                        float w = (dx == 0 && dz == 0) ? 4f : (dx == 0 || dz == 0) ? 2f : 1f;
+                        sum += raw[nz * size + nx] * w;
+                        wSum += w;
+                    }
+                }
+                smoothed[z * size + x] = wSum > 0 ? sum / wSum : 0f;
+            }
+        }
+        return smoothed;
     }
 
     private static float bilerp(float a, float b, float c, float d, float x, float z) {

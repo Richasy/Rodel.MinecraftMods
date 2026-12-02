@@ -1,0 +1,27 @@
+{
+  "type": "terravista:upstream/template",
+  "config": {
+    "templates": [
+      "terravista:structures/trees/jungle/huge/jungle_massive_1.nbt",
+      "terravista:structures/trees/jungle/huge/jungle_massive_2.nbt",
+      "terravista:structures/trees/jungle/huge/jungle_massive_3.nbt",
+      "terravista:structures/trees/jungle/huge/jungle_massive_4.nbt",
+      "terravista:structures/trees/jungle/huge/jungle_massive_5.nbt",
+      "terravista:structures/trees/jungle/huge/jungle_massive_6.nbt"
+    ],
+    "placement": {
+      "type": "terravista:tree"
+    },
+    "paste": {
+      "base_depth": 3,
+      "paste_air": false,
+      "check_bounds": true,
+      "replace_solid": false,
+      "update_post_paste": false
+    },
+    "decorator": {
+      "default_decorator": [],
+      "biome_decorators": {}
+    }
+  }
+}

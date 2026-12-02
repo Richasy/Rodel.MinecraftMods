@@ -1,0 +1,30 @@
+{
+  "type": "terravista:upstream/template",
+  "config": {
+    "templates": [
+      "terravista:structures/trees/pine/scots_pine_1.nbt",
+      "terravista:structures/trees/pine/scots_pine_2.nbt",
+      "terravista:structures/trees/pine/scots_pine_small_1.nbt",
+      "terravista:structures/trees/pine/scots_pine_small_2.nbt",
+      "terravista:structures/trees/pine/huangshan_pine_1.nbt",
+      "terravista:structures/trees/pine/huangshan_pine_2.nbt",
+      "terravista:structures/trees/pine/huangshan_pine_3.nbt",
+      "terravista:structures/trees/pine/stone_pine_1.nbt",
+      "terravista:structures/trees/pine/stone_pine_2.nbt"
+    ],
+    "placement": {
+      "type": "terravista:tree"
+    },
+    "paste": {
+      "base_depth": 3,
+      "paste_air": false,
+      "check_bounds": true,
+      "replace_solid": false,
+      "update_post_paste": false
+    },
+    "decorator": {
+      "default_decorator": [],
+      "biome_decorators": {}
+    }
+  }
+}

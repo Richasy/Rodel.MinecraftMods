@@ -41,15 +41,29 @@ public class TerrainProvider {
         mixable.add(Populators.makeDales(terrainSeed, ground, settings.dales));
         mixable.add(Populators.makeHills1(terrainSeed, ground, settings.hills, verticalScale));
         mixable.add(Populators.makeHills2(terrainSeed, ground, settings.hills, verticalScale));
-        mixable.add(Populators.makeTorridonian(terrainSeed, ground, settings.torridonian));
-        mixable.add(Populators.makePlateau(terrainSeed, ground, settings.plateau, verticalScale));
-        mixable.add(Populators.makeBadlands(terrainSeed, ground, settings.badlands));
+        boolean distinctProvinces = general.landscapeVersion >= 1;
+        TerrainPopulator torridonian = Populators.makeTorridonian(terrainSeed, ground, settings.torridonian);
+        TerrainPopulator plateau = Populators.makePlateau(terrainSeed, ground, settings.plateau, verticalScale);
+        TerrainPopulator badlands = Populators.makeBadlands(terrainSeed, ground, settings.badlands);
+        if (!distinctProvinces) {
+            mixable.add(torridonian);
+            mixable.add(plateau);
+            mixable.add(badlands);
+        }
     	mixable = mixable.stream().filter((populator) -> {
     		return populator.weight() > 0.0F;
     	}).toList();
 
         List<CellPopulator> unmixable = new ArrayList<>();
-        unmixable.add(Populators.makeBadlands(terrainSeed, ground, settings.badlands));
+        if (distinctProvinces) {
+            // Keep stepped plateaus, badlands ridges and torridonian highlands as distinct continental
+            // landform provinces instead of diluting them via pairwise blending with plains and steppe.
+            if (torridonian.weight() > 0.0F) unmixable.add(torridonian);
+            if (plateau.weight() > 0.0F) unmixable.add(plateau);
+            if (badlands.weight() > 0.0F) unmixable.add(badlands);
+        } else {
+            unmixable.add(Populators.makeBadlands(terrainSeed, ground, settings.badlands));
+        }
 
         if (mountainVariety > 0.0F) {
         	addVariedMountains(unmixable, terrainSeed, ground, settings.mountains, verticalScale, fancyMountains, legacyMountainScaling, mountainVariety);

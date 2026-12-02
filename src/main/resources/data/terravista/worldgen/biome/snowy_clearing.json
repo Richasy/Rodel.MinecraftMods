@@ -103,7 +103,43 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/sky_color": "#7fa1ff"
+    "minecraft:visual/sky_color": "#8cb3eb",
+    "minecraft:visual/fog_color": "#d6e4f5",
+    "minecraft:visual/water_fog_color": "#162d42",
+    "minecraft:visual/fog_end_distance": {
+      "argument": 0.92,
+      "modifier": "multiply"
+    },
+    "minecraft:audio/background_music": {
+      "default": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "minecraft:music.overworld.snowy_slopes"
+      }
+    },
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      },
+      "additions": {
+        "sound": "minecraft:block.dry_grass.ambient",
+        "tick_chance": 0.0025
+      }
+    },
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:snowflake"
+          },
+          "probability": 0.0022
+        }
+      ],
+      "modifier": "append"
+    }
   },
   "carvers": [
     "minecraft:cave",
@@ -112,7 +148,10 @@
   ],
   "downfall": 0.5,
   "effects": {
-    "water_color": "#3f76e4"
+    "water_color": "#3d6d99",
+    "grass_color": "#7aa38a",
+    "foliage_color": "#608870",
+    "dry_foliage_color": "#878266"
   },
   "features": [
     [],
@@ -167,19 +206,19 @@
     ],
     [
       "minecraft:glow_lichen",
-      "minecraft:trees_snowy",
+      "terravista:trees_snowy_clearing",
       "minecraft:flower_default",
       "minecraft:patch_grass_badlands",
       "minecraft:brown_mushroom_normal",
       "minecraft:red_mushroom_normal",
       "minecraft:patch_pumpkin",
       "minecraft:patch_sugar_cane",
-      "minecraft:patch_firefly_bush_near_water"
+      "minecraft:patch_berry_rare"
     ],
     [
       "minecraft:freeze_top_layer"
     ]
   ],
   "has_precipitation": true,
-  "temperature": 0.0
+  "temperature": -0.5
 }

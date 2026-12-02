@@ -116,7 +116,27 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/sky_color": "#7ba4ff"
+    "minecraft:visual/sky_color": "#7bb0ff",
+    "minecraft:visual/fog_color": "#c6dfff",
+    "minecraft:visual/water_fog_color": "#18384f",
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      },
+      "additions": [
+        {
+          "sound": "minecraft:block.water.ambient",
+          "tick_chance": 0.0028
+        },
+        {
+          "sound": "minecraft:block.dry_grass.ambient",
+          "tick_chance": 0.0012
+        }
+      ]
+    }
   },
   "carvers": [
     "minecraft:cave",
@@ -125,7 +145,10 @@
   ],
   "downfall": 0.7,
   "effects": {
-    "water_color": "#477da7"
+    "water_color": "#4481ad",
+    "grass_color": "#76bd62",
+    "foliage_color": "#62a84f",
+    "dry_foliage_color": "#94864c"
   },
   "features": [
     [],
@@ -180,7 +203,7 @@
     ],
     [
       "minecraft:glow_lichen",
-      "minecraft:trees_water",
+      "terravista:trees_temperate_bank",
       "minecraft:patch_bush",
       "minecraft:flower_default",
       "minecraft:patch_grass_badlands",

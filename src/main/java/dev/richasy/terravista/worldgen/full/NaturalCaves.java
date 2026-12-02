@@ -43,7 +43,7 @@ public record NaturalCaves(DensityFunction input, Holder<Preset> preset) impleme
 
             @Override
             public float sampleValue(SamplerContext context, int x, int y, int z) {
-                return seal(original.sampleValue(context, x, y, z), cell(x, z), generator, y);
+                return seal(original.sampleValue(context, x, y, z), cell(x, z), generator, x, y, z);
             }
 
             @Override
@@ -64,7 +64,7 @@ public record NaturalCaves(DensityFunction input, Holder<Preset> preset) impleme
                         Cell cell = tile.lookup(bx, bz);
                         for (int y = 0; y < volume.sizeY(); y++) {
                             int i = volume.indexUnchecked(x, y, z);
-                            buffer.set(i, seal(buffer.get(i), cell, generator, volume.blockY(y)));
+                            buffer.set(i, seal(buffer.get(i), cell, generator, bx, volume.blockY(y), bz));
                         }
                     }
                 }
@@ -72,10 +72,11 @@ public record NaturalCaves(DensityFunction input, Holder<Preset> preset) impleme
         };
     }
 
-    private static float seal(float density, Cell cell, GeneratorContext generator, int y) {
+    private static float seal(float density, Cell cell, GeneratorContext generator, int x, int y, int z) {
         if (cell.natural == null) return density;
         int minY = -generator.preset.world().properties.worldDepth;
-        return cell.natural.seal(density, y, generator.levels.scale(cell.height), minY);
+        return cell.natural.seal(density, x, y, z, generator.levels.scale(cell.height),
+                generator.levels.waterY, minY, true);
     }
 
     private static final class Column {

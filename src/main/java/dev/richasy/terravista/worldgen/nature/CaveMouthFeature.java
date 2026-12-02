@@ -47,7 +47,9 @@ public final class CaveMouthFeature extends Feature<NoneFeatureConfiguration> {
                     large.floorToCeilingSearchRange(),large.floorToCeilingSearchRange())) return false;
         }
         if (generator.preset.caves().entranceVersion >= 2 && !(feature instanceof TreeFeature)
-                && !(feature instanceof AbstractHugeMushroomFeature)) return true;
+                && !(feature instanceof AbstractHugeMushroomFeature)
+                && !(feature instanceof net.minecraft.world.level.levelgen.feature.BlockBlobFeature)
+                && !dev.richasy.terravista.upstream.world.worldgen.feature.FTFFeatures.TEMPLATE.owns(feature)) return true;
         boolean protectedMouth = landscape.mouthsNear(position.getX(), position.getZ(), 16).stream()
                 .anyMatch(mouth -> mouth.protectsVegetation(position.getX(), position.getZ()));
         if (!protectedMouth) return true;
@@ -183,7 +185,9 @@ public final class CaveMouthFeature extends Feature<NoneFeatureConfiguration> {
                 || state.is(BlockTags.FLOWERS) || state.is(BlockTags.SAPLINGS) || state.is(BlockTags.LEAVES)
                 || soil(state) || state.is(BlockTags.BASE_STONE_OVERWORLD)
                 || state.is(Blocks.SAND) || state.is(Blocks.RED_SAND) || state.is(Blocks.GRAVEL)
-                || state.is(Blocks.CLAY) || state.is(Blocks.TERRACOTTA) || state.is(Blocks.SNOW_BLOCK)
+                || state.is(Blocks.CLAY) || state.is(BlockTags.TERRACOTTA) || state.is(Blocks.PACKED_MUD)
+                || state.is(Blocks.SANDSTONE) || state.is(Blocks.RED_SANDSTONE) || state.is(Blocks.SMOOTH_SANDSTONE)
+                || state.is(Blocks.SNOW_BLOCK)
                 || state.is(Blocks.SNOW) || state.is(Blocks.COBBLESTONE) || state.is(Blocks.MOSSY_COBBLESTONE)
                 || state.is(Blocks.RED_MUSHROOM_BLOCK) || state.is(Blocks.BROWN_MUSHROOM_BLOCK)
                 || state.is(Blocks.MUSHROOM_STEM) || state.is(Blocks.RED_MUSHROOM) || state.is(Blocks.BROWN_MUSHROOM)
@@ -195,6 +199,11 @@ public final class CaveMouthFeature extends Feature<NoneFeatureConfiguration> {
     private static boolean soil(BlockState state) {
         return state.is(BlockTags.DIRT) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.MYCELIUM)
                 || state.is(NaturalBlocks.PEAT) || state.is(NaturalBlocks.ALLUVIAL_SILT);
+    }
+
+    private static boolean aridSurface(BlockState state) {
+        return state.is(Blocks.SAND) || state.is(Blocks.RED_SAND) || state.is(Blocks.PACKED_MUD)
+                || state.is(BlockTags.TERRACOTTA) || state.is(Blocks.RED_SANDSTONE) || state.is(Blocks.SANDSTONE);
     }
 
     private static boolean obstructed(WorldGenLevel level, CaveMouth mouth, int minX, int minZ) {
@@ -227,9 +236,12 @@ public final class CaveMouthFeature extends Feature<NoneFeatureConfiguration> {
                 boolean gallery = generator.preset.caves().entranceVersion >= 3;
                 boolean path = t >= -18 && t <= (gallery ? 12 : 8) && Math.abs(side) < 2.1f;
                 int floor = t < 0 ? Math.min(mouth.floor(t), generator.levels.scale(cell.height) - 1) : mouth.floor(t);
-                if (gallery && t > 7 && cell.natural.passage() != null) {
+                if (gallery && t > 6 && cell.natural.passage() != null) {
                     var section = cell.natural.passage();
-                    floor = (int)Math.floor(section.floor() + section.lip() * (generator.levels.scale(cell.height) - cell.natural.rawHeight()));
+                    float galleryFloor = (float) Math.floor(section.floor()
+                            + section.lip() * (generator.levels.scale(cell.height) - cell.natural.rawHeight()));
+                    float blend = Math.clamp((t - 6f) / 6f, 0f, 1f);
+                    floor = Math.round(mouth.floor(t) + (galleryFloor - mouth.floor(t)) * blend);
                 }
                 if (mouth.bedded() && (cell.terrain.isLake() || cell.terrain.isRiver()
                         || cell.terrain.isDeepOcean() || cell.terrain.isShallowOcean())) continue;
@@ -253,9 +265,13 @@ public final class CaveMouthFeature extends Feature<NoneFeatureConfiguration> {
                         }
                     }
                     pos.set(x, wornGround, z);
-                    if (soil(level.getBlockState(pos))) {
+                    var worn = level.getBlockState(pos);
+                    if (soil(worn)) {
                         changed |= level.setBlock(pos, weather > 0.58f ? Blocks.GRAVEL.defaultBlockState()
                                 : weather < 0.25f ? Blocks.PODZOL.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState(), 2);
+                    } else if (aridSurface(worn)) {
+                        changed |= level.setBlock(pos, weather > 0.52f ? Blocks.GRAVEL.defaultBlockState()
+                                : Blocks.COARSE_DIRT.defaultBlockState(), 2);
                     }
                 }
                 int firstRock = Integer.MAX_VALUE, lastRock = Integer.MIN_VALUE;

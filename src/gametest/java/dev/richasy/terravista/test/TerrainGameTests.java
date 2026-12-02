@@ -577,7 +577,13 @@ public final class TerrainGameTests {
                     }
                     var path = biome.unwrapKey().orElseThrow().identifier().getPath();
                     if (biome.equals(originalBiome) || path.contains("meadow") || path.contains("clearing")
-                            || path.equals("golden_savanna")) preservedOpenColumns++;
+                            || path.equals("golden_savanna") || path.equals("clover_prairie")
+                            || path.equals("semiarid_steppe") || path.equals("coastal_heath")
+                            || path.equals("subalpine_heath") || path.equals("glacial_tundra")
+                            || path.equals("blooming_desert") || path.equals("karst_tableland")
+                            || path.equals("highland_steppe_plateau") || path.equals("painted_mesa")) {
+                        preservedOpenColumns++;
+                    }
                 }
                 var id = biome.unwrapKey().orElseThrow().identifier();
                 if (id.getNamespace().equals(TerraVista.MOD_ID)) {
@@ -587,8 +593,11 @@ public final class TerrainGameTests {
                             "Actual ecological selection must agree in scalar and cached chunk paths");
                 }
                 if (cell.terrain.isRiver() || cell.terrain.isLake()) {
+                    boolean expectedWater = cell.terrain.isLake()
+                            ? (id.getPath().endsWith("_lake") || id.getPath().equals("glacial_tarn"))
+                            : id.getPath().endsWith("_river");
                     helper.assertTrue(id.getNamespace().equals(TerraVista.MOD_ID)
-                                    && id.getPath().endsWith(cell.terrain.isLake() ? "_lake" : "_river"),
+                                    && expectedWater,
                             "Real elevated water bodies must receive their own climate-aware ecology: " + id);
                     waterColumns++;
                 }
@@ -786,9 +795,16 @@ public final class TerrainGameTests {
                             land++;
                             boolean grass = path.contains("meadow") || path.contains("clearing")
                                     || path.equals("plains") || path.equals("sunflower_plains") || path.equals("snowy_plains")
-                                    || path.equals("golden_savanna");
+                                    || path.equals("golden_savanna") || path.equals("clover_prairie")
+                                    || path.equals("semiarid_steppe") || path.equals("coastal_heath")
+                                    || path.equals("subalpine_heath") || path.equals("glacial_tundra")
+                                    || path.equals("blooming_desert") || path.equals("karst_tableland")
+                                    || path.equals("highland_steppe_plateau") || path.equals("painted_mesa");
                             boolean trees = path.contains("wood") || path.contains("forest")
-                                    || path.contains("taiga") || path.contains("foothills") || path.contains("jungle");
+                                    || path.contains("taiga") || path.contains("foothills") || path.contains("jungle")
+                                    || path.contains("parkland") || path.contains("cypress") || path.contains("chaparral")
+                                    || path.contains("bog") || path.contains("oasis") || path.contains("dunes")
+                                    || path.contains("scrubland") || path.contains("uplands");
                             if (grass) open++;
                             if (trees) forest++;
                             if (grass || trees) {

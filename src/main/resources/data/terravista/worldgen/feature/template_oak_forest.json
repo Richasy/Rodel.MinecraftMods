@@ -1,0 +1,28 @@
+{
+  "type": "terravista:upstream/template",
+  "config": {
+    "templates": [
+      "terravista:structures/trees/oak/forest/forest_oak_1.nbt",
+      "terravista:structures/trees/oak/forest/forest_oak_2.nbt",
+      "terravista:structures/trees/oak/large/oak_1.nbt",
+      "terravista:structures/trees/oak/large/oak_2.nbt",
+      "terravista:structures/trees/oak/large/oak_3.nbt",
+      "terravista:structures/trees/oak/large/oak_4.nbt",
+      "terravista:structures/trees/oak/large/oak_5.nbt"
+    ],
+    "placement": {
+      "type": "terravista:tree"
+    },
+    "paste": {
+      "base_depth": 3,
+      "paste_air": false,
+      "check_bounds": true,
+      "replace_solid": false,
+      "update_post_paste": false
+    },
+    "decorator": {
+      "default_decorator": [],
+      "biome_decorators": {}
+    }
+  }
+}

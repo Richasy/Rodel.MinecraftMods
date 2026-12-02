@@ -139,6 +139,47 @@ class CoupledLandscapeTest {
         assertEquals(0, Preset.DIRECT_CODEC.parse(JsonOps.INSTANCE, json).getOrThrow().terrain().general.landscapeVersion);
     }
 
+    @Test
+    void incisedGorgeValleysStayContinuousAcrossBendsAndPointBars() {
+        var ctx = context(Presets.makePerfectWorld());
+        float scale = ctx.levels.terrainScaleFactor;
+        float maxStep = 0f;
+        int gorgeSamples = 0;
+        for (int z = 3340; z <= 3620; z += 4) {
+            for (int x = 2780; x <= 3020; x += 2) {
+                Cell a = ctx.climateCell(x, z);
+                Cell b = ctx.climateCell(x + 2, z);
+                Cell c = ctx.climateCell(x, z + 2);
+                if (a.natural.gorgeWall() > 0.25f) gorgeSamples++;
+                float dx = Math.abs(b.height - a.height) * scale;
+                float dz = Math.abs(c.height - a.height) * scale;
+                maxStep = Math.max(maxStep, Math.max(dx, dz));
+            }
+        }
+        assertTrue(gorgeSamples > 200, "Incised gorge canyon walls must remain well represented");
+        assertTrue(maxStep < 10.5f, "River valley bends and point bars must not produce shear walls, got max 2-block step=" + maxStep);
+    }
+
+    @Test
+    void coastalEstuaryRiversConvergeToSeaLevel() {
+        var ctx = context(Presets.makePerfectWorld());
+        float scale = ctx.levels.terrainScaleFactor;
+        int riverMouthCells = 0;
+        for (int z = -5780; z <= -5720; z += 4) {
+            for (int x = -5680; x <= -5610; x += 4) {
+                Cell c = ctx.climateCell(x, z);
+                if (!c.terrain.isRiver()) continue;
+                riverMouthCells++;
+                float riverY = c.riverWaterLevel * scale;
+                if (c.continentEdge < 0.34f) {
+                    assertTrue(riverY <= ctx.levels.waterY + 1.0f,
+                            "Coastal river mouth should converge to sea level, got riverY=" + riverY + " at " + x + "," + z);
+                }
+            }
+        }
+        assertTrue(riverMouthCells > 0, "Expected tropical river mouth cells in sample box");
+    }
+
     private static GeneratorContext context(Preset preset) {
         return GeneratorContext.makeUncached(preset, PresetNoiseData.createLookup(preset), 18421, 1, 1, 1);
     }

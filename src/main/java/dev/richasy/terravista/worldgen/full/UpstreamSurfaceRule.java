@@ -8,6 +8,8 @@ import dev.richasy.terravista.upstream.tags.FTFBlockTags;
 import dev.richasy.terravista.upstream.world.worldgen.FTFRandomState;
 import dev.richasy.terravista.upstream.world.worldgen.noise.module.Noise;
 import dev.richasy.terravista.upstream.world.worldgen.surface.rule.StrataRule;
+import dev.richasy.terravista.terrain.landscape.LandscapeMosaic;
+import dev.richasy.terravista.terrain.landscape.SurfaceEcology;
 import dev.richasy.terravista.terrain.landscape.SurfaceMaterials;
 import dev.richasy.terravista.worldgen.nature.NaturalBlocks;
 import java.util.List;
@@ -38,6 +40,8 @@ public record UpstreamSurfaceRule(MaterialRule input, Holder<Preset> preset) imp
                 new StrataRule.Strata(FTFBlockTags.CLAY, depth, 3, 0, 2, 0.05f, 0.1f),
                 new StrataRule.Strata(FTFBlockTags.ROCK, depth, 3, 10, 30, 0.1f, 1.5f)), 100);
         RuleEvaluator geology = preset.value().miscellaneous().strataDecorator ? strata.compile(context) : (x, y, z) -> null;
+        long habitatSeed = generator.worldSeed;
+        boolean paintBiomes = preset.value().climate().ecotoneVersion >= 2;
         ThreadLocal<Column> columns = ThreadLocal.withInitial(Column::new);
         return (x, y, z) -> {
             var vanillaSurface = vanilla.tryApply(x, y, z);
@@ -47,6 +51,14 @@ public record UpstreamSurfaceRule(MaterialRule input, Holder<Preset> preset) imp
                     column.cell = generator.cache.provideAtChunk(x >> 4, z >> 4).lookup(x, z);
                     column.x = x;
                     column.z = z;
+                    column.habitat = null;
+                    if (paintBiomes && column.cell.natural != null && !UpstreamHydrology.isWater(column.cell)
+                            && !column.cell.terrain.isDeepOcean() && !column.cell.terrain.isShallowOcean()
+                            && column.cell.islandSkin == dev.richasy.terravista.terrain.landscape.IslandRelief.Skin.ORDINARY) {
+                        column.habitat = LandscapeMosaic.selectLandHabitat(null, column.cell.natural,
+                                column.cell.temperature, column.cell.moisture, generator.levels.waterY,
+                                habitatSeed, x, z, column.cell.livingRegion, column.cell.regionWeight);
+                    }
                 }
                 var cell = column.cell;
                 int depthY = generator.levels.scale(cell.height) - y;
@@ -73,8 +85,11 @@ public record UpstreamSurfaceRule(MaterialRule input, Holder<Preset> preset) imp
                         boolean inWonder = cell.natural.wonderKind() != dev.richasy.terravista.terrain.landscape.GeologicalWonders.Kind.NONE
                                 && cell.natural.wonderIntensity() > 0.14f;
                         boolean steepMountain = cell.natural.mountainExposure() > 0.44f && !cell.natural.volcanic();
+                        boolean macroCliff = (cell.natural.tablelandCliff() > 0.22f
+                                || cell.natural.coastalCliff() > 0.30f
+                                || cell.natural.gorgeWall() > 0.28f) && !cell.natural.volcanic();
                         if ((inWonder && y >= generator.levels.waterY - 18)
-                                || (steepMountain && depthY <= 18 && y >= generator.levels.waterY - 6)) {
+                                || ((steepMountain || macroCliff) && depthY <= 12 && y >= generator.levels.waterY - 6)) {
                             var contState = GeologicalStrata.continental(cell.natural, x, y, z, depthY,
                                     generator.levels.waterY, cell.temperature, cell.moisture);
                             if (contState != null) return contState;
@@ -104,6 +119,13 @@ public record UpstreamSurfaceRule(MaterialRule input, Holder<Preset> preset) imp
                         cell.riverWaterLevel > 0);
                 var replacement = NaturalBlocks.material(material);
                 if (replacement != null) return replacement.defaultBlockState();
+                if (column.habitat != null && depthY >= 0 && depthY <= 2 && !UpstreamHydrology.isWater(cell)) {
+                    var painted = SurfaceMaterials.paintBiomeSurface(column.habitat, cell.natural, base,
+                            habitatSeed, x, y, z, depthY, UpstreamHydrology.waterHeight(generator, cell),
+                            cell.temperature, cell.moisture, cell.riverWaterLevel > 0);
+                    var paintBlock = NaturalBlocks.material(painted);
+                    if (paintBlock != null) return paintBlock.defaultBlockState();
+                }
                 return surface;
             }
             return vanillaSurface != null ? vanillaSurface : geology.tryApply(x, y, z);
@@ -113,6 +135,7 @@ public record UpstreamSurfaceRule(MaterialRule input, Holder<Preset> preset) imp
     private static final class Column {
         private int x, z;
         private dev.richasy.terravista.upstream.world.worldgen.cell.Cell cell;
+        private SurfaceEcology.Habitat habitat;
     }
 
     private static net.minecraft.world.level.block.state.BlockState islandStrata(

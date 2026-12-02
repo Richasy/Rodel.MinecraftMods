@@ -117,16 +117,61 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/sky_color": "#839eff"
+    "minecraft:visual/sky_color": "#89b0e8",
+    "minecraft:visual/fog_color": "#d1e0f2",
+    "minecraft:visual/water_fog_color": "#152a40",
+    "minecraft:visual/fog_end_distance": {
+      "argument": 0.88,
+      "modifier": "multiply"
+    },
+    "minecraft:audio/background_music": {
+      "default": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "minecraft:music.overworld.grove"
+      }
+    },
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      },
+      "additions": [
+        {
+          "sound": "minecraft:block.poplar_leaves.ambient",
+          "tick_chance": 0.002
+        },
+        {
+          "sound": "minecraft:block.dry_grass.ambient",
+          "tick_chance": 0.0014
+        }
+      ]
+    },
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:snowflake"
+          },
+          "probability": 0.0025
+        }
+      ],
+      "modifier": "append"
+    }
   },
   "carvers": [
     "minecraft:cave",
     "minecraft:cave_extra_underground",
     "minecraft:canyon"
   ],
-  "downfall": 0.4,
+  "downfall": 0.55,
   "effects": {
-    "water_color": "#3d57d6"
+    "water_color": "#3a6894",
+    "grass_color": "#6e997e",
+    "foliage_color": "#557d64",
+    "dry_foliage_color": "#7e785c"
   },
   "features": [
     [],
@@ -181,15 +226,13 @@
     ],
     [
       "minecraft:glow_lichen",
+      "terravista:trees_snowy_pine_woods",
       "minecraft:patch_large_fern",
-      "minecraft:trees_taiga",
       "minecraft:flower_default",
       "minecraft:patch_grass_taiga_2",
       "minecraft:brown_mushroom_taiga",
       "minecraft:red_mushroom_taiga",
       "minecraft:patch_pumpkin",
-      "minecraft:patch_sugar_cane",
-      "minecraft:patch_firefly_bush_near_water",
       "minecraft:patch_berry_rare"
     ],
     [
@@ -197,5 +240,5 @@
     ]
   ],
   "has_precipitation": true,
-  "temperature": -0.5
+  "temperature": -0.45
 }

@@ -7,7 +7,23 @@ public record NaturalColumn(float rawHeight, float waterDistance, float relief, 
                             CaveGallery.Section passage, CaveGallery.Section joiningPassage,
                             CaveGallery.DeepSection deepPassage, float deepCaveBias,
                             GeologicalWonders.Kind wonderKind, float wonderIntensity, float wonderWaterLevel,
-                            boolean wonderCliff, boolean wonderTerraceRim, boolean wonderCenoteRim) {
+                            boolean wonderCliff, boolean wonderTerraceRim, boolean wonderCenoteRim,
+                            float tablelandTop, float tablelandCliff, float coastalCliff,
+                            float valleyTerrace, float gorgeWall, float continentality, float rainShadow) {
+    public NaturalColumn(float rawHeight, float waterDistance, float relief, float carbonate,
+                         float wetness, boolean volcanic, float tubeDistanceSquared,
+                         float tubeHeight, float mouthWeight, float roomDistanceSquared, float roomHeight,
+                         float localRelief, float terrainPosition, float groundSlope, float bankProcess, float mountainExposure,
+                         CaveGallery.Section passage, CaveGallery.Section joiningPassage,
+                         CaveGallery.DeepSection deepPassage, float deepCaveBias,
+                         GeologicalWonders.Kind wonderKind, float wonderIntensity, float wonderWaterLevel,
+                         boolean wonderCliff, boolean wonderTerraceRim, boolean wonderCenoteRim) {
+        this(rawHeight, waterDistance, relief, carbonate, wetness, volcanic, tubeDistanceSquared,
+                tubeHeight, mouthWeight, roomDistanceSquared, roomHeight, localRelief, terrainPosition,
+                groundSlope, bankProcess, mountainExposure, passage, joiningPassage, deepPassage, deepCaveBias,
+                wonderKind, wonderIntensity, wonderWaterLevel, wonderCliff, wonderTerraceRim, wonderCenoteRim,
+                0, 0, 0, 0, 0, 0.5f, 0);
+    }
     public NaturalColumn(float rawHeight, float waterDistance, float relief, float carbonate,
                          float wetness, boolean volcanic, float tubeDistanceSquared,
                          float tubeHeight, float mouthWeight, float roomDistanceSquared, float roomHeight,
@@ -83,6 +99,10 @@ public record NaturalColumn(float rawHeight, float waterDistance, float relief, 
     }
 
     public float seal(float originalDensity, int y, int actualSurfaceY, int minY) {
+        return seal(originalDensity, 0, y, 0, actualSurfaceY, 63, minY, false);
+    }
+
+    public float seal(float originalDensity, int x, int y, int z, int actualSurfaceY, int waterY, int minY, boolean sculpt3d) {
         // Never modify density inside the bedrock floor slide so deep cave bias cannot breach Y=minY.
         if (y <= minY + 6) {
             return originalDensity;
@@ -109,6 +129,40 @@ public record NaturalColumn(float rawHeight, float waterDistance, float relief, 
         if (deepPassage != null) {
             result = Math.min(result, deepPassage.air(y, actualSurfaceY));
         }
+        // Bounded 3D differential-weathering cliff relief on steep tableland escarpments, coastal cliffs,
+        // incised river gorges and exposed mountain rock ribs. Strictly below surface crest and above water
+        // so heightmaps, shorelines, trees and structures remain completely intact.
+        if (sculpt3d && passage == null && joiningPassage == null && deepPassage == null
+                && tubeDistanceSquared > 2.2f && roomDistanceSquared > 2.2f
+                && waterDistance > 8f && y > waterY + 3 && y < actualSurfaceY - 3) {
+            float cliff = Math.max(Math.max(tablelandCliff, coastalCliff),
+                    Math.max(gorgeWall, Math.max(0f, (mountainExposure - 0.54f) * 1.4f)));
+            if (cliff > 0.22f) {
+                float depthBelowTop = actualSurfaceY - y;
+                if (depthBelowTop < 22f && result > -0.35f && result < 0.35f) {
+                    float verticalFade = smooth((depthBelowTop - 3f) / 4f)
+                            * (1f - smooth((depthBelowTop - 14f) / 8f))
+                            * smooth((y - (waterY + 3)) / 4f);
+                    float bedding = cliffBeddingRelief(x, y, z, tablelandCliff > 0.25f);
+                    result += bedding * cliff * verticalFade * 0.11f;
+                }
+            }
+        }
         return result;
+    }
+
+    private static float cliffBeddingRelief(int x, int y, int z, boolean horizontalStrata) {
+        float dip = horizontalStrata ? (x * 0.012f - z * 0.009f) : (x * 0.055f + z * 0.042f);
+        float wave = (float) (Math.sin(x * 0.065 + z * 0.051) * 1.4 + Math.cos(x * 0.031 - z * 0.073) * 0.9);
+        float bedCoord = (y + dip + wave) * 0.62f;
+        float strataWave = (float) Math.sin(bedCoord) * 0.65f + (float) Math.sin(bedCoord * 2.13f + 1.1f) * 0.35f;
+        float lateral = (float) (Math.sin(x * 0.14 - z * 0.11 + y * 0.09) * 0.5
+                + Math.cos(x * 0.08 + z * 0.16 - y * 0.05) * 0.5);
+        return Math.clamp(strataWave * 0.72f + lateral * 0.28f - 0.12f, -1f, 1f);
+    }
+
+    private static float smooth(float t) {
+        t = Math.clamp(t, 0f, 1f);
+        return t * t * (3f - 2f * t);
     }
 }

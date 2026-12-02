@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:random_selector",
+  "default": "minecraft:acacia_checked",
+  "features": [
+    {
+      "chance": 0.5,
+      "feature": "terravista:template_acacia_bush_checked"
+    },
+    {
+      "chance": 0.25,
+      "feature": "terravista:tree_chaparral_scrub_checked"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:simple_block",
+  "to_place": {
+    "type": "minecraft:weighted",
+    "entries": [
+      {
+        "data": "minecraft:orange_tulip",
+        "weight": 4
+      },
+      {
+        "data": "minecraft:dandelion",
+        "weight": 3
+      },
+      {
+        "data": "minecraft:poppy",
+        "weight": 2
+      },
+      {
+        "data": "minecraft:oxeye_daisy",
+        "weight": 2
+      }
+    ]
+  }
+}

@@ -67,6 +67,13 @@ final class OrganicScenery {
             placed += trySignatureTree(level, generator, coupled, tile.lookup(tx, tz), tx, tz, random);
         }
 
+        // 4b. Contained rocky tidepool pockets along low wave-cut coastal shelves (~45% of tidepool chunks).
+        if (((chunkHash >>> 17) & 7) < 4) {
+            int px = minX + 4 + random.nextInt(8);
+            int pz = minZ + 4 + random.nextInt(8);
+            placed += tryTidepool(level, generator, coupled, tile.lookup(px, pz), px, pz, random);
+        }
+
         // 5. Cliff hanging vines, moss lips & cenote glow-berry curtains.
         placed += placeCliffAndCenoteVines(level, generator, tile, minX, minZ, random);
 
@@ -82,11 +89,15 @@ final class OrganicScenery {
         String biome = biomePath(level, x, z);
         if (biome == null) return 0;
         Block log = switch (biome) {
-            case "mixed_woodland", "floodplain_woodland", "dappled_forest" ->
+            case "mixed_woodland", "floodplain_woodland", "dappled_forest",
+                    "autumnal_woodland", "ancient_oak_woodland", "reed_marsh", "estuary_marsh" ->
                     random.nextInt(4) == 0 ? Blocks.BIRCH_LOG : Blocks.OAK_LOG;
-            case "birch_uplands" -> Blocks.BIRCH_LOG;
-            case "pine_foothills", "misty_woodland", "snowy_pine_woods" -> Blocks.SPRUCE_LOG;
-            case "tropical_woodland", "monsoon_forest" -> Blocks.JUNGLE_LOG;
+            case "birch_uplands", "aspen_parkland" -> Blocks.BIRCH_LOG;
+            case "pine_foothills", "misty_woodland", "snowy_pine_woods",
+                    "larch_taiga", "coastal_rainforest", "coastal_pine_dunes", "peat_bog", "cypress_hills" -> Blocks.SPRUCE_LOG;
+            case "tropical_woodland", "monsoon_forest", "lush_rainforest", "canyon_oasis" -> Blocks.JUNGLE_LOG;
+            case "golden_savanna", "dry_scrubland", "mediterranean_chaparral" -> Blocks.ACACIA_LOG;
+            case "painted_mesa" -> Blocks.OAK_LOG;
             default -> null;
         };
         if (log == null) return 0;
@@ -99,12 +110,15 @@ final class OrganicScenery {
         int len = 3 + random.nextInt(3);
         var pos = new BlockPos.MutableBlockPos();
         // Verify continuous level solid soil underneath and clear space above every trunk block.
+        boolean aridMesa = biome.equals("painted_mesa");
         for (int i = 0; i < len; i++) {
             int px = x + dx * i, pz = z + dz * i;
             if (surfaceGroundY(level, px, pz) != y) return 0;
             pos.set(px, y, pz);
             BlockState below = level.getBlockState(pos);
-            if (!isNaturalSoil(below) || !below.isFaceSturdy(level, pos, Direction.UP)) return 0;
+            boolean okSupport = isNaturalSoil(below)
+                    || (aridMesa && (below.is(Blocks.RED_SAND) || below.is(Blocks.TERRACOTTA) || below.is(Blocks.RED_SANDSTONE)));
+            if (!okSupport || !below.isFaceSturdy(level, pos, Direction.UP)) return 0;
             pos.set(px, y + 1, pz);
             if (!isClearPlantSpace(level, pos)) return 0;
             if (!level.getFluidState(pos).isEmpty() || !level.getFluidState(pos.above()).isEmpty()) return 0;
@@ -156,7 +170,15 @@ final class OrganicScenery {
         boolean rockyHabitat = biome.equals("rocky_uplands") || biome.equals("alpine_meadow")
                 || biome.equals("limestone_hills") || biome.equals("coastal_heath")
                 || biome.equals("pine_foothills") || biome.equals("stony_shore")
-                || (biome.equals("wildflower_meadow") && col.groundSlope() > 0.14f)
+                || biome.equals("karst_tableland") || biome.equals("painted_mesa")
+                || biome.equals("gorge_slopes") || biome.equals("rocky_tidepools")
+                || biome.equals("subalpine_heath") || biome.equals("glacial_tundra")
+                || biome.equals("mediterranean_chaparral") || biome.equals("ancient_oak_woodland")
+                || biome.equals("coastal_rainforest")
+                || biome.equals("highland_steppe_plateau") || biome.equals("larch_taiga")
+                || biome.equals("misty_woodland") || biome.equals("snowy_pine_woods")
+                || biome.equals("dry_scrubland")
+                || ((biome.equals("wildflower_meadow") || biome.equals("cypress_hills")) && col.groundSlope() > 0.14f)
                 || wonderTalus;
         if (!rockyHabitat) return 0;
         int y = surfaceGroundY(level, x, z);
@@ -170,8 +192,11 @@ final class OrganicScenery {
 
         boolean volcanic = col.volcanic() || cell.islandSkin == IslandRelief.Skin.VOLCANIC_ROCK;
         boolean karst = col.carbonate() > 0.62f || biome.equals("limestone_hills")
+                || biome.equals("karst_tableland") || biome.equals("mediterranean_chaparral")
                 || col.wonderKind() == GeologicalWonders.Kind.KARST_CENOTE;
-        boolean sandstone = col.wonderKind() == GeologicalWonders.Kind.SANDSTONE_PILLARS;
+        boolean sandstone = col.wonderKind() == GeologicalWonders.Kind.SANDSTONE_PILLARS
+                || (biome.equals("gorge_slopes") && cell.temperature > 0.25f);
+        boolean redMesa = biome.equals("painted_mesa");
         boolean damp = cell.moisture > 0.10f && cell.temperature > -0.25f;
         int rx = 1 + random.nextInt(2);
         int rz = 1 + random.nextInt(2);
@@ -193,7 +218,7 @@ final class OrganicScenery {
                     BlockState existing = level.getBlockState(pos);
                     if (!existing.getFluidState().isEmpty()) break;
                     if (py > localGround && !isClearPlantSpace(level, pos)) continue;
-                    BlockState rock = pickBoulderBlock(volcanic, karst, sandstone, damp, random);
+                    BlockState rock = pickBoulderBlock(volcanic, karst, sandstone, redMesa, damp, random);
                     if (level.setBlock(pos, rock, 2)) placed++;
                 }
                 if (damp && random.nextInt(3) == 0) {
@@ -253,19 +278,177 @@ final class OrganicScenery {
         }
 
         // Choose a habitat-authentic signature tree form.
+        if (biome.equals("cypress_hills") || (biome.equals("mediterranean_chaparral") && random.nextBoolean())) {
+            return buildCypressSpire(level, x, y, z, random);
+        }
+        if (biome.equals("aspen_parkland") || (biome.equals("birch_uplands") && random.nextBoolean())) {
+            return buildGoldenAspen(level, x, y, z, random);
+        }
+        if (biome.equals("larch_taiga")) {
+            return buildLayeredLarch(level, x, y, z, random);
+        }
+        if (biome.equals("autumnal_woodland") || biome.equals("ancient_oak_woodland")) {
+            return buildGrandAutumnOak(level, x, y, z, biome.equals("autumnal_woodland"), random);
+        }
         if (col.wonderKind() == GeologicalWonders.Kind.SANDSTONE_PILLARS && !col.wonderCliff()
                 || biome.equals("coastal_heath") || biome.equals("alpine_meadow")
+                || biome.equals("coastal_pine_dunes") || biome.equals("subalpine_heath")
+                || biome.equals("karst_tableland")
                 || (biome.equals("rocky_uplands") && col.groundSlope() < 0.30f)) {
             return buildWindsweptPine(level, x, y, z, random);
         }
-        if (biome.equals("misty_woodland") || (biome.equals("pine_foothills") && random.nextBoolean())) {
+        if (biome.equals("misty_woodland") || biome.equals("coastal_rainforest")
+                || biome.equals("snowy_pine_woods")
+                || (biome.equals("pine_foothills") && random.nextBoolean())) {
             return buildSpireFir(level, x, y, z, random);
         }
-        if (biome.equals("floodplain_woodland") || (biome.equals("mixed_woodland") && random.nextInt(2) == 0)) {
-            boolean weeping = biome.equals("floodplain_woodland") || col.waterDistance() < 26;
+        if (biome.equals("floodplain_woodland") || biome.equals("reed_marsh")
+                || (biome.equals("mixed_woodland") && random.nextInt(2) == 0)) {
+            boolean weeping = biome.equals("floodplain_woodland") || biome.equals("reed_marsh") || col.waterDistance() < 26;
             return buildGnarledOak(level, x, y, z, weeping, random);
         }
         return 0;
+    }
+
+    private static int buildCypressSpire(WorldGenLevel level, int x, int y, int z, RandomSource random) {
+        int placed = 0;
+        int height = 10 + random.nextInt(5);
+        BlockState log = Blocks.SPRUCE_LOG.defaultBlockState();
+        BlockState leaves = Blocks.DARK_OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        var pos = new BlockPos.MutableBlockPos();
+        for (int h = 1; h <= height; h++) {
+            if (setIfReplaceable(level, pos.set(x, y + h, z), log)) placed++;
+            if (h >= 3 && h <= height - 1) {
+                boolean fullCross = h >= 4 && h <= height - 3;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    if (setIfAirOrPlant(level, pos.set(x + d.getStepX(), y + h, z + d.getStepZ()), leaves)) placed++;
+                }
+                if (fullCross && random.nextInt(2) == 0) {
+                    for (int oz = -1; oz <= 1; oz += 2) {
+                        for (int ox = -1; ox <= 1; ox += 2) {
+                            if (random.nextInt(3) == 0 && setIfAirOrPlant(level, pos.set(x + ox, y + h, z + oz), leaves)) {
+                                placed++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (setIfAirOrPlant(level, pos.set(x, y + height + 1, z), leaves)) placed++;
+        if (setIfAirOrPlant(level, pos.set(x, y + height + 2, z), leaves)) placed++;
+        return placed;
+    }
+
+    private static int buildGoldenAspen(WorldGenLevel level, int x, int y, int z, RandomSource random) {
+        int placed = 0;
+        int height = 10 + random.nextInt(4);
+        BlockState log = Blocks.BIRCH_LOG.defaultBlockState();
+        BlockState leaves = Blocks.BIRCH_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        var pos = new BlockPos.MutableBlockPos();
+        for (int h = 1; h <= height; h++) {
+            if (setIfReplaceable(level, pos.set(x, y + h, z), log)) placed++;
+            if (h >= height - 4) {
+                int rad = (h == height || h == height - 4) ? 1 : 2;
+                for (int oz = -rad; oz <= rad; oz++) {
+                    for (int ox = -rad; ox <= rad; ox++) {
+                        if (ox == 0 && oz == 0) continue;
+                        if (Math.abs(ox) == rad && Math.abs(oz) == rad && random.nextInt(3) != 0) continue;
+                        if (setIfAirOrPlant(level, pos.set(x + ox, y + h, z + oz), leaves)) placed++;
+                    }
+                }
+            }
+        }
+        for (int oz = -1; oz <= 1; oz++) {
+            for (int ox = -1; ox <= 1; ox++) {
+                if (Math.abs(ox) + Math.abs(oz) <= 1 && setIfAirOrPlant(level, pos.set(x + ox, y + height + 1, z + oz), leaves)) {
+                    placed++;
+                }
+            }
+        }
+        return placed;
+    }
+
+    private static int buildLayeredLarch(WorldGenLevel level, int x, int y, int z, RandomSource random) {
+        int placed = 0;
+        int height = 11 + random.nextInt(4);
+        BlockState log = Blocks.SPRUCE_LOG.defaultBlockState();
+        BlockState leaves = Blocks.BIRCH_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        var pos = new BlockPos.MutableBlockPos();
+        for (int h = 1; h <= height; h++) {
+            if (setIfReplaceable(level, pos.set(x, y + h, z), log)) placed++;
+            if (h >= 4 && (h - 4) % 2 == 0) {
+                int rad = h >= height - 2 ? 1 : (h <= 6 ? 3 : 2);
+                for (int oz = -rad; oz <= rad; oz++) {
+                    for (int ox = -rad; ox <= rad; ox++) {
+                        if (ox == 0 && oz == 0) continue;
+                        if (Math.abs(ox) + Math.abs(oz) > rad + 1) continue;
+                        if (setIfAirOrPlant(level, pos.set(x + ox, y + h, z + oz), leaves)) placed++;
+                    }
+                }
+            }
+        }
+        if (setIfAirOrPlant(level, pos.set(x, y + height + 1, z), leaves)) placed++;
+        return placed;
+    }
+
+    private static int buildGrandAutumnOak(WorldGenLevel level, int x, int y, int z, boolean autumnLitter, RandomSource random) {
+        int placed = buildGnarledOak(level, x, y, z, false, random);
+        if (placed <= 0) return 0;
+        var pos = new BlockPos.MutableBlockPos();
+        BlockState carpet = (autumnLitter ? Blocks.LEAF_LITTER : Blocks.MOSS_CARPET).defaultBlockState();
+        for (int oz = -3; oz <= 3; oz++) {
+            for (int ox = -3; ox <= 3; ox++) {
+                if (ox * ox + oz * oz > 10 || random.nextInt(3) != 0) continue;
+                int gy = surfaceGroundY(level, x + ox, z + oz);
+                if (Math.abs(gy - y) > 2) continue;
+                pos.set(x + ox, gy + 1, z + oz);
+                if (level.getBlockState(pos).isAir() && level.getFluidState(pos).isEmpty()
+                        && isNaturalSoil(level.getBlockState(pos.below())) && carpet.canSurvive(level, pos)) {
+                    if (level.setBlock(pos, carpet, 2)) placed++;
+                }
+            }
+        }
+        return placed;
+    }
+
+    private static int tryTidepool(WorldGenLevel level, GeneratorContext generator, CoupledLandscape coupled,
+                                   Cell cell, int x, int z, RandomSource random) {
+        if (!isDryLand(generator, cell)) return 0;
+        String biome = biomePath(level, x, z);
+        if (!"rocky_tidepools".equals(biome)) return 0;
+        int y = surfaceGroundY(level, x, z);
+        if (y < generator.levels.waterY + 1 || y > generator.levels.waterY + 5) return 0;
+        if (nearWalkwayOrStructure(level, coupled, x, y, z, 5)) return 0;
+
+        int rx = 1 + random.nextInt(2), rz = 1 + random.nextInt(2);
+        var pos = new BlockPos.MutableBlockPos();
+        // Require a continuous solid rock rim around the entire depression so tidal water never spills out.
+        for (int oz = -rz - 1; oz <= rz + 1; oz++) {
+            for (int ox = -rx - 1; ox <= rx + 1; ox++) {
+                int gy = surfaceGroundY(level, x + ox, z + oz);
+                if (gy < y) return 0;
+                BlockState s = level.getBlockState(pos.set(x + ox, y, z + oz));
+                if (!isNaturalStone(s) && !s.is(Blocks.GRAVEL) && !isNaturalSoil(s)) return 0;
+                BlockState floor = level.getBlockState(pos.set(x + ox, y - 1, z + oz));
+                if (!floor.isFaceSturdy(level, pos, Direction.UP) || !floor.getFluidState().isEmpty()) return 0;
+            }
+        }
+        int placed = 0;
+        for (int oz = -rz; oz <= rz; oz++) {
+            for (int ox = -rx; ox <= rx; ox++) {
+                if (ox * ox + oz * oz > rx * rx + rz * rz - 1 && (Math.abs(ox) == rx && Math.abs(oz) == rz)) continue;
+                int px = x + ox, pz = z + oz;
+                // Solid lined basin floor.
+                BlockState bed = random.nextInt(3) == 0 ? Blocks.GRAVEL.defaultBlockState() : Blocks.TUFF.defaultBlockState();
+                if (level.setBlock(pos.set(px, y - 1, pz), bed, 2)) placed++;
+                // Shallow still tidepool water at y, clear air above.
+                if (level.setBlock(pos.set(px, y, pz), Blocks.WATER.defaultBlockState(), 2)) placed++;
+                if (!level.getBlockState(pos.set(px, y + 1, pz)).isAir() && isClearPlantSpace(level, pos)) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+        return placed;
     }
 
     private static int buildWindsweptPine(WorldGenLevel level, int x, int y, int z, RandomSource random) {
@@ -497,7 +680,8 @@ final class OrganicScenery {
             pos.set(x, y, z);
             if (!level.getBlockState(pos).isAir() || !level.getFluidState(pos).isEmpty()) continue;
             BlockState below = level.getBlockState(pos.below());
-            if (!isNaturalSoil(below)) continue;
+            boolean aridSubstrate = below.is(Blocks.SAND) || below.is(Blocks.RED_SAND) || below.is(Blocks.TERRACOTTA);
+            if (!isNaturalSoil(below) && !aridSubstrate) continue;
             // Keep fragile plants away from adjacent water blocks.
             boolean touchesWater = false;
             for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -508,14 +692,47 @@ final class OrganicScenery {
             String biome = biomePath(level, x, z);
             if (biome == null) continue;
             BlockState accent = null;
-            if (cell.natural.wonderKind() == GeologicalWonders.Kind.KARST_CENOTE && cell.natural.wonderCenoteRim()) {
+            if (aridSubstrate) {
+                if ((biome.equals("painted_mesa") || biome.equals("blooming_desert") || biome.equals("dry_scrubland"))
+                        && random.nextInt(3) == 0) {
+                    accent = (random.nextInt(3) == 0 ? Blocks.DEAD_BUSH : Blocks.SHORT_DRY_GRASS).defaultBlockState();
+                }
+            } else if (cell.natural.wonderKind() == GeologicalWonders.Kind.KARST_CENOTE && cell.natural.wonderCenoteRim()) {
                 accent = (random.nextInt(3) == 0 ? Blocks.FLOWERING_AZALEA : Blocks.AZALEA).defaultBlockState();
-            } else if (biome.equals("pine_foothills") && random.nextInt(3) == 0) {
+            } else if ((biome.equals("lush_rainforest") || biome.equals("canyon_oasis")
+                    || biome.equals("coastal_rainforest") || biome.equals("monsoon_forest")
+                    || biome.equals("tropical_woodland"))
+                    && random.nextInt(3) == 0) {
+                accent = (random.nextInt(3) == 0 ? Blocks.FLOWERING_AZALEA : Blocks.AZALEA).defaultBlockState();
+            } else if ((biome.equals("pine_foothills") || biome.equals("larch_taiga")
+                    || biome.equals("subalpine_heath") || biome.equals("snowy_pine_woods")
+                    || biome.equals("snowy_clearing"))
+                    && random.nextInt(3) == 0) {
                 accent = Blocks.SWEET_BERRY_BUSH.defaultBlockState();
-            } else if ((biome.equals("misty_woodland") || biome.equals("floodplain_woodland")) && random.nextInt(2) == 0) {
+            } else if ((biome.equals("misty_woodland") || biome.equals("floodplain_woodland")
+                    || biome.equals("peat_bog") || biome.equals("fen_meadow")
+                    || biome.equals("reed_marsh") || biome.equals("estuary_marsh")) && random.nextInt(2) == 0) {
                 accent = Blocks.FERN.defaultBlockState();
-            } else if (biome.equals("alpine_meadow") && random.nextInt(3) == 0) {
+            } else if ((biome.equals("alpine_meadow") || biome.equals("karst_tableland")) && random.nextInt(3) == 0) {
                 accent = Blocks.AZURE_BLUET.defaultBlockState();
+            } else if (biome.equals("autumnal_woodland") && random.nextInt(7) == 0) {
+                accent = Blocks.PUMPKIN.defaultBlockState();
+            } else if ((biome.equals("mediterranean_chaparral") || biome.equals("cypress_hills")) && random.nextInt(3) == 0) {
+                accent = Blocks.ALLIUM.defaultBlockState();
+            } else if ((biome.equals("golden_savanna") || biome.equals("dry_scrubland")
+                    || biome.equals("semiarid_steppe") || biome.equals("highland_steppe_plateau")
+                    || biome.equals("painted_mesa")) && random.nextInt(3) == 0) {
+                accent = (random.nextInt(3) == 0 ? Blocks.TALL_DRY_GRASS : Blocks.SHORT_DRY_GRASS).defaultBlockState();
+            } else if ((biome.equals("birch_uplands") || biome.equals("aspen_parkland")
+                    || biome.equals("mixed_woodland") || biome.equals("ancient_oak_woodland"))
+                    && random.nextInt(4) == 0) {
+                accent = (random.nextInt(2) == 0 ? Blocks.LILY_OF_THE_VALLEY : Blocks.FERN).defaultBlockState();
+            } else if ((biome.equals("valley_meadow") || biome.equals("warm_meadow")
+                    || biome.equals("clover_prairie") || biome.equals("wildflower_meadow"))
+                    && random.nextInt(3) == 0) {
+                accent = (biome.equals("warm_meadow") ? Blocks.ORANGE_TULIP : Blocks.WILDFLOWERS).defaultBlockState();
+            } else if (biome.equals("glacial_tundra") && random.nextInt(5) == 0) {
+                accent = Blocks.MOSS_CARPET.defaultBlockState();
             }
             if (accent != null && accent.canSurvive(level, pos) && level.setBlock(pos, accent, 2)) {
                 placed++;
@@ -524,7 +741,7 @@ final class OrganicScenery {
         return placed;
     }
 
-    private static BlockState pickBoulderBlock(boolean volcanic, boolean karst, boolean sandstone, boolean damp, RandomSource random) {
+    private static BlockState pickBoulderBlock(boolean volcanic, boolean karst, boolean sandstone, boolean redMesa, boolean damp, RandomSource random) {
         if (volcanic) {
             return switch (random.nextInt(4)) {
                 case 0 -> Blocks.BASALT.defaultBlockState();
@@ -537,6 +754,13 @@ final class OrganicScenery {
             int r = random.nextInt(8);
             if (r == 0) return Blocks.CALCITE.defaultBlockState();
             return (r < 5 ? NaturalBlocks.WEATHERED_LIMESTONE : NaturalBlocks.LIMESTONE).defaultBlockState();
+        }
+        if (redMesa) {
+            return switch (random.nextInt(3)) {
+                case 0 -> Blocks.RED_SANDSTONE.defaultBlockState();
+                case 1 -> Blocks.DYED_TERRACOTTA.orange().defaultBlockState();
+                default -> Blocks.TERRACOTTA.defaultBlockState();
+            };
         }
         if (sandstone) {
             return (random.nextInt(3) == 0 ? Blocks.SMOOTH_SANDSTONE : Blocks.SANDSTONE).defaultBlockState();
@@ -598,14 +822,16 @@ final class OrganicScenery {
 
     private static boolean isNaturalSoil(BlockState s) {
         return s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.DIRT) || s.is(Blocks.COARSE_DIRT)
-                || s.is(Blocks.PODZOL) || s.is(Blocks.MOSS_BLOCK)
+                || s.is(Blocks.PODZOL) || s.is(Blocks.MOSS_BLOCK) || s.is(Blocks.ROOTED_DIRT)
+                || s.is(Blocks.MUD) || s.is(Blocks.PACKED_MUD)
                 || s.is(NaturalBlocks.ALLUVIAL_SILT) || s.is(NaturalBlocks.PEAT);
     }
 
     private static boolean isNaturalStone(BlockState s) {
         return s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(NaturalBlocks.LIMESTONE)
                 || s.is(NaturalBlocks.WEATHERED_LIMESTONE) || s.is(Blocks.BASALT)
-                || s.is(Blocks.SMOOTH_BASALT) || s.is(Blocks.SANDSTONE);
+                || s.is(Blocks.SMOOTH_BASALT) || s.is(Blocks.SANDSTONE)
+                || s.is(Blocks.RED_SANDSTONE) || s.is(BlockTags.TERRACOTTA);
     }
 
     private static boolean isClearPlantSpace(WorldGenLevel level, BlockPos pos) {

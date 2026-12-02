@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:random_selector",
+  "default": "minecraft:jungle_tree",
+  "features": [
+    {
+      "chance": 0.32,
+      "feature": "terravista:template_jungle_tall_checked"
+    },
+    {
+      "chance": 0.14,
+      "feature": "terravista:template_jungle_massive_checked"
+    },
+    {
+      "chance": 0.12,
+      "feature": "minecraft:mega_jungle_tree_checked"
+    },
+    {
+      "chance": 0.22,
+      "feature": "terravista:shrub_jungle_checked"
+    },
+    {
+      "chance": 0.02,
+      "feature": "minecraft:fallen_jungle_tree"
+    }
+  ]
+}

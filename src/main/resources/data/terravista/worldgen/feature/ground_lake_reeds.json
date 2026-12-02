@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:simple_block",
+  "to_place": {
+    "type": "minecraft:weighted",
+    "entries": [
+      {
+        "data": "minecraft:fern",
+        "weight": 4
+      },
+      {
+        "data": "minecraft:cornflower",
+        "weight": 2
+      },
+      {
+        "data": "minecraft:oxeye_daisy",
+        "weight": 2
+      },
+      {
+        "data": "minecraft:short_grass",
+        "weight": 3
+      }
+    ]
+  }
+}

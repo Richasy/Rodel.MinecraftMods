@@ -1,9 +1,13 @@
 {
   "replace": false,
   "values": [
+    "terravista:alpine_meadow",
     "terravista:snowy_pine_woods",
     "terravista:snowy_clearing",
+    "terravista:subalpine_heath",
+    "terravista:glacial_tundra",
     "terravista:cold_river",
-    "terravista:cold_lake"
+    "terravista:cold_lake",
+    "terravista:glacial_tarn"
   ]
 }

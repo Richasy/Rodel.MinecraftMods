@@ -33,7 +33,8 @@ public final class NaturalBlocks {
         if (state == null || state.is(Blocks.STONE) || state.is(Blocks.GRANITE)
                 || state.is(Blocks.DIORITE) || state.is(Blocks.ANDESITE)) return SurfaceMaterials.Base.STONE;
         if (state.is(Blocks.DIRT) || state.is(Blocks.MUD) || state.is(Blocks.CLAY)) return SurfaceMaterials.Base.SOIL;
-        if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.COARSE_DIRT)) return SurfaceMaterials.Base.GRASS;
+        if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.PODZOL)) return SurfaceMaterials.Base.GRASS;
+        if (state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)) return SurfaceMaterials.Base.SAND;
         return state.is(Blocks.GRAVEL) ? SurfaceMaterials.Base.GRAVEL : SurfaceMaterials.Base.OTHER;
     }
 
@@ -54,6 +55,18 @@ public final class NaturalBlocks {
             case SAND -> Blocks.SAND;
             case GRAVEL -> Blocks.GRAVEL;
             case EXPOSED_STONE -> Blocks.STONE;
+            case COARSE_DIRT -> Blocks.COARSE_DIRT;
+            case ROOTED_DIRT -> Blocks.ROOTED_DIRT;
+            case PODZOL -> Blocks.PODZOL;
+            case MOSS -> Blocks.MOSS_BLOCK;
+            case MUD -> Blocks.MUD;
+            case PACKED_MUD -> Blocks.PACKED_MUD;
+            case RED_SAND -> Blocks.RED_SAND;
+            case TERRACOTTA -> Blocks.TERRACOTTA;
+            case RED_SANDSTONE -> Blocks.RED_SANDSTONE;
+            case SANDSTONE -> Blocks.SANDSTONE;
+            case TUFF -> Blocks.TUFF;
+            case CALCITE -> Blocks.CALCITE;
         };
     }
 

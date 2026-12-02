@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "terravista:dry_scrubland",
-    "terravista:golden_savanna"
+    "terravista:golden_savanna",
+    "terravista:mediterranean_chaparral"
   ]
 }

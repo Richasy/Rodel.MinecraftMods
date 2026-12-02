@@ -1,6 +1,8 @@
 package dev.richasy.terravista.upstream.data.worldgen.preset;
 
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 
 import dev.richasy.terravista.upstream.data.worldgen.preset.settings.MiscellaneousSettings;
 import dev.richasy.terravista.upstream.data.worldgen.preset.settings.Preset;
@@ -21,6 +23,9 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import dev.richasy.terravista.upstream.FTFCommon;
+import dev.richasy.terravista.TerraVista;
+import dev.richasy.terravista.terrain.landscape.SurfaceEcology.Habitat;
+import dev.richasy.terravista.worldgen.nature.NaturalBiomes;
 
 //TODO organize all of this stuff cause god damn
 public class PresetBiomeModifierData {
@@ -61,55 +66,84 @@ public class PresetBiomeModifierData {
 		MiscellaneousSettings miscellaneous = preset.miscellaneous();
 		HolderGetter<PlacedFeature> placedFeatures = ctx.lookup(Registries.PLACED_FEATURE);
 		HolderGetter<Biome> biomes = ctx.lookup(Registries.BIOME);
-		HolderSet<Biome> swamps = HolderSet.direct(biomes.getOrThrow(Biomes.SWAMP));
-		HolderSet<Biome> plains = HolderSet.direct(biomes.getOrThrow(Biomes.RIVER), biomes.getOrThrow(Biomes.PLAINS), biomes.getOrThrow(Biomes.SUNFLOWER_PLAINS));
-		HolderSet<Biome> forests = HolderSet.direct(biomes.getOrThrow(Biomes.FOREST));
-		HolderSet<Biome> flowerForests = HolderSet.direct(biomes.getOrThrow(Biomes.FOREST), biomes.getOrThrow(Biomes.FLOWER_FOREST));
-		HolderSet<Biome> birchForests = HolderSet.direct(biomes.getOrThrow(Biomes.BIRCH_FOREST), biomes.getOrThrow(Biomes.OLD_GROWTH_BIRCH_FOREST));
-		HolderSet<Biome> darkForests = HolderSet.direct(biomes.getOrThrow(Biomes.DARK_FOREST));
-		HolderSet<Biome> savannas = HolderSet.direct(biomes.getOrThrow(Biomes.SAVANNA), biomes.getOrThrow(Biomes.SAVANNA_PLATEAU));
-		HolderSet<Biome> meadows = HolderSet.direct(biomes.getOrThrow(Biomes.MEADOW));
-		HolderSet<Biome> firForests = HolderSet.direct(biomes.getOrThrow(Biomes.GROVE), biomes.getOrThrow(Biomes.WINDSWEPT_FOREST));
-		HolderSet<Biome> windsweptHills = HolderSet.direct(biomes.getOrThrow(Biomes.WINDSWEPT_HILLS), biomes.getOrThrow(Biomes.WINDSWEPT_GRAVELLY_HILLS));
-		HolderSet<Biome> pineForests = HolderSet.direct(biomes.getOrThrow(Biomes.TAIGA), biomes.getOrThrow(Biomes.OLD_GROWTH_SPRUCE_TAIGA));
-		HolderSet<Biome> spruceForests = HolderSet.direct(biomes.getOrThrow(Biomes.SNOWY_TAIGA));
-		HolderSet<Biome> spruceTundras = HolderSet.direct(biomes.getOrThrow(Biomes.SNOWY_PLAINS));
-		HolderSet<Biome> redwoodForests = HolderSet.direct(biomes.getOrThrow(Biomes.OLD_GROWTH_PINE_TAIGA));
-		HolderSet<Biome> jungles = HolderSet.direct(biomes.getOrThrow(Biomes.JUNGLE), biomes.getOrThrow(Biomes.BAMBOO_JUNGLE));
-		HolderSet<Biome> jungleEdges = HolderSet.direct(biomes.getOrThrow(Biomes.SPARSE_JUNGLE));
-		HolderSet<Biome> badlands = HolderSet.direct(biomes.getOrThrow(Biomes.WINDSWEPT_SAVANNA));
-		HolderSet<Biome> woodedBadlands = HolderSet.direct(biomes.getOrThrow(Biomes.WOODED_BADLANDS));
+		HolderSet<Biome> swamps = biomeSet(biomes, List.of(Biomes.SWAMP),
+				Habitat.REED_MARSH, Habitat.ESTUARY_MARSH, Habitat.FEN_MEADOW, Habitat.FLOODPLAIN_WOODLAND);
+		HolderSet<Biome> plains = biomeSet(biomes, List.of(Biomes.RIVER, Biomes.PLAINS, Biomes.SUNFLOWER_PLAINS),
+				Habitat.VALLEY_MEADOW, Habitat.WARM_MEADOW, Habitat.COASTAL_HEATH, Habitat.SEMIARID_STEPPE);
+		HolderSet<Biome> forests = biomeSet(biomes, List.of(Biomes.FOREST),
+				Habitat.MIXED_WOODLAND);
+		HolderSet<Biome> flowerForests = biomeSet(biomes, List.of(Biomes.FOREST, Biomes.FLOWER_FOREST));
+		HolderSet<Biome> birchForests = biomeSet(biomes, List.of(Biomes.BIRCH_FOREST, Biomes.OLD_GROWTH_BIRCH_FOREST),
+				Habitat.BIRCH_UPLANDS);
+		HolderSet<Biome> darkForests = biomeSet(biomes, List.of(Biomes.DARK_FOREST));
+		HolderSet<Biome> savannas = biomeSet(biomes, List.of(Biomes.SAVANNA, Biomes.SAVANNA_PLATEAU),
+				Habitat.GOLDEN_SAVANNA, Habitat.DRY_SCRUBLAND);
+		HolderSet<Biome> meadows = biomeSet(biomes, List.of(Biomes.MEADOW),
+				Habitat.WILDFLOWER_MEADOW, Habitat.ALPINE_MEADOW);
+		HolderSet<Biome> firForests = biomeSet(biomes, List.of(Biomes.GROVE, Biomes.WINDSWEPT_FOREST));
+		HolderSet<Biome> windsweptHills = biomeSet(biomes, List.of(Biomes.WINDSWEPT_HILLS, Biomes.WINDSWEPT_GRAVELLY_HILLS),
+				Habitat.ROCKY_UPLANDS, Habitat.LIMESTONE_HILLS, Habitat.GORGE_SLOPES);
+		HolderSet<Biome> pineForests = biomeSet(biomes, List.of(Biomes.TAIGA, Biomes.OLD_GROWTH_SPRUCE_TAIGA),
+				Habitat.MISTY_WOODLAND);
+		HolderSet<Biome> spruceForests = biomeSet(biomes, List.of(Biomes.SNOWY_TAIGA),
+				Habitat.SNOWY_PINE_WOODS);
+		HolderSet<Biome> spruceTundras = biomeSet(biomes, List.of(Biomes.SNOWY_PLAINS),
+				Habitat.SNOWY_CLEARING);
+		HolderSet<Biome> redwoodForests = biomeSet(biomes, List.of(Biomes.OLD_GROWTH_PINE_TAIGA),
+				Habitat.PINE_FOOTHILLS);
+		HolderSet<Biome> jungles = biomeSet(biomes, List.of(Biomes.JUNGLE, Biomes.BAMBOO_JUNGLE),
+				Habitat.MONSOON_FOREST);
+		HolderSet<Biome> jungleEdges = biomeSet(biomes, List.of(Biomes.SPARSE_JUNGLE),
+				Habitat.TROPICAL_WOODLAND);
+		HolderSet<Biome> badlands = biomeSet(biomes, List.of(Biomes.WINDSWEPT_SAVANNA),
+				Habitat.PAINTED_MESA);
+		HolderSet<Biome> woodedBadlands = biomeSet(biomes, List.of(Biomes.WOODED_BADLANDS));
 
-		HolderSet<Biome> marshBushBiomes = HolderSet.direct();
-		HolderSet<Biome> plainsBushBiomes = HolderSet.direct(biomes.getOrThrow(Biomes.BIRCH_FOREST), biomes.getOrThrow(Biomes.OLD_GROWTH_BIRCH_FOREST), biomes.getOrThrow(Biomes.PLAINS), biomes.getOrThrow(Biomes.SUNFLOWER_PLAINS), biomes.getOrThrow(Biomes.WINDSWEPT_HILLS), biomes.getOrThrow(Biomes.MEADOW));
-		HolderSet<Biome> steppeBushBiomes = HolderSet.direct(biomes.getOrThrow(Biomes.SAVANNA), biomes.getOrThrow(Biomes.WINDSWEPT_SAVANNA), biomes.getOrThrow(Biomes.SAVANNA_PLATEAU));
-		HolderSet<Biome> coldSteppeBiomes = HolderSet.direct();
-		HolderSet<Biome> taigaScrubBiomes = HolderSet.direct(biomes.getOrThrow(Biomes.SNOWY_PLAINS), biomes.getOrThrow(Biomes.TAIGA), biomes.getOrThrow(Biomes.WINDSWEPT_FOREST), biomes.getOrThrow(Biomes.WINDSWEPT_GRAVELLY_HILLS));
+		HolderSet<Biome> marshBushBiomes = biomeSet(biomes, List.of(),
+				Habitat.REED_MARSH, Habitat.ESTUARY_MARSH, Habitat.FEN_MEADOW);
+		HolderSet<Biome> plainsBushBiomes = biomeSet(biomes, List.of(Biomes.BIRCH_FOREST, Biomes.OLD_GROWTH_BIRCH_FOREST, Biomes.PLAINS, Biomes.SUNFLOWER_PLAINS, Biomes.WINDSWEPT_HILLS, Biomes.MEADOW),
+				Habitat.BIRCH_UPLANDS, Habitat.VALLEY_MEADOW, Habitat.WARM_MEADOW, Habitat.WILDFLOWER_MEADOW, Habitat.CLOVER_PRAIRIE, Habitat.COASTAL_HEATH);
+		HolderSet<Biome> steppeBushBiomes = biomeSet(biomes, List.of(Biomes.SAVANNA, Biomes.WINDSWEPT_SAVANNA, Biomes.SAVANNA_PLATEAU),
+				Habitat.GOLDEN_SAVANNA, Habitat.DRY_SCRUBLAND, Habitat.SEMIARID_STEPPE, Habitat.HIGHLAND_STEPPE_PLATEAU);
+		HolderSet<Biome> coldSteppeBiomes = biomeSet(biomes, List.of(),
+				Habitat.SUBALPINE_HEATH);
+		HolderSet<Biome> taigaScrubBiomes = biomeSet(biomes, List.of(Biomes.SNOWY_PLAINS, Biomes.TAIGA, Biomes.WINDSWEPT_FOREST, Biomes.WINDSWEPT_GRAVELLY_HILLS),
+				Habitat.SNOWY_CLEARING, Habitat.SNOWY_PINE_WOODS, Habitat.PINE_FOOTHILLS, Habitat.ROCKY_UPLANDS, Habitat.LIMESTONE_HILLS);
 
-		HolderSet<Biome> forestsWithGrass = HolderSet.direct(biomes.getOrThrow(Biomes.FOREST), biomes.getOrThrow(Biomes.DARK_FOREST));
+		HolderSet<Biome> forestsWithGrass = biomeSet(biomes, List.of(Biomes.FOREST, Biomes.DARK_FOREST),
+				Habitat.MIXED_WOODLAND, Habitat.FLOODPLAIN_WOODLAND);
 
 		if(miscellaneous.customBiomeFeatures) {
 			ctx.register(REPLACE_PLAINS_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, plains, Map.of(
-					VegetationPlacements.TREES_PLAINS, PresetPlacedFeatures.PLAINS_TREES
+					VegetationPlacements.TREES_PLAINS, PresetPlacedFeatures.PLAINS_TREES,
+					terravistaFeature("trees_valley_meadow"), PresetPlacedFeatures.PLAINS_TREES,
+					terravistaFeature("trees_warm_meadow"), PresetPlacedFeatures.PLAINS_TREES
 			)));
 			ctx.register(REPLACE_FOREST_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, forests, Map.of(
-					ResourceKey.create(Registries.PLACED_FEATURE, net.minecraft.resources.Identifier.withDefaultNamespace("trees_birch_and_oak_leaf_litter")), PresetPlacedFeatures.FOREST_TREES
+					ResourceKey.create(Registries.PLACED_FEATURE, net.minecraft.resources.Identifier.withDefaultNamespace("trees_birch_and_oak_leaf_litter")), PresetPlacedFeatures.FOREST_TREES,
+					terravistaFeature("trees_mixed_woodland"), PresetPlacedFeatures.FOREST_TREES
 			)));
 			ctx.register(REPLACE_FLOWER_FOREST_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, flowerForests, Map.of(
 					VegetationPlacements.TREES_FLOWER_FOREST, PresetPlacedFeatures.FLOWER_FOREST_TREES
 			)));
 			ctx.register(REPLACE_BIRCH_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, birchForests, Map.of(
 					VegetationPlacements.TREES_BIRCH, PresetPlacedFeatures.BIRCH_TREES,
-					VegetationPlacements.BIRCH_TALL, PresetPlacedFeatures.BIRCH_TREES
+					VegetationPlacements.BIRCH_TALL, PresetPlacedFeatures.BIRCH_TREES,
+					terravistaFeature("trees_birch_uplands"), PresetPlacedFeatures.BIRCH_TREES
 			)));
 			ctx.register(REPLACE_DARK_FOREST_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, darkForests, Map.of(
 					VegetationPlacements.DARK_FOREST_VEGETATION, PresetPlacedFeatures.DARK_FOREST_TREES
 			)));
 			ctx.register(REPLACE_SAVANNA_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, savannas, Map.of(
-					VegetationPlacements.TREES_SAVANNA, PresetPlacedFeatures.SAVANNA_TREES
+					VegetationPlacements.TREES_SAVANNA, PresetPlacedFeatures.SAVANNA_TREES,
+					terravistaFeature("trees_golden_savanna"), PresetPlacedFeatures.SAVANNA_TREES,
+					terravistaFeature("trees_dry_scrubland"), PresetPlacedFeatures.SAVANNA_TREES
 			)));
 			ctx.register(REPLACE_SWAMP_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, swamps, Map.of(
-					VegetationPlacements.TREES_SWAMP, PresetPlacedFeatures.SWAMP_TREES
+					VegetationPlacements.TREES_SWAMP, PresetPlacedFeatures.SWAMP_TREES,
+					terravistaFeature("trees_floodplain_woodland"), PresetPlacedFeatures.SWAMP_TREES,
+					terravistaFeature("trees_reed_marsh"), PresetPlacedFeatures.SWAMP_TREES,
+					terravistaFeature("trees_estuary_marsh"), PresetPlacedFeatures.SWAMP_TREES
 			)));
 			ctx.register(REPLACE_MEADOW_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, meadows, Map.of(
 					VegetationPlacements.TREES_MEADOW, PresetPlacedFeatures.MEADOW_TREES
@@ -123,27 +157,34 @@ public class PresetBiomeModifierData {
 			)));
 			ctx.register(REPLACE_PINE_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, pineForests, Map.of(
 					VegetationPlacements.TREES_TAIGA, PresetPlacedFeatures.PINE_TREES,
-					VegetationPlacements.TREES_OLD_GROWTH_SPRUCE_TAIGA, PresetPlacedFeatures.PINE_TREES
+					VegetationPlacements.TREES_OLD_GROWTH_SPRUCE_TAIGA, PresetPlacedFeatures.PINE_TREES,
+					terravistaFeature("trees_misty_woodland"), PresetPlacedFeatures.PINE_TREES
 			)));
 			ctx.register(REPLACE_SPRUCE_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, spruceForests, Map.of(
-					VegetationPlacements.TREES_TAIGA, PresetPlacedFeatures.SPRUCE_TREES
+					VegetationPlacements.TREES_TAIGA, PresetPlacedFeatures.SPRUCE_TREES,
+					terravistaFeature("trees_snowy_pine_woods"), PresetPlacedFeatures.SPRUCE_TREES
 			)));
 			ctx.register(REPLACE_SPRUCE_TUNDRA_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, spruceTundras, Map.of(
-					VegetationPlacements.TREES_SNOWY, PresetPlacedFeatures.SPRUCE_TUNDRA_TREES
+					VegetationPlacements.TREES_SNOWY, PresetPlacedFeatures.SPRUCE_TUNDRA_TREES,
+					terravistaFeature("trees_snowy_clearing"), PresetPlacedFeatures.SPRUCE_TUNDRA_TREES
 			)));
 			ctx.register(REPLACE_REDWOOD_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, redwoodForests, Map.of(
-					VegetationPlacements.TREES_OLD_GROWTH_PINE_TAIGA, PresetPlacedFeatures.REDWOOD_TREES
+					VegetationPlacements.TREES_OLD_GROWTH_PINE_TAIGA, PresetPlacedFeatures.REDWOOD_TREES,
+					terravistaFeature("trees_pine_foothills"), PresetPlacedFeatures.REDWOOD_TREES
 			)));
 			ctx.register(REPLACE_JUNGLE_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, jungles, Map.of(
 					VegetationPlacements.TREES_JUNGLE, PresetPlacedFeatures.JUNGLE_TREES,
-					VegetationPlacements.BAMBOO_VEGETATION, PresetPlacedFeatures.JUNGLE_TREES
+					VegetationPlacements.BAMBOO_VEGETATION, PresetPlacedFeatures.JUNGLE_TREES,
+					terravistaFeature("trees_monsoon_forest"), PresetPlacedFeatures.JUNGLE_TREES
 			)));
 			ctx.register(REPLACE_JUNGLE_EDGE_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, jungleEdges, Map.of(
-					VegetationPlacements.TREES_SPARSE_JUNGLE, PresetPlacedFeatures.JUNGLE_EDGE_TREES
+					VegetationPlacements.TREES_SPARSE_JUNGLE, PresetPlacedFeatures.JUNGLE_EDGE_TREES,
+					terravistaFeature("trees_tropical_woodland"), PresetPlacedFeatures.JUNGLE_EDGE_TREES
 			)));
 			ctx.register(REPLACE_BADLANDS_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, badlands, Map.of(
 					VegetationPlacements.TREES_BADLANDS, PresetPlacedFeatures.BADLANDS_TREES,
-					VegetationPlacements.TREES_WINDSWEPT_SAVANNA, PresetPlacedFeatures.BADLANDS_TREES
+					VegetationPlacements.TREES_WINDSWEPT_SAVANNA, PresetPlacedFeatures.BADLANDS_TREES,
+					terravistaFeature("trees_painted_mesa"), PresetPlacedFeatures.BADLANDS_TREES
 			)));
 			ctx.register(REPLACE_WOODED_BADLANDS_TREES, BiomeModifiers.replace(GenerationStep.Decoration.VEGETAL_DECORATION, woodedBadlands, Map.of(
 					VegetationPlacements.TREES_BADLANDS, PresetPlacedFeatures.WOODED_BADLANDS_TREES
@@ -194,5 +235,20 @@ public class PresetBiomeModifierData {
 
 	private static ResourceKey<BiomeModifier> createKey(String name) {
 		return ResourceKey.create(FTFRegistries.BIOME_MODIFIER, FTFCommon.location(name));
+	}
+
+	private static ResourceKey<PlacedFeature> terravistaFeature(String name) {
+		return ResourceKey.create(Registries.PLACED_FEATURE, TerraVista.id(name));
+	}
+
+	private static HolderSet<Biome> biomeSet(HolderGetter<Biome> biomes, List<ResourceKey<Biome>> vanilla, Habitat... habitats) {
+		List<Holder<Biome>> list = new ArrayList<>(vanilla.size() + habitats.length);
+		for (ResourceKey<Biome> key : vanilla) {
+			list.add(biomes.getOrThrow(key));
+		}
+		for (Habitat habitat : habitats) {
+			biomes.get(NaturalBiomes.key(habitat)).ifPresent(list::add);
+		}
+		return HolderSet.direct(list);
 	}
 }

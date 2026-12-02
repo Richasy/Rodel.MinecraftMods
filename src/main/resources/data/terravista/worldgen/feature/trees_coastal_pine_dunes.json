@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:random_selector",
+  "default": "minecraft:pine_checked",
+  "features": [
+    {
+      "chance": 0.56,
+      "feature": "terravista:tree_coastal_pine_checked"
+    },
+    {
+      "chance": 0.18,
+      "feature": "terravista:shrub_spruce_checked"
+    }
+  ]
+}

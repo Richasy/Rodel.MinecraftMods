@@ -1,0 +1,30 @@
+{
+  "type": "terravista:upstream/template",
+  "config": {
+    "templates": [
+      "terravista:structures/trees/spruce/large/spruce_large_1.nbt",
+      "terravista:structures/trees/spruce/large/spruce_large_2.nbt",
+      "terravista:structures/trees/spruce/large/spruce_large_3.nbt",
+      "terravista:structures/trees/spruce/large/spruce_large_4.nbt",
+      "terravista:structures/trees/spruce/large/spruce_large_5.nbt",
+      "terravista:structures/trees/spruce/small/spruce_small_1.nbt",
+      "terravista:structures/trees/spruce/small/spruce_small_2.nbt",
+      "terravista:structures/trees/spruce/small/spruce_small_3.nbt",
+      "terravista:structures/trees/spruce/small/spruce_small_4.nbt"
+    ],
+    "placement": {
+      "type": "terravista:tree"
+    },
+    "paste": {
+      "base_depth": 3,
+      "paste_air": false,
+      "check_bounds": true,
+      "replace_solid": false,
+      "update_post_paste": false
+    },
+    "decorator": {
+      "default_decorator": [],
+      "biome_decorators": {}
+    }
+  }
+}

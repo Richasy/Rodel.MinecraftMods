@@ -9,7 +9,7 @@
       "default": {
         "max_delay": 24000,
         "min_delay": 12000,
-        "sound": "minecraft:music.game"
+        "sound": "minecraft:music.overworld.sparse_jungle"
       },
       "underwater": {
         "max_delay": 24000,
@@ -99,6 +99,11 @@
                 "min_inclusive": 1
               },
               "weight": 5
+            },
+            {
+              "type": "minecraft:tropical_fish",
+              "count": 8,
+              "weight": 25
             }
           ],
           "water_creature": [
@@ -116,7 +121,27 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/sky_color": "#7ba4ff"
+    "minecraft:visual/sky_color": "#70b5ff",
+    "minecraft:visual/fog_color": "#c4e4f0",
+    "minecraft:visual/water_fog_color": "#103b38",
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      },
+      "additions": [
+        {
+          "sound": "minecraft:block.water.ambient",
+          "tick_chance": 0.0028
+        },
+        {
+          "sound": "minecraft:block.firefly_bush.idle",
+          "tick_chance": 0.0016
+        }
+      ]
+    }
   },
   "carvers": [
     "minecraft:cave",
@@ -125,7 +150,10 @@
   ],
   "downfall": 0.9,
   "effects": {
-    "water_color": "#368c83"
+    "water_color": "#2c8f88",
+    "grass_color": "#52bd48",
+    "foliage_color": "#3ea636",
+    "dry_foliage_color": "#827c3b"
   },
   "features": [
     [],
@@ -180,16 +208,20 @@
     ],
     [
       "minecraft:glow_lichen",
-      "minecraft:trees_water",
+      "terravista:trees_tropical_bank",
+      "minecraft:bamboo_light",
       "minecraft:patch_bush",
       "minecraft:flower_default",
       "minecraft:patch_grass_badlands",
+      "minecraft:patch_waterlily",
       "minecraft:brown_mushroom_normal",
       "minecraft:red_mushroom_normal",
       "minecraft:patch_pumpkin",
       "minecraft:patch_sugar_cane",
       "minecraft:patch_firefly_bush_near_water",
-      "minecraft:seagrass_river"
+      "minecraft:vines",
+      "minecraft:seagrass_warm",
+      "minecraft:sea_pickle"
     ],
     [
       "minecraft:freeze_top_layer"

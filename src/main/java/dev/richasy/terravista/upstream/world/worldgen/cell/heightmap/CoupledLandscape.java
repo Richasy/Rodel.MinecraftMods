@@ -6,6 +6,7 @@ import dev.richasy.terravista.terrain.landscape.GeologicalWonders;
 import dev.richasy.terravista.terrain.landscape.LivingRegions;
 import dev.richasy.terravista.terrain.landscape.NaturalColumn;
 import dev.richasy.terravista.terrain.landscape.RiverReach;
+import dev.richasy.terravista.terrain.landscape.TablelandRelief;
 import dev.richasy.terravista.terrain.landscape.CaveMouth;
 import dev.richasy.terravista.terrain.landscape.CaveGallery;
 import dev.richasy.terravista.terrain.landscape.SurvivalIsland;
@@ -48,6 +49,11 @@ public final class CoupledLandscape implements CellPopulator {
     private final Noise warpX;
     private final Noise warpZ;
     private final Noise geology;
+    private final TablelandRelief tablelands;
+    private final Noise coastalCliffNoise;
+    private final Noise valleyStyleNoise;
+    private final Noise valleyFlankNoise;
+    private final Noise duneWarp;
     private final BoundedCache<DrainageBasin> basins;
     private final BoundedCache<Portal> portals;
     private final ThreadLocal<Query> queries = ThreadLocal.withInitial(Query::new);
@@ -81,6 +87,11 @@ public final class CoupledLandscape implements CellPopulator {
         warpX = Noises.simplex(seed + 192371, 420, 2);
         warpZ = Noises.simplex(seed + 593921, 420, 2);
         geology = Noises.simplex(seed + 913731, Math.max(128, preset.climate().biomeShape.undergroundBiomeSize() * 3), 3);
+        tablelands = new TablelandRelief(seed ^ 0x41B97E13);
+        coastalCliffNoise = Noises.simplex(seed ^ 0x67C2A109, 520, 2);
+        valleyStyleNoise = Noises.simplex(seed ^ 0x39E4D821, 960, 2);
+        valleyFlankNoise = Noises.simplex(seed ^ 0x1D57A93B, 34, 2);
+        duneWarp = Noises.simplex(seed ^ 0x54E81C2F, 128, 2);
         basins = new BoundedCache<>(8, this::buildBasin);
         portals = new BoundedCache<>(512, this::buildPortal);
         Cell probe = new Cell();
@@ -176,10 +187,13 @@ public final class CoupledLandscape implements CellPopulator {
             if(query.sandy)cell.temperature=Math.max(0.25f,cell.temperature);
         }
         float riparian = (float) Math.exp(-query.waterDistance / 240);
-        float moisture = Math.clamp((cell.moisture + 1) * 0.5f, 0, 1);
+        // Apply continental orographic rain shadow (+ windward lift, - leeward dry belt).
+        float rainShadow = query.islandWeight > 0 ? 0f : query.rainShadow;
+        float shadowMoisture = Math.clamp(cell.moisture + rainShadow * 0.28f, -1f, 1f);
+        float moisture = Math.clamp((shadowMoisture + 1) * 0.5f, 0, 1);
         float wetness = Math.clamp(moisture * 0.65f + riparian * 0.35f, 0, 1);
-        cell.moisture = Math.clamp(cell.moisture + riparian * 0.3f, -1, 1);
-        cell.regionMoisture = Math.clamp(cell.regionMoisture + riparian * 0.15f, 0, 1);
+        cell.moisture = Math.clamp(shadowMoisture + riparian * 0.3f, -1, 1);
+        cell.regionMoisture = Math.clamp(cell.regionMoisture + rainShadow * 0.14f + riparian * 0.15f, 0, 1);
         boolean ecotones = preset.climate().ecotoneVersion >= 1;
         float altitude = Math.max(0, cell.height * levels.terrainScaleFactor - levels.waterY - (ecotones ? 24 : 80));
         cell.temperature = Math.clamp(cell.temperature - altitude * (ecotones ? 0.0038f : 0.14f / 160), -1, 1);
@@ -204,7 +218,9 @@ public final class CoupledLandscape implements CellPopulator {
                 localRelief, terrainPosition, query.groundSlope, query.bankProcess, query.face.exposure,
                 query.passage, query.join, query.deepPassage, query.deepCaveBias,
                 query.wonder.kind, query.wonder.intensity, query.wonder.wonderWaterLevel,
-                query.wonder.cliffFace, query.wonder.terraceRim, query.wonder.cenoteRim);
+                query.wonder.cliffFace, query.wonder.terraceRim, query.wonder.cenoteRim,
+                query.tableland.topWeight, query.tableland.cliffStrength, query.coastalCliff,
+                query.valleyTerrace, query.gorgeWall, query.continentality, rainShadow);
     }
 
     private void sampleSurface(Cell cell, float x, float z, Query query, boolean hydrology) {
@@ -217,6 +233,12 @@ public final class CoupledLandscape implements CellPopulator {
         query.sandy=false;
         query.wonder.reset();
         query.wonderGorgeDelta = 0;
+        query.tableland.reset();
+        query.coastalCliff = 0;
+        query.valleyTerrace = 0;
+        query.gorgeWall = 0;
+        query.continentality = 0;
+        query.rainShadow = 0;
         if (w == 0) { sampleMainland(cell,x,z,query,hydrology); return; }
         var g=island.ground(x,z);
         if (w<1) {
@@ -292,6 +314,9 @@ public final class CoupledLandscape implements CellPopulator {
         }
         query.basin = basins.get(PosUtil.pack(cell.continentX, cell.continentZ));
         query.basin.sample(query.u, query.v, query.sample);
+        query.rainShadow = query.sample.rainShadow;
+        var cpts = preset.world().controlPoints;
+        query.continentality = smooth((cell.continentEdge - cpts.coast) / Math.max(0.08f, 0.85f - cpts.coast));
         float residual = query.fineHeight - query.sample.height;
         float detail = Math.clamp(residual, -3, 3);
         if (landforms) {
@@ -306,28 +331,80 @@ public final class CoupledLandscape implements CellPopulator {
             }
         }
         float coastal = smooth((query.fineHeight - levels.waterY - 0.25f) / 6);
+        float height = lerp(query.fineHeight, query.sample.height + detail, coastal);
+        float mountainDelta = 0f;
         if (mountains != null && query.sample.mountainWeight > 0) {
             if (!landforms) query.basin.sampleLandform(query.u, query.v, query.sample);
-            // Valley width belongs to the routed bed, not to the sculpted dry valley wall.
-            query.routingHeight = lerp(query.fineHeight, query.sample.height + detail, coastal)
-                    / levels.terrainScaleFactor * levels.terrainScaleFactor;
-            detail = mountains.detail(query.basin, query.sample, query.u, query.v, query.fineHeight, detail, query.face);
+            float sculpted = mountains.detail(query.basin, query.sample, query.u, query.v, query.fineHeight, detail, query.face);
+            mountainDelta = lerp(query.fineHeight, query.sample.height + sculpted, coastal) - height;
         }
-        float height = lerp(query.fineHeight, query.sample.height + detail, coastal);
+        float terraceDelta = 0f;
         var site = query.basin.livingRegionAt(query.u,query.v);
         if (site != null) {
             cell.livingRegion = site;
             cell.regionWeight = site.weight(query.u,query.v) * smooth((query.fineHeight-levels.waterY-1)/8);
             if (!cell.terrain.isVolcano() && !Float.isFinite(query.sample.lakeLevel) && cell.regionWeight>0
                     && landforms && query.sample.waterDistance>32) {
-                if (Float.isNaN(query.routingHeight)) query.routingHeight = height / levels.terrainScaleFactor * levels.terrainScaleFactor;
                 float clearance = query.basin.lakeClearance(query.u, query.v,
                         Math.min(query.sample.waterDistance-32,query.sample.riverDistance-protectedBanks));
-                height += site.terrace(query.u,query.v,height,cell.regionWeight*smooth(clearance/96)
+                terraceDelta = site.terrace(query.u,query.v,height,cell.regionWeight*smooth(clearance/96)
                         * smooth((height-levels.waterY-7)/12) * (1-query.sample.mountainWeight),query.groundSlope);
+                height += terraceDelta;
             }
         }
         if (Float.isFinite(query.sample.isletFloor)) height=Math.max(height,query.sample.isletFloor);
+        // Selective wave-cut coastal cliffs along ~26% of exposed continental headlands away from rivers & lakes.
+        if (!Float.isFinite(query.sample.lakeLevel) && !cell.terrain.isVolcano() && cell.regionWeight < 0.25f) {
+            float coastBand = smooth((cell.continentEdge - cpts.beach) / Math.max(0.02f, cpts.coast - cpts.beach))
+                    * (1f - smooth((cell.continentEdge - (cpts.inland + 0.04f)) / 0.14f));
+            if (coastBand > 0.01f) {
+                float cliffRegion = smooth((coastalCliffNoise.compute(query.u, query.v, 0) - 0.65f) / 0.14f);
+                float riverMouthClear = Float.isFinite(query.sample.riverDistance)
+                        ? smooth((query.sample.riverDistance - protectedBanks * 0.85f) / 48f) : 1f;
+                float lakeClear = smooth((query.basin.lakeClearance(query.u, query.v, 96f) - 24f) / 36f);
+                float cliffEnv = coastBand * cliffRegion * riverMouthClear * lakeClear
+                        * (1f - smooth(query.sample.mountainWeight / 0.35f))
+                        * (1f - smooth(cell.regionWeight / 0.25f))
+                        * (1f - smooth((height - levels.waterY - 34f) / 26f));
+                if (cliffEnv > 0.01f) {
+                    float escarp = smooth((cell.continentEdge - (cpts.beach + 0.025f)) / 0.048f);
+                    float cliffLift = 13f + 9f * smooth((coastalCliffNoise.compute(query.u + 317f, query.v - 191f, 0) - 0.25f) / 0.55f);
+                    height += cliffEnv * escarp * cliffLift;
+                    float rimFace = escarp * (1f - smooth((cell.continentEdge - (cpts.coast + 0.024f)) / 0.045f));
+                    query.coastalCliff = Math.clamp(cliffEnv * (0.35f + 1.4f * rimFace), 0f, 1f);
+                }
+            }
+        }
+        // Continent-scale regional tablelands / karst mesas yielding cleanly to routed rivers & lakes.
+        if (!Float.isFinite(query.sample.lakeLevel) && !cell.terrain.isVolcano()) {
+            float lakeClear = query.basin.lakeClearance(query.u, query.v, 96f);
+            tablelands.evaluate(query.u, query.v, query.continentality, query.sample.mountainWeight,
+                    cell.regionWeight, query.sample.riverDistance, protectedBanks, lakeClear,
+                    height, levels.waterY, levels.worldHeight - 40, query.tableland);
+            if (query.tableland.heightDelta > 0f) {
+                height += query.tableland.heightDelta;
+            }
+            // Wind-sculpted asymmetric aeolian dunes in warm, arid inland lowlands (Tectonic/Terralith inspired).
+            float aridTemp = smooth((query.sample.basinTemperature - 0.34f) / 0.24f);
+            float aridDry = smooth((-0.24f - (query.sample.basinMoisture + query.rainShadow * 0.28f)) / 0.28f);
+            if (aridTemp * aridDry > 0.02f && query.tableland.heightDelta < 1f && query.coastalCliff < 0.05f) {
+                float flatEnv = aridTemp * aridDry
+                        * smooth((query.sample.waterDistance - 26f) / 36f)
+                        * (1f - smooth((query.sample.mountainWeight - 0.10f) / 0.22f))
+                        * (1f - smooth((cell.regionWeight - 0.15f) / 0.35f))
+                        * smooth((lakeClear - 24f) / 32f)
+                        * coastal;
+                if (flatEnv > 0.01f) {
+                    float phaseWarp = (duneWarp.compute(query.u, query.v, 0) - 0.5f) * 3.8f;
+                    float phase = (query.u * 0.088f + query.v * 0.036f) + phaseWarp;
+                    // Asymmetric sawtooth-like dune crest: gentle windward climb, crisper leeward slip face.
+                    float crest = (float) Math.sin(phase) + 0.28f * (float) Math.sin(2.0 * phase - 0.55);
+                    float ridge = Math.max(0f, 0.5f + 0.42f * crest);
+                    float mod = 0.55f + 0.45f * duneWarp.compute(query.u * 0.4f + 211f, query.v * 0.4f - 173f, 0);
+                    height += flatEnv * ridge * mod * 4.8f;
+                }
+            }
+        }
         if (preset.terrain().general.wonderVersion >= 1 && !Float.isFinite(query.sample.lakeLevel)) {
             var wonderSite = query.basin.wonderAt(query.u, query.v);
             if (wonderSite != null) {
@@ -348,6 +425,11 @@ public final class CoupledLandscape implements CellPopulator {
                 }
             }
         }
+        // Valley width belongs to the routed bed, not to living-region terraces or sculpted mountain flanks.
+        query.routingHeight = height - terraceDelta;
+        if (mountainDelta != 0f) {
+            height = Math.min(levels.worldHeight - 34f, height + mountainDelta);
+        }
         cell.height = height / levels.terrainScaleFactor;
         query.carbonate = smooth((geology.compute(x, z, 0) - 0.25f) / 0.5f);
         query.volcanic = cell.terrain.isVolcano();
@@ -364,7 +446,7 @@ public final class CoupledLandscape implements CellPopulator {
         base.apply(cell, x * terrainFrequency, z * terrainFrequency);
         float height = cell.height * levels.terrainScaleFactor;
         float ceiling = levels.worldHeight - 40;
-        float shoulder = Math.min(levels.waterY + 96, ceiling - 16);
+        float shoulder = Math.min(levels.waterY + 108, ceiling - 16);
         if (height > shoulder) {
             float range = ceiling - shoulder;
             height = ceiling - range * (float) Math.exp(-(height - shoulder) / range);
@@ -479,7 +561,7 @@ public final class CoupledLandscape implements CellPopulator {
         float bankMin = lerp(branch.minBankHeight, main.minBankHeight, mainness);
         float bankMax = lerp(branch.maxBankHeight, main.maxBankHeight, mainness);
         float bankHeight = lerp(bankMin, bankMax, query.carbonate);
-        float water = sample.riverLevel;
+        float water = estuaryWater(sample.riverLevel, cell.continentEdge, query.islandWeight == 1);
         float incision = Math.max(0, (Float.isNaN(query.routingHeight) ? height : query.routingHeight) - water);
         float valley = radius + bankWidth + Math.clamp(incision * 4, 24, 180);
         float distance = sample.riverDistance;
@@ -517,22 +599,27 @@ public final class CoupledLandscape implements CellPopulator {
         float height = cell.height * levels.terrainScaleFactor;
         float side = sample.signedDistance, distance = sample.riverDistance;
         float radius = section.widthAt(side), bankWidth = section.bankWidthAt(side);
+        // Gently flare river mouths as they meet the continental coast for natural estuaries.
+        if (!brook && query.continentality < 0.14f) {
+            float estuary = 1f - smooth(query.continentality / 0.14f);
+            radius *= (1f + 0.28f * estuary);
+        }
         if (landforms) {
             // Positive is the depositional inner bank, negative is the eroding outer bank.
             float fringe = smooth((distance / radius - 0.35f) / 0.5f)
                     * (1 - smooth((distance - radius) / Math.max(5, bankWidth)));
             query.bankProcess = Math.signum(side) * section.bend * fringe;
         }
-        float water = sample.riverLevel;
-        float incision = Math.max(0, (Float.isNaN(query.routingHeight) ? height : query.routingHeight) - water);
+        float water = estuaryWater(sample.riverLevel, cell.continentEdge, brook);
+        float wallRef = Float.isNaN(query.routingHeight) ? height : query.routingHeight;
+        float incision = Math.max(0, wallRef - water);
         float valleyWidth = bankWidth + Math.clamp(incision * 3 / (1 + section.confinement), brook ? 5 : 16, brook ? 30 : 160);
         query.waterDistance = Math.min(query.waterDistance, Math.max(0, distance - radius));
         cell.riverMask = Math.clamp(distance / (radius + valleyWidth), 0, 1);
         if (distance < radius) {
             float depth = section.depthAt(side);
-            // Keep dry inner point bars cleanly above the waterline so post-carve smoothing
-            // does not dip bank columns below the adjacent river surface.
-            cell.height = (depth > 0 ? Math.min(height, water - depth) : Math.max(height, water + 1.05f)) / levels.terrainScaleFactor;
+            // Keep dry inner point bars cleanly at the waterline bench rather than restoring uncarved canyon walls.
+            cell.height = (depth > 0 ? Math.min(height, water - depth) : water + 1.05f) / levels.terrainScaleFactor;
             cell.riverWaterLevel = water / levels.terrainScaleFactor;
             cell.terrain = depth > 0 ? TerrainType.RIVER : TerrainType.FLATS;
             cell.riverZone = depth > 0 ? RiverZone.Riverbed : RiverZone.Banks;
@@ -542,18 +629,127 @@ public final class CoupledLandscape implements CellPopulator {
                         : worldFlowAngle(x, z, sample.flowX, sample.flowZ));
                 cell.hasFlow = cell.flowAngle != 0;
             }
-        } else if (distance < radius + valleyWidth) {
+            return;
+        }
+        float style = brook ? 0f : valleyStyleNoise.compute(query.u, query.v, 0);
+        float flank = brook ? 0.5f : valleyFlankNoise.compute(query.u, query.v, 0);
+        float tableInf = brook ? 0f : Math.max(query.tableland.topWeight, query.tableland.cliffStrength);
+
+        if (brook) {
+            if (distance >= radius + valleyWidth) return;
             float outside = distance - radius;
             float exponent = 1 + 0.45f * Math.signum(side) * section.bend;
             float bank = water + 1.05f + section.bankHeightAt(side)
                     * (float) Math.pow(outside / bankWidth, exponent);
             float recovery = smooth(outside / valleyWidth);
             float target = lerp(bank, height, recovery);
-            cell.height = (height >= water + 1.05f ? Math.min(height, target)
-                    : Math.max(height, lerp(water + 1.05f, height, recovery))) / levels.terrainScaleFactor;
+            float carved = height >= water + 1.05f ? Math.min(height, target)
+                    : Math.max(height, lerp(water + 1.05f, height, recovery));
+            cell.height = carved / levels.terrainScaleFactor;
             cell.riverWaterLevel = water / levels.terrainScaleFactor;
             cell.riverZone = outside < bankWidth ? RiverZone.Banks : RiverZone.ValleyFadeout;
+            return;
         }
+
+        // Evaluate the continuous lower envelope across every nearby river segment so bend medial axes,
+        // parallel valleys and multi-branch confluences never produce vertical shear walls.
+        int active = 0;
+        float minCarved = height;
+        float maxLift = 0f;
+        float minWater = Float.POSITIVE_INFINITY;
+        boolean anyBank = false;
+        boolean anyDeepCarve = false;
+        int reachesFound = sample.reachCount;
+        for (int i = 0; i < reachesFound; i++) {
+            float distI = sample.reachDistance[i];
+            float waterI = estuaryWater(sample.reachWater[i], cell.continentEdge, false);
+            float incI = Math.max(0, wallRef - waterI);
+            if (distI >= protectedBanks * 1.35f + Math.clamp(incI * 3f, 16f, 160f)) continue;
+            RiverReach.sample(reaches, sample.reachDischarge[i], query.basin.channelThreshold(), query.basin.mainThreshold(),
+                    sample.reachGrade[i], sample.reachConfinement[i], sample.reachBend[i], sample.reachBankTilt[i],
+                    query.carbonate, section);
+            float sideI = sample.reachSignedDistance[i];
+            float radI = section.widthAt(sideI);
+            float bwI = section.bankWidthAt(sideI);
+            if (query.continentality < 0.14f) {
+                float estuary = 1f - smooth(query.continentality / 0.14f);
+                radI *= (1f + 0.28f * estuary);
+            }
+            float vwI = bwI + Math.clamp(incI * 3 / (1 + section.confinement), 16, 160);
+            query.waterDistance = Math.min(query.waterDistance, Math.max(0, distI - radI));
+            cell.riverMask = Math.min(cell.riverMask, Math.clamp(distI / (radI + vwI), 0, 1));
+            if (distI < radI + vwI) {
+                float outI = Math.max(0f, distI - radI);
+                RiverReach.sampleValley(outI, bwI, vwI, waterI, section.bankHeightAt(sideI), height,
+                        Math.signum(sideI) * section.bend, section.confinement, style, tableInf,
+                        cell.regionWeight, flank, query.valley);
+                float recI = smooth(outI / vwI);
+                float hI = height >= waterI + 1.05f ? Math.min(height, query.valley.targetHeight)
+                        : Math.max(height, lerp(waterI + 1.05f, height, recI));
+                float liftI = Math.max(0f, hI - height);
+                query.reachCarve[active] = hI;
+                query.reachGorge[active] = query.valley.gorgeStrength;
+                query.reachTerrace[active] = query.valley.terraceStrength;
+                query.reachWater[active] = waterI;
+                query.reachOut[active] = outI;
+                query.reachBankWidth[active] = bwI;
+                if (hI < minCarved) {
+                    minCarved = hI;
+                    anyDeepCarve = true;
+                }
+                if (liftI > maxLift) maxLift = liftI;
+                if (waterI < minWater) minWater = waterI;
+                if (outI < bwI) anyBank = true;
+                active++;
+            }
+        }
+
+        if (active == 0) return;
+
+        float carved, gorge = 0f, terrace = 0f;
+        float activeWater = water;
+        if (anyDeepCarve) {
+            float sumP = 0f, sumG = 0f, sumT = 0f, sumW = 0f;
+            for (int j = 0; j < active; j++) {
+                float hI = query.reachCarve[j];
+                if (hI >= height) continue;
+                float delta = hI - minCarved;
+                if (delta > 30f) continue;
+                float w = (float) Math.exp(-delta * 0.22f);
+                sumP += w;
+                sumG += w * query.reachGorge[j];
+                sumT += w * query.reachTerrace[j];
+                sumW += w * query.reachWater[j];
+            }
+            float minSafe = minWater + 1.05f;
+            carved = Math.max(minCarved, minSafe);
+            for (int j = 0; j < active; j++) {
+                if (query.reachOut[j] < query.reachBankWidth[j]) {
+                    float lock = 1f - smooth(query.reachOut[j] / Math.max(1f, query.reachBankWidth[j]));
+                    carved = Math.max(carved, lerp(minSafe, query.reachWater[j] + 1.05f, lock));
+                }
+            }
+            if (sumP > 0f) {
+                gorge = sumG / sumP;
+                terrace = sumT / sumP;
+                activeWater = sumW / sumP;
+            }
+        } else {
+            carved = height + maxLift;
+        }
+
+        cell.height = carved / levels.terrainScaleFactor;
+        query.valleyTerrace = terrace;
+        query.gorgeWall = gorge;
+        cell.riverWaterLevel = activeWater / levels.terrainScaleFactor;
+        cell.riverZone = anyBank ? RiverZone.Banks : RiverZone.ValleyFadeout;
+    }
+
+    private float estuaryWater(float rawRiverLevel, float continentEdge, boolean brook) {
+        if (brook) return rawRiverLevel;
+        var cpts = preset.world().controlPoints;
+        float mouthGrade = smooth((continentEdge - cpts.beach) / Math.max(0.06f, cpts.coast + 0.07f - cpts.beach));
+        return lerp(levels.waterY, rawRiverLevel, mouthGrade);
     }
 
     private double worldFlowAngle(float x, float z, float dx, float dz) {
@@ -669,6 +865,20 @@ public final class CoupledLandscape implements CellPopulator {
     }
 
     private boolean safeGallery(CaveGallery.Leg leg, Cell probe, Query q) {
+        // Walk every 1-block step of the entrance approach and mouth to reject sheer terrace steps
+        // (badlands/plateau risers, tableland escarpments, gorge walls) that break step-walkable aprons.
+        float prevApron = Float.NaN;
+        for (int t = -18; t <= 14; t++) {
+            float surface = surfaceY(probe, q, leg.xAt(t), leg.zAt(t));
+            float head = Math.max(levels.waterY, probe.riverWaterLevel * levels.terrainScaleFactor);
+            if (surface < head + 2 || q.waterDistance < 8) return false;
+            String terrainName = probe.terrain.getName();
+            if (terrainName.contains("badlands") || terrainName.contains("plateau")) return false;
+            if (q.tableland.cliffStrength > 0.08f || q.coastalCliff > 0.08f
+                    || q.gorgeWall > 0.12f || q.valleyTerrace > 0.12f) return false;
+            if (!Float.isNaN(prevApron) && Math.abs(surface - prevApron) > 1.15f) return false;
+            prevApron = surface;
+        }
         for (int t = -18; t <= leg.length() + 6; t += 6) {
             for (int side : SIDES) {
                 float across = side * (t < 12 ? 3 : leg.width(t));
@@ -877,6 +1087,15 @@ public final class CoupledLandscape implements CellPopulator {
         final DrainageBasin.Sample sample = new DrainageBasin.Sample();
         final MountainRelief.Face face = new MountainRelief.Face();
         final RiverReach.Section section = new RiverReach.Section();
+        final TablelandRelief.Sample tableland = new TablelandRelief.Sample();
+        final RiverReach.ValleySample valley = new RiverReach.ValleySample();
+        final float[] reachCarve = new float[DrainageBasin.Sample.MAX_REACHES];
+        final float[] reachGorge = new float[DrainageBasin.Sample.MAX_REACHES];
+        final float[] reachTerrace = new float[DrainageBasin.Sample.MAX_REACHES];
+        final float[] reachWater = new float[DrainageBasin.Sample.MAX_REACHES];
+        final float[] reachOut = new float[DrainageBasin.Sample.MAX_REACHES];
+        final float[] reachBankWidth = new float[DrainageBasin.Sample.MAX_REACHES];
+        float coastalCliff, valleyTerrace, gorgeWall, continentality, rainShadow;
         float tubeDistance, tubeY, mouthWeight, roomDistance, roomY;
         CaveGallery.Section passage, join;
         CaveGallery.DeepSection deepPassage;

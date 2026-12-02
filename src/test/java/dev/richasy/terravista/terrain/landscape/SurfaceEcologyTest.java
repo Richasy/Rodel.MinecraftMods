@@ -16,6 +16,12 @@ class SurfaceEcologyTest {
         assertEquals(CLEARWATER_LAKE, SurfaceEcology.select(column, 0, 0.2f, 62, LAKE, 0.5f));
         assertEquals(TROPICAL_LAKE, SurfaceEcology.select(column, 0.7f, 0.7f, 62, LAKE, 0.5f));
         assertNull(SurfaceEcology.select(column, 0.7f, 0.7f, 62, OCEAN, 0.5f));
+        var gorgeCol = new NaturalColumn(90, 4, 0.2f, 0.4f, 0.6f, false, 16, 0, 0, 16, 0,
+                20, -0.3f, 0.2f, 0, 0, null, null, null, 0,
+                GeologicalWonders.Kind.NONE, 0, Float.NaN, false, false, false,
+                0, 0, 0, 0, 0.65f, 0.5f, 0);
+        assertEquals(CANYON_RIVER, SurfaceEcology.select(gorgeCol, 0.2f, -0.2f, 62, RIVER, 0.5f));
+        assertEquals(GLACIAL_TARN, SurfaceEcology.select(column(130, 0.4f, 0.6f, 0), -0.3f, 0.2f, 62, LAKE, 0.5f));
     }
 
     @Test
@@ -51,8 +57,14 @@ class SurfaceEcologyTest {
             }
         }
         var legacy = java.util.EnumSet.allOf(SurfaceEcology.Habitat.class);
-        legacy.removeAll(java.util.Set.of(VALLEY_MEADOW, WARM_MEADOW, SNOWY_CLEARING));
-        assertEquals(legacy, found);
+        for (var h : new SurfaceEcology.Habitat[]{WILDFLOWER_MEADOW, MIXED_WOODLAND, BIRCH_UPLANDS,
+                PINE_FOOTHILLS, MISTY_WOODLAND, FLOODPLAIN_WOODLAND, REED_MARSH, ALPINE_MEADOW,
+                ROCKY_UPLANDS, LIMESTONE_HILLS, DRY_SCRUBLAND, GOLDEN_SAVANNA, TROPICAL_WOODLAND,
+                MONSOON_FOREST, SNOWY_PINE_WOODS, COASTAL_HEATH,
+                COLD_RIVER, TEMPERATE_RIVER, WARM_RIVER, TROPICAL_RIVER,
+                COLD_LAKE, CLEARWATER_LAKE, WARM_LAKE, TROPICAL_LAKE}) {
+            assertTrue(found.contains(h), "Expected legacy SurfaceEcology habitat reachable: " + h);
+        }
         assertNull(SurfaceEcology.select(column(220, 0.3f, 0.5f, 500),
                 -0.8f, 0.3f, 62, LAND, 0.5f), "High frozen peaks should retain their native biome");
     }

@@ -124,16 +124,54 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/sky_color": "#7da3ff"
+    "minecraft:visual/sky_color": "#83a6c9",
+    "minecraft:visual/fog_color": "#b5cad6",
+    "minecraft:visual/water_fog_color": "#142c38",
+    "minecraft:visual/fog_end_distance": {
+      "argument": 0.78,
+      "modifier": "multiply"
+    },
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      },
+      "additions": [
+        {
+          "sound": "minecraft:block.poplar_leaves.ambient",
+          "tick_chance": 0.002
+        },
+        {
+          "sound": "minecraft:block.dry_grass.ambient",
+          "tick_chance": 0.0014
+        }
+      ]
+    },
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:spore_blossom_air"
+          },
+          "probability": 0.0015
+        }
+      ],
+      "modifier": "append"
+    }
   },
   "carvers": [
     "minecraft:cave",
     "minecraft:cave_extra_underground",
     "minecraft:canyon"
   ],
-  "downfall": 0.8,
+  "downfall": 0.9,
   "effects": {
-    "water_color": "#3f76e4"
+    "water_color": "#3b6e87",
+    "grass_color": "#5b915f",
+    "foliage_color": "#457849",
+    "dry_foliage_color": "#736946"
   },
   "features": [
     [],
@@ -189,8 +227,8 @@
     ],
     [
       "minecraft:glow_lichen",
+      "terravista:trees_misty_woodland",
       "minecraft:patch_large_fern",
-      "minecraft:trees_old_growth_spruce_taiga",
       "minecraft:flower_default",
       "minecraft:patch_grass_taiga",
       "minecraft:patch_dead_bush",
@@ -201,12 +239,13 @@
       "minecraft:patch_pumpkin",
       "minecraft:patch_sugar_cane",
       "minecraft:patch_firefly_bush_near_water",
-      "minecraft:patch_berry_common"
+      "minecraft:patch_berry_common",
+      "terravista:shrub_layer_boreal"
     ],
     [
       "minecraft:freeze_top_layer"
     ]
   ],
   "has_precipitation": true,
-  "temperature": 0.25
+  "temperature": 0.28
 }

@@ -36,8 +36,7 @@ public abstract class FullFeaturePlacerMixin {
                 && !dev.richasy.terravista.worldgen.nature.CaveMouthFeature.allowsSurfacePlacement(level, position, feature)) {
             return false;
         }
-        if (feature instanceof net.minecraft.world.level.levelgen.feature.TreeFeature tree
-                && !dev.richasy.terravista.worldgen.nature.NaturalDecorations.allowsCanopy(level, position, tree)) return false;
+        if (!dev.richasy.terravista.worldgen.nature.NaturalDecorations.allowsCanopy(level, position, feature)) return false;
         return original.call(feature, level, generator, random, position);
     }
 

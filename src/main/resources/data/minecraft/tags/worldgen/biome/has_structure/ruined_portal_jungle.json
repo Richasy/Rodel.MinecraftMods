@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "terravista:tropical_woodland",
+    "terravista:monsoon_forest",
+    "terravista:canyon_oasis",
+    "terravista:lush_rainforest"
+  ]
+}

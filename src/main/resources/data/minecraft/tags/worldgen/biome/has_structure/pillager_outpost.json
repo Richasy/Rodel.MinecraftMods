@@ -5,6 +5,14 @@
     "terravista:coastal_heath",
     "terravista:valley_meadow",
     "terravista:warm_meadow",
-    "terravista:snowy_clearing"
+    "terravista:snowy_clearing",
+    "terravista:coastal_pine_dunes",
+    "terravista:clover_prairie",
+    "terravista:larch_taiga",
+    "terravista:subalpine_heath",
+    "terravista:glacial_tundra",
+    "terravista:mediterranean_chaparral",
+    "terravista:semiarid_steppe",
+    "terravista:blooming_desert"
   ]
 }

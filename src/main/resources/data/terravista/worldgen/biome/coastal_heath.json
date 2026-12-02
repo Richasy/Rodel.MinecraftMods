@@ -117,16 +117,44 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/sky_color": "#78a7ff"
+    "minecraft:visual/sky_color": "#85b5f2",
+    "minecraft:visual/fog_color": "#c8daeb",
+    "minecraft:visual/water_fog_color": "#18384a",
+    "minecraft:visual/fog_end_distance": {
+      "argument": 0.94,
+      "modifier": "multiply"
+    },
+    "minecraft:audio/background_music": {
+      "default": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "minecraft:music.overworld.meadow"
+      }
+    },
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      },
+      "additions": {
+        "sound": "minecraft:block.dry_grass.ambient",
+        "tick_chance": 0.0025
+      }
+    }
   },
   "carvers": [
     "minecraft:cave",
     "minecraft:cave_extra_underground",
     "minecraft:canyon"
   ],
-  "downfall": 0.4,
+  "downfall": 0.55,
   "effects": {
-    "water_color": "#3f76e4"
+    "water_color": "#3f7ea3",
+    "grass_color": "#8ea85c",
+    "foliage_color": "#76914b",
+    "dry_foliage_color": "#a68a52"
   },
   "features": [
     [],
@@ -190,12 +218,14 @@
       "minecraft:red_mushroom_normal",
       "minecraft:patch_pumpkin",
       "minecraft:patch_sugar_cane",
-      "minecraft:patch_firefly_bush_near_water"
+      "minecraft:patch_firefly_bush_near_water",
+      "terravista:flowers_mediterranean_drift",
+      "terravista:ground_bush_scrub"
     ],
     [
       "minecraft:freeze_top_layer"
     ]
   ],
   "has_precipitation": true,
-  "temperature": 0.8
+  "temperature": 0.58
 }

@@ -106,16 +106,43 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/sky_color": "#79a6ff"
+    "minecraft:visual/sky_color": "#7bb0ff",
+    "minecraft:visual/fog_color": "#c4dcf5",
+    "minecraft:visual/water_fog_color": "#183942",
+    "minecraft:visual/fog_end_distance": {
+      "argument": 0.95,
+      "modifier": "multiply"
+    },
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      },
+      "additions": [
+        {
+          "sound": "minecraft:block.poplar_leaves.ambient",
+          "tick_chance": 0.002
+        },
+        {
+          "sound": "minecraft:block.firefly_bush.idle",
+          "tick_chance": 0.002
+        }
+      ]
+    }
   },
   "carvers": [
     "minecraft:cave",
     "minecraft:cave_extra_underground",
     "minecraft:canyon"
   ],
-  "downfall": 0.8,
+  "downfall": 0.85,
   "effects": {
-    "water_color": "#3f76e4"
+    "water_color": "#43879c",
+    "grass_color": "#6ab55a",
+    "foliage_color": "#56a047",
+    "dry_foliage_color": "#877643"
   },
   "features": [
     [],
@@ -170,8 +197,7 @@
     ],
     [
       "minecraft:glow_lichen",
-      "minecraft:forest_flowers",
-      "minecraft:trees_birch_and_oak_leaf_litter",
+      "terravista:trees_floodplain_woodland",
       "minecraft:patch_bush",
       "minecraft:flower_default",
       "minecraft:patch_grass_forest",
@@ -179,12 +205,13 @@
       "minecraft:red_mushroom_normal",
       "minecraft:patch_pumpkin",
       "minecraft:patch_sugar_cane",
-      "minecraft:patch_firefly_bush_near_water"
+      "minecraft:patch_firefly_bush_near_water",
+      "terravista:shrub_layer_temperate"
     ],
     [
       "minecraft:freeze_top_layer"
     ]
   ],
   "has_precipitation": true,
-  "temperature": 0.7
+  "temperature": 0.72
 }

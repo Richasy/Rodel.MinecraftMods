@@ -2,6 +2,7 @@ package dev.richasy.terravista.terrain.landscape;
 
 public final class SurfaceEcology {
     public enum Habitat {
+        // Temperate meadows, woodlands & floristic provinces
         WILDFLOWER_MEADOW("meadow"), MIXED_WOODLAND("forest"), BIRCH_UPLANDS("birch_forest"),
         PINE_FOOTHILLS("old_growth_pine_taiga"), MISTY_WOODLAND("old_growth_spruce_taiga"),
         FLOODPLAIN_WOODLAND("forest"), REED_MARSH("swamp"), ALPINE_MEADOW("meadow"),
@@ -10,8 +11,26 @@ public final class SurfaceEcology {
         TROPICAL_WOODLAND("sparse_jungle"), MONSOON_FOREST("jungle"),
         SNOWY_PINE_WOODS("snowy_taiga"), COASTAL_HEATH("plains"),
         VALLEY_MEADOW("plains"), WARM_MEADOW("plains"), SNOWY_CLEARING("snowy_plains"),
+        // Coastal & maritime belt
+        ROCKY_TIDEPOOLS("stony_shore"), COASTAL_PINE_DUNES("taiga"),
+        COASTAL_RAINFOREST("old_growth_spruce_taiga"), ESTUARY_MARSH("swamp"),
+        // Additional temperate & boreal floristic provinces
+        AUTUMNAL_WOODLAND("forest"), ASPEN_PARKLAND("birch_forest"),
+        ANCIENT_OAK_WOODLAND("forest"), CLOVER_PRAIRIE("plains"),
+        LARCH_TAIGA("taiga"), SUBALPINE_HEATH("taiga"), GLACIAL_TUNDRA("snowy_plains"),
+        // Specialized wetlands & canyon oases
+        PEAT_BOG("swamp"), FEN_MEADOW("swamp"), CANYON_OASIS("jungle"),
+        // Warm, Mediterranean, rain-shadow & rainforest belt
+        MEDITERRANEAN_CHAPARRAL("savanna"), CYPRESS_HILLS("forest"),
+        SEMIARID_STEPPE("plains"), BLOOMING_DESERT("desert"), LUSH_RAINFOREST("jungle"),
+        // Tablelands, mesas & incised gorges
+        KARST_TABLELAND("meadow"), PAINTED_MESA("badlands"),
+        HIGHLAND_STEPPE_PLATEAU("savanna_plateau"), GORGE_SLOPES("windswept_hills"),
+        // Water bodies (ordinal >= COLD_RIVER.ordinal() indicates water)
         COLD_RIVER("frozen_river"), TEMPERATE_RIVER("river"), WARM_RIVER("river"), TROPICAL_RIVER("river"),
-        COLD_LAKE("frozen_river"), CLEARWATER_LAKE("river"), WARM_LAKE("river"), TROPICAL_LAKE("river");
+        CANYON_RIVER("river"),
+        COLD_LAKE("frozen_river"), CLEARWATER_LAKE("river"), WARM_LAKE("river"), TROPICAL_LAKE("river"),
+        GLACIAL_TARN("river");
 
         private final String base;
 
@@ -28,6 +47,14 @@ public final class SurfaceEcology {
                                   Water water, float region) {
         if (column == null || water == Water.OCEAN) return null;
         if (water != Water.LAND) {
+            float elevation = column.rawHeight() - seaY;
+            if (water == Water.RIVER && temperature >= -0.45f
+                    && (column.gorgeWall() > 0.25f || column.tablelandCliff() > 0.30f)) {
+                return Habitat.CANYON_RIVER;
+            }
+            if (water == Water.LAKE && elevation > 46f && temperature < 0.05f && temperature > -0.65f) {
+                return Habitat.GLACIAL_TARN;
+            }
             int band = temperature < -0.45f ? 0 : temperature < 0.25f ? 1 : humidity < 0.15f ? 2 : 3;
             return HABITATS[(water == Water.LAKE ? Habitat.COLD_LAKE : Habitat.COLD_RIVER).ordinal() + band];
         }

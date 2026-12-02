@@ -33,8 +33,14 @@ class LandscapeCompositionTest {
                             String biome = LandscapeMosaic.biome("forest", cell.natural, cell.temperature, cell.moisture,
                                     context.levels.waterY, SurfaceEcology.Water.LAND, seed, x, z);
                             biomes.merge(biome, 1, Integer::sum);
-                            if (biome.contains("meadow") || biome.contains("clearing")) open++;
-                            else if (biome.contains("wood") || biome.contains("forest") || biome.contains("foothills")) wooded++;
+                            if (biome.contains("meadow") || biome.contains("clearing") || biome.contains("prairie")
+                                    || biome.contains("steppe") || biome.contains("savanna") || biome.contains("heath")
+                                    || biome.contains("tundra") || biome.contains("desert") || biome.contains("tableland")
+                                    || biome.contains("mesa") || biome.contains("tidepools")) open++;
+                            else if (biome.contains("wood") || biome.contains("forest") || biome.contains("foothills")
+                                    || biome.contains("taiga") || biome.contains("parkland") || biome.contains("cypress")
+                                    || biome.contains("chaparral") || biome.contains("bog") || biome.contains("oasis")
+                                    || biome.contains("uplands") || biome.contains("scrubland")) wooded++;
                         }
                     }
                     if (land < 128) continue;

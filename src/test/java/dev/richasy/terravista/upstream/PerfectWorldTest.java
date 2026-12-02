@@ -50,15 +50,18 @@ class PerfectWorldTest {
         Preset preset = Presets.makePerfectWorld();
         var json = Preset.DIRECT_CODEC.encodeStart(JsonOps.INSTANCE, preset.copy()).getOrThrow().getAsJsonObject();
         assertEquals(2, json.getAsJsonObject("terrain").getAsJsonObject("general").remove("mountainReliefVersion").getAsInt());
-        var old = context(Preset.DIRECT_CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(), 9251);
+        Preset unrelief = Preset.DIRECT_CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+        var old = context(unrelief, 9251);
         var now = context(preset, 9251);
+        int[] center = findMountainRangeCenter(unrelief, 9251, 8192);
+        int x0 = center[0] - 512, x1 = center[0] + 512, z0 = center[1] - 512, z1 = center[1] + 512;
         Cell a = new Cell(), b = new Cell();
         double sum = 0, absolute = 0, beforeBend = 0, afterBend = 0;
         int changed = 0, wet = 0, low = 0, bends = 0;
         float min = 0, max = 0;
-        for (int z = -3072; z <= -2048; z += 16) {
+        for (int z = z0; z <= z1; z += 16) {
             float a2 = 0, a1 = 0, b2 = 0, b1 = 0;
-            for (int x = 2816; x <= 3840; x += 16) {
+            for (int x = x0; x <= x1; x += 16) {
                 old.generator.getHeightmap().apply(a.reset(), x, z, true);
                 now.generator.getHeightmap().apply(b.reset(), x, z, true);
                 float ha = a.natural.rawHeight(), hb = b.natural.rawHeight();
@@ -76,7 +79,7 @@ class PerfectWorldTest {
                     sum += delta; absolute += Math.abs(delta);
                     min = Math.min(min, delta); max = Math.max(max, delta);
                 }
-                if (x >= 2848 && (Math.abs(a1-b1)>1 || Math.abs(delta)>1)) {
+                if (x >= x0 + 32 && (Math.abs(a1-b1)>1 || Math.abs(delta)>1)) {
                     beforeBend += Math.abs(a2-2*a1+ha); afterBend += Math.abs(b2-2*b1+hb); bends++;
                 }
                 a2=a1; a1=ha; b2=b1; b1=hb;
@@ -94,8 +97,10 @@ class PerfectWorldTest {
         var current = Presets.makePerfectWorld();
         var previous = current.copy();
         previous.terrain().general.mountainReliefVersion = 1;
-        // The established valley and a separate range selected with the old generator.
-        for (int[] site : new int[][]{{9251, 3184, -2672, 288, 240}, {18421, -8320, -6272, 256, 256}}) {
+        // Locate representative steep mountain ranges across two independent seeds with the old generator.
+        for (int seed : new int[]{9251, 18421}) {
+            int[] center = findMountainRangeCenter(previous, seed, 8192);
+            int[] site = new int[]{seed, center[0] - 192, center[1] - 192, 384, 384};
             var old = steepClimbs(previous, site);
             var now = steepClimbs(current, site);
             assertTrue(old.total >= 300 && now.total >= 0.8 * old.total,
@@ -103,6 +108,28 @@ class PerfectWorldTest {
             assertTrue(now.continuous / (double) now.total > old.continuous / (double) old.total + 0.03,
                     "Side ribs should leave longer uninterrupted inclines: seed=" + site[0] + " " + old + " -> " + now);
         }
+    }
+
+    private static int[] findMountainRangeCenter(Preset preset, int seed, int radius) {
+        var generator = context(preset, seed);
+        var map = generator.generator.getHeightmap();
+        var cell = new Cell();
+        int bestX = 0, bestZ = 0;
+        float bestScore = -1;
+        for (int z = -radius; z <= radius; z += 128) {
+            for (int x = -radius; x <= radius; x += 128) {
+                map.applyTerrain(cell.reset(), x, z);
+                if (!cell.terrain.isMountain() || cell.terrain.isVolcano()) continue;
+                float h = cell.height * generator.levels.terrainScaleFactor;
+                if (h > bestScore) {
+                    bestScore = h;
+                    bestX = x;
+                    bestZ = z;
+                }
+            }
+        }
+        assertTrue(bestScore > generator.levels.waterY + 60, "Expected mountain range on seed=" + seed);
+        return new int[]{bestX, bestZ};
     }
 
     private record Climbs(int continuous, int total) {}

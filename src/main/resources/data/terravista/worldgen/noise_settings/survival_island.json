@@ -269,10 +269,25 @@
                         "biome_is": [
                           "minecraft:swamp",
                           "terravista:reed_marsh",
+                          "terravista:estuary_marsh",
+                          "terravista:peat_bog",
+                          "terravista:fen_meadow",
                           "terravista:reed_marsh",
+                          "terravista:estuary_marsh",
+                          "terravista:peat_bog",
+                          "terravista:fen_meadow",
                           "terravista:reed_marsh",
+                          "terravista:estuary_marsh",
+                          "terravista:peat_bog",
+                          "terravista:fen_meadow",
                           "terravista:reed_marsh",
-                          "terravista:reed_marsh"
+                          "terravista:estuary_marsh",
+                          "terravista:peat_bog",
+                          "terravista:fen_meadow",
+                          "terravista:reed_marsh",
+                          "terravista:estuary_marsh",
+                          "terravista:peat_bog",
+                          "terravista:fen_meadow"
                         ]
                       },
                       "then_run": {
@@ -369,7 +384,12 @@
                   "biome_is": [
                     "minecraft:badlands",
                     "minecraft:eroded_badlands",
-                    "minecraft:wooded_badlands"
+                    "minecraft:wooded_badlands",
+                    "terravista:painted_mesa",
+                    "terravista:painted_mesa",
+                    "terravista:painted_mesa",
+                    "terravista:painted_mesa",
+                    "terravista:painted_mesa"
                   ]
                 },
                 "then_run": {
@@ -817,7 +837,14 @@
                                 "type": "minecraft:condition",
                                 "if_true": {
                                   "type": "minecraft:biome",
-                                  "biome_is": "minecraft:stony_shore"
+                                  "biome_is": [
+                                    "minecraft:stony_shore",
+                                    "terravista:rocky_tidepools",
+                                    "terravista:rocky_tidepools",
+                                    "terravista:rocky_tidepools",
+                                    "terravista:rocky_tidepools",
+                                    "terravista:rocky_tidepools"
+                                  ]
                                 },
                                 "then_run": {
                                   "type": "minecraft:sequence",
@@ -862,10 +889,15 @@
                                   "biome_is": [
                                     "minecraft:windswept_hills",
                                     "terravista:limestone_hills",
+                                    "terravista:gorge_slopes",
                                     "terravista:limestone_hills",
+                                    "terravista:gorge_slopes",
                                     "terravista:limestone_hills",
+                                    "terravista:gorge_slopes",
                                     "terravista:limestone_hills",
-                                    "terravista:limestone_hills"
+                                    "terravista:gorge_slopes",
+                                    "terravista:limestone_hills",
+                                    "terravista:gorge_slopes"
                                   ]
                                 },
                                 "then_run": {
@@ -914,7 +946,14 @@
                                 "type": "minecraft:condition",
                                 "if_true": {
                                   "type": "minecraft:biome",
-                                  "biome_is": "minecraft:desert"
+                                  "biome_is": [
+                                    "minecraft:desert",
+                                    "terravista:blooming_desert",
+                                    "terravista:blooming_desert",
+                                    "terravista:blooming_desert",
+                                    "terravista:blooming_desert",
+                                    "terravista:blooming_desert"
+                                  ]
                                 },
                                 "then_run": {
                                   "type": "minecraft:sequence",
@@ -1169,14 +1208,19 @@
                                 "minecraft:old_growth_spruce_taiga",
                                 "terravista:pine_foothills",
                                 "terravista:misty_woodland",
+                                "terravista:coastal_rainforest",
                                 "terravista:pine_foothills",
                                 "terravista:misty_woodland",
+                                "terravista:coastal_rainforest",
                                 "terravista:pine_foothills",
                                 "terravista:misty_woodland",
+                                "terravista:coastal_rainforest",
                                 "terravista:pine_foothills",
                                 "terravista:misty_woodland",
+                                "terravista:coastal_rainforest",
                                 "terravista:pine_foothills",
-                                "terravista:misty_woodland"
+                                "terravista:misty_woodland",
+                                "terravista:coastal_rainforest"
                               ]
                             },
                             "then_run": {
@@ -1499,7 +1543,14 @@
                                 "type": "minecraft:condition",
                                 "if_true": {
                                   "type": "minecraft:biome",
-                                  "biome_is": "minecraft:stony_shore"
+                                  "biome_is": [
+                                    "minecraft:stony_shore",
+                                    "terravista:rocky_tidepools",
+                                    "terravista:rocky_tidepools",
+                                    "terravista:rocky_tidepools",
+                                    "terravista:rocky_tidepools",
+                                    "terravista:rocky_tidepools"
+                                  ]
                                 },
                                 "then_run": {
                                   "type": "minecraft:sequence",
@@ -1544,10 +1595,15 @@
                                   "biome_is": [
                                     "minecraft:windswept_hills",
                                     "terravista:limestone_hills",
+                                    "terravista:gorge_slopes",
                                     "terravista:limestone_hills",
+                                    "terravista:gorge_slopes",
                                     "terravista:limestone_hills",
+                                    "terravista:gorge_slopes",
                                     "terravista:limestone_hills",
-                                    "terravista:limestone_hills"
+                                    "terravista:gorge_slopes",
+                                    "terravista:limestone_hills",
+                                    "terravista:gorge_slopes"
                                   ]
                                 },
                                 "then_run": {
@@ -1596,7 +1652,14 @@
                                 "type": "minecraft:condition",
                                 "if_true": {
                                   "type": "minecraft:biome",
-                                  "biome_is": "minecraft:desert"
+                                  "biome_is": [
+                                    "minecraft:desert",
+                                    "terravista:blooming_desert",
+                                    "terravista:blooming_desert",
+                                    "terravista:blooming_desert",
+                                    "terravista:blooming_desert",
+                                    "terravista:blooming_desert"
+                                  ]
                                 },
                                 "then_run": {
                                   "type": "minecraft:sequence",
@@ -1841,7 +1904,14 @@
                       "type": "minecraft:condition",
                       "if_true": {
                         "type": "minecraft:biome",
-                        "biome_is": "minecraft:desert"
+                        "biome_is": [
+                          "minecraft:desert",
+                          "terravista:blooming_desert",
+                          "terravista:blooming_desert",
+                          "terravista:blooming_desert",
+                          "terravista:blooming_desert",
+                          "terravista:blooming_desert"
+                        ]
                       },
                       "then_run": {
                         "type": "minecraft:condition",

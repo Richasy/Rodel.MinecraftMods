@@ -201,6 +201,31 @@ class DrainageBasinTest {
         assertEquals(land, discharge);
     }
 
+    @Test
+    void orographicRainShadowSeparatesWindwardAndLeewardFlanksOfAMountainRidge() {
+        int size = 25;
+        float[] heights = new float[size * size];
+        boolean[] land = new boolean[size * size];
+        for (int z = 0; z < size; z++) {
+            for (int x = 0; x < size; x++) {
+                int i = z * size + x;
+                land[i] = x > 0 && z > 0 && x < size - 1 && z < size - 1;
+                float ridge = (float) Math.exp(-Math.pow((x - 12) / 2.2, 2)) * 120f;
+                heights[i] = land[i] ? 70f + ridge : 40f;
+            }
+        }
+        var basin = new DrainageBasin(size, 64, 0, 0, 63, heights, land,
+                new DrainageBasin.Parameters(3, 2, 4, 0, 0, 1_000_000, 0, 1, 18421));
+        var west = new DrainageBasin.Sample();
+        var east = new DrainageBasin.Sample();
+        basin.sample(8 * 64, 12 * 64, west);
+        basin.sample(16 * 64, 12 * 64, east);
+        assertTrue(Math.abs(west.rainShadow - east.rainShadow) > 0.15f,
+                "Expected opposite windward/leeward rain-shadow contrast across ridge: west=" + west.rainShadow + " east=" + east.rainShadow);
+        assertTrue(west.rainShadow * east.rainShadow < 0f,
+                "One flank should receive windward lift and the other leeward drying: west=" + west.rainShadow + " east=" + east.rainShadow);
+    }
+
     private static void assertDrainage(DrainageBasin basin) {
         for (int i = 0; i < basin.nodeCount(); i++) {
             int parent = basin.parent(i);

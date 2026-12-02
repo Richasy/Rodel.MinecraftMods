@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:random_selector",
+  "default": "minecraft:oak_bees_002",
+  "features": [
+    {
+      "chance": 0.35,
+      "feature": "terravista:template_oak_forest_checked"
+    },
+    {
+      "chance": 0.25,
+      "feature": "minecraft:fancy_oak_bees_002"
+    },
+    {
+      "chance": 0.2,
+      "feature": "minecraft:birch_checked"
+    }
+  ]
+}

@@ -45,6 +45,15 @@
                 "min_inclusive": 2
               },
               "weight": 2
+            },
+            {
+              "type": "minecraft:goat",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 3
+              },
+              "weight": 5
             }
           ],
           "monster": [
@@ -108,16 +117,33 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/sky_color": "#7ba4ff"
+    "minecraft:visual/sky_color": "#79b0ff",
+    "minecraft:visual/fog_color": "#cce3ff",
+    "minecraft:visual/water_fog_color": "#163b52",
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      },
+      "additions": {
+        "sound": "minecraft:block.dry_grass.ambient",
+        "tick_chance": 0.0025
+      }
+    }
   },
   "carvers": [
     "minecraft:cave",
     "minecraft:cave_extra_underground",
     "minecraft:canyon"
   ],
-  "downfall": 0.8,
+  "downfall": 0.75,
   "effects": {
-    "water_color": "#0e4ecf"
+    "water_color": "#3b87b0",
+    "grass_color": "#6ebf72",
+    "foliage_color": "#58a65c",
+    "dry_foliage_color": "#8f8a54"
   },
   "features": [
     [],
@@ -179,12 +205,14 @@
       "minecraft:patch_grass_meadow",
       "minecraft:flower_meadow",
       "minecraft:trees_meadow",
-      "minecraft:wildflowers_meadow"
+      "minecraft:wildflowers_meadow",
+      "terravista:flowers_alpine_drift",
+      "terravista:ground_wildflowers_dense"
     ],
     [
       "minecraft:freeze_top_layer"
     ]
   ],
   "has_precipitation": true,
-  "temperature": 0.5
+  "temperature": 0.28
 }

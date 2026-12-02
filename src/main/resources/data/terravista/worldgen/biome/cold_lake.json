@@ -9,7 +9,7 @@
       "default": {
         "max_delay": 24000,
         "min_delay": 12000,
-        "sound": "minecraft:music.game"
+        "sound": "minecraft:music.overworld.frozen_peaks"
       },
       "underwater": {
         "max_delay": 24000,
@@ -116,7 +116,38 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/sky_color": "#7fa1ff"
+    "minecraft:visual/sky_color": "#88b0eb",
+    "minecraft:visual/fog_color": "#cfe0f2",
+    "minecraft:visual/water_fog_color": "#13263d",
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      },
+      "additions": [
+        {
+          "sound": "minecraft:block.water.ambient",
+          "tick_chance": 0.0028
+        },
+        {
+          "sound": "minecraft:block.dry_grass.ambient",
+          "tick_chance": 0.0012
+        }
+      ]
+    },
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:snowflake"
+          },
+          "probability": 0.0016
+        }
+      ],
+      "modifier": "append"
+    }
   },
   "carvers": [
     "minecraft:cave",
@@ -125,7 +156,10 @@
   ],
   "downfall": 0.7,
   "effects": {
-    "water_color": "#426b9e"
+    "water_color": "#3b679c",
+    "grass_color": "#6f9c82",
+    "foliage_color": "#58826b",
+    "dry_foliage_color": "#857d5c"
   },
   "features": [
     [],
@@ -180,15 +214,14 @@
     ],
     [
       "minecraft:glow_lichen",
-      "minecraft:trees_water",
+      "terravista:trees_cold_bank",
       "minecraft:patch_bush",
       "minecraft:flower_default",
       "minecraft:patch_grass_badlands",
       "minecraft:brown_mushroom_normal",
       "minecraft:red_mushroom_normal",
-      "minecraft:patch_pumpkin",
-      "minecraft:patch_sugar_cane",
-      "minecraft:patch_firefly_bush_near_water"
+      "minecraft:seagrass_cold",
+      "minecraft:kelp_cold"
     ],
     [
       "minecraft:freeze_top_layer"

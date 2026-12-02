@@ -3,11 +3,19 @@
   "values": [
     "terravista:pine_foothills",
     "terravista:misty_woodland",
+    "terravista:alpine_meadow",
     "terravista:rocky_uplands",
     "terravista:limestone_hills",
     "terravista:snowy_pine_woods",
     "terravista:snowy_clearing",
+    "terravista:coastal_pine_dunes",
+    "terravista:coastal_rainforest",
+    "terravista:larch_taiga",
+    "terravista:subalpine_heath",
+    "terravista:glacial_tundra",
+    "terravista:gorge_slopes",
     "terravista:cold_river",
-    "terravista:cold_lake"
+    "terravista:cold_lake",
+    "terravista:glacial_tarn"
   ]
 }

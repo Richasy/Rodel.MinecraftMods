@@ -4,7 +4,7 @@
       "default": {
         "max_delay": 24000,
         "min_delay": 12000,
-        "sound": "minecraft:music.overworld.jungle"
+        "sound": "minecraft:music.overworld.bamboo_jungle"
       }
     },
     "minecraft:gameplay/increased_fire_burnout": true,
@@ -39,11 +39,6 @@
               "type": "minecraft:cow",
               "count": 4,
               "weight": 8
-            },
-            {
-              "type": "minecraft:chicken",
-              "count": 4,
-              "weight": 10
             },
             {
               "type": "minecraft:parrot",
@@ -134,16 +129,54 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/sky_color": "#77a8ff"
+    "minecraft:visual/sky_color": "#6db0f7",
+    "minecraft:visual/fog_color": "#bfe0eb",
+    "minecraft:visual/water_fog_color": "#113b3a",
+    "minecraft:visual/fog_end_distance": {
+      "argument": 0.88,
+      "modifier": "multiply"
+    },
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      },
+      "additions": [
+        {
+          "sound": "minecraft:block.poplar_leaves.ambient",
+          "tick_chance": 0.002
+        },
+        {
+          "sound": "minecraft:block.firefly_bush.idle",
+          "tick_chance": 0.002
+        }
+      ]
+    },
+    "minecraft:visual/ambient_particles": {
+      "argument": [
+        {
+          "particle": {
+            "type": "minecraft:spore_blossom_air"
+          },
+          "probability": 0.0016
+        }
+      ],
+      "modifier": "append"
+    }
   },
   "carvers": [
     "minecraft:cave",
     "minecraft:cave_extra_underground",
     "minecraft:canyon"
   ],
-  "downfall": 0.9,
+  "downfall": 0.92,
   "effects": {
-    "water_color": "#3f76e4"
+    "water_color": "#2f8c8a",
+    "grass_color": "#4ab840",
+    "foliage_color": "#36a32e",
+    "dry_foliage_color": "#7a7538"
   },
   "features": [
     [],
@@ -198,8 +231,8 @@
     ],
     [
       "minecraft:glow_lichen",
+      "terravista:trees_monsoon_forest",
       "minecraft:bamboo_light",
-      "minecraft:trees_jungle",
       "minecraft:flower_warm",
       "minecraft:patch_grass_jungle",
       "minecraft:brown_mushroom_normal",

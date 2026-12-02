@@ -40,6 +40,15 @@
                 "min_inclusive": 4
               },
               "weight": 5
+            },
+            {
+              "type": "minecraft:goat",
+              "count": {
+                "type": "minecraft:uniform",
+                "min_inclusive": 1,
+                "max_inclusive": 3
+              },
+              "weight": 5
             }
           ],
           "monster": [
@@ -103,16 +112,44 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/sky_color": "#7da2ff"
+    "minecraft:visual/sky_color": "#82aef0",
+    "minecraft:visual/fog_color": "#cbd9eb",
+    "minecraft:visual/water_fog_color": "#183347",
+    "minecraft:visual/fog_end_distance": {
+      "argument": 0.96,
+      "modifier": "multiply"
+    },
+    "minecraft:audio/background_music": {
+      "default": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "minecraft:music.overworld.jagged_peaks"
+      }
+    },
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      },
+      "additions": {
+        "sound": "minecraft:block.dry_grass.ambient",
+        "tick_chance": 0.0025
+      }
+    }
   },
   "carvers": [
     "minecraft:cave",
     "minecraft:cave_extra_underground",
     "minecraft:canyon"
   ],
-  "downfall": 0.3,
+  "downfall": 0.35,
   "effects": {
-    "water_color": "#3f76e4"
+    "water_color": "#40779c",
+    "grass_color": "#7c996b",
+    "foliage_color": "#648056",
+    "dry_foliage_color": "#8c825c"
   },
   "features": [
     [],
@@ -177,13 +214,12 @@
       "minecraft:brown_mushroom_normal",
       "minecraft:red_mushroom_normal",
       "minecraft:patch_pumpkin",
-      "minecraft:patch_sugar_cane",
-      "minecraft:patch_firefly_bush_near_water"
+      "minecraft:patch_sugar_cane"
     ],
     [
       "minecraft:freeze_top_layer"
     ]
   ],
   "has_precipitation": true,
-  "temperature": 0.2
+  "temperature": 0.22
 }

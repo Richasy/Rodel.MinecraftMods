@@ -106,16 +106,33 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/sky_color": "#79a6ff"
+    "minecraft:visual/sky_color": "#7aaeff",
+    "minecraft:visual/fog_color": "#c3dbff",
+    "minecraft:visual/water_fog_color": "#1a384f",
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      },
+      "additions": {
+        "sound": "minecraft:block.poplar_leaves.ambient",
+        "tick_chance": 0.0024
+      }
+    }
   },
   "carvers": [
     "minecraft:cave",
     "minecraft:cave_extra_underground",
     "minecraft:canyon"
   ],
-  "downfall": 0.8,
+  "downfall": 0.78,
   "effects": {
-    "water_color": "#3f76e4"
+    "water_color": "#467fa8",
+    "grass_color": "#6fb858",
+    "foliage_color": "#5ea446",
+    "dry_foliage_color": "#8f7b44"
   },
   "features": [
     [],
@@ -170,8 +187,7 @@
     ],
     [
       "minecraft:glow_lichen",
-      "minecraft:forest_flowers",
-      "minecraft:trees_birch_and_oak_leaf_litter",
+      "terravista:trees_mixed_woodland",
       "minecraft:patch_bush",
       "minecraft:flower_default",
       "minecraft:patch_grass_forest",
@@ -179,7 +195,9 @@
       "minecraft:red_mushroom_normal",
       "minecraft:patch_pumpkin",
       "minecraft:patch_sugar_cane",
-      "minecraft:patch_firefly_bush_near_water"
+      "minecraft:patch_firefly_bush_near_water",
+      "terravista:shrub_layer_temperate",
+      "terravista:ground_leaf_litter_rich"
     ],
     [
       "minecraft:freeze_top_layer"

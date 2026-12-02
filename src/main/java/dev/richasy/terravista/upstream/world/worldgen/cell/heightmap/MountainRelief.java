@@ -11,6 +11,7 @@ final class MountainRelief {
     }
 
     private final Noise spurs, forks, passes;
+    private final Noise fluteDetail, weathering;
     private final float sea, ceiling, banks;
     private final boolean gradedFlanks;
 
@@ -20,6 +21,8 @@ final class MountainRelief {
         spurs = Noises.simplex(salt ^ 0x375abe91, gradedFlanks ? 192 : 128, 1);
         forks = Noises.simplex(salt ^ 0x52d63a0b, gradedFlanks ? 84 : 58, 1);
         passes = Noises.simplex(salt ^ 0x6ab184cd, 248, 2);
+        fluteDetail = Noises.simplex(salt ^ 0x24E17C93, 62, 2);
+        weathering = Noises.simplex(salt ^ 0x79C2B31D, 46, 1);
         sea = levels.waterY;
         ceiling = levels.worldHeight - 40;
         banks = protectedBanks;
@@ -56,11 +59,21 @@ final class MountainRelief {
         // A shorter rib peels off its parent rather than crossing the whole hillside.
         float branch = (1 - smooth(Math.abs(trunk - 0.52f*split) / 0.32f)) * 0.72f;
         float shoulder = Math.max(rib, branch);
+        // Slope-shifted downhill micro-fluting and sharp weathered rock gullies (Tectonic-inspired),
+        // anchored in the projected fall-line coordinates (u, v) so ribs stay aligned downhill.
+        float grade = (float) Math.sqrt(grade2);
+        float shiftScale = Math.min(18f, grade * 42f);
+        float su = u + Math.abs(gx) * shiftScale;
+        float sv = v + Math.abs(gz) * shiftScale;
+        float micro = 2f * fluteDetail.compute(su, sv, 0) - 1f;
+        float microRib = 1f - smooth(Math.abs(micro) / 0.38f);
+        float weatherVal = Math.abs(2f * weathering.compute(su * 1.15f, sv * 1.15f, 0) - 1f);
+        float crevice = 1f - smooth(weatherVal / 0.22f);
+        float highSteep = gradedFlanks ? smooth((s.height - sea - 44f) / 48f) * smooth((grade - 0.16f) / 0.24f) : 0f;
         float pass = smooth((passes.compute(x, z, 0) - 0.39f) / 0.25f);
         float backbone = crest * (25 - 38*pass);
-        float flanks = (34*shoulder - 16) * (1 - 0.48f*crest);
+        float flanks = (34*shoulder - 16 + highSteep * (6f * microRib - 4.5f * crevice)) * (1 - 0.48f*crest);
         float finer = Math.clamp(fine - s.height, -18, 19);
-        float grade = (float) Math.sqrt(grade2);
         float fineWeight = 0.7f;
         if (gradedFlanks) {
             // A sustained incline has net rise but little departure from opposing 192-block
@@ -77,7 +90,7 @@ final class MountainRelief {
         float room = delta >= 0 ? ceiling - (s.height + oldDetail) : s.height + oldDetail - sea - 8;
         if (room <= 0) return oldDetail;
         face.exposure = envelope * smooth((grade - 0.12f) / 0.28f)
-                * (shoulder + 0.45f*crest - 0.52f) * 1.8f;
+                * (shoulder + 0.45f*crest + 0.24f*highSteep*microRib - 0.36f*highSteep*crevice - 0.50f) * 1.85f;
         return oldDetail + room * (float) Math.tanh(delta / room);
     }
 

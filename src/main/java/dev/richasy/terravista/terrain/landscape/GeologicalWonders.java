@@ -436,7 +436,7 @@ public final class GeologicalWonders {
                     kind = Kind.INCISED_GORGE;
                     radius = 190 + 55 * random(seed, sx, sz, 3);
                     fitness = offset * 0.05 + Math.abs(h - (sea + 58)) * 0.35 - grade * 135 - 18;
-                } else if (bankDistance >= 105 && ((isMountain && h >= sea + 52) || (h >= sea + 72 && effectiveTemp < 0.25f))) {
+                } else if (bankDistance >= 105 && ((isMountain && h >= sea + 72) || (h >= sea + 84 && effectiveTemp < 0.20f))) {
                     kind = Kind.ALPINE_CIRQUE;
                     radius = 180 + 52 * random(seed, sx, sz, 3);
                     fitness = offset * 0.045 + Math.abs(h - (sea + 88)) * 0.28 + effectiveTemp * 22 - 46;

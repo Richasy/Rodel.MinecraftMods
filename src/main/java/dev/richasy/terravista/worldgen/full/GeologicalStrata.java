@@ -18,6 +18,7 @@ final class GeologicalStrata {
         STONE, GRANITE, DIORITE, ANDESITE, TUFF, CALCITE, DEEPSLATE,
         LIMESTONE, WEATHERED_LIMESTONE, SAND, SANDSTONE, SMOOTH_SANDSTONE,
         RED_SANDSTONE, SMOOTH_RED_SANDSTONE, TERRACOTTA, PACKED_MUD,
+        ORANGE_TERRACOTTA, RED_TERRACOTTA, YELLOW_TERRACOTTA, BROWN_TERRACOTTA, WHITE_TERRACOTTA,
         GRAVEL, COBBLESTONE, MOSSY_COBBLESTONE, MOSS_BLOCK,
         BASALT, SMOOTH_BASALT, BLACKSTONE
     }
@@ -87,6 +88,78 @@ final class GeologicalStrata {
         var wonder = col.wonderKind();
         if (wonder != GeologicalWonders.Kind.NONE && col.wonderIntensity() > 0.14f) {
             return wonderStrata(wonder, col, x, y, z, depthY, waterY, temperature, moisture);
+        }
+        // Flat-lying horizontal bedding on regional tableland escarpments (climate & carbonate driven).
+        if (col.tablelandCliff() > 0.20f && depthY >= 0 && depthY <= 26 && !col.volcanic()) {
+            float horizon = warpedHorizon(x, y, z, 0.20f);
+            int bed = (int) Math.floor(horizon / 3.2f);
+            int h = hash(bed, 173);
+            int hThick = hash(bed >> 1, 179);
+            int pick = h & 31;
+            if (temperature > 0.26f && moisture < 0.08f) {
+                if (pick == 3 || pick == 19) return Rock.WHITE_TERRACOTTA;
+                if (pick == 11) return Rock.YELLOW_TERRACOTTA;
+                return switch (hThick & 7) {
+                    case 0, 5 -> Rock.TERRACOTTA;
+                    case 1 -> Rock.ORANGE_TERRACOTTA;
+                    case 2 -> Rock.RED_SANDSTONE;
+                    case 3 -> Rock.BROWN_TERRACOTTA;
+                    case 4 -> Rock.RED_TERRACOTTA;
+                    case 6 -> Rock.SMOOTH_RED_SANDSTONE;
+                    default -> Rock.YELLOW_TERRACOTTA;
+                };
+            }
+            if (col.carbonate() > 0.52f) {
+                if (pick == 4 || pick == 22) return Rock.CALCITE;
+                if ((hThick & 3) == 1) return Rock.WEATHERED_LIMESTONE;
+                if ((hThick & 3) == 2 && depthY >= 1) return Rock.LIMESTONE;
+                return (hThick & 7) == 6 ? Rock.ANDESITE : Rock.STONE;
+            }
+            if (temperature < -0.25f) {
+                if ((hThick & 7) == 1 || (hThick & 7) == 4) return Rock.SMOOTH_BASALT;
+                if ((hThick & 7) == 2) return Rock.TUFF;
+                if (pick == 9 || pick == 23) return Rock.DEEPSLATE;
+                return Rock.ANDESITE;
+            }
+            if ((hThick & 7) == 1 || (hThick & 7) == 5) return Rock.SANDSTONE;
+            if ((hThick & 7) == 2) return Rock.WEATHERED_LIMESTONE;
+            if ((hThick & 7) == 6) return Rock.ANDESITE;
+            return Rock.STONE;
+        }
+        // Exposed rock faces on incised G-type river gorges and wave-cut continental coastal cliffs.
+        if ((col.gorgeWall() > 0.28f || col.coastalCliff() > 0.30f) && depthY >= 0 && depthY <= 22 && !col.volcanic()) {
+            boolean coastal = col.coastalCliff() > col.gorgeWall();
+            float horizon = warpedHorizon(x, y, z, coastal ? 0.55f : 0.26f);
+            int bed = (int) Math.floor(horizon / 3.3f);
+            int h = hash(bed, 191);
+            int hThick = hash(bed >> 1, 197);
+            int pick = h & 31;
+            if (coastal && y <= waterY + 2 && depthY <= 1) {
+                float micro = val2(x / 6f, z / 6f, 199);
+                if (micro > 0.20f) return micro > 0.56f ? Rock.GRAVEL : Rock.COBBLESTONE;
+            }
+            if (!coastal && temperature > 0.32f && moisture < 0.05f) {
+                if (pick == 2 || pick == 17) return Rock.WHITE_TERRACOTTA;
+                return switch (hThick & 7) {
+                    case 0, 4 -> Rock.TERRACOTTA;
+                    case 1 -> Rock.ORANGE_TERRACOTTA;
+                    case 2 -> Rock.RED_SANDSTONE;
+                    case 3 -> Rock.BROWN_TERRACOTTA;
+                    case 5 -> Rock.RED_TERRACOTTA;
+                    case 6 -> Rock.SMOOTH_RED_SANDSTONE;
+                    default -> Rock.SANDSTONE;
+                };
+            }
+            if (col.carbonate() > 0.56f) {
+                if (pick == 5) return Rock.CALCITE;
+                if ((hThick & 3) == 1) return Rock.WEATHERED_LIMESTONE;
+                if ((hThick & 3) == 2 && depthY >= 1) return Rock.LIMESTONE;
+                return Rock.STONE;
+            }
+            if ((hThick & 7) == 1 || (hThick & 7) == 5) return Rock.ANDESITE;
+            if ((hThick & 7) == 2 && depthY >= 1) return Rock.TUFF;
+            if (pick == 14) return Rock.DIORITE;
+            return Rock.STONE;
         }
         // Subtle non-periodic tilted sedimentary/metamorphic strata on steep exposed mountain faces.
         if (col.mountainExposure() > 0.44f && depthY >= 0 && depthY <= 18 && !col.volcanic()) {
@@ -258,6 +331,11 @@ final class GeologicalStrata {
             case RED_SANDSTONE -> Blocks.RED_SANDSTONE;
             case SMOOTH_RED_SANDSTONE -> Blocks.SMOOTH_RED_SANDSTONE;
             case TERRACOTTA -> Blocks.TERRACOTTA;
+            case ORANGE_TERRACOTTA -> Blocks.DYED_TERRACOTTA.orange();
+            case RED_TERRACOTTA -> Blocks.DYED_TERRACOTTA.red();
+            case YELLOW_TERRACOTTA -> Blocks.DYED_TERRACOTTA.yellow();
+            case BROWN_TERRACOTTA -> Blocks.DYED_TERRACOTTA.brown();
+            case WHITE_TERRACOTTA -> Blocks.DYED_TERRACOTTA.white();
             case PACKED_MUD -> Blocks.PACKED_MUD;
             case GRAVEL -> Blocks.GRAVEL;
             case COBBLESTONE -> Blocks.COBBLESTONE;

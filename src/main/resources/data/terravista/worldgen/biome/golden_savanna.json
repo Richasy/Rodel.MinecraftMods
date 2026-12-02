@@ -123,16 +123,46 @@
       "modifier": "overlay"
     },
     "minecraft:gameplay/snow_golem_melts": true,
-    "minecraft:visual/sky_color": "#6eb1ff"
+    "minecraft:visual/sky_color": "#73aff5",
+    "minecraft:visual/fog_color": "#e3e1cf",
+    "minecraft:visual/water_fog_color": "#1c3b40",
+    "minecraft:audio/background_music": {
+      "default": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "minecraft:music.overworld.desert"
+      }
+    },
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      },
+      "additions": [
+        {
+          "sound": "minecraft:block.deadbush.idle",
+          "tick_chance": 0.0022
+        },
+        {
+          "sound": "minecraft:block.dry_grass.ambient",
+          "tick_chance": 0.0016
+        }
+      ]
+    }
   },
   "carvers": [
     "minecraft:cave",
     "minecraft:cave_extra_underground",
     "minecraft:canyon"
   ],
-  "downfall": 0.0,
+  "downfall": 0.08,
   "effects": {
-    "water_color": "#3f76e4"
+    "water_color": "#4d949e",
+    "grass_color": "#bfb356",
+    "foliage_color": "#a69e42",
+    "dry_foliage_color": "#c4a052"
   },
   "features": [
     [],
@@ -187,20 +217,21 @@
     ],
     [
       "minecraft:glow_lichen",
+      "terravista:trees_golden_savanna",
       "minecraft:patch_tall_grass",
-      "minecraft:trees_savanna",
       "minecraft:flower_warm",
       "minecraft:patch_grass_savanna",
       "minecraft:brown_mushroom_normal",
       "minecraft:red_mushroom_normal",
       "minecraft:patch_pumpkin",
       "minecraft:patch_sugar_cane",
-      "minecraft:patch_firefly_bush_near_water"
+      "minecraft:patch_firefly_bush_near_water",
+      "terravista:ground_dry_grass_steppe"
     ],
     [
       "minecraft:freeze_top_layer"
     ]
   ],
   "has_precipitation": false,
-  "temperature": 2.0
+  "temperature": 1.25
 }

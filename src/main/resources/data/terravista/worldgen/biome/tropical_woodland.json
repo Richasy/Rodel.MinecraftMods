@@ -40,11 +40,6 @@
               "weight": 8
             },
             {
-              "type": "minecraft:chicken",
-              "count": 4,
-              "weight": 10
-            },
-            {
               "type": "minecraft:wolf",
               "count": {
                 "type": "minecraft:uniform",
@@ -115,7 +110,31 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/sky_color": "#77a8ff"
+    "minecraft:visual/sky_color": "#70b5ff",
+    "minecraft:visual/fog_color": "#c7e6f5",
+    "minecraft:visual/water_fog_color": "#134040",
+    "minecraft:visual/fog_end_distance": {
+      "argument": 0.95,
+      "modifier": "multiply"
+    },
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      },
+      "additions": [
+        {
+          "sound": "minecraft:block.poplar_leaves.ambient",
+          "tick_chance": 0.002
+        },
+        {
+          "sound": "minecraft:block.firefly_bush.idle",
+          "tick_chance": 0.002
+        }
+      ]
+    }
   },
   "carvers": [
     "minecraft:cave",
@@ -124,7 +143,10 @@
   ],
   "downfall": 0.8,
   "effects": {
-    "water_color": "#3f76e4"
+    "water_color": "#349494",
+    "grass_color": "#5ec447",
+    "foliage_color": "#48b036",
+    "dry_foliage_color": "#8c823e"
   },
   "features": [
     [],
@@ -179,7 +201,7 @@
     ],
     [
       "minecraft:glow_lichen",
-      "minecraft:trees_sparse_jungle",
+      "terravista:trees_tropical_woodland",
       "minecraft:flower_warm",
       "minecraft:patch_grass_jungle",
       "minecraft:brown_mushroom_normal",

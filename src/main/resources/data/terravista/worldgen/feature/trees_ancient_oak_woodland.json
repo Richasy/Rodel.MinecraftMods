@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:random_selector",
+  "default": "minecraft:oak_bees_0002_leaf_litter",
+  "features": [
+    {
+      "chance": 0.42,
+      "feature": "terravista:tree_ancient_oak_checked"
+    },
+    {
+      "chance": 0.24,
+      "feature": "minecraft:fancy_oak_leaf_litter"
+    },
+    {
+      "chance": 0.14,
+      "feature": "terravista:shrub_oak_checked"
+    },
+    {
+      "chance": 0.025,
+      "feature": "minecraft:fallen_oak_tree"
+    }
+  ]
+}
