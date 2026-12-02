@@ -1,0 +1,13 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:pearl_oyster",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:clam_meat"
+      }
+    }
+  ],
+  "sound": "hearthharvest:block.cutting_board.knife"
+}

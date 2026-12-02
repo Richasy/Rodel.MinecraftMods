@@ -1,5 +1,7 @@
 package io.github.richasy.hearthharvest.content.workstation;
 
+import io.github.richasy.hearthharvest.api.thermal.ThermalTier;
+import io.github.richasy.hearthharvest.api.workstation.ServingContainerRegistry;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -10,9 +12,11 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** Container menu layout matching the 176x166 Cooking Pot GUI texture. */
+/** Container menu layout matching the 176x166 Cooking Pot GUI texture with integrated slot locking. */
 public final class CookingPotMenu extends AbstractContainerMenu {
     private static final int POT_SLOT_COUNT = CookingPotBlockEntity.INVENTORY_SIZE;
+    public static final int BUTTON_TOGGLE_LOCK_BASE = 0;
+    public static final int BUTTON_UNLOCK_ALL = CookingPotBlockEntity.INPUT_SLOTS;
 
     private final Container container;
     private final ContainerData data;
@@ -31,7 +35,13 @@ public final class CookingPotMenu extends AbstractContainerMenu {
         // 2x3 ingredient grid (slots 0..5)
         for (int row = 0; row < 2; row++) {
             for (int col = 0; col < 3; col++) {
-                addSlot(new Slot(container, row * 3 + col, 30 + col * 18, 17 + row * 18));
+                final int inputIndex = row * 3 + col;
+                addSlot(new Slot(container, inputIndex, 30 + col * 18, 17 + row * 18) {
+                    @Override
+                    public boolean mayPlace(ItemStack stack) {
+                        return isInputSlotAccepting(inputIndex, stack);
+                    }
+                });
             }
         }
 
@@ -72,7 +82,62 @@ public final class CookingPotMenu extends AbstractContainerMenu {
     }
 
     public boolean isHeated() {
-        return data.get(CookingPotBlockEntity.DATA_HEATED) > 0;
+        return getThermalTier().isHeated();
+    }
+
+    public ThermalTier getThermalTier() {
+        return CookingPotBlockEntity.decodeThermalTier(data.get(CookingPotBlockEntity.DATA_THERMAL_TIER));
+    }
+
+    public boolean isSlotLocked(int inputSlot) {
+        if (inputSlot < 0 || inputSlot >= CookingPotBlockEntity.INPUT_SLOTS) {
+            return false;
+        }
+        return (data.get(CookingPotBlockEntity.DATA_LOCK_MASK) & (1 << inputSlot)) != 0;
+    }
+
+    public boolean hasAnyLockedSlot() {
+        return data.get(CookingPotBlockEntity.DATA_LOCK_MASK) != 0;
+    }
+
+    public ItemStack getSlotFilterStack(int inputSlot) {
+        if (!isSlotLocked(inputSlot)) {
+            return ItemStack.EMPTY;
+        }
+        int rawId = data.get(CookingPotBlockEntity.DATA_FILTER_START + inputSlot);
+        return AbstractProcessingWorkstationBlockEntity.stackFromFilterRawId(rawId);
+    }
+
+    public boolean isInputSlotAccepting(int inputSlot, ItemStack stack) {
+        if (stack.isEmpty() || inputSlot < 0 || inputSlot >= CookingPotBlockEntity.INPUT_SLOTS) {
+            return false;
+        }
+        if (container instanceof CookingPotBlockEntity pot) {
+            return pot.acceptsInInputSlot(inputSlot, stack);
+        }
+        if (!isSlotLocked(inputSlot)) {
+            return true;
+        }
+        ItemStack filter = getSlotFilterStack(inputSlot);
+        return !filter.isEmpty() && filter.is(stack.getItem());
+    }
+
+    @Override
+    public boolean clickMenuButton(Player player, int buttonId) {
+        if (!(container instanceof CookingPotBlockEntity pot)) {
+            return false;
+        }
+        if (buttonId >= BUTTON_TOGGLE_LOCK_BASE && buttonId < BUTTON_TOGGLE_LOCK_BASE + CookingPotBlockEntity.INPUT_SLOTS) {
+            pot.toggleInputSlotLock(buttonId - BUTTON_TOGGLE_LOCK_BASE);
+            broadcastChanges();
+            return true;
+        }
+        if (buttonId == BUTTON_UNLOCK_ALL) {
+            pot.unlockAllInputSlots();
+            broadcastChanges();
+            return true;
+        }
+        return super.clickMenuButton(player, buttonId);
     }
 
     public int getCookProgressionScaled() {
@@ -105,9 +170,16 @@ public final class CookingPotMenu extends AbstractContainerMenu {
                 return ItemStack.EMPTY;
             }
         } else {
-            if (!moveItemStackTo(stack, 0, CookingPotBlockEntity.INPUT_SLOTS, false)
-                && !moveItemStackTo(stack, CookingPotBlockEntity.CONTAINER_SLOT, CookingPotBlockEntity.CONTAINER_SLOT + 1, false)) {
-                return ItemStack.EMPTY;
+            if (ServingContainerRegistry.isServingVessel(stack)) {
+                if (!moveItemStackTo(stack, CookingPotBlockEntity.CONTAINER_SLOT, CookingPotBlockEntity.CONTAINER_SLOT + 1, false)
+                    && !moveToMatchingInputSlots(stack)) {
+                    return ItemStack.EMPTY;
+                }
+            } else {
+                if (!moveToMatchingInputSlots(stack)
+                    && !moveItemStackTo(stack, CookingPotBlockEntity.CONTAINER_SLOT, CookingPotBlockEntity.CONTAINER_SLOT + 1, false)) {
+                    return ItemStack.EMPTY;
+                }
             }
         }
 
@@ -117,5 +189,20 @@ public final class CookingPotMenu extends AbstractContainerMenu {
             slot.setChanged();
         }
         return copy;
+    }
+
+    private boolean moveToMatchingInputSlots(ItemStack stack) {
+        boolean moved = false;
+        for (int i = 0; i < CookingPotBlockEntity.INPUT_SLOTS && !stack.isEmpty(); i++) {
+            if (isSlotLocked(i) && isInputSlotAccepting(i, stack)) {
+                moved |= moveItemStackTo(stack, i, i + 1, false);
+            }
+        }
+        for (int i = 0; i < CookingPotBlockEntity.INPUT_SLOTS && !stack.isEmpty(); i++) {
+            if (!isSlotLocked(i) && isInputSlotAccepting(i, stack)) {
+                moved |= moveItemStackTo(stack, i, i + 1, false);
+            }
+        }
+        return moved;
     }
 }

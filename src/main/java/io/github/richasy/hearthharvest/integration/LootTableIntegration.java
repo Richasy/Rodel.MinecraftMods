@@ -46,6 +46,8 @@ import java.util.Set;
 public final class LootTableIntegration {
     private static final ResourceKey<LootTable> PIG_LOOT = entityLoot("pig");
     private static final ResourceKey<LootTable> HOGLIN_LOOT = entityLoot("hoglin");
+    private static final ResourceKey<LootTable> STRIDER_LOOT = entityLoot("strider");
+    private static final ResourceKey<LootTable> SILVERFISH_LOOT = entityLoot("silverfish");
     private static final ResourceKey<LootTable> CHICKEN_LOOT = entityLoot("chicken");
     private static final ResourceKey<LootTable> RABBIT_LOOT = entityLoot("rabbit");
     private static final ResourceKey<LootTable> SHULKER_LOOT = entityLoot("shulker");
@@ -70,7 +72,7 @@ public final class LootTableIntegration {
             }
             HolderGetter<Item> items = registries.lookupOrThrow(Registries.ITEM);
 
-            if (HearthConfigLoader.current().enableKnifeStrawDrops()) {
+            if (HearthConfigLoader.current().world().enableKnifeStrawDrops()) {
                 if (matchesKey(key, Blocks.SHORT_GRASS.getLootTable())
                     || matchesKey(key, Blocks.TALL_GRASS.getLootTable())) {
                     tableBuilder.withPool(knifeStrawPool(items, 0.2F));
@@ -83,13 +85,19 @@ public final class LootTableIntegration {
                 }
             }
 
-            if (HearthConfigLoader.current().enableKnifeMobDrops()) {
+            if (HearthConfigLoader.current().world().enableKnifeMobDrops()) {
                 if (PIG_LOOT.equals(key)) {
                     tableBuilder.withPool(knifeMobDropPool(items, HearthItems.HAM, 0.5F, false));
                     tableBuilder.withPool(knifeMobDropPool(items, HearthItems.SMOKED_HAM, 0.5F, true));
                 } else if (HOGLIN_LOOT.equals(key)) {
                     tableBuilder.withPool(knifeMobDropPool(items, HearthItems.HAM, 1.0F, false));
                     tableBuilder.withPool(knifeMobDropPool(items, HearthItems.SMOKED_HAM, 1.0F, true));
+                    tableBuilder.withPool(knifeMobDropPool(items, HearthItems.HOGLIN_LOIN, 0.85F, false));
+                    tableBuilder.withPool(knifeMobDropPool(items, HearthItems.COOKED_HOGLIN_LOIN, 0.85F, true));
+                } else if (STRIDER_LOOT.equals(key)) {
+                    tableBuilder.withPool(knifeMobDropPool(items, HearthItems.STRIDER_SLICE, 1.0F, null));
+                } else if (SILVERFISH_LOOT.equals(key)) {
+                    tableBuilder.withPool(knifeMobDropPool(items, HearthItems.SILVERFISH_EGGS, 0.65F, null));
                 } else if (CHICKEN_LOOT.equals(key)) {
                     tableBuilder.withPool(knifeMobDropPool(items, Items.FEATHER, 1.0F, null));
                 } else if (LEATHER_MOBS.contains(key)) {
@@ -98,9 +106,23 @@ public final class LootTableIntegration {
                     tableBuilder.withPool(knifeMobDropPool(items, Items.RABBIT_HIDE, 1.0F, null));
                 } else if (SHULKER_LOOT.equals(key)) {
                     tableBuilder.withPool(knifeMobDropPool(items, Items.SHULKER_SHELL, 1.0F, null));
+                    tableBuilder.withPool(knifeMobDropPool(items, HearthItems.SHULKER_MEAT, 0.75F, null));
                 } else if (SPIDER_MOBS.contains(key)) {
                     tableBuilder.withPool(knifeMobDropPool(items, Items.STRING, 1.0F, null));
                 }
+            }
+
+            if (matchesKey(key, Blocks.COCOA.getLootTable())) {
+                tableBuilder.withPool(LootPool.lootPool()
+                    .add(LootItem.lootTableItem(HearthItems.COFFEE_BEANS))
+                    .when(LootItemRandomChanceCondition.randomChance(0.35F)));
+            }
+
+            if (matchesKey(key, HearthBlocks.RICH_SOIL.getLootTable())
+                || matchesKey(key, HearthBlocks.ORGANIC_COMPOST.getLootTable())) {
+                tableBuilder.withPool(LootPool.lootPool()
+                    .add(LootItem.lootTableItem(HearthItems.GARDEN_WORM).apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 2))))
+                    .when(LootItemRandomChanceCondition.randomChance(0.22F)));
             }
 
             if (ONION_MOBS.contains(key)) {
@@ -110,7 +132,7 @@ public final class LootTableIntegration {
                     .when(LootItemRandomChanceCondition.randomChance(0.02F)));
             }
 
-            if (HearthConfigLoader.current().enableChestLootInjection()) {
+            if (HearthConfigLoader.current().world().enableChestLootInjection()) {
                 injectChestLoot(key, tableBuilder, registries);
             }
         });
@@ -160,6 +182,7 @@ public final class LootTableIntegration {
             table.withPool(LootPool.lootPool()
                 .setRolls(ContextIntProviders.exactly(1))
                 .add(LootItem.lootTableItem(HearthItems.COOKING_POT))
+                .add(LootItem.lootTableItem(HearthItems.COPPER_CUP).apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 3))))
                 .add(LootItem.lootTableItem(HearthItems.SKILLET)
                     .apply(SetItemDamageFunction.setDamage(ContextFloatProviders.between(0.15F, 0.8F))))
                 .add(EmptyLootItem.emptyItem().setWeight(6)));
@@ -168,6 +191,7 @@ public final class LootTableIntegration {
                 .add(LootItem.lootTableItem(HearthItems.TOMATO_SEEDS).apply(SetItemCountFunction.setCount(ContextIntProviders.between(2, 4))))
                 .add(LootItem.lootTableItem(HearthItems.CABBAGE_SEEDS).apply(SetItemCountFunction.setCount(ContextIntProviders.between(2, 4))))
                 .add(LootItem.lootTableItem(HearthItems.RICE).apply(SetItemCountFunction.setCount(ContextIntProviders.between(2, 4))))
+                .add(LootItem.lootTableItem(HearthItems.CAVE_CARROT).apply(SetItemCountFunction.setCount(ContextIntProviders.between(2, 5))))
                 .add(EmptyLootItem.emptyItem().setWeight(2)));
             table.withPool(LootPool.lootPool()
                 .setRolls(ContextIntProviders.exactly(3))
@@ -186,6 +210,7 @@ public final class LootTableIntegration {
                 .setRolls(ContextIntProviders.between(1, 2))
                 .add(LootItem.lootTableItem(HearthItems.HAM).setWeight(4).apply(SetItemCountFunction.setCount(ContextIntProviders.between(2, 5))))
                 .add(LootItem.lootTableItem(HearthItems.SMOKED_HAM).setWeight(2).apply(SetItemCountFunction.setCount(ContextIntProviders.between(2, 5))))
+                .add(LootItem.lootTableItem(HearthItems.CHILI_SEEDS).setWeight(3).apply(SetItemCountFunction.setCount(ContextIntProviders.between(2, 4))))
                 .add(EmptyLootItem.emptyItem().setWeight(2)));
         } else if (BuiltInLootTables.BASTION_TREASURE.equals(key)) {
             table.withPool(LootPool.lootPool()
@@ -202,6 +227,7 @@ public final class LootTableIntegration {
                     .apply(EnchantWithLevelsFunction.enchantWithLevels(enchants, ContextIntProviders.between(20, 39))))
                 .add(LootItem.lootTableItem(HearthItems.IRON_KNIFE)
                     .apply(EnchantWithLevelsFunction.enchantWithLevels(enchants, ContextIntProviders.between(20, 39))))
+                .add(LootItem.lootTableItem(HearthItems.CHORUS_FRUIT_WINE).setWeight(2))
                 .add(EmptyLootItem.emptyItem().setWeight(6)));
         } else if (BuiltInLootTables.PILLAGER_OUTPOST.equals(key)) {
             table.withPool(LootPool.lootPool()
@@ -225,6 +251,9 @@ public final class LootTableIntegration {
             table.withPool(LootPool.lootPool()
                 .setRolls(ContextIntProviders.between(1, 3))
                 .add(LootItem.lootTableItem(HearthItems.ROPE).setWeight(2).apply(SetItemCountFunction.setCount(ContextIntProviders.between(4, 12))))
+                .add(LootItem.lootTableItem(HearthItems.DRIFT_BOTTLE).setWeight(2))
+                .add(LootItem.lootTableItem(HearthItems.PEARL_OYSTER).setWeight(2))
+                .add(LootItem.lootTableItem(HearthItems.BARBED_STEADY_HOOK).setWeight(1))
                 .add(EmptyLootItem.emptyItem().setWeight(1)));
         } else if (BuiltInLootTables.SIMPLE_DUNGEON.equals(key)) {
             table.withPool(LootPool.lootPool()

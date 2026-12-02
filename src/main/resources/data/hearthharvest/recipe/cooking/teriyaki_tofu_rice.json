@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:tofu",
+    "hearthharvest:soybean",
+    "#hearthharvest:crops/rice",
+    "minecraft:sugar"
+  ],
+  "result": {
+    "id": "hearthharvest:teriyaki_tofu_rice"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

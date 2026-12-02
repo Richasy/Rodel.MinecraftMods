@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:bread",
+    "hearthharvest:strawberry",
+    "hearthharvest:strawberry",
+    "#hearthharvest:drinks/milk"
+  ],
+  "result": {
+    "id": "hearthharvest:strawberry_cream_sandwich",
+    "count": 2
+  }
+}

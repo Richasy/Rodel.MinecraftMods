@@ -1,0 +1,18 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:foods/dough",
+    "minecraft:egg",
+    "#hearthharvest:drinks/milk",
+    "hearthharvest:strawberry",
+    "hearthharvest:strawberry"
+  ],
+  "result": {
+    "id": "hearthharvest:strawberry_pancakes"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

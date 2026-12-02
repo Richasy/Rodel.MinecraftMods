@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:cooked_white_fish_fillet",
+    "hearthharvest:rice",
+    "hearthharvest:green_tea_leaves"
+  ],
+  "result": {
+    "id": "hearthharvest:fish_ochazuke"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

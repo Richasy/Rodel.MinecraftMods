@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "hearthharvest:barbed_steady_hook",
+    "hearthharvest:live_catch_hook",
+    "hearthharvest:dredge_claw_hook",
+    "hearthharvest:obsidian_lava_hook",
+    "hearthharvest:void_resonance_hook"
+  ]
+}

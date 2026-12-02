@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:cucumber_crate"
+  ],
+  "result": {
+    "id": "hearthharvest:cucumber",
+    "count": 9
+  }
+}

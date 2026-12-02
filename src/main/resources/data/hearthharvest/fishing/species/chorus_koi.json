@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:chorus_koi",
+  "item": "hearthharvest:chorus_koi",
+  "habitat": "END_VOID",
+  "fluid": "VOID",
+  "min_thermal": "FRIGID",
+  "max_thermal": "AMBIENT",
+  "behavior": "FLOATER",
+  "difficulty": 3,
+  "min_length_cm": 32,
+  "max_length_cm": 92,
+  "base_catch_weight": 32,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": true,
+  "fillet_kind": "VOID_FILLET",
+  "roe_item": "hearthharvest:golden_roe",
+  "rare_gift_item": "minecraft:chorus_fruit",
+  "preferred_substrate": "END",
+  "accent_rgb": "#C675E8",
+  "ornamental_primary": true
+}

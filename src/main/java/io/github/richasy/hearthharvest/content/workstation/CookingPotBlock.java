@@ -149,6 +149,9 @@ public final class CookingPotBlock extends BaseEntityBlock implements SimpleWate
                 }
                 return InteractionResult.SUCCESS;
             }
+            if (stack.is(HearthTags.Items.STIRRING_UTENSILS) && pot.tryStir(player)) {
+                return InteractionResult.SUCCESS;
+            }
             if (!level.isClientSide()) {
                 player.openMenu(pot);
             }
@@ -160,6 +163,9 @@ public final class CookingPotBlock extends BaseEntityBlock implements SimpleWate
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof CookingPotBlockEntity pot) {
+            if (player.isShiftKeyDown() && pot.tryStir(player)) {
+                return InteractionResult.SUCCESS;
+            }
             if (!level.isClientSide()) {
                 player.openMenu(pot);
             }

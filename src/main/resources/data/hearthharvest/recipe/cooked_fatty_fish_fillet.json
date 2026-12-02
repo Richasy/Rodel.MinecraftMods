@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "hearthharvest:fatty_fish_fillet",
+  "result": {
+    "id": "hearthharvest:cooked_fatty_fish_fillet"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

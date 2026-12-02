@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "hearthharvest:white_pearl",
+    "hearthharvest:black_pearl",
+    "hearthharvest:neptune_pearl",
+    "hearthharvest:conch_shell",
+    "hearthharvest:scallop_shell",
+    "hearthharvest:nautilus_shard",
+    "hearthharvest:brass_compass_relic",
+    "hearthharvest:rusty_anchor_charm",
+    "hearthharvest:shipwreck_pottery",
+    "hearthharvest:glass_fishing_float"
+  ]
+}

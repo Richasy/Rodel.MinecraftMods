@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:strider_slice",
+    "minecraft:warped_fungus",
+    "minecraft:crimson_fungus",
+    "hearthharvest:chili_pepper"
+  ],
+  "result": {
+    "id": "hearthharvest:strider_with_fungus"
+  },
+  "experience": 1.2,
+  "cookingtime": 220,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

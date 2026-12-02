@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:shrimp",
+    "hearthharvest:clam_meat",
+    "hearthharvest:rice",
+    "hearthharvest:chili_pepper"
+  ],
+  "result": {
+    "id": "hearthharvest:seafood_gumbo"
+  },
+  "experience": 1.2,
+  "cookingtime": 220,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "tray": "hearthharvest:block/planter_box_side",
+    "top": "hearthharvest:block/orchard_harvest_feast_top",
+    "peach": "hearthharvest:block/peach_crate_top",
+    "lemon": "hearthharvest:block/lemon_crate_top",
+    "grape": "hearthharvest:block/grape_crate_top",
+    "berry": "hearthharvest:block/strawberry_crate_top",
+    "particle": "hearthharvest:block/orchard_harvest_feast_top"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        2,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#tray"
+        },
+        "south": {
+          "texture": "#tray"
+        },
+        "east": {
+          "texture": "#tray"
+        },
+        "west": {
+          "texture": "#tray"
+        },
+        "up": {
+          "texture": "#tray"
+        },
+        "down": {
+          "texture": "#tray"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "hearthharvest:chili_pepper"
+  ],
+  "result": {
+    "id": "hearthharvest:chili_seeds",
+    "count": 2
+  }
+}

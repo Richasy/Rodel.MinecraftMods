@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#hearthharvest:foods/dough",
+    "hearthharvest:grapes",
+    "minecraft:sugar",
+    "minecraft:egg"
+  ],
+  "result": {
+    "id": "hearthharvest:raisin_scone",
+    "count": 2
+  }
+}

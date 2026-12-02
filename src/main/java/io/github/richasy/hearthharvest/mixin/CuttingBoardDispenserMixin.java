@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class CuttingBoardDispenserMixin {
     @Inject(method = "dispenseFrom", at = @At("HEAD"), cancellable = true)
     private void hearthharvest$cutOnFacingBoard(ServerLevel level, BlockState state, BlockPos pos, CallbackInfo ci) {
-        if (!HearthConfigLoader.current().enableDispenserCuttingBoard()) {
+        if (!HearthConfigLoader.current().cooking().enableDispenserCuttingBoard()) {
             return;
         }
         Direction facing = state.getValue(DispenserBlock.FACING);

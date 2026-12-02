@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "hearthharvest:copper_scythe",
+    "hearthharvest:iron_scythe",
+    "hearthharvest:diamond_scythe",
+    "hearthharvest:netherite_scythe"
+  ]
+}

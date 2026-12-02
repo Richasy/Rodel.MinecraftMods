@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "hearthharvest:eel_cut",
+  "result": {
+    "id": "hearthharvest:grilled_eel"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

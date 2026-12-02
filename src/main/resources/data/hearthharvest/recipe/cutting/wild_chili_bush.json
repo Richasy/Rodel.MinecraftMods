@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:wild_chili_bush",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:chili_seeds",
+        "count": 2
+      }
+    },
+    {
+      "item": {
+        "id": "hearthharvest:chili_pepper",
+        "count": 1
+      }
+    }
+  ]
+}

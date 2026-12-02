@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:short_grass",
+    "minecraft:tall_grass",
+    "minecraft:fern",
+    "minecraft:large_fern",
+    "hearthharvest:wild_corn",
+    "hearthharvest:wild_grapes",
+    "hearthharvest:wild_soybeans",
+    "hearthharvest:wild_garlic",
+    "hearthharvest:wild_sweet_potatoes",
+    "hearthharvest:wild_cucumbers",
+    "hearthharvest:wild_bell_peppers",
+    "hearthharvest:wild_strawberries",
+    "hearthharvest:wild_coffee_bush"
+  ]
+}

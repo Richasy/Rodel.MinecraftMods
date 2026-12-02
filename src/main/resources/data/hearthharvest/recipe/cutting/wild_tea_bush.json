@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:wild_tea_bush",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:tea_seeds",
+        "count": 2
+      }
+    },
+    {
+      "item": {
+        "id": "hearthharvest:green_tea_leaves",
+        "count": 1
+      }
+    }
+  ]
+}

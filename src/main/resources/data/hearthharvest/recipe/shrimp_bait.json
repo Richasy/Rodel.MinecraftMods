@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:shrimp",
+    "hearthharvest:sea_salt"
+  ],
+  "result": {
+    "id": "hearthharvest:shrimp_bait",
+    "count": 4
+  }
+}

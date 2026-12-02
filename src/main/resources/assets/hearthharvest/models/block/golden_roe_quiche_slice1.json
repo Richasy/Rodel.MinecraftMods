@@ -1,0 +1,9 @@
+{
+  "parent": "hearthharvest:block/template_pie_slice1",
+  "textures": {
+    "bottom": "hearthharvest:block/golden_roe_quiche_bottom",
+    "inner": "hearthharvest:block/golden_roe_quiche_inner",
+    "side": "hearthharvest:block/golden_roe_quiche_side",
+    "top": "hearthharvest:block/golden_roe_quiche_top"
+  }
+}

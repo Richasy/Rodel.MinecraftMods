@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:fatty_fish_fillet",
+    "hearthharvest:rice",
+    "hearthharvest:fish_sauce",
+    "hearthharvest:fish_roe"
+  ],
+  "result": {
+    "id": "hearthharvest:tuna_sashimi_bowl"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

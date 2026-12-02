@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "hearthharvest:magma_fish_cut",
+  "result": {
+    "id": "hearthharvest:seared_magma_fish"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

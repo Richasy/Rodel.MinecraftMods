@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/cast_custom_rod",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:angler_journal"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "title": {
+      "translate": "advancements.hearthharvest.master_angler_journal.title"
+    },
+    "description": {
+      "translate": "advancements.hearthharvest.master_angler_journal.description"
+    },
+    "icon": {
+      "id": "hearthharvest:angler_journal"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "has_item"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

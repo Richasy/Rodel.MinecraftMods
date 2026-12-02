@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/place_cooking_pot",
+  "criteria": {
+    "kettle_tea": {
+      "conditions": {
+        "items": [
+          {
+            "items": "#hearthharvest:drinks/sobering"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.hearthharvest.steep_tea.description"
+    },
+    "frame": "task",
+    "icon": {
+      "id": "hearthharvest:kettle"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.steep_tea.title"
+    }
+  },
+  "requirements": [
+    [
+      "kettle_tea"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

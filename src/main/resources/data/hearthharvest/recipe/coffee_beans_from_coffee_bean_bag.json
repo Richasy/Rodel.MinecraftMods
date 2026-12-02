@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:coffee_bean_bag"
+  ],
+  "result": {
+    "id": "hearthharvest:coffee_beans",
+    "count": 9
+  }
+}

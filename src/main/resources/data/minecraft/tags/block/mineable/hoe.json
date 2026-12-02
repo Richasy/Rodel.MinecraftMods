@@ -2,6 +2,10 @@
   "replace": false,
   "values": [
     "hearthharvest:straw_bale",
-    "hearthharvest:rice_bale"
+    "hearthharvest:rice_bale",
+    "hearthharvest:lemon_leaves",
+    "hearthharvest:peach_leaves",
+    "hearthharvest:soybean_bag",
+    "hearthharvest:coffee_bean_bag"
   ]
 }

@@ -19,7 +19,16 @@ public final class HearthRecipes {
     public static RecipeSerializer<CuttingBoardRecipe> CUTTING_SERIALIZER;
     public static RecipeBookCategory CUTTING_BOOK_CATEGORY;
 
+    public static RecipeType<FermentingRecipe> FERMENTING_TYPE;
+    public static RecipeSerializer<FermentingRecipe> FERMENTING_SERIALIZER;
+    public static RecipeBookCategory FERMENTING_BOOK_CATEGORY;
+
+    public static RecipeType<KettleRecipe> KETTLE_TYPE;
+    public static RecipeSerializer<KettleRecipe> KETTLE_SERIALIZER;
+    public static RecipeBookCategory KETTLE_BOOK_CATEGORY;
+
     public static RecipeSerializer<FoodServingRecipe> FOOD_SERVING_SERIALIZER;
+    public static RecipeSerializer<CopperCupPouringRecipe> COPPER_CUP_POURING_SERIALIZER;
 
     private HearthRecipes() {}
 
@@ -48,10 +57,40 @@ public final class HearthRecipes {
             new RecipeBookCategory()
         );
 
+        FERMENTING_TYPE = registerType("fermenting");
+        FERMENTING_SERIALIZER = Registry.register(
+            BuiltInRegistries.RECIPE_SERIALIZER,
+            HearthHarvestApi.id("fermenting"),
+            new RecipeSerializer<>(FermentingRecipe.CODEC, FermentingRecipe.STREAM_CODEC)
+        );
+        FERMENTING_BOOK_CATEGORY = Registry.register(
+            BuiltInRegistries.RECIPE_BOOK_CATEGORY,
+            HearthHarvestApi.id("fermenting"),
+            new RecipeBookCategory()
+        );
+
+        KETTLE_TYPE = registerType("kettle_brewing");
+        KETTLE_SERIALIZER = Registry.register(
+            BuiltInRegistries.RECIPE_SERIALIZER,
+            HearthHarvestApi.id("kettle_brewing"),
+            new RecipeSerializer<>(KettleRecipe.CODEC, KettleRecipe.STREAM_CODEC)
+        );
+        KETTLE_BOOK_CATEGORY = Registry.register(
+            BuiltInRegistries.RECIPE_BOOK_CATEGORY,
+            HearthHarvestApi.id("kettle_brewing"),
+            new RecipeBookCategory()
+        );
+
         FOOD_SERVING_SERIALIZER = Registry.register(
             BuiltInRegistries.RECIPE_SERIALIZER,
             HearthHarvestApi.id("food_serving"),
             new RecipeSerializer<>(FoodServingRecipe.CODEC, FoodServingRecipe.STREAM_CODEC)
+        );
+
+        COPPER_CUP_POURING_SERIALIZER = Registry.register(
+            BuiltInRegistries.RECIPE_SERIALIZER,
+            HearthHarvestApi.id("copper_cup_pouring"),
+            new RecipeSerializer<>(CopperCupPouringRecipe.CODEC, CopperCupPouringRecipe.STREAM_CODEC)
         );
     }
 

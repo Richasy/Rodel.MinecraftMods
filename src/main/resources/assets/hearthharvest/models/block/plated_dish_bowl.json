@@ -1,0 +1,71 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "bowl": "hearthharvest:block/bowl",
+    "bottom": "hearthharvest:block/tray_bottom",
+    "particle": "hearthharvest:block/bowl"
+  },
+  "elements": [
+    {
+      "name": "bowl_base",
+      "from": [4, 0, 4],
+      "to": [12, 1.5, 12],
+      "faces": {
+        "north": { "uv": [4, 14, 12, 16], "texture": "#bowl" },
+        "east": { "uv": [4, 14, 12, 16], "texture": "#bowl" },
+        "south": { "uv": [4, 14, 12, 16], "texture": "#bowl" },
+        "west": { "uv": [4, 14, 12, 16], "texture": "#bowl" },
+        "up": { "uv": [4, 4, 12, 12], "texture": "#bottom" },
+        "down": { "uv": [4, 4, 12, 12], "texture": "#bottom", "cullface": "down" }
+      }
+    },
+    {
+      "name": "rim_north",
+      "from": [3, 1.5, 3],
+      "to": [13, 4.5, 4.5],
+      "faces": {
+        "north": { "uv": [3, 10, 13, 13], "texture": "#bowl" },
+        "east": { "uv": [3, 10, 4.5, 13], "texture": "#bowl" },
+        "south": { "uv": [3, 10, 13, 13], "texture": "#bowl" },
+        "west": { "uv": [3, 10, 4.5, 13], "texture": "#bowl" },
+        "up": { "uv": [3, 3, 13, 4.5], "texture": "#bowl" },
+        "down": { "uv": [3, 3, 13, 4.5], "texture": "#bottom" }
+      }
+    },
+    {
+      "name": "rim_south",
+      "from": [3, 1.5, 11.5],
+      "to": [13, 4.5, 13],
+      "faces": {
+        "north": { "uv": [3, 10, 13, 13], "texture": "#bowl" },
+        "east": { "uv": [3, 10, 4.5, 13], "texture": "#bowl" },
+        "south": { "uv": [3, 10, 13, 13], "texture": "#bowl" },
+        "west": { "uv": [3, 10, 4.5, 13], "texture": "#bowl" },
+        "up": { "uv": [3, 11.5, 13, 13], "texture": "#bowl" },
+        "down": { "uv": [3, 11.5, 13, 13], "texture": "#bottom" }
+      }
+    },
+    {
+      "name": "rim_west",
+      "from": [3, 1.5, 4.5],
+      "to": [4.5, 4.5, 11.5],
+      "faces": {
+        "east": { "uv": [4.5, 10, 11.5, 13], "texture": "#bowl" },
+        "west": { "uv": [4.5, 10, 11.5, 13], "texture": "#bowl" },
+        "up": { "uv": [3, 4.5, 4.5, 11.5], "texture": "#bowl" },
+        "down": { "uv": [3, 4.5, 4.5, 11.5], "texture": "#bottom" }
+      }
+    },
+    {
+      "name": "rim_east",
+      "from": [11.5, 1.5, 4.5],
+      "to": [13, 4.5, 11.5],
+      "faces": {
+        "east": { "uv": [4.5, 10, 11.5, 13], "texture": "#bowl" },
+        "west": { "uv": [4.5, 10, 11.5, 13], "texture": "#bowl" },
+        "up": { "uv": [11.5, 4.5, 13, 11.5], "texture": "#bowl" },
+        "down": { "uv": [11.5, 4.5, 13, 11.5], "texture": "#bottom" }
+      }
+    }
+  ]
+}

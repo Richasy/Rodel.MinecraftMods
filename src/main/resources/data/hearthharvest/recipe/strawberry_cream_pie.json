@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "MMM",
+    " P "
+  ],
+  "key": {
+    "S": "hearthharvest:strawberry",
+    "M": "#hearthharvest:drinks/milk",
+    "P": "hearthharvest:pie_crust"
+  },
+  "result": {
+    "id": "hearthharvest:strawberry_cream_pie"
+  }
+}

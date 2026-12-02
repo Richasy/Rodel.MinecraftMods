@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:coral_butterflyfish",
+  "item": "hearthharvest:coral_butterflyfish",
+  "habitat": "OCEAN",
+  "fluid": "WATER",
+  "min_thermal": "WARM",
+  "max_thermal": "WARM",
+  "behavior": "FLOATER",
+  "difficulty": 2,
+  "min_length_cm": 12,
+  "max_length_cm": 34,
+  "base_catch_weight": 26,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": false,
+  "fillet_kind": "WHITE_FILLET",
+  "roe_item": "hearthharvest:fish_roe",
+  "rare_gift_item": "hearthharvest:white_pearl",
+  "preferred_substrate": "CORAL",
+  "accent_rgb": "#F5D042",
+  "ornamental_primary": true
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ggg",
+    "B B",
+    "BSB"
+  ],
+  "key": {
+    "g": "minecraft:gold_ingot",
+    "B": "minecraft:polished_blackstone_bricks",
+    "S": "minecraft:soul_campfire"
+  },
+  "result": {
+    "id": "hearthharvest:nether_stove"
+  }
+}

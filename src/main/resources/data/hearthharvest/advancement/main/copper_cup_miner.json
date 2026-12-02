@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/place_cooking_pot",
+  "criteria": {
+    "filled_cup": {
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:filled_copper_cup"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.hearthharvest.copper_cup_miner.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "hearthharvest:filled_copper_cup"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.copper_cup_miner.title"
+    }
+  },
+  "requirements": [
+    [
+      "filled_cup"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

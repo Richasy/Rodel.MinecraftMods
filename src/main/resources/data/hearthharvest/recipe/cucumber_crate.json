@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": "hearthharvest:cucumber"
+  },
+  "result": {
+    "id": "hearthharvest:cucumber_crate"
+  }
+}

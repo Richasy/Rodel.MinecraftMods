@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:tofu",
+    "hearthharvest:chili_pepper",
+    "hearthharvest:garlic",
+    "#hearthharvest:foods/raw_meats"
+  ],
+  "result": {
+    "id": "hearthharvest:mapo_tofu"
+  },
+  "experience": 1.2,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

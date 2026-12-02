@@ -66,7 +66,7 @@ public final class RichSoilBlock extends Block {
             return;
         }
         if (aboveState.getBlock() instanceof BonemealableBlock growable) {
-            float chance = SoilGrowthHook.effectiveChance(level, abovePos, aboveState, HearthConfigLoader.current().richSoilBonusGrowthChance());
+            float chance = SoilGrowthHook.effectiveChance(level, abovePos, aboveState, HearthConfigLoader.current().farming().richSoilBonusGrowthChance());
             if (chance > 0.0F && random.nextFloat() <= chance && growable.isValidBonemealTarget(level, abovePos, aboveState, BonemealSource.INTERACTION)) {
                 growable.performBonemeal(level, random, abovePos, aboveState, BonemealSource.INTERACTION);
                 level.levelEvent(1505, abovePos, 0);

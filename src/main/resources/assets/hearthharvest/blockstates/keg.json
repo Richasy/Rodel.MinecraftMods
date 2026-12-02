@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=east,waterlogged=false": {
+      "model": "hearthharvest:block/keg",
+      "y": 90
+    },
+    "facing=east,waterlogged=true": {
+      "model": "hearthharvest:block/keg",
+      "y": 90
+    },
+    "facing=north,waterlogged=false": {
+      "model": "hearthharvest:block/keg"
+    },
+    "facing=north,waterlogged=true": {
+      "model": "hearthharvest:block/keg"
+    },
+    "facing=south,waterlogged=false": {
+      "model": "hearthharvest:block/keg",
+      "y": 180
+    },
+    "facing=south,waterlogged=true": {
+      "model": "hearthharvest:block/keg",
+      "y": 180
+    },
+    "facing=west,waterlogged=false": {
+      "model": "hearthharvest:block/keg",
+      "y": 270
+    },
+    "facing=west,waterlogged=true": {
+      "model": "hearthharvest:block/keg",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:sweet_potato",
+    "hearthharvest:sweet_potato",
+    "#hearthharvest:drinks/milk",
+    "minecraft:sugar"
+  ],
+  "result": {
+    "id": "hearthharvest:creamy_mashed_sweet_potato"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

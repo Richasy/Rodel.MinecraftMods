@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": "hearthharvest:coffee_beans"
+  },
+  "result": {
+    "id": "hearthharvest:coffee_bean_bag"
+  }
+}

@@ -1,0 +1,35 @@
+---
+title: 关于《炉灶与丰收》
+description: 了解模组的设计理念、Minecraft 26.3 架构特色、附属扩展接口与开源致谢。
+---
+
+**《炉灶与丰收》（Hearth & Harvest）**是一个面向 **Minecraft 26.3 / Fabric / Java 25** 从零构建的开源烹饪、农耕、垂钓与私家渔场模组。它在完整实现《农夫乐事》（Farmer's Delight）经典田园乐趣的基础上，利用 Minecraft 26.3 原生数据组件、交易集、渲染状态分离与数据附件能力，进一步拓展了手感烹饪、通用 3D 摆盘、《味蕾手账》、五档温层酿造饮茶、矿工铜杯、模块化三界垂钓、实体盲盒开箱、生态鱼塘与无缝水族馆体系。
+
+## 模组规模概览（`v0.5.0+26.3`）
+
+- **199 个方块 · 434 个物品**：涵盖厨房灶具、酿造奶酪、茶树茶壶、沃土与田园灌溉（四阶收获镰刀、红铜洒水器、红铜浇水壶、木质棚架、种植箱、稻草人、柠檬与蜜桃果树）、模块化垂钓与私家渔场（竹铜钓鱼竿、渔具箱、22 种鱼类、三界盲盒箱、生态鱼塘核心、竹编养鱼网箱、无缝发光水族箱、鱼类战利品挂牌与海味珍品陈列架）、12 种橱柜与 34 款画布告示牌。
+- **534 个数据驱动配方与内置食谱书**：涵盖厨锅、砧板（含品质切鱼与牡蛎开壳）、酿造木桶、红铜茶壶、盛餐、矿工铜杯倾倒及全套原版合成与冶炼配方，内置零前置工作台食谱书。
+- **原生 26.3 世界、附魔与跨模组标签**：内置数据驱动**背刺（Backstabbing）**小刀附魔、60+ 个 Fabric Conventional Tags v2（`c:`）跨模组标签桥接、21 项野生作物与果树世界生成特征、4 种地表探索建筑（含垂钓者码头）、34 条村民/流浪商人/主厨/渔夫交易、5 级主厨 `TradeSet` 阶梯、14 类原版宝箱战利品注入与 40 项完整生存进度。
+- **开箱即用双语支持**：同步维护 919 条简体中文（`zh_cn`）与英文（`en_us`）完整本地化。
+
+## 给附属模组作者的公开扩展点
+
+模组将稳定的公共 API 独立在 `io.github.richasy.hearthharvest.api` 包下，便于第三方附属模组零耦合接入：
+
+| 扩展接口                                    | 作用                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------ |
+| `ThermalRegistry` / `ThermalTier`           | 注册自定义冷源或热源解析器，直接驱动厨锅、煎锅、茶壶、木桶与奶酪熟成     |
+| `CulinaryRegistry` / `CulinaryFoodMetadata` | 为第三方食物声明 3D 摆盘器皿、进食动画、原生效果提示、特殊效果与手账分类 |
+| `ServingContainerRegistry`                  | 注册新的盛餐容器契约（如陶罐、竹筒、保温杯）接入厨锅与木桶               |
+| `CulinaryEvents`                            | 监听烹制完成、砧板切配、盛宴盛取、食物享用、手账尝新与工作台交互事件     |
+| `FishingEvents` / `FishSpeciesCatalog`      | 注册自定义三界鱼种，并监听起鱼、盲盒开箱与鱼王挂牌装裱事件               |
+| `SoilGrowthHook`                            | 为自定义作物挂接沃土 / 沃土耕地额外生长加速倍率                          |
+| `HearthTags`                                | 复用五档热源、小刀、翻搅/翻面厨具、诱饵、奶酪、酒类与解酒饮品等标准标签  |
+
+详细架构与源码说明请参阅仓库根目录的 [docs/ARCHITECTURE.md](https://github.com/Richasy/HearthAndHarvest/blob/main/docs/ARCHITECTURE.md)。
+
+## 开源许可与致谢
+
+- **开源协议**：本项目代码采用 [MIT License](https://github.com/Richasy/HearthAndHarvest/blob/main/LICENSE) 开源，源码托管于 [Richasy/HearthAndHarvest](https://github.com/Richasy/HearthAndHarvest)。
+- **设计致敬与素材归属**：本模组的核心田园烹饪灵感源于 vectorwing 的经典作品 [Farmer's Delight](https://github.com/vectorwing/FarmersDelight)。关于纹理、音效与第三方版权归属，详见仓库中的 [THIRD_PARTY_NOTICES.md](https://github.com/Richasy/HearthAndHarvest/blob/main/THIRD_PARTY_NOTICES.md)。
+- **非官方声明**：本模组非 Minecraft 官方产品，未经 Mojang 或 Microsoft 批准或关联。

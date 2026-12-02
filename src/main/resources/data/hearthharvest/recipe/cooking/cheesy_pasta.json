@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:foods/pasta",
+    "#hearthharvest:foods/cheese",
+    "#hearthharvest:drinks/milk",
+    "hearthharvest:tomato_sauce"
+  ],
+  "result": {
+    "id": "hearthharvest:cheesy_pasta"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

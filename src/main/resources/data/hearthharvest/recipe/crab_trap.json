@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SRS",
+    "P P",
+    "PPP"
+  ],
+  "key": {
+    "S": "minecraft:stick",
+    "R": "hearthharvest:rope",
+    "P": "#minecraft:planks"
+  },
+  "result": {
+    "id": "hearthharvest:crab_trap"
+  }
+}

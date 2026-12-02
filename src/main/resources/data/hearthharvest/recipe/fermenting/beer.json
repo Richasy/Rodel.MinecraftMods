@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "minecraft:wheat",
+    "minecraft:wheat",
+    "minecraft:brown_mushroom"
+  ],
+  "fluid_base": "minecraft:water_bucket",
+  "result": {
+    "id": "hearthharvest:beer"
+  },
+  "min_temperature": "ambient",
+  "max_temperature": "warm",
+  "experience": 0.5,
+  "fermenting_time": 400,
+  "container": {
+    "id": "hearthharvest:tankard"
+  }
+}

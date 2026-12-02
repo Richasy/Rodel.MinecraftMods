@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:kettle_brewing",
+  "ingredients": [
+    "hearthharvest:coffee_beans",
+    "hearthharvest:coffee_beans"
+  ],
+  "need_water": true,
+  "result": {
+    "id": "hearthharvest:coffee"
+  },
+  "container": {
+    "id": "minecraft:glass_bottle"
+  },
+  "experience": 0.5,
+  "brewing_time": 180
+}

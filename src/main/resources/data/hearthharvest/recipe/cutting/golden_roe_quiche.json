@@ -1,0 +1,14 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:golden_roe_quiche",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:golden_roe_quiche_slice",
+        "count": 4
+      }
+    }
+  ],
+  "sound": "hearthharvest:block.cutting_board.knife"
+}

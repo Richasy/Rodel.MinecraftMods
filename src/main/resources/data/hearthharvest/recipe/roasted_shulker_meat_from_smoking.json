@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "hearthharvest:shulker_meat",
+  "result": {
+    "id": "hearthharvest:roasted_shulker_meat"
+  },
+  "experience": 0.55,
+  "cookingtime": 100
+}

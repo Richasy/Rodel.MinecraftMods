@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:kettle_brewing",
+  "ingredients": [
+    "minecraft:rose_bush",
+    "minecraft:sweet_berries"
+  ],
+  "need_water": true,
+  "result": {
+    "id": "hearthharvest:rose_hip_tea"
+  },
+  "container": {
+    "id": "minecraft:glass_bottle"
+  },
+  "experience": 0.45,
+  "brewing_time": 180
+}

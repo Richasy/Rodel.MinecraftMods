@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "hearthharvest:white_fish_fillet",
+    "hearthharvest:fatty_fish_fillet",
+    "hearthharvest:eel_cut",
+    "hearthharvest:magma_fish_cut",
+    "hearthharvest:void_fish_fillet"
+  ]
+}

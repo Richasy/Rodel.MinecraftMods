@@ -1,0 +1,253 @@
+{
+  "ambientocclusion": true,
+  "textures": {
+    "particle": "hearthharvest:block/lemon_leaves_stage0",
+    "all": "hearthharvest:block/lemon_leaves_stage0",
+    "frond": "hearthharvest:block/lemon_leaves_stage0_frond",
+    "cap_frond": "hearthharvest:block/lemon_leaves_stage0_frond"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#all",
+          "cullface": "down"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#all",
+          "cullface": "up"
+        },
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#all",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#all",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        -12.0,
+        -7.5,
+        8.0
+      ],
+      "to": [
+        28.0,
+        23.5,
+        8.0
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0.05,
+            0.05,
+            15.95,
+            15.95
+          ],
+          "texture": "#frond"
+        },
+        "south": {
+          "uv": [
+            15.95,
+            0.05,
+            0.05,
+            15.95
+          ],
+          "texture": "#frond"
+        }
+      }
+    },
+    {
+      "from": [
+        -12.0,
+        -7.5,
+        8.0
+      ],
+      "to": [
+        28.0,
+        23.5,
+        8.0
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": -45
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            15.95,
+            0.05,
+            0.05,
+            15.95
+          ],
+          "texture": "#frond"
+        },
+        "south": {
+          "uv": [
+            0.05,
+            0.05,
+            15.95,
+            15.95
+          ],
+          "texture": "#frond"
+        }
+      }
+    },
+    {
+      "from": [
+        -6.5,
+        8.0,
+        -10.5
+      ],
+      "to": [
+        22.5,
+        8.0,
+        26.5
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          8.0,
+          8
+        ],
+        "axis": "x",
+        "angle": 45
+      },
+      "faces": {
+        "up": {
+          "uv": [
+            0.05,
+            0.05,
+            15.95,
+            15.95
+          ],
+          "texture": "#cap_frond"
+        },
+        "down": {
+          "uv": [
+            0.05,
+            15.95,
+            15.95,
+            0.05
+          ],
+          "texture": "#cap_frond"
+        }
+      }
+    },
+    {
+      "from": [
+        -10.5,
+        8.0,
+        -6.5
+      ],
+      "to": [
+        26.5,
+        8.0,
+        22.5
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          8.0,
+          8
+        ],
+        "axis": "z",
+        "angle": -45
+      },
+      "faces": {
+        "up": {
+          "uv": [
+            15.95,
+            0.05,
+            0.05,
+            15.95
+          ],
+          "texture": "#cap_frond"
+        },
+        "down": {
+          "uv": [
+            15.95,
+            15.95,
+            0.05,
+            0.05
+          ],
+          "texture": "#cap_frond"
+        }
+      }
+    }
+  ]
+}

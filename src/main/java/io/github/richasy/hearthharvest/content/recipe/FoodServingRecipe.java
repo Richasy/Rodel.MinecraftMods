@@ -1,6 +1,7 @@
 package io.github.richasy.hearthharvest.content.recipe;
 
 import com.mojang.serialization.MapCodec;
+import io.github.richasy.hearthharvest.api.workstation.ServingContainerRegistry;
 import io.github.richasy.hearthharvest.content.registry.HearthItems;
 import io.github.richasy.hearthharvest.content.workstation.CookingPotBlockEntity;
 import net.minecraft.core.NonNullList;
@@ -49,19 +50,27 @@ public final class FoodServingRecipe extends CustomRecipe {
         }
         ItemStack meal = CookingPotBlockEntity.getMealFromItem(potStack);
         ItemStack expected = CookingPotBlockEntity.getContainerFromItem(potStack);
-        return !meal.isEmpty() && !expected.isEmpty() && ItemStack.isSameItemSameComponents(containerStack, expected);
+        return !meal.isEmpty() && !expected.isEmpty() && ServingContainerRegistry.matchesRequired(containerStack, expected);
     }
 
     @Override
     public ItemStack assemble(CraftingInput input) {
+        ItemStack potStack = ItemStack.EMPTY;
+        ItemStack containerStack = ItemStack.EMPTY;
         for (int i = 0; i < input.size(); i++) {
             ItemStack slot = input.getItem(i);
             if (slot.is(HearthItems.COOKING_POT)) {
-                ItemStack meal = CookingPotBlockEntity.getMealFromItem(slot);
-                return meal.isEmpty() ? ItemStack.EMPTY : meal.copyWithCount(1);
+                potStack = slot;
+            } else if (!slot.isEmpty()) {
+                containerStack = slot;
             }
         }
-        return ItemStack.EMPTY;
+        if (potStack.isEmpty() || containerStack.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack meal = CookingPotBlockEntity.getMealFromItem(potStack);
+        ItemStack expected = CookingPotBlockEntity.getContainerFromItem(potStack);
+        return ServingContainerRegistry.resolveServedOutput(meal, containerStack, expected);
     }
 
     @Override

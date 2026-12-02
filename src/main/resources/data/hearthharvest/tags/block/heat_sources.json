@@ -4,6 +4,7 @@
     "minecraft:magma_block",
     "hearthharvest:stove",
     "#minecraft:campfires",
-    "#minecraft:fire"
+    "#minecraft:fire",
+    "hearthharvest:nether_stove"
   ]
 }

@@ -38,10 +38,21 @@ import org.jetbrains.annotations.Nullable;
 public final class StoveBlock extends BaseEntityBlock {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    private final boolean scorching;
 
     public StoveBlock(Properties properties) {
+        this(properties, false);
+    }
+
+    public StoveBlock(Properties properties, boolean scorching) {
         super(properties);
+        this.scorching = scorching;
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(LIT, true));
+    }
+
+    /** Returns true for the Nether Stove which emits SCORCHING heat and soul-fire embers. */
+    public boolean isScorching() {
+        return scorching;
     }
 
     @Override
@@ -140,7 +151,7 @@ public final class StoveBlock extends BaseEntityBlock {
         double dy = random.nextDouble() * 0.375 + 0.125;
         double dz = axis == Direction.Axis.Z ? facing.getStepZ() * 0.52 : offset;
         level.addParticle(ParticleTypes.SMOKE, x + dx, y + dy, z + dz, 0.0, 0.0, 0.0);
-        level.addParticle(ParticleTypes.FLAME, x + dx, y + dy, z + dz, 0.0, 0.0, 0.0);
+        level.addParticle(scorching ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME, x + dx, y + dy, z + dz, 0.0, 0.0, 0.0);
     }
 
     @Override

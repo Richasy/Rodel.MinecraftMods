@@ -1,6 +1,264 @@
 {
-  "parent": "minecraft:block/cross",
+  "ambientocclusion": false,
   "textures": {
-    "cross": "hearthharvest:block/rice_stage2"
-  }
+    "particle": "hearthharvest:block/rice_stage2",
+    "inner": "hearthharvest:block/rice_stage2",
+    "outer": "hearthharvest:block/rice_stage2"
+  },
+  "elements": [
+    {
+      "from": [
+        0.8,
+        0.0,
+        8
+      ],
+      "to": [
+        15.2,
+        15.0,
+        8
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0.0,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0.05,
+            1.0,
+            15.95,
+            16.0
+          ],
+          "texture": "#inner"
+        },
+        "south": {
+          "uv": [
+            15.95,
+            1.0,
+            0.05,
+            16.0
+          ],
+          "texture": "#inner"
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        0.0,
+        0.8
+      ],
+      "to": [
+        8,
+        15.0,
+        15.2
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0.0,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "faces": {
+        "west": {
+          "uv": [
+            0.05,
+            1.0,
+            15.95,
+            16.0
+          ],
+          "texture": "#inner"
+        },
+        "east": {
+          "uv": [
+            15.95,
+            1.0,
+            0.05,
+            16.0
+          ],
+          "texture": "#inner"
+        }
+      }
+    },
+    {
+      "from": [
+        4.6,
+        0.0,
+        0.8
+      ],
+      "to": [
+        4.6,
+        15.0,
+        15.2
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          4.6,
+          0.0,
+          8
+        ],
+        "axis": "z",
+        "angle": 19.0
+      },
+      "faces": {
+        "west": {
+          "uv": [
+            0.05,
+            1.0,
+            15.95,
+            16.0
+          ],
+          "texture": "#outer"
+        },
+        "east": {
+          "uv": [
+            15.95,
+            1.0,
+            0.05,
+            16.0
+          ],
+          "texture": "#outer"
+        }
+      }
+    },
+    {
+      "from": [
+        11.4,
+        0.0,
+        0.8
+      ],
+      "to": [
+        11.4,
+        15.0,
+        15.2
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          11.4,
+          0.0,
+          8
+        ],
+        "axis": "z",
+        "angle": -19.0
+      },
+      "faces": {
+        "west": {
+          "uv": [
+            15.95,
+            1.0,
+            0.05,
+            16.0
+          ],
+          "texture": "#outer"
+        },
+        "east": {
+          "uv": [
+            0.05,
+            1.0,
+            15.95,
+            16.0
+          ],
+          "texture": "#outer"
+        }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        0.0,
+        4.6
+      ],
+      "to": [
+        15.2,
+        15.0,
+        4.6
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0.0,
+          4.6
+        ],
+        "axis": "x",
+        "angle": -19.0
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0.05,
+            1.0,
+            15.95,
+            16.0
+          ],
+          "texture": "#outer"
+        },
+        "south": {
+          "uv": [
+            15.95,
+            1.0,
+            0.05,
+            16.0
+          ],
+          "texture": "#outer"
+        }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        0.0,
+        11.4
+      ],
+      "to": [
+        15.2,
+        15.0,
+        11.4
+      ],
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0.0,
+          11.4
+        ],
+        "axis": "x",
+        "angle": 19.0
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            15.95,
+            1.0,
+            0.05,
+            16.0
+          ],
+          "texture": "#outer"
+        },
+        "south": {
+          "uv": [
+            0.05,
+            1.0,
+            15.95,
+            16.0
+          ],
+          "texture": "#outer"
+        }
+      }
+    }
+  ]
 }

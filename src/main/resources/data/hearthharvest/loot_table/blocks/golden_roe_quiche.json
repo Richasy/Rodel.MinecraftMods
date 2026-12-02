@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "hearthharvest:golden_roe_quiche",
+            "state": {
+              "bites": "0"
+            }
+          }
+        ]
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthharvest:golden_roe_quiche"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "hearthharvest:blocks/golden_roe_quiche"
+}

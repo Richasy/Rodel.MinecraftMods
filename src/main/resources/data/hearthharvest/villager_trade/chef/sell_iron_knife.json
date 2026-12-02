@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 5
+  },
+  "gives": {
+    "id": "hearthharvest:iron_knife",
+    "count": 1
+  },
+  "max_uses": 6,
+  "xp": 20,
+  "reputation_discount": 0.05
+}

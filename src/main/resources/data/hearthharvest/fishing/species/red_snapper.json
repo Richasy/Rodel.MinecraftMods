@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:red_snapper",
+  "item": "hearthharvest:red_snapper",
+  "habitat": "OCEAN",
+  "fluid": "WATER",
+  "min_thermal": "AMBIENT",
+  "max_thermal": "WARM",
+  "behavior": "SMOOTH",
+  "difficulty": 2,
+  "min_length_cm": 30,
+  "max_length_cm": 82,
+  "base_catch_weight": 32,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": false,
+  "fillet_kind": "WHITE_FILLET",
+  "roe_item": "hearthharvest:fish_roe",
+  "rare_gift_item": "hearthharvest:sea_salt",
+  "preferred_substrate": "CORAL",
+  "accent_rgb": "#DF5C4B",
+  "ornamental_primary": false
+}

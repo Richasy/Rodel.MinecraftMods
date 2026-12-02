@@ -1,0 +1,20 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:wild_grapes",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:grapes",
+        "count": 2
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:purple_dye",
+        "count": 1
+      },
+      "chance": 0.5
+    }
+  ]
+}

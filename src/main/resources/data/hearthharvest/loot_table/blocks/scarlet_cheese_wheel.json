@@ -1,0 +1,102 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "hearthharvest:scarlet_cheese_wheel",
+            "state": {
+              "servings": "4"
+            }
+          }
+        ]
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthharvest:scarlet_cheese_wheel"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "hearthharvest:scarlet_cheese_wheel",
+            "state": {
+              "servings": "1"
+            }
+          }
+        ]
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthharvest:scarlet_cheese_wedge"
+        }
+      ]
+    },
+    {
+      "rolls": 2,
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "hearthharvest:scarlet_cheese_wheel",
+            "state": {
+              "servings": "2"
+            }
+          }
+        ]
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthharvest:scarlet_cheese_wedge"
+        }
+      ]
+    },
+    {
+      "rolls": 3,
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "hearthharvest:scarlet_cheese_wheel",
+            "state": {
+              "servings": "3"
+            }
+          }
+        ]
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthharvest:scarlet_cheese_wedge"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "hearthharvest:blocks/scarlet_cheese_wheel"
+}

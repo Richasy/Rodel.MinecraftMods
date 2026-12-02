@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:bell_pepper",
+    "#hearthharvest:foods/raw_meats",
+    "#hearthharvest:crops/rice",
+    "hearthharvest:garlic"
+  ],
+  "result": {
+    "id": "hearthharvest:stuffed_bell_pepper"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

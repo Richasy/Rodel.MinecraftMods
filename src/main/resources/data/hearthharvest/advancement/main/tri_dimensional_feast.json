@@ -1,0 +1,56 @@
+{
+  "parent": "hearthharvest:main/master_chef",
+  "criteria": {
+    "nether_dish": {
+      "conditions": {
+        "item": {
+          "items": "hearthharvest:spicy_hoglin_stew"
+        }
+      },
+      "trigger": "minecraft:consume_item"
+    },
+    "ocean_dish": {
+      "conditions": {
+        "item": {
+          "items": "hearthharvest:seafood_gumbo"
+        }
+      },
+      "trigger": "minecraft:consume_item"
+    },
+    "end_dish": {
+      "conditions": {
+        "item": {
+          "items": "hearthharvest:dragon_breath_stew"
+        }
+      },
+      "trigger": "minecraft:consume_item"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.hearthharvest.tri_dimensional_feast.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "hearthharvest:dragon_breath_stew"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.tri_dimensional_feast.title"
+    }
+  },
+  "requirements": [
+    [
+      "nether_dish"
+    ],
+    [
+      "ocean_dish"
+    ],
+    [
+      "end_dish"
+    ]
+  ],
+  "rewards": {
+    "experience": 150
+  },
+  "sends_telemetry_event": true
+}

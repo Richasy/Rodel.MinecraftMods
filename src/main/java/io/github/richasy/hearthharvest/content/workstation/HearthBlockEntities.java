@@ -1,9 +1,14 @@
 package io.github.richasy.hearthharvest.content.workstation;
 
 import io.github.richasy.hearthharvest.api.HearthHarvestApi;
+import io.github.richasy.hearthharvest.content.aquaculture.AquacultureRegistries;
+import io.github.richasy.hearthharvest.content.agriculture.CopperSprinklerBlockEntity;
+import io.github.richasy.hearthharvest.content.agriculture.ScarecrowBlockEntity;
 import io.github.richasy.hearthharvest.content.building.CanvasSignBlockEntity;
 import io.github.richasy.hearthharvest.content.building.HangingCanvasSignBlockEntity;
+import io.github.richasy.hearthharvest.content.culinary.PlatedDishBlockEntity;
 import io.github.richasy.hearthharvest.content.registry.HearthBlocks;
+import io.github.richasy.hearthharvest.content.registry.WorkstationBlocks;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,12 +22,18 @@ import java.util.List;
 public final class HearthBlockEntities {
     public static BlockEntityType<StoveBlockEntity> STOVE;
     public static BlockEntityType<CookingPotBlockEntity> COOKING_POT;
+    public static BlockEntityType<KegBlockEntity> KEG;
+    public static BlockEntityType<KettleBlockEntity> KETTLE;
+    public static BlockEntityType<CrabTrapBlockEntity> CRAB_TRAP;
     public static BlockEntityType<CuttingBoardBlockEntity> CUTTING_BOARD;
     public static BlockEntityType<SkilletBlockEntity> SKILLET;
     public static BlockEntityType<CabinetBlockEntity> CABINET;
     public static BlockEntityType<BasketBlockEntity> BASKET;
     public static BlockEntityType<CanvasSignBlockEntity> CANVAS_SIGN;
     public static BlockEntityType<HangingCanvasSignBlockEntity> HANGING_CANVAS_SIGN;
+    public static BlockEntityType<PlatedDishBlockEntity> PLATED_DISH;
+    public static BlockEntityType<CopperSprinklerBlockEntity> COPPER_SPRINKLER;
+    public static BlockEntityType<ScarecrowBlockEntity> SCARECROW;
 
     private HearthBlockEntities() {}
 
@@ -30,12 +41,27 @@ public final class HearthBlockEntities {
         STOVE = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
             HearthHarvestApi.id("stove"),
-            FabricBlockEntityTypeBuilder.create(StoveBlockEntity::new, HearthBlocks.STOVE).build()
+            FabricBlockEntityTypeBuilder.create(StoveBlockEntity::new, HearthBlocks.STOVE, HearthBlocks.NETHER_STOVE).build()
         );
         COOKING_POT = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
             HearthHarvestApi.id("cooking_pot"),
             FabricBlockEntityTypeBuilder.create(CookingPotBlockEntity::new, HearthBlocks.COOKING_POT).build()
+        );
+        KEG = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            HearthHarvestApi.id("keg"),
+            FabricBlockEntityTypeBuilder.create(KegBlockEntity::new, HearthBlocks.KEG).build()
+        );
+        KETTLE = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            HearthHarvestApi.id("kettle"),
+            FabricBlockEntityTypeBuilder.create(KettleBlockEntity::new, HearthBlocks.KETTLE).build()
+        );
+        CRAB_TRAP = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            HearthHarvestApi.id("crab_trap"),
+            FabricBlockEntityTypeBuilder.create(CrabTrapBlockEntity::new, HearthBlocks.CRAB_TRAP).build()
         );
         CUTTING_BOARD = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
@@ -52,17 +78,7 @@ public final class HearthBlockEntities {
             HearthHarvestApi.id("cabinet"),
             FabricBlockEntityTypeBuilder.create(
                 CabinetBlockEntity::new,
-                HearthBlocks.OAK_CABINET,
-                HearthBlocks.SPRUCE_CABINET,
-                HearthBlocks.BIRCH_CABINET,
-                HearthBlocks.JUNGLE_CABINET,
-                HearthBlocks.ACACIA_CABINET,
-                HearthBlocks.DARK_OAK_CABINET,
-                HearthBlocks.MANGROVE_CABINET,
-                HearthBlocks.CHERRY_CABINET,
-                HearthBlocks.BAMBOO_CABINET,
-                HearthBlocks.CRIMSON_CABINET,
-                HearthBlocks.WARPED_CABINET
+                WorkstationBlocks.allCabinets().toArray(Block[]::new)
             ).build()
         );
         BASKET = Registry.register(
@@ -87,6 +103,32 @@ public final class HearthBlockEntities {
             BuiltInRegistries.BLOCK_ENTITY_TYPE,
             HearthHarvestApi.id("hanging_canvas_sign"),
             FabricBlockEntityTypeBuilder.create(HangingCanvasSignBlockEntity::new, hangingSignBlocks.toArray(Block[]::new)).build()
+        );
+        PLATED_DISH = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            HearthHarvestApi.id("plated_dish"),
+            FabricBlockEntityTypeBuilder.create(PlatedDishBlockEntity::new, HearthBlocks.PLATED_DISH).build()
+        );
+        COPPER_SPRINKLER = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            HearthHarvestApi.id("copper_sprinkler"),
+            FabricBlockEntityTypeBuilder.create(CopperSprinklerBlockEntity::new, HearthBlocks.COPPER_SPRINKLER).build()
+        );
+        SCARECROW = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            HearthHarvestApi.id("scarecrow"),
+            FabricBlockEntityTypeBuilder.create(ScarecrowBlockEntity::new, HearthBlocks.SCARECROW).build()
+        );
+        AquacultureRegistries.registerBlockEntities(
+            HearthBlocks.TACKLE_BOX,
+            HearthBlocks.POND_CORE,
+            HearthBlocks.AQUACULTURE_CAGE,
+            HearthBlocks.AQUARIUM_TANK,
+            HearthBlocks.FISH_TROPHY_PLAQUE,
+            HearthBlocks.CURIO_SHELF,
+            HearthBlocks.SUNKEN_CRATE,
+            HearthBlocks.MAGMA_LOCKBOX,
+            HearthBlocks.VOID_COFFER
         );
     }
 }

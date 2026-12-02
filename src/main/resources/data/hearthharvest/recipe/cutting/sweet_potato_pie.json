@@ -1,0 +1,13 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:sweet_potato_pie",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:sweet_potato_pie_slice",
+        "count": 4
+      }
+    }
+  ]
+}

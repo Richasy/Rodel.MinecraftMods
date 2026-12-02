@@ -139,7 +139,7 @@ public class FeastBlock extends Block {
 
         if (requiresBowl() && !heldStack.is(Items.BOWL)) {
             if (!level.isClientSide()) {
-                player.sendOverlayMessage(Component.translatable("hearthharvest.block.feast.use_container", Items.BOWL.getName(new ItemStack(Items.BOWL))));
+                player.sendOverlayMessage(Component.translatable("block.hearthharvest.feast.use_container", Items.BOWL.getName(new ItemStack(Items.BOWL))));
             }
             return InteractionResult.SUCCESS;
         }

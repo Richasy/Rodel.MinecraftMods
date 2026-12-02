@@ -11,6 +11,7 @@
     "hearthharvest:dark_oak_cabinet",
     "hearthharvest:mangrove_cabinet",
     "hearthharvest:cherry_cabinet",
+    "hearthharvest:pale_oak_cabinet",
     "hearthharvest:bamboo_cabinet",
     "hearthharvest:crimson_cabinet",
     "hearthharvest:warped_cabinet",
@@ -90,6 +91,24 @@
     "hearthharvest:brown_wall_hanging_canvas_sign",
     "hearthharvest:green_wall_hanging_canvas_sign",
     "hearthharvest:red_wall_hanging_canvas_sign",
-    "hearthharvest:black_wall_hanging_canvas_sign"
+    "hearthharvest:black_wall_hanging_canvas_sign",
+    "hearthharvest:wooden_trellis",
+    "hearthharvest:planter_box",
+    "hearthharvest:scarecrow",
+    "hearthharvest:corn_crate",
+    "hearthharvest:grape_crate",
+    "hearthharvest:garlic_crate",
+    "hearthharvest:sweet_potato_crate",
+    "hearthharvest:cucumber_crate",
+    "hearthharvest:bell_pepper_crate",
+    "hearthharvest:strawberry_crate",
+    "hearthharvest:lemon_crate",
+    "hearthharvest:peach_crate",
+    "hearthharvest:tackle_box",
+    "hearthharvest:aquaculture_cage",
+    "hearthharvest:fish_trophy_plaque",
+    "hearthharvest:curio_shelf",
+    "hearthharvest:sunken_crate",
+    "hearthharvest:driftwood_log"
   ]
 }

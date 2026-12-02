@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": "hearthharvest:corn",
+  "result": {
+    "id": "hearthharvest:buttered_grilled_corn"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

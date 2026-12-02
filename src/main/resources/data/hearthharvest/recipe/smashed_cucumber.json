@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:cucumber",
+    "hearthharvest:garlic",
+    "minecraft:bowl"
+  ],
+  "result": {
+    "id": "hearthharvest:smashed_cucumber"
+  }
+}

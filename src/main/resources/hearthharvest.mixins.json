@@ -11,8 +11,11 @@
     "KeepRichSoilUntrampledMixin",
     "VillagersTargetRichSoilMixin",
     "PlacePumpkinPieMixin",
-    "VanillaSoupEffectMixin",
-    "RopeFenceConnectionMixin"
+    "ConsumableHooksMixin",
+    "RopeFenceConnectionMixin",
+    "BackstabbingDamageMixin",
+    "FarmlandSprinklerHydrationMixin",
+    "FishingHookMixin"
   ],
   "injectors": {
     "defaultRequire": 1

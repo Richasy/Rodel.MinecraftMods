@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:stick",
+    "hearthharvest:cooked_shrimp",
+    "hearthharvest:cooked_white_fish_fillet",
+    "hearthharvest:bell_pepper"
+  ],
+  "result": {
+    "id": "hearthharvest:grilled_seafood_skewer",
+    "count": 2
+  }
+}

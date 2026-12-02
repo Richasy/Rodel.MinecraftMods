@@ -19,7 +19,11 @@
     ]
   },
   "mixins": [
-    "hearthharvest.mixins.json"
+    "hearthharvest.mixins.json",
+    {
+      "config": "hearthharvest.client.mixins.json",
+      "environment": "client"
+    }
   ],
   "accessWidener": "hearthharvest.accesswidener",
   "depends": {

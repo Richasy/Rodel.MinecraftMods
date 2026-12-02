@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#hearthharvest:foods/cup_compatible_soups",
+    "hearthharvest:corn_chowder",
+    "hearthharvest:miso_tofu_soup",
+    "hearthharvest:sweet_potato_stew",
+    "hearthharvest:garlic_mushroom_stew"
+  ]
+}

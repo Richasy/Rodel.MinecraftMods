@@ -1,0 +1,253 @@
+---
+title: FAQ & troubleshooting
+description: Quick answers when a Cooking Pot, Fermentation Keg, Copper Kettle, Crab Trap, Cheese Wheel, or 3D plate behaves unexpectedly.
+---
+
+Below are the most common questions players ask while cooking, brewing, and farming in Hearth & Harvest.
+
+## Kitchen & workstation issues
+
+<details>
+  <summary>How do I look up recipes in-game without JEI or EMI?</summary>
+  <div>
+    <p>
+      Open any <strong>Cooking Pot, Fermentation Keg, or Copper Kettle</strong>{" "}
+      and click the green <strong>Recipe Book</strong> button below the padlock
+      icon. You can search by dish or ingredient, filter to{" "}
+      <strong>Ready</strong> recipes craftable from your inventory, switch to
+      the <strong>Board</strong> tab for all 111 Cutting Board recipes, and
+      click <strong>Fill</strong> to load ingredients automatically.
+    </p>
+  </div>
+</details>
+
+<details>
+  <summary>Why isn't my Cooking Pot starting to cook?</summary>
+  <div>
+    <p>Check three things in order:</p>
+    <p>
+      1. <strong>Active heat underneath</strong>: Confirm the flame icon inside
+      the GUI is lit—extinguished Stoves and Campfires do not supply heat.
+    </p>
+    <p>
+      2. <strong>Exact ingredient slots</strong>: Although the 6 input slots are
+      shapeless, leaving an unrelated item inside (such as placing Bowls in the
+      ingredient grid instead of the right-hand container slot) blocks recipe
+      matching.
+    </p>
+    <p>
+      3. <strong>Clear output slot</strong>: Serve any different finished meal
+      sitting in the meal slot first.
+    </p>
+  </div>
+</details>
+
+<details>
+  <summary>
+    Why didn't my first click on the Cutting Board finish cutting?
+  </summary>
+  <div>
+    <p>
+      Manual chopping uses a tactile <strong>2-chop</strong> rhythm by default
+      (with squash animation, crumbs, and rising audio pitch). Click a second
+      time to finish the cut! Prefer 1-hit chopping? Set{" "}
+      <code>cooking.cuttingBoardChopsRequired</code> to <code>1</code>, or
+      automate with a Dispenser for instant 1-step cuts.
+    </p>
+  </div>
+</details>
+
+<details>
+  <summary>Why won't my Skillet place down or fry in my hand?</summary>
+  <div>
+    <p>
+      To place a Skillet as a block, hold{" "}
+      <strong>Sneak (Shift) + Right-Click</strong> a solid top surface. To fry
+      handheld, hold the <strong>Skillet in your main hand</strong> and raw food
+      in your <strong>offhand</strong> while standing beside a lit heat source,
+      then hold Right-Click.
+    </p>
+  </div>
+</details>
+
+<details>
+  <summary>How do I stop hoppers from clogging my Cooking Pot or Keg?</summary>
+  <div>
+    <p>
+      Use built-in <strong>Slot Locking</strong>: place 1 sample of each
+      ingredient in the input slots and <strong>Middle-Click</strong> (or{" "}
+      <code>Alt + Left-Click</code>) them to pin ghost filters—and lock unused
+      empty slots too so hoppers never spill extra items in.
+    </p>
+  </div>
+</details>
+
+## Brewing, tea & Copper Cup issues
+
+<details>
+  <summary>Why isn't my Fermentation Keg bubbling?</summary>
+  <div>
+    <p>
+      Check the <strong>5-tier thermometer bar</strong> at the bottom of the Keg
+      GUI. Every recipe requires a specific window (e.g., Strongroot Ale and
+      Chorus Fruit Wine need <strong>FRIGID–CHILLY</strong>; Bloody Mary needs{" "}
+      <strong>WARM–SCORCHING</strong>). Place Blue Ice/Snow or Stoves/Campfires
+      under or around the 3×3 neighborhood until the needle enters the valid
+      range, and verify you placed a Water Bucket or Milk in the fluid base
+      slot.
+    </p>
+  </div>
+</details>
+
+<details>
+  <summary>
+    My Copper Kettle is heated and has leaves, why isn't it steeping?
+  </summary>
+  <div>
+    <p>
+      Check the <strong>blue water tank bar</strong> on the left! Each brew
+      consumes 1 of the Kettle's 3 water doses. Right-Click the Kettle with a{" "}
+      <strong>Water Bucket</strong> (+3 doses) or <strong>Water Bottle</strong>{" "}
+      (+1 dose) to refill.
+    </p>
+  </div>
+</details>
+
+<details>
+  <summary>Why can't I pour certain foods into a Miner's Copper Cup?</summary>
+  <div>
+    <p>
+      Miner's Copper Cups hold <strong>bowl-based soups and stews</strong> (any
+      meal whose empty container is a wooden Bowl). Handheld sandwiches, bottled
+      teas, and Tankard ales already use their own vessels.
+    </p>
+  </div>
+</details>
+
+## Plating, farming & exploration issues
+
+<details>
+  <summary>
+    Why didn't Sneak + Right-Click place my food in 3D on the table?
+  </summary>
+  <div>
+    <p>
+      1. <strong>Raw ingredients cannot be plated</strong> (aside from Pumpkin
+      Slices)—cook or craft the meal first.
+    </p>
+    <p>
+      2. <strong>Sturdy top face required</strong>: Plate onto full blocks,
+      Cabinets, or sturdy tabletops.
+    </p>
+    <p>
+      3. Confirm <code>culinary.enableFoodTablePlating</code> is enabled in your
+      config.
+    </p>
+  </div>
+</details>
+
+<details>
+  <summary>Why isn't my Copper Sprinkler spinning or watering crops?</summary>
+  <div>
+    <p>
+      A Copper Sprinkler runs whenever two conditions are met: 1. there is a{" "}
+      <strong>
+        water source block directly underneath or horizontally adjacent
+      </strong>{" "}
+      (placing it directly atop your center water block works cleanly), and 2.
+      it is <strong>not powered by redstone</strong> (redstone pauses irrigation
+      on demand).
+    </p>
+  </div>
+</details>
+
+<details>
+  <summary>My Crab Trap has been underwater forever with zero catches?</summary>
+  <div>
+    <p>
+      A Crab Trap must be <strong>waterlogged</strong> AND surrounded by at
+      least <strong>3 adjacent water blocks</strong> (a 1×1 puddle will not
+      work). Open the GUI and verify the <strong>blue water status bar</strong>{" "}
+      is lit; adding bait and placing it in an Ocean, Beach, or River
+      dramatically boosts yield and speed.
+    </p>
+  </div>
+</details>
+
+<details>
+  <summary>Why aren't my Unripe Cheese Wheels aging?</summary>
+  <div>
+    <p>
+      The two cheeses require opposite climates:{" "}
+      <strong>Unripe Flaxen Cheese</strong> completely stalls in WARM/SCORCHING
+      rooms (move it to a CHILLY cellar with ice/snow for 1.6× speed), while{" "}
+      <strong>Unripe Scarlet Cheese</strong> completely stalls in CHILLY/FRIGID
+      rooms (move it near a WARM stove/campfire for 1.6× speed). Snowflake or
+      crimson spore particles confirm ideal aging.
+    </p>
+  </div>
+</details>
+
+## Fishing, blind-boxes & fishery issues
+
+<details>
+  <summary>
+    Why won't my fishing rod catch anything in Nether Lava or the End Void?
+  </summary>
+  <div>
+    <p>
+      Standard rods and basic hooks only fish in water. Open a{" "}
+      <strong>Tackle Box</strong> and equip the{" "}
+      <strong>Obsidian Lava Hook</strong> for Nether lava oceans or the{" "}
+      <strong>Void Resonance Hook</strong> for End Void pools, ideally paired
+      with Spicy Lava Bait or Chorus Void Bait.
+    </p>
+  </div>
+</details>
+
+<details>
+  <summary>
+    The crosshair reeling gauge feels too intense—can I make fishing more
+    relaxed?
+  </summary>
+  <div>
+    <p>
+      Yes! In-game, equip a{" "}
+      <strong>Cork Wide Bobber + Barbed Steady Hook</strong> for a much wider
+      aqua sweet spot, or set <code>fishing.reelMode</code> in{" "}
+      <code>config/hearthharvest-common.json</code> to <code>"relaxed"</code>{" "}
+      (one-tap catch cue) or <code>"vanilla"</code>.
+    </p>
+  </div>
+</details>
+
+<details>
+  <summary>Why is my Ecology Pond stuck at Lv.0?</summary>
+  <div>
+    <p>
+      Check the dark-aqua dashboard inside the{" "}
+      <strong>Pond Ecology Core</strong>: confirm at least{" "}
+      <strong>9 fluid blocks</strong> (e.g., 3×1×3), matching fluid &amp;
+      thermal tier (Blue Ice for FRIGID/CHILLY cold fish, Lava for SCORCHING
+      lava fish), preferred substrate blocks lining the basin, and Fish Feed in
+      the left slot.
+    </p>
+  </div>
+</details>
+
+<details>
+  <summary>Why isn't my connected Aquarium Tank glowing?</summary>
+  <div>
+    <p>
+      An Aquarium cluster emits <strong>light level 12</strong> once at least
+      one bioluminescent species (such as{" "}
+      <strong>
+        Glacial Lanternfish, Crystal Cavefish, Magma Carp, Chorus Koi, or
+        Starlight Ray
+      </strong>
+      ) or any <strong>Luminous</strong> variant fish is housed inside.
+    </p>
+  </div>
+</details>
+
+Still stuck? Share your Minecraft version and log on [GitHub Issues](https://github.com/Richasy/HearthAndHarvest/issues).

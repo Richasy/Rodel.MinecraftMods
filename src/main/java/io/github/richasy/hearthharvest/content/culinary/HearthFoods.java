@@ -70,12 +70,32 @@ public final class HearthFoods {
             .build();
     }
 
+    public static Consumable drinkWithEffects(MobEffectInstance... effects) {
+        Consumable.Builder builder = Consumables.defaultDrink();
+        for (MobEffectInstance inst : effects) {
+            builder.onConsume(new ApplyStatusEffectsConsumeEffect(inst, 1.0F));
+        }
+        return builder.build();
+    }
+
+    public static Consumable eatWithEffects(MobEffectInstance... effects) {
+        Consumable.Builder builder = Consumables.defaultFood();
+        for (MobEffectInstance inst : effects) {
+            builder.onConsume(new ApplyStatusEffectsConsumeEffect(inst, 1.0F));
+        }
+        return builder.build();
+    }
+
     public static Item.Properties bowlFood(Item.Properties props, int nutrition, float saturation, Consumable consumable) {
         return props.stacksTo(16).food(food(nutrition, saturation), consumable).usingConvertsTo(Items.BOWL);
     }
 
     public static Item.Properties bottleDrink(Item.Properties props, int nutrition, float saturation, Consumable consumable) {
         return props.stacksTo(16).food(alwaysEdible(nutrition, saturation), consumable).usingConvertsTo(Items.GLASS_BOTTLE);
+    }
+
+    public static Item.Properties vesselDrink(Item.Properties props, Item emptyVessel, int nutrition, float saturation, Consumable consumable) {
+        return props.stacksTo(16).food(alwaysEdible(nutrition, saturation), consumable).usingConvertsTo(emptyVessel);
     }
 
     public static Consumable pieSliceConsumable() {

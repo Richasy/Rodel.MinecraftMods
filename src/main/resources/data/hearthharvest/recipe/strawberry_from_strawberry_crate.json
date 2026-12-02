@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:strawberry_crate"
+  ],
+  "result": {
+    "id": "hearthharvest:strawberry",
+    "count": 9
+  }
+}

@@ -29,5 +29,19 @@ public final class FlammabilityIntegration {
         registry.add(HearthBlocks.WILD_BEETROOTS, 60, 100);
         registry.add(HearthBlocks.WILD_RICE, 60, 100);
         registry.add(HearthBlocks.SANDY_SHRUB, 60, 100);
+        registry.add(HearthBlocks.WOODEN_TRELLIS, 5, 20);
+        registry.add(HearthBlocks.PLANTER_BOX, 5, 20);
+        registry.add(HearthBlocks.SCARECROW, 30, 60);
+        registry.add(HearthBlocks.WILD_CORN, 60, 100);
+        registry.add(HearthBlocks.WILD_GRAPES, 60, 100);
+        registry.add(HearthBlocks.WILD_SOYBEANS, 60, 100);
+        registry.add(HearthBlocks.WILD_GARLIC, 60, 100);
+        registry.add(HearthBlocks.WILD_SWEET_POTATOES, 60, 100);
+        registry.add(HearthBlocks.WILD_CUCUMBERS, 60, 100);
+        registry.add(HearthBlocks.WILD_BELL_PEPPERS, 60, 100);
+        registry.add(HearthBlocks.WILD_STRAWBERRIES, 60, 100);
+        registry.add(HearthBlocks.WILD_COFFEE_BUSH, 60, 100);
+        registry.add(HearthBlocks.LEMON_LEAVES, 30, 60);
+        registry.add(HearthBlocks.PEACH_LEAVES, 30, 60);
     }
 }

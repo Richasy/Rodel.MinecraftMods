@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "hearthharvest:bell_pepper",
+  "result": {
+    "id": "hearthharvest:roasted_bell_pepper"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

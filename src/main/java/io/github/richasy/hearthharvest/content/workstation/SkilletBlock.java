@@ -114,6 +114,9 @@ public final class SkilletBlock extends BaseEntityBlock {
         BlockHitResult hit
     ) {
         if (level.getBlockEntity(pos) instanceof SkilletBlockEntity skillet) {
+            if (!skillet.getStoredStack().isEmpty() && stack.is(HearthTags.Items.FLIPPING_UTENSILS) && skillet.tryFlip(player)) {
+                return InteractionResult.SUCCESS;
+            }
             if (!stack.isEmpty() && skillet.tryAddFood(stack, !player.getAbilities().instabuild)) {
                 return InteractionResult.SUCCESS;
             }
@@ -124,6 +127,9 @@ public final class SkilletBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof SkilletBlockEntity skillet && !skillet.getStoredStack().isEmpty()) {
+            if (player.isShiftKeyDown() && skillet.tryFlip(player)) {
+                return InteractionResult.SUCCESS;
+            }
             if (!level.isClientSide()) {
                 ItemStack removed = skillet.removeStoredStack();
                 if (!player.getAbilities().instabuild) {

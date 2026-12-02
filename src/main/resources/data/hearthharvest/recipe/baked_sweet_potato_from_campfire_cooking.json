@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": "hearthharvest:sweet_potato",
+  "result": {
+    "id": "hearthharvest:baked_sweet_potato"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

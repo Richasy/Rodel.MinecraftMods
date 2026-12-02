@@ -1,0 +1,20 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:wild_bell_peppers",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:bell_pepper_seeds",
+        "count": 2
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:red_dye",
+        "count": 1
+      },
+      "chance": 0.5
+    }
+  ]
+}

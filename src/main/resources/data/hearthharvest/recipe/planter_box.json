@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "P P",
+    "PRP",
+    "PPP"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "R": "hearthharvest:rich_soil"
+  },
+  "result": {
+    "id": "hearthharvest:planter_box",
+    "count": 2
+  }
+}

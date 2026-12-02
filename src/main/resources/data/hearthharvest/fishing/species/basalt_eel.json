@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:basalt_eel",
+  "item": "hearthharvest:basalt_eel",
+  "habitat": "NETHER_LAVA",
+  "fluid": "LAVA",
+  "min_thermal": "SCORCHING",
+  "max_thermal": "SCORCHING",
+  "behavior": "DART",
+  "difficulty": 4,
+  "min_length_cm": 70,
+  "max_length_cm": 185,
+  "base_catch_weight": 22,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": false,
+  "fillet_kind": "EEL_CUT",
+  "roe_item": "hearthharvest:fish_roe",
+  "rare_gift_item": "hearthharvest:ember_fish_oil",
+  "preferred_substrate": "VOLCANIC",
+  "accent_rgb": "#4A444F",
+  "ornamental_primary": false
+}

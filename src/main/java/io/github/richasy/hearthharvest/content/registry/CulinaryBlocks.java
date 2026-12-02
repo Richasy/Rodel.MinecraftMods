@@ -1,9 +1,12 @@
 package io.github.richasy.hearthharvest.content.registry;
 
+import io.github.richasy.hearthharvest.content.culinary.CheeseWheelBlock;
 import io.github.richasy.hearthharvest.content.culinary.FeastBlock;
 import io.github.richasy.hearthharvest.content.culinary.GleamingSaladBlock;
 import io.github.richasy.hearthharvest.content.culinary.PieBlock;
+import io.github.richasy.hearthharvest.content.culinary.PlatedDishBlock;
 import io.github.richasy.hearthharvest.content.culinary.RiceRollMedleyBlock;
+import io.github.richasy.hearthharvest.content.culinary.UnripeCheeseWheelBlock;
 import io.github.richasy.hearthharvest.core.RegistryHelper;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -24,6 +27,16 @@ public final class CulinaryBlocks {
     public static Block SHEPHERDS_PIE_BLOCK;
     public static Block RICE_ROLL_MEDLEY_BLOCK;
     public static Block GLEAMING_SALAD_BLOCK;
+    public static Block PLATED_DISH;
+    public static Block UNRIPE_FLAXEN_CHEESE_WHEEL;
+    public static Block FLAXEN_CHEESE_WHEEL;
+    public static Block UNRIPE_SCARLET_CHEESE_WHEEL;
+    public static Block SCARLET_CHEESE_WHEEL;
+    public static Block STRAWBERRY_CREAM_PIE;
+    public static Block SWEET_POTATO_PIE;
+    public static Block ORCHARD_HARVEST_FEAST_BLOCK;
+    public static Block HARBOR_SEAFOOD_PLATTER_BLOCK;
+    public static Block GOLDEN_ROE_QUICHE;
 
     private CulinaryBlocks() {}
 
@@ -42,6 +55,56 @@ public final class CulinaryBlocks {
             "gleaming_salad_block",
             feastProps().lightLevel(state -> state.getValue(FeastBlock.SERVINGS) * 3),
             GleamingSaladBlock::new
+        );
+        PLATED_DISH = RegistryHelper.registerBlock(
+            "plated_dish",
+            feastProps().strength(0.2F),
+            PlatedDishBlock::new
+        );
+        FLAXEN_CHEESE_WHEEL = RegistryHelper.registerBlock(
+            "flaxen_cheese_wheel",
+            pieProps().mapColor(MapColor.COLOR_YELLOW),
+            props -> new CheeseWheelBlock(() -> HearthItems.FLAXEN_CHEESE_WEDGE, props)
+        );
+        UNRIPE_FLAXEN_CHEESE_WHEEL = RegistryHelper.registerBlock(
+            "unripe_flaxen_cheese_wheel",
+            pieProps().mapColor(MapColor.SAND).randomTicks(),
+            props -> new UnripeCheeseWheelBlock(() -> FLAXEN_CHEESE_WHEEL, false, props)
+        );
+        SCARLET_CHEESE_WHEEL = RegistryHelper.registerBlock(
+            "scarlet_cheese_wheel",
+            pieProps().mapColor(MapColor.COLOR_RED),
+            props -> new CheeseWheelBlock(() -> HearthItems.SCARLET_CHEESE_WEDGE, props)
+        );
+        UNRIPE_SCARLET_CHEESE_WHEEL = RegistryHelper.registerBlock(
+            "unripe_scarlet_cheese_wheel",
+            pieProps().mapColor(MapColor.TERRACOTTA_RED).randomTicks(),
+            props -> new UnripeCheeseWheelBlock(() -> SCARLET_CHEESE_WHEEL, true, props)
+        );
+        STRAWBERRY_CREAM_PIE = RegistryHelper.registerBlock(
+            "strawberry_cream_pie",
+            pieProps().mapColor(MapColor.COLOR_PINK),
+            props -> new PieBlock(() -> HearthItems.STRAWBERRY_CREAM_PIE_SLICE, props)
+        );
+        SWEET_POTATO_PIE = RegistryHelper.registerBlock(
+            "sweet_potato_pie",
+            pieProps().mapColor(MapColor.TERRACOTTA_ORANGE),
+            props -> new PieBlock(() -> HearthItems.SWEET_POTATO_PIE_SLICE, props)
+        );
+        ORCHARD_HARVEST_FEAST_BLOCK = RegistryHelper.registerBlock(
+            "orchard_harvest_feast_block",
+            feastProps(),
+            props -> new FeastBlock(() -> HearthItems.ORCHARD_HARVEST_FEAST, true, props)
+        );
+        HARBOR_SEAFOOD_PLATTER_BLOCK = RegistryHelper.registerBlock(
+            "harbor_seafood_platter_block",
+            feastProps(),
+            props -> new FeastBlock(() -> HearthItems.HARBOR_SEAFOOD_PLATTER, true, props)
+        );
+        GOLDEN_ROE_QUICHE = RegistryHelper.registerBlock(
+            "golden_roe_quiche",
+            pieProps().mapColor(MapColor.COLOR_YELLOW),
+            props -> new PieBlock(() -> HearthItems.GOLDEN_ROE_QUICHE_SLICE, props)
         );
     }
 

@@ -28,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class PlacePumpkinPieMixin {
     @Inject(method = "useOn", at = @At("HEAD"), cancellable = true)
     private void hearthharvest$placeVanillaPumpkinPieOnSneak(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
-        if (!HearthConfigLoader.current().enablePumpkinPieSneakPlace() || HearthBlocks.PUMPKIN_PIE == null) {
+        if (!HearthConfigLoader.current().culinary().enablePumpkinPieSneakPlace() || HearthBlocks.PUMPKIN_PIE == null) {
             return;
         }
         ItemStack stack = context.getItemInHand();

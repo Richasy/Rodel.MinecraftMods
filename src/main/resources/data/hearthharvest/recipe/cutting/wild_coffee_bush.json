@@ -1,0 +1,20 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:wild_coffee_bush",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:coffee_beans",
+        "count": 2
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:brown_dye",
+        "count": 1
+      },
+      "chance": 0.5
+    }
+  ]
+}

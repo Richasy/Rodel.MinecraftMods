@@ -1,0 +1,20 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "hearthharvest:cucumber",
+    "hearthharvest:cucumber",
+    "hearthharvest:garlic",
+    "minecraft:sugar"
+  ],
+  "fluid_base": "minecraft:water_bucket",
+  "result": {
+    "id": "hearthharvest:pickled_cucumber"
+  },
+  "min_temperature": "chilly",
+  "max_temperature": "ambient",
+  "experience": 0.7,
+  "fermenting_time": 240,
+  "container": {
+    "id": "minecraft:glass_bottle"
+  }
+}

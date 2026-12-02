@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BMB",
+    "MRM",
+    "BMB"
+  ],
+  "key": {
+    "B": "minecraft:bamboo",
+    "M": "hearthharvest:rope",
+    "R": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "hearthharvest:aquaculture_cage"
+  }
+}

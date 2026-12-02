@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:bell_pepper"
+  ],
+  "result": {
+    "id": "hearthharvest:bell_pepper_seeds",
+    "count": 2
+  }
+}

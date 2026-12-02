@@ -1,0 +1,26 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 84729104,
+    "separation": 12,
+    "spacing": 28
+  },
+  "structures": [
+    {
+      "structure": "hearthharvest:farmstead_kitchen",
+      "weight": 3
+    },
+    {
+      "structure": "hearthharvest:garden_waystation",
+      "weight": 3
+    },
+    {
+      "structure": "hearthharvest:coastal_crab_shack",
+      "weight": 2
+    },
+    {
+      "structure": "hearthharvest:angler_wharf",
+      "weight": 2
+    }
+  ]
+}

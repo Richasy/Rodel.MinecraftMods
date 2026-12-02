@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:magma_carp",
+  "item": "hearthharvest:magma_carp",
+  "habitat": "NETHER_LAVA",
+  "fluid": "LAVA",
+  "min_thermal": "SCORCHING",
+  "max_thermal": "SCORCHING",
+  "behavior": "SMOOTH",
+  "difficulty": 3,
+  "min_length_cm": 35,
+  "max_length_cm": 95,
+  "base_catch_weight": 34,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": true,
+  "fillet_kind": "MAGMA_CUT",
+  "roe_item": "hearthharvest:golden_roe",
+  "rare_gift_item": "hearthharvest:ember_fish_oil",
+  "preferred_substrate": "VOLCANIC",
+  "accent_rgb": "#F06824",
+  "ornamental_primary": false
+}

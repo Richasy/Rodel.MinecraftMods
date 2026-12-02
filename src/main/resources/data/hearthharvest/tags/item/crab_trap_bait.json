@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cod",
+    "minecraft:salmon",
+    "minecraft:rotten_flesh",
+    "minecraft:kelp",
+    "hearthharvest:cod_slice",
+    "hearthharvest:salmon_slice",
+    "hearthharvest:minced_beef",
+    "hearthharvest:clam_meat",
+    "hearthharvest:garden_worm",
+    "hearthharvest:grain_bait",
+    "hearthharvest:shrimp_bait"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GRG",
+    "ECE",
+    " P "
+  ],
+  "key": {
+    "G": "hearthharvest:golden_roe",
+    "R": "hearthharvest:fish_roe",
+    "E": "minecraft:egg",
+    "C": "#hearthharvest:foods/cheese",
+    "P": "hearthharvest:pie_crust"
+  },
+  "result": {
+    "id": "hearthharvest:golden_roe_quiche"
+  }
+}

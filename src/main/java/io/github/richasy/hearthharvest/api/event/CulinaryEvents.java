@@ -3,7 +3,9 @@ package io.github.richasy.hearthharvest.api.event;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -47,6 +49,42 @@ public final class CulinaryEvents {
         }
     );
 
+    /** Invoked after a player consumes any food or beverage (handheld or directly from a plated table). */
+    public static final Event<FoodConsumed> FOOD_CONSUMED = EventFactory.createArrayBacked(
+        FoodConsumed.class,
+        listeners -> (level, player, food, fromTable) -> {
+            for (FoodConsumed listener : listeners) {
+                listener.onFoodConsumed(level, player, food, fromTable);
+            }
+        }
+    );
+
+    /** Invoked when a player unlocks a brand-new dish entry in their Taste Journal. */
+    public static final Event<FoodTasted> FOOD_TASTED = EventFactory.createArrayBacked(
+        FoodTasted.class,
+        listeners -> (player, foodId, totalUniqueCount, unlockedNewHeart) -> {
+            for (FoodTasted listener : listeners) {
+                listener.onFoodTasted(player, foodId, totalUniqueCount, unlockedNewHeart);
+            }
+        }
+    );
+
+    /** Invoked when a player performs an in-world hands-on workstation action (stir, chop, flip). */
+    public static final Event<WorkstationInteracted> WORKSTATION_INTERACTED = EventFactory.createArrayBacked(
+        WorkstationInteracted.class,
+        listeners -> (level, pos, player, action) -> {
+            for (WorkstationInteracted listener : listeners) {
+                listener.onWorkstationInteracted(level, pos, player, action);
+            }
+        }
+    );
+
+    public enum WorkstationAction {
+        POT_STIR,
+        BOARD_CHOP,
+        SKILLET_FLIP
+    }
+
     @FunctionalInterface
     public interface MealCooked {
         void onMealCooked(ServerLevel level, BlockPos pos, ItemStack result);
@@ -60,5 +98,20 @@ public final class CulinaryEvents {
     @FunctionalInterface
     public interface FeastServed {
         void onFeastServed(ServerLevel level, BlockPos pos, Player player, ItemStack portion, int remainingServings);
+    }
+
+    @FunctionalInterface
+    public interface FoodConsumed {
+        void onFoodConsumed(ServerLevel level, ServerPlayer player, ItemStack food, boolean fromTable);
+    }
+
+    @FunctionalInterface
+    public interface FoodTasted {
+        void onFoodTasted(ServerPlayer player, Identifier foodId, int totalUniqueCount, boolean unlockedNewHeart);
+    }
+
+    @FunctionalInterface
+    public interface WorkstationInteracted {
+        void onWorkstationInteracted(ServerLevel level, BlockPos pos, @Nullable Player player, WorkstationAction action);
     }
 }

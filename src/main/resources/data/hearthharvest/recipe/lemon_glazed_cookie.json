@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:wheat",
+    "minecraft:wheat",
+    "hearthharvest:lemon",
+    "minecraft:sugar"
+  ],
+  "result": {
+    "id": "hearthharvest:lemon_glazed_cookie",
+    "count": 8
+  }
+}

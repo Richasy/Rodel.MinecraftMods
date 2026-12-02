@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "SES",
+    " C "
+  ],
+  "key": {
+    "P": "hearthharvest:sweet_potato",
+    "S": "minecraft:sugar",
+    "E": "minecraft:egg",
+    "C": "hearthharvest:pie_crust"
+  },
+  "result": {
+    "id": "hearthharvest:sweet_potato_pie"
+  }
+}

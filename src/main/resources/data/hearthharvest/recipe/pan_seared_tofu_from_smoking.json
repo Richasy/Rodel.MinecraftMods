@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "hearthharvest:tofu",
+  "result": {
+    "id": "hearthharvest:pan_seared_tofu"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

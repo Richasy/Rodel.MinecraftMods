@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:shulker_meat",
+    "hearthharvest:rice",
+    "minecraft:chorus_fruit"
+  ],
+  "result": {
+    "id": "hearthharvest:ender_congee"
+  },
+  "experience": 1.5,
+  "cookingtime": 240,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

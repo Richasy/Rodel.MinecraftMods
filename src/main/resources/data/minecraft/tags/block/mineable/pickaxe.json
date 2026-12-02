@@ -3,6 +3,11 @@
   "values": [
     "hearthharvest:stove",
     "hearthharvest:cooking_pot",
-    "hearthharvest:skillet"
+    "hearthharvest:skillet",
+    "hearthharvest:copper_sprinkler",
+    "hearthharvest:pond_core",
+    "hearthharvest:aquarium_tank",
+    "hearthharvest:magma_lockbox",
+    "hearthharvest:void_coffer"
   ]
 }

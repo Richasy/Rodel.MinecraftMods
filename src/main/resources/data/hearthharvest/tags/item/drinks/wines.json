@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "hearthharvest:red_wine",
+    "hearthharvest:white_wine",
+    "hearthharvest:peach_wine",
+    "hearthharvest:chorus_fruit_wine"
+  ]
+}

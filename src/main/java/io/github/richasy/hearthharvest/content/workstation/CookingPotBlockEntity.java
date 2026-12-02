@@ -1,45 +1,38 @@
 package io.github.richasy.hearthharvest.content.workstation;
 
 import io.github.richasy.hearthharvest.api.event.CulinaryEvents;
-import io.github.richasy.hearthharvest.api.thermal.HeatLevel;
-import io.github.richasy.hearthharvest.api.thermal.HeatSourceRegistry;
+import io.github.richasy.hearthharvest.api.thermal.ThermalSample;
+import io.github.richasy.hearthharvest.api.thermal.ThermalTier;
+import io.github.richasy.hearthharvest.api.workstation.ServingContainerRegistry;
 import io.github.richasy.hearthharvest.config.HearthConfigLoader;
 import io.github.richasy.hearthharvest.content.recipe.CookingPotRecipe;
 import io.github.richasy.hearthharvest.content.recipe.CookingPotRecipeInput;
 import io.github.richasy.hearthharvest.content.recipe.HearthRecipes;
+import io.github.richasy.hearthharvest.content.sound.HearthSounds;
+import io.github.richasy.hearthharvest.core.ThermalCalculator;
+import io.github.richasy.hearthharvest.core.WorkstationInteractionMath;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.ContainerHelper;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.WorldlyContainer;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -47,11 +40,12 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Block entity powering the Cooking Pot: resolves thermal state via {@link HeatSourceRegistry},
- * matches shapeless 6-slot {@link CookingPotRecipe} entries, manages serving containers and XP,
- * and emits {@link CulinaryEvents#MEAL_COOKED}.
+ * Block entity powering the Cooking Pot atop {@link AbstractProcessingWorkstationBlockEntity}:
+ * resolves bidirectional thermal state, enforces per-slot locks for hopper-safe automation,
+ * delegates container serving to {@link ServingContainerRegistry}, supports in-world stirring
+ * acceleration, and syncs live simmering contents for 3D rendering.
  */
-public final class CookingPotBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider {
+public final class CookingPotBlockEntity extends AbstractProcessingWorkstationBlockEntity {
     public static final int INPUT_SLOTS = 6;
     public static final int MEAL_SLOT = 6;
     public static final int CONTAINER_SLOT = 7;
@@ -60,36 +54,50 @@ public final class CookingPotBlockEntity extends BlockEntity implements WorldlyC
 
     public static final int DATA_COOK_TIME = 0;
     public static final int DATA_COOK_TIME_TOTAL = 1;
-    public static final int DATA_HEATED = 2;
-    public static final int DATA_COUNT = 3;
+    public static final int DATA_THERMAL_TIER = 2;
+    public static final int DATA_LOCK_MASK = 3;
+    public static final int DATA_FILTER_START = 4;
+    public static final int DATA_COUNT = DATA_FILTER_START + INPUT_SLOTS;
+
+    public static final int MOTION_STIR = 1;
+    public static final int STIR_ANIMATION_TICKS = 24;
 
     private static final int[] SLOTS_TOP = new int[] { 0, 1, 2, 3, 4, 5 };
     private static final int[] SLOTS_SIDE = new int[] { 0, 1, 2, 3, 4, 5, CONTAINER_SLOT };
     private static final int[] SLOTS_BOTTOM = new int[] { OUTPUT_SLOT };
 
-    private final NonNullList<ItemStack> items = NonNullList.withSize(INVENTORY_SIZE, ItemStack.EMPTY);
-    private int cookTime;
-    private int cookTimeTotal = CookingPotRecipe.DEFAULT_COOKING_TIME;
-    private float storedExperience;
     private ItemStack requiredContainer = ItemStack.EMPTY;
+    private long lastStirGameTime = -100L;
 
     private final ContainerData dataAccess = new ContainerData() {
         @Override
         public int get(int index) {
-            return switch (index) {
-                case DATA_COOK_TIME -> cookTime;
-                case DATA_COOK_TIME_TOTAL -> cookTimeTotal;
-                case DATA_HEATED -> isHeated() ? 1 : 0;
-                default -> 0;
-            };
+            if (index == DATA_COOK_TIME) {
+                return processTime;
+            }
+            if (index == DATA_COOK_TIME_TOTAL) {
+                return processTimeTotal;
+            }
+            if (index == DATA_THERMAL_TIER) {
+                return encodeThermalTier(sampleThermal().effectiveTier());
+            }
+            if (index == DATA_LOCK_MASK) {
+                return slotLocks.lockMask();
+            }
+            if (index >= DATA_FILTER_START && index < DATA_FILTER_START + INPUT_SLOTS) {
+                return getInputSlotFilterRawId(index - DATA_FILTER_START);
+            }
+            return 0;
         }
 
         @Override
         public void set(int index, int value) {
-            switch (index) {
-                case DATA_COOK_TIME -> cookTime = value;
-                case DATA_COOK_TIME_TOTAL -> cookTimeTotal = value;
-                default -> {}
+            if (index == DATA_COOK_TIME) {
+                processTime = value;
+            } else if (index == DATA_COOK_TIME_TOTAL) {
+                processTimeTotal = Math.max(1, value);
+            } else if (index == DATA_LOCK_MASK) {
+                slotLocks.applyLockMask(value);
             }
         }
 
@@ -100,7 +108,21 @@ public final class CookingPotBlockEntity extends BlockEntity implements WorldlyC
     };
 
     public CookingPotBlockEntity(BlockPos pos, BlockState state) {
-        super(HearthBlockEntities.COOKING_POT, pos, state);
+        super(HearthBlockEntities.COOKING_POT, pos, state, INVENTORY_SIZE, INPUT_SLOTS, CookingPotRecipe.DEFAULT_COOKING_TIME);
+    }
+
+    public static int encodeThermalTier(ThermalTier tier) {
+        return tier.level() + 2;
+    }
+
+    public static ThermalTier decodeThermalTier(int encoded) {
+        return switch (encoded) {
+            case 0 -> ThermalTier.FRIGID;
+            case 1 -> ThermalTier.CHILLY;
+            case 3 -> ThermalTier.WARM;
+            case 4 -> ThermalTier.SCORCHING;
+            default -> ThermalTier.AMBIENT;
+        };
     }
 
     public ContainerData getDataAccess() {
@@ -108,11 +130,23 @@ public final class CookingPotBlockEntity extends BlockEntity implements WorldlyC
     }
 
     public boolean isHeated() {
-        return level != null && HeatSourceRegistry.isHeated(level, worldPosition);
+        return sampleThermal().isHeated();
     }
 
     public ItemStack getRequiredContainer() {
         return requiredContainer;
+    }
+
+    public int getCookTime() {
+        return processTime;
+    }
+
+    public int getCookTimeTotal() {
+        return processTimeTotal;
+    }
+
+    public boolean isActivelyCooking() {
+        return processTime > 0 && isHeated();
     }
 
     public static ItemStack getMealFromItem(ItemStack potStack) {
@@ -152,47 +186,113 @@ public final class CookingPotBlockEntity extends BlockEntity implements WorldlyC
             return;
         }
         boolean dirty = false;
-        HeatLevel heatLevel = HeatSourceRegistry.resolveForAppliance(serverLevel, pos);
-        boolean heated = heatLevel.isHeated();
+        boolean visualSync = false;
+        ThermalSample thermal = pot.sampleThermal();
+        boolean heated = thermal.isHeated();
 
         if (heated && pot.hasAnyInput()) {
             Optional<RecipeHolder<CookingPotRecipe>> matched = pot.findMatchingRecipe(serverLevel);
             if (matched.isPresent() && pot.canAcceptMeal(matched.get().value())) {
                 CookingPotRecipe recipe = matched.get().value();
-                float effectiveSpeed = HearthConfigLoader.current().cookingSpeedMultiplier() * heatLevel.speedMultiplier();
-                int targetTime = Math.max(1, Math.round(recipe.cookingTime() / Math.max(0.1F, effectiveSpeed)));
-                pot.cookTimeTotal = targetTime;
-                pot.cookTime++;
-                if (pot.cookTime >= pot.cookTimeTotal) {
+                int targetTime = ThermalCalculator.computeCookTicks(
+                    recipe.cookingTime(),
+                    thermal.effectiveTier(),
+                    HearthConfigLoader.current().cooking().cookingSpeedMultiplier(),
+                    1.0F
+                );
+                pot.processTimeTotal = targetTime;
+                pot.processTime++;
+                if (pot.processTime >= pot.processTimeTotal) {
                     pot.finishCooking(serverLevel, recipe);
-                    pot.cookTime = 0;
+                    pot.processTime = 0;
+                    visualSync = true;
                 }
                 dirty = true;
-            } else if (pot.cookTime > 0) {
-                pot.cookTime = 0;
+            } else if (pot.processTime > 0) {
+                pot.processTime = 0;
                 dirty = true;
             }
-        } else if (pot.cookTime > 0) {
-            pot.cookTime = Math.max(0, pot.cookTime - 2);
+        } else if (pot.processTime > 0) {
+            pot.processTime = Math.max(0, pot.processTime - 2);
             dirty = true;
         }
 
         if (pot.tryPlateMealToOutputSlot()) {
             dirty = true;
+            visualSync = true;
         }
 
-        if (dirty) {
+        if (visualSync) {
+            pot.syncChanged();
+        } else if (dirty) {
             pot.setChanged();
         }
     }
 
-    private boolean hasAnyInput() {
-        for (int i = 0; i < INPUT_SLOTS; i++) {
-            if (!items.get(i).isEmpty()) {
-                return true;
-            }
+    /**
+     * Hands-on in-world stirring action: accelerates active simmering progress within cooldown limits,
+     * emits steam/broth particles and boiling sound, and triggers the client swirl animation.
+     */
+    public boolean tryStir(@Nullable Player player) {
+        var cookingCfg = HearthConfigLoader.current().cooking();
+        if (level == null || !cookingCfg.enableInWorldWorkstationInteractions()) {
+            return false;
         }
-        return false;
+        if (!isHeated() || !hasAnyInput()) {
+            return false;
+        }
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return true;
+        }
+        long now = serverLevel.getGameTime();
+        if (!WorkstationInteractionMath.canTrigger(now, lastStirGameTime, cookingCfg.potStirCooldownTicks())) {
+            return false;
+        }
+        Optional<RecipeHolder<CookingPotRecipe>> matched = findMatchingRecipe(serverLevel);
+        if (matched.isEmpty() || !canAcceptMeal(matched.get().value())) {
+            return false;
+        }
+        CookingPotRecipe recipe = matched.get().value();
+        ThermalSample thermal = sampleThermal();
+        processTimeTotal = ThermalCalculator.computeCookTicks(
+            recipe.cookingTime(),
+            thermal.effectiveTier(),
+            cookingCfg.cookingSpeedMultiplier(),
+            1.0F
+        );
+        int boost = WorkstationInteractionMath.computeStirBoostTicks(processTimeTotal, cookingCfg.potStirProgressBoostRatio());
+        processTime = Math.min(processTimeTotal, processTime + boost);
+        lastStirGameTime = now;
+        motionState.trigger(now, STIR_ANIMATION_TICKS, MOTION_STIR, 0);
+
+        if (processTime >= processTimeTotal) {
+            finishCooking(serverLevel, recipe);
+            processTime = 0;
+            tryPlateMealToOutputSlot();
+        }
+
+        serverLevel.playSound(
+            null,
+            worldPosition,
+            HearthSounds.BLOCK_COOKING_POT_BOIL_SOUP,
+            SoundSource.BLOCKS,
+            0.75F,
+            0.95F + serverLevel.getRandom().nextFloat() * 0.15F
+        );
+        double cx = worldPosition.getX() + 0.5;
+        double cy = worldPosition.getY() + 0.72;
+        double cz = worldPosition.getZ() + 0.5;
+        serverLevel.sendParticles(ParticleTypes.BUBBLE_POP, cx, cy, cz, 7, 0.22, 0.08, 0.22, 0.03);
+        serverLevel.sendParticles(ParticleTypes.SMOKE, cx, cy + 0.08, cz, 4, 0.18, 0.08, 0.18, 0.015);
+
+        syncChanged();
+        CulinaryEvents.WORKSTATION_INTERACTED.invoker().onWorkstationInteracted(
+            serverLevel,
+            worldPosition,
+            player,
+            CulinaryEvents.WorkstationAction.POT_STIR
+        );
+        return true;
     }
 
     private Optional<RecipeHolder<CookingPotRecipe>> findMatchingRecipe(ServerLevel serverLevel) {
@@ -228,24 +328,7 @@ public final class CookingPotBlockEntity extends BlockEntity implements WorldlyC
         }
         requiredContainer = recipe.outputContainer();
         storedExperience += recipe.experience();
-
-        for (int i = 0; i < INPUT_SLOTS; i++) {
-            ItemStack slot = items.get(i);
-            if (!slot.isEmpty()) {
-                ItemStackTemplate remainder = slot.getItem().getCraftingRemainder();
-                slot.shrink(1);
-                if (remainder != null) {
-                    ItemStack remStack = remainder.create();
-                    if (!remStack.isEmpty()) {
-                        if (slot.isEmpty()) {
-                            items.set(i, remStack);
-                        } else {
-                            Containers.dropItemStack(serverLevel, worldPosition.getX() + 0.5, worldPosition.getY() + 0.8, worldPosition.getZ() + 0.5, remStack);
-                        }
-                    }
-                }
-            }
-        }
+        consumeOneFromEachInput(serverLevel);
         CulinaryEvents.MEAL_COOKED.invoker().onMealCooked(serverLevel, worldPosition, produced.copy());
     }
 
@@ -278,16 +361,24 @@ public final class CookingPotBlockEntity extends BlockEntity implements WorldlyC
         }
 
         ItemStack containerInput = items.get(CONTAINER_SLOT);
-        if (containerInput.isEmpty() || !ItemStack.isSameItemSameComponents(containerInput, requiredContainer)) {
+        if (!ServingContainerRegistry.matchesRequired(containerInput, requiredContainer)) {
+            return false;
+        }
+
+        ItemStack served = ServingContainerRegistry.resolveServedOutput(meal, containerInput, requiredContainer);
+        if (served.isEmpty()) {
+            return false;
+        }
+        if (!output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, served) || output.getCount() + served.getCount() > output.getMaxStackSize())) {
             return false;
         }
 
         containerInput.shrink(1);
-        ItemStack singleMeal = meal.split(1);
+        meal.shrink(1);
         if (output.isEmpty()) {
-            items.set(OUTPUT_SLOT, singleMeal);
+            items.set(OUTPUT_SLOT, served);
         } else {
-            output.grow(1);
+            output.grow(served.getCount());
         }
         if (meal.isEmpty()) {
             requiredContainer = ItemStack.EMPTY;
@@ -295,39 +386,28 @@ public final class CookingPotBlockEntity extends BlockEntity implements WorldlyC
         return true;
     }
 
-    /** Allows a player holding the matching bowl/bottle to scoop a ready meal directly from the pot. */
+    /** Allows a player holding any contract-matched serving vessel to scoop a ready meal directly from the pot. */
     public ItemStack tryServeDirectly(ItemStack heldContainer, boolean consumeContainer) {
         ItemStack meal = items.get(MEAL_SLOT);
         if (meal.isEmpty() || requiredContainer.isEmpty()) {
             return ItemStack.EMPTY;
         }
-        if (!ItemStack.isSameItemSameComponents(heldContainer, requiredContainer)) {
+        if (!ServingContainerRegistry.matchesRequired(heldContainer, requiredContainer)) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack served = ServingContainerRegistry.resolveServedOutput(meal, heldContainer, requiredContainer);
+        if (served.isEmpty()) {
             return ItemStack.EMPTY;
         }
         if (consumeContainer) {
             heldContainer.shrink(1);
         }
-        ItemStack served = meal.split(1);
+        meal.shrink(1);
         if (meal.isEmpty()) {
             requiredContainer = ItemStack.EMPTY;
         }
-        setChanged();
+        syncChanged();
         return served;
-    }
-
-    public void awardStoredExperience(Player player) {
-        if (storedExperience <= 0.0F || !(level instanceof ServerLevel serverLevel)) {
-            return;
-        }
-        int orbs = (int) Math.floor(storedExperience);
-        if (serverLevel.getRandom().nextFloat() < (storedExperience - orbs)) {
-            orbs++;
-        }
-        storedExperience = 0.0F;
-        if (orbs > 0) {
-            ExperienceOrb.award(serverLevel, Vec3.atCenterOf(worldPosition), orbs);
-        }
-        setChanged();
     }
 
     @Override
@@ -341,58 +421,9 @@ public final class CookingPotBlockEntity extends BlockEntity implements WorldlyC
     }
 
     @Override
-    public int getContainerSize() {
-        return INVENTORY_SIZE;
-    }
-
-    @Override
-    public boolean isEmpty() {
-        for (ItemStack stack : items) {
-            if (!stack.isEmpty()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public ItemStack getItem(int slot) {
-        return items.get(slot);
-    }
-
-    @Override
-    public ItemStack removeItem(int slot, int amount) {
-        ItemStack taken = ContainerHelper.removeItem(items, slot, amount);
-        if (!taken.isEmpty()) {
-            setChanged();
-        }
-        return taken;
-    }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        return ContainerHelper.takeItem(items, slot);
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        items.set(slot, stack);
-        if (stack.getCount() > getMaxStackSize()) {
-            stack.setCount(getMaxStackSize());
-        }
-        setChanged();
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        return level != null && level.getBlockEntity(worldPosition) == this && player.distanceToSqr(Vec3.atCenterOf(worldPosition)) <= 64.0;
-    }
-
-    @Override
     public void clearContent() {
-        items.clear();
         requiredContainer = ItemStack.EMPTY;
-        setChanged();
+        super.clearContent();
     }
 
     @Override
@@ -405,7 +436,16 @@ public final class CookingPotBlockEntity extends BlockEntity implements WorldlyC
 
     @Override
     public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) {
-        return slot < INPUT_SLOTS || slot == CONTAINER_SLOT;
+        if (slot >= 0 && slot < INPUT_SLOTS) {
+            return acceptsInInputSlot(slot, stack);
+        }
+        if (slot == CONTAINER_SLOT) {
+            if (!requiredContainer.isEmpty()) {
+                return ServingContainerRegistry.matchesRequired(stack, requiredContainer);
+            }
+            return ServingContainerRegistry.isServingVessel(stack);
+        }
+        return false;
     }
 
     @Override
@@ -454,33 +494,16 @@ public final class CookingPotBlockEntity extends BlockEntity implements WorldlyC
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
-        items.clear();
-        ContainerHelper.loadAllItems(input, items);
-        cookTime = input.getIntOr("CookTime", 0);
-        cookTimeTotal = input.getIntOr("CookTimeTotal", CookingPotRecipe.DEFAULT_COOKING_TIME);
-        storedExperience = input.getFloatOr("StoredXp", 0.0F);
+        loadWorkstationBase(input, CookingPotRecipe.DEFAULT_COOKING_TIME);
         requiredContainer = input.read("Container", ItemStack.CODEC).orElse(ItemStack.EMPTY);
     }
 
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
-        ContainerHelper.saveAllItems(output, items, true);
-        output.putInt("CookTime", cookTime);
-        output.putInt("CookTimeTotal", cookTimeTotal);
-        output.putFloat("StoredXp", storedExperience);
+        saveWorkstationBase(output);
         if (!requiredContainer.isEmpty()) {
             output.store("Container", ItemStack.CODEC, requiredContainer);
         }
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveCustomOnly(registries);
-    }
-
-    @Override
-    public @Nullable Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

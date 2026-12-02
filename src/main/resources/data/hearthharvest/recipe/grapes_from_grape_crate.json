@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:grape_crate"
+  ],
+  "result": {
+    "id": "hearthharvest:grapes",
+    "count": 9
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:corn_kernels",
+    "hearthharvest:corn_kernels",
+    "minecraft:potato",
+    "#hearthharvest:drinks/milk"
+  ],
+  "result": {
+    "id": "hearthharvest:corn_chowder"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

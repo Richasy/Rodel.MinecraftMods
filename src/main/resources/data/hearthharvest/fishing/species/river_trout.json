@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:river_trout",
+  "item": "hearthharvest:river_trout",
+  "habitat": "FRESHWATER",
+  "fluid": "WATER",
+  "min_thermal": "CHILLY",
+  "max_thermal": "AMBIENT",
+  "behavior": "SMOOTH",
+  "difficulty": 1,
+  "min_length_cm": 24,
+  "max_length_cm": 65,
+  "base_catch_weight": 36,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": false,
+  "fillet_kind": "WHITE_FILLET",
+  "roe_item": "hearthharvest:fish_roe",
+  "rare_gift_item": "hearthharvest:white_pearl",
+  "preferred_substrate": "VEGETATION",
+  "accent_rgb": "#72A68C",
+  "ornamental_primary": false
+}

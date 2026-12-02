@@ -1,0 +1,96 @@
+---
+title: Bamboo-Copper Rod, Tackle Box & reeling
+description: Customize one modular Bamboo-Copper Fishing Rod with 5 hooks, 4 bobbers, and 4 baits, master the crosshair tension gauge, deploy Chum Balls, and haul live specimens.
+---
+
+In Hearth & Harvest `0.5.0`, you never need a chest full of single-use rods—craft one modular **Bamboo-Copper Fishing Rod**, swap its Hook Core, Bobber, and Bait inside a **Tackle Box**, and cast across Overworld rivers, cold oceans, Nether lava seas, and the End Void.
+
+<figure>
+  <img
+    src="/assets/screenshots/v05-fishing-hud.webp"
+    alt="Holding a Bamboo-Copper Fishing Rod on the Angler's Pier cast into a live Chum Shoal with the crosshair tension gauge, golden treasure pip, and Trophy reveal banner"
+    width="1600"
+    height="1000"
+  />
+  <figcaption>
+    Live angling in action: cast into a bubbling Chum Shoal to trigger the
+    non-blocking crosshair tension gauge and top-center Trophy reveal banner.
+  </figcaption>
+</figure>
+
+## Step 1: Craft your Bamboo-Copper Rod & Tackle Box
+
+- **Bamboo-Copper Fishing Rod**: Crafted from Bamboo, Copper Ingots, and String (unlocking **Bamboo & Copper**), supporting vanilla fishing enchantments (Luck of the Sea, Lure, Unbreaking, Mending) while storing its equipped tackle inside the `ROD_TACKLE` data component.
+- **Tackle Box**: Features a rod docking slot, 3 dedicated attachment slots (**Hook Core / Bobber / Bait**), and **9 organized storage slots** on the right.
+- **Atomic zero-duplication transfer**: Placing your rod into the Tackle Box unpacks its current attachments into the 3 slots for easy swapping; lifting the rod out packs the active slots straight onto the rod. Whenever casting consumes a bait, auto-bait refills seamlessly from matching stacks in your inventory or Tackle Box.
+
+<figure>
+  <img
+    src="/assets/screenshots/v05-tackle-box-gui.webp"
+    alt="Tackle Box screen with a Bamboo-Copper Rod paired with Obsidian Lava Hook, Trophy Lure Bobber, Spicy Lava Bait, and 9 extra hooks, bobbers, baits, and Chum Balls"
+    width="1600"
+    height="1000"
+  />
+  <figcaption>
+    Swap Hooks, Bobbers, and Baits cleanly in the Tackle Box while storing spare
+    tackle and Chum Balls in the 9-slot organizer.
+  </figcaption>
+</figure>
+
+## 5 Hook Cores, 4 Bobbers & 4 Baits
+
+Match your tackle loadout to your target realm and species:
+
+### Hook Cores (unlock fishing mediums & special rules)
+
+| Hook Core               | Effect                                                                                                  | Best for                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **Barbed Steady Hook**  | Slows escape drain and widens safe tension recovery                                                     | Everyday river and ocean angling (also sold by Level 2 Fishermen)          |
+| **Live-Catch Hook**     | Preserves specimens alive—auto-stows directly into a **Woven Keepnet** or yields a **Live Fish Bucket** | Stocking private Ecology Ponds and Aquarium Tanks                          |
+| **Dredge Claw Hook**    | Greatly boosts sunken crates, Pearl Oysters, Drift Bottles, and seabed relics                           | Blind-box salvaging and Curio Shelf hunting                                |
+| **Obsidian Lava Hook**  | Fireproofs your bobber to unlock **Nether Lava** fishing                                                | Catching Magma Carp, Basalt Eel, Soul Lanternfish, and **Magma Lockboxes** |
+| **Void Resonance Hook** | Resonates with **End Void** drops and End pools                                                         | Catching Chorus Koi, Void Jelly, Starlight Ray, and **Void Coffers**       |
+
+### Bobbers & Baits
+
+| Slot   | Attachment                | Effect                                                                                       |
+| ------ | ------------------------- | -------------------------------------------------------------------------------------------- |
+| Bobber | **Cork Wide Bobber**      | Widens the jade-green catch zone on the tension gauge for forgiving control                  |
+| Bobber | **Copper Bell Bobber**    | Rings clearly on bite and shortens bite wait times                                           |
+| Bobber | **Luminous Jelly Bobber** | Boosts rare variants and glowing fish in caves and at night                                  |
+| Bobber | **Trophy Lure Bobber**    | Pushes length rolls higher for **Trophy** record catches                                     |
+| Bait   | **Grain Bait**            | Freshwater staple (sold by Level 1 Fishermen) attracting Koi, River Trout, and Swamp Catfish |
+| Bait   | **Shrimp Bait**           | Ocean & Cold Sea favorite for Bluefin Tuna, Red Snapper, Frost Salmon, and Sea Urchin        |
+| Bait   | **Spicy Lava Bait**       | Preferred by Nether lava fish and increases Magma Lockbox odds                               |
+| Bait   | **Chorus Void Bait**      | Tailored for End Void species, especially 5-star Starlight Rays                              |
+
+> [!TIP]
+> **Quick-swap on the dock**: You can also attach a single Hook, Bobber, or Bait without placing a Tackle Box by holding it in your offhand (or right-clicking with the attachment ready) before casting.
+
+## Interactive reeling & Chum Shoals
+
+Casting, chumming, and reeling all happen directly in the live world HUD, keeping your view open while letting you tune the challenge to your playstyle:
+
+### 1. Mastering the crosshair tension gauge
+
+When a fish bites and you tug the line, a handcrafted **bamboo-copper tension gauge** opens beside your crosshair without blocking movement or vision:
+
+1. **Hold Right-Click** to lift the **jade-green catch zone**; **release** to let it drop (it shifts to muted amber-terracotta whenever the fish slips outside).
+2. Keep the **golden-coral fish icon** inside the catch zone to fill the integrated coral-to-gold-to-emerald progress meter on the right and land your catch.
+3. Watch for a gleaming **oak-and-gold Treasure Chest**: hold your catch zone over it until the mini gold bar beneath the chest fills to haul up a bonus **Sunken Crate, Pearl Oyster, or Drift Bottle**.
+4. Species swim with distinct patterns (`SMOOTH`, `DART`, `SINKER`, `FLOATER`, `ELUSIVE`). Against 5-star bosses like Starlight Ray or Abyssal Flounder, pair **Cork Wide Bobber** with **Barbed Steady Hook**.
+
+> [!NOTE]
+> Prefer cozy one-click reeling? Open `config/hearthharvest-common.json` and switch `fishing.reelMode` to `"relaxed"` (single-tap catch cue) or `"vanilla"` anytime.
+
+### 2. Chum Balls & live shoals
+
+- Throw a **Chum Ball** into water or lava to spawn a bubbling **live fish shoal**.
+- Casting into an active shoal accelerates bite speed while raising Trophy length, rare variant, and treasure pip odds.
+
+## Transporting live fish: Woven Keepnet & Live Fish Bucket
+
+- **Woven Keepnet**: Carry one alongside a **Live-Catch Hook** to auto-stow fresh catches with full length, grade, and variant records. Right-click to inspect, Sneak + Right-Click to withdraw, or Right-Click directly onto a **Pond Ecology Core**, **Aquarium Tank**, or **Fish Trophy Plaque** to transfer fish on the spot.
+- **Live Fish Bucket**: Holds one full-record specimen for one-click stocking—and using an empty Bucket on an Aquarium Tank scoops your prized fish safely back out.
+
+Next, browse all 22 species, Cutting Board oyster shucking, and physical crate unboxing in [22 fish species, blind-boxes & Angler's Journal](/en/docs/fishing/species-and-blindbox).

@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:crab",
+    "hearthharvest:wheat_dough",
+    "hearthharvest:onion",
+    "minecraft:egg"
+  ],
+  "result": {
+    "id": "hearthharvest:crab_cakes"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

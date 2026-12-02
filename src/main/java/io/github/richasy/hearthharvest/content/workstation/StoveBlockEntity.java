@@ -1,6 +1,8 @@
 package io.github.richasy.hearthharvest.content.workstation;
 
 import io.github.richasy.hearthharvest.config.HearthConfigLoader;
+import io.github.richasy.hearthharvest.api.thermal.ThermalTier;
+import io.github.richasy.hearthharvest.core.ThermalCalculator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -57,7 +59,15 @@ public final class StoveBlockEntity extends BlockEntity {
         }
         for (int i = 0; i < SLOT_COUNT; i++) {
             if (items.get(i).isEmpty()) {
-                int cookTicks = Math.max(1, Math.round(recipe.get().value().cookingTime() / HearthConfigLoader.current().cookingSpeedMultiplier()));
+                ThermalTier tier = getBlockState().getBlock() instanceof StoveBlock sb && sb.isScorching()
+                    ? ThermalTier.SCORCHING
+                    : ThermalTier.WARM;
+                int cookTicks = ThermalCalculator.computeCookTicks(
+                    recipe.get().value().cookingTime(),
+                    tier,
+                    HearthConfigLoader.current().cooking().cookingSpeedMultiplier(),
+                    1.0F
+                );
                 items.set(i, consume ? stack.split(1) : stack.copyWithCount(1));
                 cookingProgress[i] = 0;
                 cookingTime[i] = cookTicks;

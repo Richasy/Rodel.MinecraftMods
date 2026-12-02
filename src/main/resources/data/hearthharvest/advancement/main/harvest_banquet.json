@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/orchard_harvest",
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:orchard_harvest_feast_block"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.hearthharvest.harvest_banquet.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "hearthharvest:orchard_harvest_feast_block"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.harvest_banquet.title"
+    }
+  },
+  "requirements": [
+    [
+      "obtain"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

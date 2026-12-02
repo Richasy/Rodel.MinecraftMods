@@ -1,0 +1,55 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "conn_north": "false"
+      },
+      "apply": {
+        "model": "hearthharvest:block/aquarium_tank_side"
+      }
+    },
+    {
+      "when": {
+        "conn_east": "false"
+      },
+      "apply": {
+        "model": "hearthharvest:block/aquarium_tank_side",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "conn_south": "false"
+      },
+      "apply": {
+        "model": "hearthharvest:block/aquarium_tank_side",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "conn_west": "false"
+      },
+      "apply": {
+        "model": "hearthharvest:block/aquarium_tank_side",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "conn_down": "false"
+      },
+      "apply": {
+        "model": "hearthharvest:block/aquarium_tank_cap"
+      }
+    },
+    {
+      "when": {
+        "conn_up": "false"
+      },
+      "apply": {
+        "model": "hearthharvest:block/aquarium_tank_top"
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "#hearthharvest:foods/raw_fishes",
+    "hearthharvest:sea_salt",
+    "hearthharvest:sea_salt"
+  ],
+  "fluid_base": "minecraft:water_bucket",
+  "result": {
+    "id": "hearthharvest:fish_sauce"
+  },
+  "min_temperature": "ambient",
+  "max_temperature": "warm",
+  "experience": 0.6,
+  "fermenting_time": 400,
+  "container": {
+    "id": "minecraft:glass_bottle"
+  }
+}

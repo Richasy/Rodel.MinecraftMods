@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:roasted_shulker_meat",
+    "minecraft:dragon_breath",
+    "hearthharvest:chili_pepper",
+    "minecraft:golden_carrot"
+  ],
+  "result": {
+    "id": "hearthharvest:dragon_breath_stew"
+  },
+  "experience": 2.0,
+  "cookingtime": 260,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

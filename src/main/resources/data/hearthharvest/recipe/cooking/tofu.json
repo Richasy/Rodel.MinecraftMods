@@ -1,0 +1,14 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:soybean",
+    "hearthharvest:soybean",
+    "hearthharvest:soybean"
+  ],
+  "result": {
+    "id": "hearthharvest:tofu",
+    "count": 2
+  },
+  "experience": 0.5,
+  "cookingtime": 160
+}

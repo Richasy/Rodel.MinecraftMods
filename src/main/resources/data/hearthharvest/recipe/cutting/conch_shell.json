@@ -1,0 +1,14 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:conch_shell",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:bone_meal",
+        "count": 2
+      }
+    }
+  ],
+  "sound": "hearthharvest:block.cutting_board.knife"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:swamp_catfish",
+  "item": "hearthharvest:swamp_catfish",
+  "habitat": "FRESHWATER",
+  "fluid": "WATER",
+  "min_thermal": "AMBIENT",
+  "max_thermal": "WARM",
+  "behavior": "SINKER",
+  "difficulty": 3,
+  "min_length_cm": 45,
+  "max_length_cm": 130,
+  "base_catch_weight": 24,
+  "prefers_night": true,
+  "prefers_rain": true,
+  "luminous_in_tank": false,
+  "fillet_kind": "WHITE_FILLET",
+  "roe_item": "hearthharvest:fish_roe",
+  "rare_gift_item": "hearthharvest:driftwood_log",
+  "preferred_substrate": "VEGETATION",
+  "accent_rgb": "#616B4A",
+  "ornamental_primary": false
+}

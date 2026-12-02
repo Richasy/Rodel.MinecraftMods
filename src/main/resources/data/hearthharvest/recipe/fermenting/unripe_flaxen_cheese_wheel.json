@@ -1,0 +1,15 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "minecraft:brown_mushroom",
+    "minecraft:sugar"
+  ],
+  "fluid_base": "#hearthharvest:drinks/milk",
+  "result": {
+    "id": "hearthharvest:unripe_flaxen_cheese_wheel"
+  },
+  "min_temperature": "chilly",
+  "max_temperature": "ambient",
+  "experience": 0.7,
+  "fermenting_time": 360
+}

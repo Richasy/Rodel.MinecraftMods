@@ -10,11 +10,15 @@ import net.minecraft.world.effect.MobEffect;
 public final class HearthEffects {
     public static Holder<MobEffect> NOURISHMENT;
     public static Holder<MobEffect> COMFORT;
+    public static Holder<MobEffect> TIPSY;
+    public static Holder<MobEffect> CAFFEINATED;
 
     private HearthEffects() {}
 
     public static void register() {
         NOURISHMENT = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, HearthHarvestApi.id("nourishment"), new NourishmentEffect());
         COMFORT = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, HearthHarvestApi.id("comfort"), new ComfortEffect());
+        TIPSY = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, HearthHarvestApi.id("tipsy"), new TipsyEffect());
+        CAFFEINATED = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, HearthHarvestApi.id("caffeinated"), new CaffeinatedEffect());
     }
 }

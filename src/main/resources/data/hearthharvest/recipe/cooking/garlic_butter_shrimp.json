@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:shrimp",
+    "hearthharvest:garlic",
+    "hearthharvest:lemon"
+  ],
+  "result": {
+    "id": "hearthharvest:garlic_butter_shrimp"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

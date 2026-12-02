@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:roasted_bell_pepper",
+    "#hearthharvest:foods/cooked_meats",
+    "#hearthharvest:crops/onion",
+    "minecraft:stick"
+  ],
+  "result": {
+    "id": "hearthharvest:grilled_pepper_skewer"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:bread",
+    "hearthharvest:aged_caviar",
+    "hearthharvest:lemon"
+  ],
+  "result": {
+    "id": "hearthharvest:caviar_toast",
+    "count": 2
+  }
+}

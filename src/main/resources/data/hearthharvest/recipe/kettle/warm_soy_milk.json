@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:kettle_brewing",
+  "ingredients": [
+    "hearthharvest:soybean",
+    "hearthharvest:soybean"
+  ],
+  "need_water": true,
+  "result": {
+    "id": "hearthharvest:warm_soy_milk"
+  },
+  "container": {
+    "id": "minecraft:glass_bottle"
+  },
+  "experience": 0.5,
+  "brewing_time": 180
+}

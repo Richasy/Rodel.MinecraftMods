@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/place_cooking_pot",
+  "criteria": {
+    "keg_brew": {
+      "conditions": {
+        "items": [
+          {
+            "items": "#hearthharvest:drinks/alcoholic"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.hearthharvest.brew_in_keg.description"
+    },
+    "frame": "task",
+    "icon": {
+      "id": "hearthharvest:keg"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.brew_in_keg.title"
+    }
+  },
+  "requirements": [
+    [
+      "keg_brew"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

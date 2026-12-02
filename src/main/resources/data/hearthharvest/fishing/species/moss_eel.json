@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:moss_eel",
+  "item": "hearthharvest:moss_eel",
+  "habitat": "CAVE",
+  "fluid": "WATER",
+  "min_thermal": "CHILLY",
+  "max_thermal": "AMBIENT",
+  "behavior": "SINKER",
+  "difficulty": 3,
+  "min_length_cm": 55,
+  "max_length_cm": 145,
+  "base_catch_weight": 26,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": false,
+  "fillet_kind": "EEL_CUT",
+  "roe_item": "hearthharvest:fish_roe",
+  "rare_gift_item": "minecraft:moss_block",
+  "preferred_substrate": "VEGETATION",
+  "accent_rgb": "#5E9E47",
+  "ornamental_primary": false
+}

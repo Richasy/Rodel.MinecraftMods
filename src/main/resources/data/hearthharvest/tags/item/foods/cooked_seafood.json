@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "hearthharvest:cooked_crab",
+    "hearthharvest:cooked_shrimp",
+    "hearthharvest:cooked_white_fish_fillet",
+    "hearthharvest:cooked_fatty_fish_fillet",
+    "hearthharvest:grilled_eel",
+    "hearthharvest:seared_magma_fish",
+    "hearthharvest:chilled_void_sashimi"
+  ]
+}

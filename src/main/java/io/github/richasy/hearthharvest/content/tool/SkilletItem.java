@@ -1,7 +1,9 @@
 package io.github.richasy.hearthharvest.content.tool;
 
-import io.github.richasy.hearthharvest.api.tag.HearthTags;
+import io.github.richasy.hearthharvest.api.thermal.ThermalRegistry;
+import io.github.richasy.hearthharvest.api.thermal.ThermalTier;
 import io.github.richasy.hearthharvest.config.HearthConfigLoader;
+import io.github.richasy.hearthharvest.core.ThermalCalculator;
 import io.github.richasy.hearthharvest.content.sound.HearthSounds;
 import io.github.richasy.hearthharvest.core.ItemDelivery;
 import net.minecraft.core.BlockPos;
@@ -29,7 +31,6 @@ import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 
 import java.util.List;
@@ -106,8 +107,13 @@ public final class SkilletItem extends BlockItem {
             .get(Enchantments.FIRE_ASPECT)
             .map(h -> EnchantmentHelper.getItemEnchantmentLevel(h, stack))
             .orElse(0);
-        float mult = Math.max(0.1F, HearthConfigLoader.current().cookingSpeedMultiplier());
-        return Math.max(10, Math.round((DEFAULT_HANDHELD_TICKS - fireAspect * 20) / mult));
+        int base = Math.max(20, DEFAULT_HANDHELD_TICKS - fireAspect * 20);
+        return Math.max(10, ThermalCalculator.computeCookTicks(
+            base,
+            ThermalTier.WARM,
+            HearthConfigLoader.current().cooking().cookingSpeedMultiplier(),
+            1.0F
+        ));
     }
 
     @Override
@@ -151,16 +157,10 @@ public final class SkilletItem extends BlockItem {
         return false;
     }
 
-    public static boolean isPlayerNearHeatSource(Player player, LevelReader level) {
+    public static boolean isPlayerNearHeatSource(Player player, Level level) {
         if (player.isOnFire()) {
             return true;
         }
-        BlockPos pos = player.blockPosition();
-        for (BlockPos cursor : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
-            if (level.getBlockState(cursor).is(HearthTags.Blocks.HEAT_SOURCES)) {
-                return true;
-            }
-        }
-        return false;
+        return ThermalRegistry.hasNearbyHeat(level, player.blockPosition());
     }
 }

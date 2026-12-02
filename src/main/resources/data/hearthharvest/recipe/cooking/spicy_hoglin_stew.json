@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:hoglin_loin",
+    "hearthharvest:chili_pepper",
+    "minecraft:crimson_fungus",
+    "hearthharvest:onion"
+  ],
+  "result": {
+    "id": "hearthharvest:spicy_hoglin_stew"
+  },
+  "experience": 1.2,
+  "cookingtime": 220,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

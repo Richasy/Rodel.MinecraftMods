@@ -1,0 +1,76 @@
+---
+title: Fermentation keg & cheese aging
+description: Design temperature-zoned cellars to ferment 12 Tankard/Bottle brews, orchard wines, and pickles plus age Flaxen or Scarlet Cheese Wheels.
+---
+
+Once your pantry is stocked, build a temperature-zoned cellar. The **Fermentation Keg** reads its surrounding 3×3 neighborhood on the 5-tier thermal scale to determine what can ferment and how fast, while **Unripe Cheese Wheels** mature statically in their preferred cool or warm climate.
+
+## Crafting the Keg & Tankard
+
+| Item                 | Crafting recipe                                                     | Notes                                                                            |
+| -------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **Fermentation Keg** | Top `3 Planks`, middle `Iron + Honeycomb + Iron`, bottom `3 Planks` | 4 ingredient slots, 1 liquid base slot, 1 serving vessel slot, full slot locking |
+| **Tankard (×2)**     | `7 Planks` + center `1 Iron Nugget`                                 | Wooden mug used for cellar ales and brews (returned empty after drinking)        |
+
+<figure>
+  <img
+    src="/assets/screenshots/keg-gui.webp"
+    alt="Fermentation Keg GUI showing 4 ingredient slots, water bucket base, 5-tier thermometer bar, and Tankard slot"
+    width="640"
+    height="400"
+  />
+  <figcaption>
+    The 5-segment thermometer gauge displays the live 3×3 neighborhood tier;
+    hitting the ideal center of a recipe's window boosts speed to 1.25×.
+  </figcaption>
+</figure>
+
+## How to brew in a Fermentation Keg
+
+1. Place the **Fermentation Keg** in a spot tuned to your recipe's temperature range (e.g., over Blue Ice for cold ales, or beside a Stove for spicy brews).
+2. Open the Keg: put ingredients in the 4 left slots, a **Water Bucket** or **Milk** (Bucket/Bottle) in the fluid base slot, and **Tankards** or **Glass Bottles** in the container slot (Unripe Cheese Wheels need no container).
+3. Whenever the thermometer sits within `[min_temperature, max_temperature]`, bubbles rise and brewing begins—at **`1.25×` speed** when centered on the ideal tier!
+4. Pour finished drinks either from the GUI or by **Right-Clicking the Keg directly** with a Tankard or Glass Bottle.
+
+## All 14 Fermentation Keg recipes
+
+| Result                          | Ingredients                             | Liquid base  | Thermal window       | Vessel       | Buff & potency                                               |
+| ------------------------------- | --------------------------------------- | ------------ | -------------------- | ------------ | ------------------------------------------------------------ |
+| **Beer**                        | 2 Wheat + Brown Mushroom                | Water Bucket | AMBIENT – WARM       | Tankard      | Comfort (1 min) · Mild Tipsy                                 |
+| **Mead**                        | Honey Bottle + Sugar + Apple            | Water Bucket | AMBIENT – WARM       | Tankard      | Regeneration (20 s) · Mild Tipsy                             |
+| **Pale Jane**                   | Wheat + Sugar + Dandelion               | Water Bucket | CHILLY – AMBIENT     | Tankard      | Speed (3 min) · Mild Tipsy                                   |
+| **Rice Wine**                   | 2 Rice + Sugar                          | Water Bucket | CHILLY – AMBIENT     | Tankard      | Nourishment (1 min) · Mild Tipsy                             |
+| **Strongroot Ale**              | Potato + Beetroot + Carrot + Wheat      | Water Bucket | **FRIGID – CHILLY**  | Tankard      | Resistance (3 min) · **Strong Tipsy**                        |
+| **Dread Nog**                   | Egg + Sugar + Cocoa Beans + Nether Wart | Milk         | **FRIGID – CHILLY**  | Tankard      | Night Vision (3 min) + Absorption (1 min) · **Strong Tipsy** |
+| **Bloody Mary**                 | 2 Tomato + Chili Pepper + Onion         | Water Bucket | **WARM – SCORCHING** | Tankard      | Fire Resistance (3 min) · Mild Tipsy                         |
+| **Chorus Fruit Wine**           | 2 Chorus Fruit + Sugar + Amethyst Shard | Water Bucket | **FRIGID – CHILLY**  | Glass Bottle | Slow Falling (3 min) · Mild Tipsy                            |
+| **Red Wine**                    | 3 Grapes + Sugar                        | Water Bucket | AMBIENT – WARM       | Glass Bottle | Comfort (3 min) + Regeneration (15 s) · Mild Tipsy           |
+| **White Wine**                  | 2 Grapes + Lemon + Honey Bottle         | Water Bucket | **FRIGID – CHILLY**  | Glass Bottle | Speed (3 min) + Resistance (1 min) · Mild Tipsy              |
+| **Peach Wine**                  | 3 Peaches + Sugar                       | Water Bucket | AMBIENT – WARM       | Glass Bottle | Luck (3 min) + Regeneration (20 s) · Mild Tipsy              |
+| **Pickled Cucumber**            | 2 Cucumbers + Garlic + Sugar            | Water Bucket | CHILLY – AMBIENT     | Glass Bottle | Haste (1 min) + **Sobering** (non-alcoholic)                 |
+| **Unripe Flaxen Cheese Wheel**  | Brown Mushroom + Sugar                  | Milk         | CHILLY – AMBIENT     | None         | Place in a cool cellar to age                                |
+| **Unripe Scarlet Cheese Wheel** | Crimson Fungus + Chili Pepper + Sugar   | Milk         | WARM – SCORCHING     | None         | Place in a warm kitchen to age                               |
+
+## Tipsy potency & sobering up
+
+Drinking cellar brews stacks **Tipsy** up to tier IV:
+
+- **Liquid courage**: Every tier adds **`+0.5` melee Attack Damage**.
+- **Overindulgence**: Reaching **Tipsy III or IV** triggers periodic brief **Nausea** sway.
+- **Clean sobering**: Drinking any tea or coffee from the [Copper Kettle](/en/docs/brewing/tea-and-kettle)—or a **Milk Bottle**—steps down Tipsy potency cleanly until sober.
+
+> [!TIP]
+> Keep a hot Copper Kettle beside your tavern bar: follow a strong ale with a cup of Black Tea or Coffee to shake off dizziness and stack Caffeinated speed!
+
+## Aging Flaxen & Scarlet Cheese Wheels
+
+Place **Unripe Cheese Wheels** on shelves or counters; they mature across 3 random-tick stages (`0 → 1 → 2 → ripe`):
+
+| Cheese type              | Ideal aging tier                           | Other valid tiers                      | Stalled tiers             | Harvest yield                                                          |
+| ------------------------ | ------------------------------------------ | -------------------------------------- | ------------------------- | ---------------------------------------------------------------------- |
+| **Flaxen Cheese Wheel**  | **CHILLY (`1.6×`)**, snowflake particles   | AMBIENT (`1.0×`), FRIGID (`0.65×`)     | WARM / SCORCHING (halted) | 4 **Flaxen Cheese Wedges** (fast 4 hunger)                             |
+| **Scarlet Cheese Wheel** | **WARM (`1.6×`)**, crimson spore particles | SCORCHING (`1.25×`), AMBIENT (`0.85×`) | CHILLY / FRIGID (halted)  | 4 **Scarlet Cheese Wedges** (fast 4 hunger + **15 s Fire Resistance**) |
+
+Right-Click a ripe wheel with a **Knife** (or empty hand) to slice **4 Cheese Wedges**. Combine any wedge with Raw Pasta, Milk, and Tomato Sauce in the Cooking Pot for **Cheesy Pasta** (14 hunger + **5 min Comfort**)!
+
+Next, harvest three teas from one perennial bush in [Tea bushes & copper kettle](/en/docs/brewing/tea-and-kettle).

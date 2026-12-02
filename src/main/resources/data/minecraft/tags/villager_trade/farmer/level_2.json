@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "hearthharvest:farmer/cabbage_emerald",
-    "hearthharvest:farmer/rice_emerald"
+    "hearthharvest:farmer/rice_emerald",
+    "hearthharvest:farmer/strawberry_emerald",
+    "hearthharvest:farmer/grapes_emerald"
   ]
 }

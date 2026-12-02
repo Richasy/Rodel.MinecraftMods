@@ -1,0 +1,22 @@
+{
+  "id": "minecraft:pufferfish",
+  "item": "minecraft:pufferfish",
+  "habitat": "OCEAN",
+  "fluid": "WATER",
+  "min_thermal": "AMBIENT",
+  "max_thermal": "WARM",
+  "behavior": "SINKER",
+  "difficulty": 3,
+  "min_length_cm": 18,
+  "max_length_cm": 45,
+  "base_catch_weight": 20,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": false,
+  "fillet_kind": "NONE",
+  "roe_item": "hearthharvest:fish_roe",
+  "rare_gift_item": "hearthharvest:scallop_shell",
+  "preferred_substrate": "CORAL",
+  "accent_rgb": "#E6C85A",
+  "ornamental_primary": true
+}

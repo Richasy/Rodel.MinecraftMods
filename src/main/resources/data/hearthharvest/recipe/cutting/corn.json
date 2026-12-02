@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:corn",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:corn_kernels",
+        "count": 2
+      }
+    },
+    {
+      "item": {
+        "id": "hearthharvest:straw",
+        "count": 1
+      }
+    }
+  ]
+}

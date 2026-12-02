@@ -54,7 +54,11 @@ public final class TomatoVineBlock extends VegetationBlock implements Bonemealab
 
     @Override
     protected boolean mayPlaceOn(BlockState floor, BlockGetter level, BlockPos pos) {
-        return floor.is(Blocks.FARMLAND) || floor.is(HearthBlocks.RICH_SOIL_FARMLAND) || floor.is(HearthBlocks.TOMATO_CROP);
+        return floor.is(HearthTags.Blocks.FERTILE_FARMLAND)
+            || floor.is(Blocks.FARMLAND)
+            || floor.is(HearthBlocks.RICH_SOIL_FARMLAND)
+            || floor.is(HearthBlocks.PLANTER_BOX)
+            || floor.is(HearthBlocks.TOMATO_CROP);
     }
 
     @Override
@@ -86,7 +90,18 @@ public final class TomatoVineBlock extends VegetationBlock implements Bonemealab
 
     public boolean attemptRopeClimb(ServerLevel level, BlockPos pos) {
         BlockPos abovePos = pos.above();
-        if (!level.getBlockState(abovePos).is(HearthTags.Blocks.ROPE_BLOCKS)) {
+        BlockState aboveState = level.getBlockState(abovePos);
+        if (aboveState.is(HearthBlocks.WOODEN_TRELLIS) && aboveState.getValue(WoodenTrellisBlock.VINE) == WoodenTrellisBlock.TrellisVine.NONE) {
+            level.setBlock(
+                abovePos,
+                aboveState.setValue(WoodenTrellisBlock.VINE, WoodenTrellisBlock.TrellisVine.TOMATO)
+                    .setValue(WoodenTrellisBlock.AGE, 0)
+                    .setValue(WoodenTrellisBlock.TRIMMED, false),
+                Block.UPDATE_ALL
+            );
+            return true;
+        }
+        if (!aboveState.is(HearthTags.Blocks.ROPE_BLOCKS)) {
             return false;
         }
         int height = 1;
@@ -104,24 +119,34 @@ public final class TomatoVineBlock extends VegetationBlock implements Bonemealab
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (state.getValue(VINE_AGE) == MAX_AGE) {
-            if (!level.isClientSide()) {
-                int count = 1 + level.getRandom().nextInt(2);
-                Block.popResource(level, pos, new ItemStack(HearthItems.TOMATO, count));
-                if (level.getRandom().nextFloat() < 0.05F) {
-                    Block.popResource(level, pos, new ItemStack(HearthItems.ROTTEN_TOMATO));
-                }
-                level.playSound(null, pos, HearthSounds.BLOCK_TOMATO_PICK_FROM_BUSH, SoundSource.BLOCKS, 1.0F, 0.8F + level.getRandom().nextFloat() * 0.4F);
-                level.setBlock(pos, state.setValue(VINE_AGE, 0), Block.UPDATE_CLIENTS);
-            }
+        if (tryHarvest(level, pos, state)) {
             return InteractionResult.SUCCESS;
         }
         return super.useWithoutItem(state, level, pos, player, hit);
     }
 
+    public boolean tryHarvest(Level level, BlockPos pos, BlockState state) {
+        if (state.getValue(VINE_AGE) != MAX_AGE) {
+            return false;
+        }
+        if (!level.isClientSide()) {
+            int count = 1 + level.getRandom().nextInt(2);
+            Block.popResource(level, pos, new ItemStack(HearthItems.TOMATO, count));
+            if (level.getRandom().nextFloat() < 0.05F) {
+                Block.popResource(level, pos, new ItemStack(HearthItems.ROTTEN_TOMATO));
+            }
+            level.playSound(null, pos, HearthSounds.BLOCK_TOMATO_PICK_FROM_BUSH, SoundSource.BLOCKS, 1.0F, 0.8F + level.getRandom().nextFloat() * 0.4F);
+            level.setBlock(pos, state.setValue(VINE_AGE, 0), Block.UPDATE_CLIENTS);
+        }
+        return true;
+    }
+
     @Override
     public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, BonemealSource source) {
-        return state.getValue(VINE_AGE) < MAX_AGE || level.getBlockState(pos.above()).is(HearthTags.Blocks.ROPE_BLOCKS);
+        BlockState above = level.getBlockState(pos.above());
+        return state.getValue(VINE_AGE) < MAX_AGE
+            || above.is(HearthTags.Blocks.ROPE_BLOCKS)
+            || (above.is(HearthBlocks.WOODEN_TRELLIS) && above.getValue(WoodenTrellisBlock.VINE) == WoodenTrellisBlock.TrellisVine.NONE);
     }
 
     @Override

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " G ",
+    "GIG",
+    " G "
+  ],
+  "key": {
+    "G": "minecraft:glow_ink_sac",
+    "I": "minecraft:glass"
+  },
+  "result": {
+    "id": "hearthharvest:luminous_jelly_bobber"
+  }
+}

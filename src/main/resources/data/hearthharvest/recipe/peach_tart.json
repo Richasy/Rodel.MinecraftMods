@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:pie_crust",
+    "hearthharvest:peach",
+    "hearthharvest:peach",
+    "minecraft:sugar"
+  ],
+  "result": {
+    "id": "hearthharvest:peach_tart",
+    "count": 2
+  }
+}

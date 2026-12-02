@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:abyssal_flounder",
+  "item": "hearthharvest:abyssal_flounder",
+  "habitat": "CAVE",
+  "fluid": "WATER",
+  "min_thermal": "FRIGID",
+  "max_thermal": "CHILLY",
+  "behavior": "ELUSIVE",
+  "difficulty": 5,
+  "min_length_cm": 60,
+  "max_length_cm": 165,
+  "base_catch_weight": 12,
+  "prefers_night": true,
+  "prefers_rain": false,
+  "luminous_in_tank": true,
+  "fillet_kind": "WHITE_FILLET",
+  "roe_item": "hearthharvest:golden_roe",
+  "rare_gift_item": "hearthharvest:black_pearl",
+  "preferred_substrate": "CRYSTAL",
+  "accent_rgb": "#1E5E6E",
+  "ornamental_primary": false
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": "hearthharvest:tofu",
+  "result": {
+    "id": "hearthharvest:pan_seared_tofu"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

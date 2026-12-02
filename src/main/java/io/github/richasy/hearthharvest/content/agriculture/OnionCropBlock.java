@@ -31,7 +31,7 @@ public final class OnionCropBlock extends CropBlock {
 
     @Override
     protected boolean mayPlaceOn(BlockState floor, BlockGetter level, BlockPos pos) {
-        return floor.is(Blocks.FARMLAND) || floor.is(HearthBlocks.RICH_SOIL_FARMLAND);
+        return floor.is(Blocks.FARMLAND) || floor.is(HearthBlocks.RICH_SOIL_FARMLAND) || floor.is(HearthBlocks.PLANTER_BOX);
     }
 
     @Override

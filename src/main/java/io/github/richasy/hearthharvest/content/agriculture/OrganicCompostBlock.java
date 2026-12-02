@@ -55,7 +55,7 @@ public final class OrganicCompostBlock extends Block {
         }
         boolean sunlit = level.getBrightness(LightLayer.SKY, pos.above()) > 0;
         float chance = CompostCalculator.computeAdvancementChance(
-            HearthConfigLoader.current().organicCompostBaseChance(),
+            HearthConfigLoader.current().farming().organicCompostBaseChance(),
             activators,
             hasWater,
             sunlit

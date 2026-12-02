@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:apple",
+    "minecraft:melon_slice",
+    "minecraft:sweet_berries",
+    "minecraft:glow_berries",
+    "hearthharvest:grapes",
+    "hearthharvest:strawberry",
+    "hearthharvest:lemon",
+    "hearthharvest:peach"
+  ]
+}

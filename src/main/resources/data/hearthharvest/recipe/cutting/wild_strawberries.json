@@ -1,0 +1,20 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:wild_strawberries",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:strawberry",
+        "count": 2
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:pink_dye",
+        "count": 1
+      },
+      "chance": 0.5
+    }
+  ]
+}

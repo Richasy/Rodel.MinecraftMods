@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:garlic_crate"
+  ],
+  "result": {
+    "id": "hearthharvest:garlic",
+    "count": 9
+  }
+}

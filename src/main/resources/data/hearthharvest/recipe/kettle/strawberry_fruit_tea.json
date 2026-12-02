@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:kettle_brewing",
+  "ingredients": [
+    "hearthharvest:strawberry",
+    "hearthharvest:black_tea_leaves"
+  ],
+  "need_water": true,
+  "result": {
+    "id": "hearthharvest:strawberry_fruit_tea"
+  },
+  "container": {
+    "id": "minecraft:glass_bottle"
+  },
+  "experience": 0.5,
+  "brewing_time": 180
+}

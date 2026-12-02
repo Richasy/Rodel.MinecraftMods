@@ -7,6 +7,12 @@
     "hearthharvest:cabbage",
     "hearthharvest:cabbage_leaf",
     "hearthharvest:tomato",
-    "hearthharvest:onion"
+    "hearthharvest:onion",
+    "hearthharvest:corn",
+    "hearthharvest:soybean",
+    "hearthharvest:garlic",
+    "hearthharvest:sweet_potato",
+    "hearthharvest:cucumber",
+    "hearthharvest:bell_pepper"
   ]
 }

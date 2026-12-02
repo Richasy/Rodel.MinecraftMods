@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column_horizontal",
+  "textures": {
+    "end": "hearthharvest:block/driftwood_log_top",
+    "side": "hearthharvest:block/driftwood_log_side"
+  }
+}

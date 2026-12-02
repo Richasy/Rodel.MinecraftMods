@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " P ",
+    "PBP",
+    " P "
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "B": "hearthharvest:tree_bark"
+  },
+  "result": {
+    "id": "hearthharvest:cork_wide_bobber"
+  }
+}
