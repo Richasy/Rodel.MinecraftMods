@@ -57,6 +57,14 @@ public final class Ui {
         return new PosterTitleNode();
     }
 
+    public static AtmosphereNode atmosphere() {
+        return new AtmosphereNode();
+    }
+
+    public static GameButton gameButton(String label) {
+        return new GameButton(label);
+    }
+
     public static BevelButton iconButton(IconId icon, String tooltip) {
         return new BevelButton(tooltip).leadingIcon(icon).iconOnly(true).tooltip(tooltip);
     }

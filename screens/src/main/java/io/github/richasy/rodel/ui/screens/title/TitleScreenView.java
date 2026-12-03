@@ -4,20 +4,21 @@ import dev.vfyjxf.taffy.style.AlignContent;
 import dev.vfyjxf.taffy.style.AlignItems;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.motion.MotionController;
-import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
-import io.github.richasy.rodel.ui.core.widget.BevelButton;
+import io.github.richasy.rodel.ui.core.widget.AtmosphereNode;
 import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.GameButton;
 import io.github.richasy.rodel.ui.core.widget.SurfacePanel;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Brand-new next-generation Title Screen views featuring real-time 3D sculpted stone
- * promotional typography, Dual-Kawase frosted glass surfaces, device-pixel FreeType fonts,
- * and three selectable art-directed compositions ({@link TitleLayoutVariant}).
+ * Three art-directed AAA game main menu layouts driven by real-time Vulkan atmospheric VFX,
+ * chamfered octagonal frosted glass, device-pixel FreeType typography, and our monumental
+ * procedural 3D sculpted stone {@code MINECRAFT} poster title.
  */
 public final class TitleScreenView {
     public enum Density {
@@ -44,36 +45,32 @@ public final class TitleScreenView {
 
     public static Box compose(TitleScreenState state, float logicalWidth, float logicalHeight) {
         Density density = classifyDensity(logicalWidth, logicalHeight);
-        TitleLayoutVariant variant = state.layoutVariant().get();
-        return switch (variant) {
-            case CINEMATIC_HORIZON -> buildCinematicHorizon(state, density, logicalWidth);
-            case EDITORIAL_GLASS_RAIL -> buildEditorialGlassRail(state, density, logicalWidth);
-            case ARCHITECTURAL_DOCK -> buildArchitecturalDock(state, density, logicalWidth);
+        return switch (state.layoutVariant().get()) {
+            case AETHER_CHRONICLE -> buildAetherChronicle(state, density, logicalWidth);
+            case OBSIDIAN_PRISM -> buildObsidianPrism(state, density, logicalWidth);
+            case GOLDEN_RELIC -> buildGoldenRelic(state, density, logicalWidth);
         };
     }
 
-    /**
-     * Staggered Fluent entrance choreography using compositor-only visual offsets and opacity.
-     */
     public static void playEntrance(Box root, MotionController motion, boolean instant) {
         if (root == null || motion == null) {
             return;
         }
         UiNode<?> title = root.findById("title-poster-stage");
-        UiNode<?> dock = root.findById("title-primary-surface");
+        UiNode<?> primary = root.findById("title-primary-surface");
         UiNode<?> util = root.findById("title-utility-bar");
         UiNode<?> meta = root.findById("title-meta-badge");
         if (instant) {
             resetVisual(title);
-            resetVisual(dock);
+            resetVisual(primary);
             resetVisual(util);
             resetVisual(meta);
             return;
         }
-        motion.animateEntrance(title, 0f, -14f, 0.34f, 0.0f);
-        motion.animateEntrance(dock, 0f, 18f, 0.30f, 0.06f);
-        motion.animateEntrance(util, 0f, 10f, 0.24f, 0.11f);
-        motion.animateEntrance(meta, 0f, 10f, 0.24f, 0.11f);
+        motion.animateEntrance(title, 0f, -18f, 0.38f, 0.0f);
+        motion.animateEntrance(primary, 0f, 22f, 0.34f, 0.07f);
+        motion.animateEntrance(util, 0f, 12f, 0.26f, 0.14f);
+        motion.animateEntrance(meta, 0f, -8f, 0.26f, 0.10f);
     }
 
     private static void resetVisual(UiNode<?> node) {
@@ -83,389 +80,396 @@ public final class TitleScreenView {
     }
 
     // =========================================================================
-    // PROPOSAL A — CINEMATIC HORIZON (Centered 3D Poster Title + Floating Stage)
+    // PROPOSAL 1 — AETHER CHRONICLE (Frameless Floating Chamfered Fantasy RPG)
     // =========================================================================
 
-    private static Box buildCinematicHorizon(TitleScreenState state, Density density, float logicalWidth) {
+    private static Box buildAetherChronicle(TitleScreenState state, Density density, float logicalWidth) {
         boolean compact = density == Density.COMPACT;
         boolean dense = density == Density.DENSE;
-        float pad = compact ? 24f : (dense ? 30f : 38f);
-        float titleW = compact ? Math.min(540f, logicalWidth - 48f) : (dense ? 520f : 690f);
-        float titleH = titleW / 3.6f;
-        float dockW = compact ? Math.min(620f, logicalWidth - 48f) : (dense ? 500f : 600f);
+        float pad = compact ? 24f : 38f;
+        float titleW = compact ? Math.min(580f, logicalWidth - 40f) : (dense ? 580f : 760f);
+        float titleH = titleW * 0.30f;
 
-        Box root = Ui.box().id("title-root").fillSize().shadeBackdrop(true);
+        int emerald = 0xFF4ADE80;
+        int goldRim = 0xAAEAD28A;
+        int obsidianGlass = 0xB808131A;
 
-        // Centered vertical column: 3D Poster Title + tagline pill -> generous sky gap -> frosted Command Stage.
-        Box posterStage = Ui.column()
-            .id("title-poster-stage")
+        Box root = Ui.box().id("title-root").fillSize();
+        AtmosphereNode atmos = Ui.atmosphere().absolute().left(0).right(0).top(0).bottom(0)
+            .palette(0xD8050D14, 0x4ADE80, 0f);
+
+        Box topBadge = Ui.row()
+            .id("title-meta-badge")
+            .absolute()
+            .left(pad)
+            .top(compact ? 18f : 26f)
             .alignItems(AlignItems.CENTER)
             .gap(10f)
             .children(
-                Ui.posterTitle().id("title-3d-poster").preferredSize(titleW, titleH),
-                makeTaglinePill(state.taglineText(), compact ? 12.5f : 14f)
+                Ui.box().size(8f, 8f).background(t -> emerald),
+                Ui.label(state.versionLine().toUpperCase())
+                    .fontRole(FontRole.UI_BOLD)
+                    .fontSize(11.5f)
+                    .color(t -> 0xD8E2F4EA)
             );
 
-        // Floating frosted acrylic command deck.
-        Box heroRow = buildHeroRow(state.heroActions(), compact ? 46f : 54f, compact ? 15f : 16.5f, 10f, compact);
-
-        Box secondaryRow = buildSecondaryHorizontalRow(state.sideActions(), compact ? 36f : 40f, compact ? 12f : 13f);
-
-        SurfacePanel commandStage = Ui.panel()
-            .id("title-primary-surface")
-            .cornerRadius(6f)
-            .width(dockW)
-            .padding(compact ? 14f : 18f)
-            .gap(compact ? 10f : 12f)
+        Box taglineOrnament = Ui.row()
+            .alignItems(AlignItems.CENTER)
+            .gap(14f)
             .children(
-                heroRow,
-                Ui.divider(),
-                secondaryRow
+                Ui.box().width(compact ? 36f : 68f).height(1f).background(t -> 0x77EAD28A),
+                Ui.label(state.taglineText())
+                    .id("title-tagline")
+                    .fontRole(FontRole.UI_SEMIBOLD)
+                    .fontSize(compact ? 13f : 14.5f)
+                    .color(t -> 0xFFF2F6EE),
+                Ui.box().width(compact ? 36f : 68f).height(1f).background(t -> 0x77EAD28A)
             );
 
-        Box centerColumn = Ui.column()
-            .absolute()
-            .left(pad)
-            .right(pad)
-            .top(compact ? 26f : (dense ? 36f : 54f))
-            .bottom(compact ? 74f : 86f)
+        Box posterStage = Ui.column()
+            .id("title-poster-stage")
             .alignItems(AlignItems.CENTER)
-            .justifyContent(AlignContent.SPACE_BETWEEN)
-            .children(posterStage, commandStage);
-
-        // Bottom-left frosted version pill + bottom-right frosted utility dock.
-        SurfacePanel metaBadge = makeVersionBadge(state.versionLine())
-            .absolute()
-            .left(pad)
-            .bottom(pad * 0.65f);
-
-        SurfacePanel utilDock = Ui.panel()
-            .id("title-utility-bar")
-            .cornerRadius(6f)
-            .row()
-            .padding(6f)
             .gap(6f)
-            .alignItems(AlignItems.CENTER)
-            .absolute()
-            .right(pad)
-            .bottom(pad * 0.65f);
-        addUtilityIconButtons(utilDock, state.utilityActions(), compact ? 36f : 40f, true);
+            .children(
+                Ui.posterTitle().id("title-3d-poster").preferredSize(titleW, titleH),
+                taglineOrnament
+            );
 
-        return root.children(centerColumn, metaBadge, utilDock);
-    }
-
-    // =========================================================================
-    // PROPOSAL B — EDITORIAL GLASS RAIL (RMCL Full-Height Frosted Left Sidebar)
-    // =========================================================================
-
-    private static Box buildEditorialGlassRail(TitleScreenState state, Density density, float logicalWidth) {
-        boolean compact = density == Density.COMPACT;
-        boolean dense = density == Density.DENSE;
-        float margin = compact ? 16f : 22f;
-        float railW = compact ? 236f : (dense ? 248f : 284f);
-        float rightAvailW = Math.max(300f, logicalWidth - railW - margin * 3f);
-        float titleW = Math.min(compact ? 470f : (dense ? 540f : 690f), rightAvailW - 32f);
-        float titleH = titleW / 3.6f;
-
-        Box root = Ui.box().id("title-root").fillSize().shadeBackdrop(true);
-
-        // Left full-height frosted acrylic navigation rail echoing RMCL's sidebar craft.
-        Box primaryStack = Ui.column().widthPercent(1f).gap(10f);
+        Box heroRow = Ui.row().alignItems(AlignItems.CENTER).justifyContent(AlignContent.CENTER).gap(14f);
         for (int i = 0; i < state.heroActions().size(); i++) {
             TitleAction spec = state.heroActions().get(i);
-            primaryStack.add(Ui.button(spec.label())
+            boolean isPrimary = spec.primary();
+            heroRow.add(Ui.gameButton(spec.label())
                 .id(spec.id())
-                .role(spec.primary() ? BevelButton.Role.ACCENT : BevelButton.Role.STANDARD)
-                .cornerRadius(4f)
-                .leadingIcon(spec.icon())
+                .buttonStyle(isPrimary ? GameButton.Style.HERO_GEM : GameButton.Style.FROSTED_GLASS)
+                .palette(emerald, isPrimary ? 0xFFCCFCD9 : goldRim, obsidianGlass)
+                .chamfer(isPrimary ? -11f : -9f)
+                .icon(spec.icon())
                 .enabled(spec.enabled())
                 .tooltip(spec.tooltip())
-                .fontSize(i == 0 ? 16f : 14.5f)
-                .iconSize(18f)
-                .height(i == 0 ? 52f : 44f)
-                .widthPercent(1f)
+                .fontSize(isPrimary ? (compact ? 16f : 18f) : (compact ? 14.5f : 15.5f))
+                .iconSize(isPrimary ? 20f : 18f)
+                .width(isPrimary ? (compact ? 230f : 290f) : (compact ? 180f : 210f))
+                .height(isPrimary ? (compact ? 50f : 58f) : (compact ? 46f : 52f))
                 .onClick(spec.onInvoke()));
         }
 
-        Box navList = Ui.column().id("title-side-actions").widthPercent(1f).gap(6f);
+        Box secondaryRow = Ui.row().id("title-side-actions").alignItems(AlignItems.CENTER).justifyContent(AlignContent.CENTER).gap(10f);
         for (TitleAction spec : state.sideActions()) {
-            navList.add(Ui.subtleButton(spec.label())
+            secondaryRow.add(Ui.gameButton(spec.label())
                 .id(spec.id())
-                .cornerRadius(4f)
-                .leadingIcon(spec.icon())
-                .trailingIcon(IconId.ARROW_RIGHT)
-                .alignLeft(true)
+                .buttonStyle(GameButton.Style.FROSTED_GLASS)
+                .palette(emerald, 0x66A8C5BE, obsidianGlass)
+                .chamfer(-8f)
+                .icon(spec.icon())
                 .enabled(spec.enabled())
                 .tooltip(spec.tooltip())
-                .fontSize(compact ? 13f : 14f)
-                .iconSize(17f)
-                .horizontalPadding(12f)
-                .height(compact ? 38f : 44f)
-                .widthPercent(1f)
+                .fontSize(compact ? 12.5f : 13.5f)
+                .iconSize(16f)
+                .minWidth(compact ? 124f : 146f)
+                .height(compact ? 38f : 42f)
                 .onClick(spec.onInvoke()));
         }
 
-        Box railFooter = Ui.row()
-            .id("title-utility-bar")
-            .widthPercent(1f)
-            .justifyContent(AlignContent.SPACE_BETWEEN)
-            .alignItems(AlignItems.CENTER)
-            .gap(8f);
-        Box utilIcons = Ui.row().gap(6f).alignItems(AlignItems.CENTER);
-        addUtilityIconButtons(utilIcons, state.utilityActions(), 38f, true);
-        railFooter.children(utilIcons);
-
-        SurfacePanel leftRail = Ui.panel()
+        Box floatingCluster = Ui.column()
             .id("title-primary-surface")
-            .cornerRadius(6f)
-            .absolute()
-            .left(margin)
-            .top(margin)
-            .bottom(margin)
-            .width(railW)
-            .padding(compact ? 16f : 20f)
-            .gap(compact ? 12f : 16f)
-            .children(
-                Ui.column().gap(4f).children(
-                    Ui.label("RODEL UI · MINECRAFT").fontRole(FontRole.UI_BOLD).fontSize(11f).muted(),
-                    Ui.label(state.panelHeading()).fontRole(FontRole.UI_BOLD).fontSize(compact ? 16f : 18f)
-                ),
-                primaryStack,
-                Ui.divider(),
-                navList,
-                Ui.spacer(),
-                Ui.divider(),
-                railFooter
-            );
-
-        // Right 75% unobstructed panoramic canvas with monumental 3D Poster Title centered cleanly.
-        Box posterStage = Ui.column()
-            .id("title-poster-stage")
-            .absolute()
-            .left(margin * 2f + railW)
-            .right(margin)
-            .top(margin)
-            .bottom(margin + 46f)
             .alignItems(AlignItems.CENTER)
-            .justifyContent(AlignContent.CENTER)
             .gap(16f)
-            .children(
-                Ui.posterTitle().id("title-3d-poster").preferredSize(titleW, titleH),
-                makeTaglinePill(state.taglineText(), compact ? 13f : 14.5f)
-            );
+            .children(heroRow, secondaryRow);
 
-        SurfacePanel metaBadge = makeVersionBadge(state.versionLine())
+        Box centerLayout = Ui.column()
             .absolute()
-            .right(margin)
-            .bottom(margin);
+            .left(pad)
+            .right(pad)
+            .top(compact ? 26f : (dense ? 30f : 44f))
+            .bottom(compact ? 64f : 74f)
+            .alignItems(AlignItems.CENTER)
+            .justifyContent(AlignContent.SPACE_BETWEEN)
+            .children(posterStage, floatingCluster);
 
-        return root.children(leftRail, posterStage, metaBadge);
+        Box utilOrbs = Ui.row()
+            .id("title-utility-bar")
+            .absolute()
+            .right(pad)
+            .bottom(compact ? 18f : 26f)
+            .gap(10f)
+            .alignItems(AlignItems.CENTER);
+        for (TitleAction spec : state.utilityActions()) {
+            utilOrbs.add(Ui.gameButton(spec.label())
+                .id(spec.id())
+                .buttonStyle(GameButton.Style.ICON_ORB)
+                .palette(emerald, 0x7794B5AC, obsidianGlass)
+                .chamfer(-7f)
+                .icon(spec.icon())
+                .enabled(spec.enabled())
+                .tooltip(spec.tooltip())
+                .size(40f, 40f)
+                .iconSize(18f)
+                .onClick(spec.onInvoke()));
+        }
+
+        return root.children(atmos, topBadge, centerLayout, utilOrbs);
     }
 
     // =========================================================================
-    // PROPOSAL C — ARCHITECTURAL DOCK (Open Panoramic Stage + Bottom Glass Bar)
+    // PROPOSAL 2 — OBSIDIAN PRISM (Sharp Cyber-Editorial Asymmetric Menu)
     // =========================================================================
 
-    private static Box buildArchitecturalDock(TitleScreenState state, Density density, float logicalWidth) {
+    private static Box buildObsidianPrism(TitleScreenState state, Density density, float logicalWidth) {
         boolean compact = density == Density.COMPACT;
         boolean dense = density == Density.DENSE;
-        float edge = compact ? 20f : 36f;
-        float titleW = compact ? Math.min(540f, logicalWidth - 48f) : (dense ? 560f : 740f);
-        float titleH = titleW / 3.6f;
+        float railW = compact ? 270f : (dense ? 290f : 340f);
+        float rightAvail = Math.max(320f, logicalWidth - railW - 64f);
+        float titleW = Math.min(compact ? 450f : (dense ? 540f : 720f), rightAvail);
+        float titleH = titleW * 0.30f;
 
-        Box root = Ui.box().id("title-root").fillSize().shadeBackdrop(true);
+        int neonMint = 0xFF34F5A4;
+        int darkObsidian = 0xCC060C10;
 
-        // Top-right ultra-clean frosted version & Vulkan badge.
-        SurfacePanel metaBadge = makeVersionBadge(state.versionLine())
+        Box root = Ui.box().id("title-root").fillSize();
+        AtmosphereNode atmos = Ui.atmosphere().absolute().left(0).right(0).top(0).bottom(0)
+            .palette(0xEB04090E, 0x34F5A4, 1f);
+
+        List<TitleAction> allActions = new ArrayList<>();
+        allActions.addAll(state.heroActions());
+        allActions.addAll(state.sideActions());
+
+        Box bladeStack = Ui.column().id("title-side-actions").widthPercent(1f).gap(compact ? 4f : 7f);
+        for (int i = 0; i < allActions.size(); i++) {
+            TitleAction spec = allActions.get(i);
+            String num = String.format("%02d", i + 1);
+            bladeStack.add(Ui.gameButton(spec.label())
+                .id(spec.id())
+                .buttonStyle(GameButton.Style.CYBER_BLADE)
+                .palette(neonMint, neonMint, darkObsidian)
+                .indexTag(num)
+                .subtitle(cyberSubtitleFor(spec.id()))
+                .icon(spec.icon())
+                .trailingIcon(IconId.ARROW_RIGHT)
+                .enabled(spec.enabled())
+                .tooltip(spec.tooltip())
+                .fontSize(i == 0 ? (compact ? 17f : 20f) : (compact ? 14f : 16f))
+                .iconSize(i == 0 ? 20f : 17f)
+                .height(i == 0 ? (compact ? 56f : 66f) : (compact ? 44f : 50f))
+                .widthPercent(1f)
+                .onClick(spec.onInvoke()));
+        }
+
+        Box utilRow = Ui.row().id("title-utility-bar").gap(8f).alignItems(AlignItems.CENTER);
+        for (TitleAction spec : state.utilityActions()) {
+            utilRow.add(Ui.gameButton(spec.label())
+                .id(spec.id())
+                .buttonStyle(GameButton.Style.ICON_ORB)
+                .palette(neonMint, 0x6634F5A4, darkObsidian)
+                .chamfer(-6f)
+                .icon(spec.icon())
+                .enabled(spec.enabled())
+                .tooltip(spec.tooltip())
+                .size(38f, 38f)
+                .iconSize(17f)
+                .onClick(spec.onInvoke()));
+        }
+
+        Box leftColumn = Ui.column()
+            .id("title-primary-surface")
             .absolute()
-            .right(edge)
-            .top(compact ? 18f : 26f);
+            .left(compact ? 24f : 44f)
+            .top(compact ? 24f : 38f)
+            .bottom(compact ? 24f : 36f)
+            .width(railW)
+            .gap(compact ? 12f : 18f)
+            .children(
+                Ui.column().id("title-meta-badge").gap(5f).children(
+                    Ui.row().alignItems(AlignItems.CENTER).gap(8f).children(
+                        Ui.box().width(24f).height(3f).background(t -> neonMint),
+                        Ui.label("RODEL ENGINE // VULKAN 1.4")
+                            .fontRole(FontRole.UI_BOLD)
+                            .fontSize(10.5f)
+                            .color(t -> neonMint)
+                    ),
+                    Ui.label(state.versionLine())
+                        .fontRole(FontRole.UI_SEMIBOLD)
+                        .fontSize(12f)
+                        .color(t -> 0xFFA2BAC2)
+                ),
+                Ui.spacer(),
+                bladeStack,
+                Ui.spacer(),
+                utilRow
+            );
 
-        // Monumental centered 3D Sculpted Poster Title suspended in open panoramic sky.
         Box posterStage = Ui.column()
             .id("title-poster-stage")
             .absolute()
-            .left(edge)
-            .right(edge)
-            .top(compact ? 48f : 64f)
-            .bottom(compact ? 156f : 136f)
+            .left(railW + (compact ? 42f : 86f))
+            .right(compact ? 20f : 44f)
+            .top(compact ? 24f : 40f)
+            .bottom(compact ? 24f : 40f)
             .alignItems(AlignItems.CENTER)
             .justifyContent(AlignContent.CENTER)
             .gap(14f)
             .children(
                 Ui.posterTitle().id("title-3d-poster").preferredSize(titleW, titleH),
-                makeTaglinePill(state.taglineText(), compact ? 13f : 14.5f)
+                Ui.row().alignItems(AlignItems.CENTER).gap(10f).children(
+                    Ui.box().width(18f).height(2f).background(t -> neonMint),
+                    Ui.label(state.taglineText())
+                        .id("title-tagline")
+                        .fontRole(FontRole.UI_SEMIBOLD)
+                        .fontSize(compact ? 13f : 15f)
+                        .color(t -> 0xFFEBF7F2),
+                    Ui.box().width(18f).height(2f).background(t -> neonMint)
+                )
             );
 
-        // Bottom full-span floating Architectural Frosted Glass Dock.
-        SurfacePanel dock = Ui.panel()
-            .id("title-primary-surface")
-            .cornerRadius(6f)
-            .absolute()
-            .left(edge)
-            .right(edge)
-            .bottom(compact ? 20f : 28f)
-            .padding(compact ? 12f : 14f, compact ? 14f : 18f);
-
-        if (compact) {
-            // Compact: clean 2-tier dock (top: hero buttons + utilities; bottom: secondary strip).
-            Box topBar = Ui.row().widthPercent(1f).alignItems(AlignItems.CENTER).gap(10f).children(
-                buildHeroRow(state.heroActions(), 44f, 14.5f, 8f, true).grow(1f),
-                buildUtilityRowNode(state.utilityActions(), 40f, true)
-            );
-            dock.column().gap(10f).children(
-                topBar,
-                Ui.divider(),
-                buildSecondaryHorizontalRow(state.sideActions(), 36f, 12f)
-            );
-        } else {
-            // Wide / Dense: single serene horizontal architectural ribbon!
-            Box heroCluster = Ui.row().gap(10f).alignItems(AlignItems.CENTER);
-            for (int i = 0; i < state.heroActions().size(); i++) {
-                TitleAction spec = state.heroActions().get(i);
-                heroCluster.add(Ui.button(spec.label())
-                    .id(spec.id())
-                    .role(spec.primary() ? BevelButton.Role.ACCENT : BevelButton.Role.STANDARD)
-                    .cornerRadius(4f)
-                    .leadingIcon(spec.icon())
-                    .enabled(spec.enabled())
-                    .tooltip(spec.tooltip())
-                    .fontSize(dense ? 14f : 15.5f)
-                    .iconSize(18f)
-                    .horizontalPadding(dense ? 16f : 22f)
-                    .height(48f)
-                    .minWidth(i == 0 ? (dense ? 150f : 188f) : (dense ? 120f : 142f))
-                    .onClick(spec.onInvoke()));
-            }
-
-            Box midCluster = Ui.row().id("title-side-actions").grow(1f).gap(6f).alignItems(AlignItems.CENTER).justifyContent(AlignContent.CENTER);
-            for (TitleAction spec : state.sideActions()) {
-                midCluster.add(Ui.subtleButton(spec.label())
-                    .id(spec.id())
-                    .cornerRadius(4f)
-                    .leadingIcon(spec.icon())
-                    .enabled(spec.enabled())
-                    .tooltip(spec.tooltip())
-                    .fontSize(dense ? 12.5f : 13.5f)
-                    .iconSize(16f)
-                    .horizontalPadding(dense ? 10f : 14f)
-                    .height(44f)
-                    .onClick(spec.onInvoke()));
-            }
-
-            Box rightCluster = buildUtilityRowNode(state.utilityActions(), 42f, true);
-
-            dock.row()
-                .alignItems(AlignItems.CENTER)
-                .gap(dense ? 10f : 16f)
-                .children(
-                    heroCluster,
-                    makeVerticalSep(),
-                    midCluster,
-                    makeVerticalSep(),
-                    rightCluster
-                );
-        }
-
-        return root.children(metaBadge, posterStage, dock);
+        return root.children(atmos, leftColumn, posterStage);
     }
 
     // =========================================================================
-    // Shared micro-components
+    // PROPOSAL 3 — GOLDEN RELIC (Warm Twilight Amber & Gilded Octagonal Shrine)
     // =========================================================================
 
-    private static Box buildHeroRow(List<TitleAction> actions, float height, float fontSize, float gap, boolean equalSplit) {
-        Box row = Ui.row().id("title-hero-actions").widthPercent(1f).gap(gap);
-        for (int i = 0; i < actions.size(); i++) {
-            TitleAction spec = actions.get(i);
-            row.add(Ui.button(spec.label())
+    private static Box buildGoldenRelic(TitleScreenState state, Density density, float logicalWidth) {
+        boolean compact = density == Density.COMPACT;
+        boolean dense = density == Density.DENSE;
+        float pad = compact ? 22f : 36f;
+        float titleW = compact ? Math.min(560f, logicalWidth - 40f) : (dense ? 560f : 720f);
+        float titleH = titleW * 0.30f;
+        float altarW = compact ? Math.min(640f, logicalWidth - 44f) : (dense ? 580f : 680f);
+
+        int antiqueGold = 0xFFF0C266;
+        int goldRim = 0xAAECC67A;
+        int emeraldGold = 0xFF62C854;
+        int relicGlass = 0xCC14100D;
+
+        Box root = Ui.box().id("title-root").fillSize();
+        AtmosphereNode atmos = Ui.atmosphere().absolute().left(0).right(0).top(0).bottom(0)
+            .palette(0xDC110B07, 0xF0B856, 2f);
+
+        Box posterStage = Ui.column()
+            .id("title-poster-stage")
+            .alignItems(AlignItems.CENTER)
+            .gap(8f)
+            .children(
+                Ui.posterTitle().id("title-3d-poster").preferredSize(titleW, titleH),
+                Ui.row().alignItems(AlignItems.CENTER).gap(12f).children(
+                    Ui.box().width(48f).height(1f).background(t -> 0x88F0C266),
+                    Ui.box().size(6f, 6f).background(t -> antiqueGold),
+                    Ui.label(state.taglineText())
+                        .id("title-tagline")
+                        .fontRole(FontRole.UI_SEMIBOLD)
+                        .fontSize(compact ? 13f : 14f)
+                        .color(t -> 0xFFFFF3D6),
+                    Ui.box().size(6f, 6f).background(t -> antiqueGold),
+                    Ui.box().width(48f).height(1f).background(t -> 0x88F0C266)
+                )
+            );
+
+        Box heroRow = Ui.row().widthPercent(1f).gap(12f);
+        for (int i = 0; i < state.heroActions().size(); i++) {
+            TitleAction spec = state.heroActions().get(i);
+            boolean primary = spec.primary();
+            heroRow.add(Ui.gameButton(spec.label())
                 .id(spec.id())
-                .role(spec.primary() ? BevelButton.Role.ACCENT : BevelButton.Role.STANDARD)
-                .cornerRadius(4f)
-                .leadingIcon(spec.icon())
+                .buttonStyle(primary ? GameButton.Style.HERO_GEM : GameButton.Style.RELIC_CARD)
+                .palette(primary ? emeraldGold : antiqueGold, primary ? 0xFFE9F8C2 : goldRim, relicGlass)
+                .chamfer(-9f)
+                .icon(spec.icon())
                 .enabled(spec.enabled())
                 .tooltip(spec.tooltip())
-                .fontSize(fontSize)
-                .iconSize(Math.min(19f, fontSize + 2f))
-                .height(height)
-                .grow(equalSplit ? 1f : (i == 0 ? 1.45f : 1f))
+                .fontSize(primary ? 16.5f : 15f)
+                .iconSize(19f)
+                .height(compact ? 48f : 54f)
+                .grow(primary ? 1.45f : 1f)
                 .onClick(spec.onInvoke()));
         }
-        return row;
-    }
 
-    private static Box buildSecondaryHorizontalRow(List<TitleAction> actions, float height, float fontSize) {
-        Box row = Ui.row().id("title-side-actions").widthPercent(1f).gap(6f);
-        for (TitleAction spec : actions) {
-            row.add(Ui.subtleButton(spec.label())
+        Box relicRow = Ui.row().id("title-side-actions").widthPercent(1f).gap(10f);
+        for (TitleAction spec : state.sideActions()) {
+            relicRow.add(Ui.gameButton(spec.label())
                 .id(spec.id())
-                .cornerRadius(4f)
-                .leadingIcon(spec.icon())
+                .buttonStyle(GameButton.Style.RELIC_CARD)
+                .palette(antiqueGold, 0x77C9A462, relicGlass)
+                .chamfer(-7f)
+                .icon(spec.icon())
                 .enabled(spec.enabled())
                 .tooltip(spec.tooltip())
-                .fontSize(fontSize)
-                .iconSize(15f)
-                .horizontalPadding(10f)
-                .height(height)
+                .fontSize(compact ? 12.5f : 13.5f)
+                .iconSize(16f)
+                .height(compact ? 40f : 44f)
                 .grow(1f)
                 .onClick(spec.onInvoke()));
         }
-        return row;
-    }
 
-    private static SurfacePanel makeTaglinePill(String tagline, float fontSize) {
-        return Ui.panel()
-            .id("title-tagline-pill")
-            .cornerRadius(999f)
-            .elevatedShadow(false)
-            .surfaceAlpha(0.82f)
-            .padding(7f, 20f)
+        SurfacePanel altar = Ui.panel()
+            .id("title-primary-surface")
+            .cornerRadius(-14f)
+            .surfaceAlpha(0.88f)
+            .width(altarW)
+            .padding(compact ? 16f : 20f)
+            .gap(12f)
             .children(
-                Ui.label(tagline)
-                    .id("title-tagline")
-                    .fontRole(FontRole.UI_REGULAR)
-                    .fontSize(fontSize)
-                    .align(DrawCommand.TextAlign.CENTER)
+                heroRow,
+                Ui.box().widthPercent(1f).height(1f).background(t -> 0x66E6BD72),
+                relicRow
             );
-    }
 
-    private static SurfacePanel makeVersionBadge(String versionLine) {
-        return Ui.panel()
+        Box centerLayout = Ui.column()
+            .absolute()
+            .left(pad)
+            .right(pad)
+            .top(compact ? 22f : (dense ? 28f : 42f))
+            .bottom(compact ? 64f : 72f)
+            .alignItems(AlignItems.CENTER)
+            .justifyContent(AlignContent.SPACE_BETWEEN)
+            .children(posterStage, altar);
+
+        Box meta = Ui.row()
             .id("title-meta-badge")
-            .cornerRadius(4f)
-            .elevatedShadow(false)
-            .surfaceAlpha(0.75f)
-            .padding(7f, 12f)
+            .absolute()
+            .left(pad)
+            .bottom(compact ? 18f : 24f)
+            .alignItems(AlignItems.CENTER)
+            .gap(8f)
             .children(
-                Ui.label(versionLine)
-                    .id("title-version")
+                Ui.box().size(7f, 7f).background(t -> antiqueGold),
+                Ui.label(state.versionLine())
                     .fontRole(FontRole.UI_SEMIBOLD)
-                    .fontSize(11.5f)
-                    .muted()
+                    .fontSize(12f)
+                    .color(t -> 0xFFE9D5AE)
             );
-    }
 
-    private static Box buildUtilityRowNode(List<TitleAction> utilities, float size, boolean subtle) {
-        Box row = Ui.row().id("title-utility-bar").gap(6f).alignItems(AlignItems.CENTER);
-        addUtilityIconButtons(row, utilities, size, subtle);
-        return row;
-    }
-
-    private static void addUtilityIconButtons(UiNode<?> container, List<TitleAction> utilities, float size, boolean subtle) {
-        for (TitleAction spec : utilities) {
-            BevelButton btn = Ui.iconButton(spec.icon(), spec.tooltip() != null ? spec.tooltip() : spec.label())
+        Box utilOrbs = Ui.row()
+            .id("title-utility-bar")
+            .absolute()
+            .right(pad)
+            .bottom(compact ? 16f : 22f)
+            .gap(8f);
+        for (TitleAction spec : state.utilityActions()) {
+            utilOrbs.add(Ui.gameButton(spec.label())
                 .id(spec.id())
-                .role(subtle ? BevelButton.Role.SUBTLE : BevelButton.Role.STANDARD)
-                .cornerRadius(4f)
+                .buttonStyle(GameButton.Style.ICON_ORB)
+                .palette(antiqueGold, goldRim, relicGlass)
+                .chamfer(-7f)
+                .icon(spec.icon())
                 .enabled(spec.enabled())
-                .iconSize(Math.round(size * 0.46f))
-                .size(size, size)
-                .onClick(spec.onInvoke());
-            container.add(btn);
+                .tooltip(spec.tooltip())
+                .size(40f, 40f)
+                .iconSize(18f)
+                .onClick(spec.onInvoke()));
         }
+
+        return root.children(atmos, centerLayout, meta, utilOrbs);
     }
 
-    private static Box makeVerticalSep() {
-        return Ui.box().width(1f).height(32f).background(t -> t.edge());
+    private static String cyberSubtitleFor(String id) {
+        return switch (id) {
+            case "singleplayer" -> "LAUNCH WORLD // SURVIVAL & CREATIVE";
+            case "multiplayer" -> "ONLINE SERVERS & LAN";
+            case "realms" -> "HOSTED CLOUD REALMS";
+            case "options" -> "VIDEO · VULKAN · CONTROLS";
+            case "quit" -> "EXIT TO DESKTOP";
+            case "mods" -> "INSTALLED MODS";
+            default -> "SOCIAL & FRIENDS";
+        };
     }
 }

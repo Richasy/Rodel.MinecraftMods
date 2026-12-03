@@ -82,6 +82,7 @@ public final class RenderPearlCanvas implements SceneCanvas {
             case DrawCommand.Icon ic -> RodelIcons.draw(graphics, ic.icon(), ic.x(), ic.y(), ic.size(), applyOpacity(ic.color()));
             case DrawCommand.FocusRing fr -> emitFocusRing(fr);
             case DrawCommand.PosterTitle3D pt -> emitPosterTitle3D(pt);
+            case DrawCommand.Atmosphere at -> emitAtmosphere(at);
             case DrawCommand.PushClip clip -> emitPushClip(clip.bounds());
             case DrawCommand.PopClip ignored -> emitPopClip();
             case DrawCommand.PushTransform tr -> emitPushTransform(tr);
@@ -266,6 +267,13 @@ public final class RenderPearlCanvas implements SceneCanvas {
         PosterTitleBlitState mainState = PosterTitleBlitState.create(graphics.pose(), r, mainTint, view, scissor);
         if (mainState != null) {
             graphics.guiRenderState.addGuiElement(mainState);
+        }
+    }
+
+    private void emitAtmosphere(DrawCommand.Atmosphere at) {
+        AtmosphereRenderState state = AtmosphereRenderState.create(graphics.pose(), at, graphics.scissorStack.peek());
+        if (state != null) {
+            graphics.guiRenderState.addGuiElement(state);
         }
     }
 

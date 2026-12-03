@@ -88,6 +88,19 @@ public sealed interface DrawCommand {
         boolean highContrast
     ) implements DrawCommand {}
 
+    /**
+     * Real-time GPU atmospheric grading, cinematic vignette, hero halo, and glowing drifting firefly particles.
+     */
+    record Atmosphere(
+        Rect bounds,
+        int baseTintArgb,
+        int accentGlowRgb,
+        float styleMode,
+        float timeSeconds,
+        float parallaxX,
+        float parallaxY
+    ) implements DrawCommand {}
+
     record PushClip(Rect bounds) implements DrawCommand {}
 
     record PopClip() implements DrawCommand {}

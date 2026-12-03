@@ -14,6 +14,14 @@ layout(location = 6) flat in float glintStrength;
 layout(location = 0) out vec4 fragColor;
 
 float roundedBoxSdf(vec2 p, vec2 b, float r) {
+    // Negative radius encodes a 45-degree chamfered octagonal cut corner (AAA game UI silhouette!).
+    if (r < -0.01) {
+        float cut = min(-r, min(b.x, b.y) * 0.65);
+        vec2 dBox = abs(p) - b;
+        float boxSdf = max(dBox.x, dBox.y);
+        float octSdf = (abs(p.x) + abs(p.y) - (b.x + b.y - cut)) * 0.70710678;
+        return max(boxSdf, octSdf);
+    }
     float clampedR = min(r, min(b.x, b.y));
     vec2 q = abs(p) - b + clampedR;
     return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - clampedR;
@@ -95,15 +103,31 @@ void main() {
         }
     }
 
-    // Crisp SDF border stroke blended inside the outer shape.
+    // Crisp SDF border stroke blended inside the outer shape (works identically for rounded AND 45-deg chamfered corners!).
     if (borderWidth > 0.0 && borderCol.a > 0.001) {
         vec2 innerHalf = max(halfSize - vec2(borderWidth), vec2(0.0));
-        float innerR = max(0.0, radius - borderWidth);
+        float innerR = radius < -0.01
+            ? min(0.0, radius + borderWidth * 0.65)
+            : max(0.0, radius - borderWidth);
         float dInner = roundedBoxSdf(localPos, innerHalf, innerR);
         float innerCov = clamp(0.5 - dInner / aa, 0.0, 1.0);
         float borderMask = clamp(1.0 - innerCov, 0.0, 1.0);
         if (borderMask > 0.001) {
             col = blendOver(col, vec4(borderCol.rgb, borderCol.a * borderMask));
+        }
+    }
+
+    // Luxury inner ornamental hairline frame (inset 4px) for chamfered hero buttons & relic panels when glintStrength > 0.55.
+    if (radius < -2.0 && glintStrength > 0.55 && halfSize.x > 16.0 && halfSize.y > 14.0) {
+        vec2 fOuter = halfSize - vec2(4.0);
+        vec2 fInner = halfSize - vec2(5.0);
+        float rOuter = min(0.0, radius + 2.5);
+        float rInner = min(0.0, radius + 3.2);
+        float d1 = roundedBoxSdf(localPos, fOuter, rOuter);
+        float d2 = roundedBoxSdf(localPos, fInner, rInner);
+        float ring = clamp(0.5 - d1 / aa, 0.0, 1.0) * (1.0 - clamp(0.5 - d2 / aa, 0.0, 1.0));
+        if (ring > 0.001) {
+            col = blendOver(col, vec4(bevelCol.rgb, bevelCol.a * 0.42 * ring));
         }
     }
 

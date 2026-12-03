@@ -44,7 +44,7 @@ public final class TitleScreenState {
         this.utilityActions = List.copyOf(utilityActions);
         this.themeMode = new Signal<>(initialThemeMode != null ? initialThemeMode : ThemeMode.DARK);
         this.highContrast = new Signal<>(initialHighContrast);
-        this.layoutVariant = new Signal<>(initialVariant != null ? initialVariant : TitleLayoutVariant.CINEMATIC_HORIZON);
+        this.layoutVariant = new Signal<>(initialVariant != null ? initialVariant : TitleLayoutVariant.AETHER_CHRONICLE);
     }
 
     public String editionText() { return editionText; }

@@ -28,8 +28,8 @@ import java.util.OptionalDouble;
  */
 public final class PosterTitle3DRenderer {
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI-Poster3D");
-    public static final int TARGET_WIDTH = 1440;
-    public static final int TARGET_HEIGHT = 400;
+    public static final int TARGET_WIDTH = 1600;
+    public static final int TARGET_HEIGHT = 480;
     private static final Vector4f CLEAR_TRANSPARENT = new Vector4f(0f, 0f, 0f, 0f);
 
     private static volatile PosterTitle3DRenderer instance;
@@ -94,20 +94,19 @@ public final class PosterTitle3DRenderer {
         GpuDevice device = RenderSystem.getDevice();
         boolean zZeroToOne = device.getDeviceInfo() != null && device.getDeviceInfo().isZZeroToOne();
 
-        // Build true 3D perspective camera with subtle promotional hero upward tilt & mouse parallax.
+        // Monumental low-angle upward hero perspective showcasing deep 3D underside extrusion like key-art posters!
         float aspect = (float) TARGET_WIDTH / (float) TARGET_HEIGHT;
-        Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(23.5), aspect, 1.0f, 160.0f, zZeroToOne);
+        Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(31.0), aspect, 1.0f, 180.0f, zZeroToOne);
         if (zZeroToOne) {
-            // Vulkan offscreen clip-space Y points downward; flip m11 so world +Y renders upright.
             proj.m11(-proj.m11());
         }
 
-        float floatY = reqHighContrast ? 0f : (float) Math.sin(reqTime * 1.15f) * 0.14f;
-        float yaw = reqHighContrast ? 0f : reqParallaxX * 0.11f;
-        float pitch = reqHighContrast ? -0.06f : (-0.09f + reqParallaxY * 0.055f);
+        float floatY = reqHighContrast ? 0f : (float) Math.sin(reqTime * 1.15f) * 0.16f;
+        float yaw = reqHighContrast ? 0f : reqParallaxX * 0.12f;
+        float pitch = reqHighContrast ? 0.16f : (0.19f + reqParallaxY * 0.055f);
 
         Matrix4f modelView = new Matrix4f()
-            .translate(0f, -0.35f + floatY, -44.5f)
+            .translate(0f, -1.65f + floatY, -34.5f)
             .rotateX(pitch)
             .rotateY(yaw);
 

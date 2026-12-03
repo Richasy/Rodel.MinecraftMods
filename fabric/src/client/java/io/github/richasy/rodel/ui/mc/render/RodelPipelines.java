@@ -123,6 +123,19 @@ public final class RodelPipelines {
         .withCull(false)
         .build();
 
+    public static final RenderPipeline ATMOSPHERE = RenderPipeline.builder()
+        .withLocation(id("pipeline/atmosphere"))
+        .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+        .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+        .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+        .withVertexShader(id("core/rodel_atmosphere"))
+        .withFragmentShader(id("core/rodel_atmosphere"))
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withVertexBinding(0, SDF_VERTEX_FORMAT)
+        .withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .withCull(false)
+        .build();
+
     public static final RenderPipeline KAWASE_BLUR = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
         .withLocation(id("pipeline/kawase_blur"))
         .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
@@ -150,6 +163,7 @@ public final class RodelPipelines {
     private static boolean textAvailable;
     private static boolean blurAvailable;
     private static boolean iconAvailable;
+    private static boolean atmosphereAvailable;
     private static boolean poster3dAvailable;
 
     private RodelPipelines() {}
@@ -179,10 +193,11 @@ public final class RodelPipelines {
         textAvailable = probe(TEXT_FREETYPE);
         blurAvailable = probe(KAWASE_BLUR) && probe(ACRYLIC_SDF);
         iconAvailable = probe(ICON_SDF);
+        atmosphereAvailable = probe(ATMOSPHERE);
         poster3dAvailable = probe(POSTER_3D);
         LOGGER.info(
-            "Rodel UI RenderPearl pipelines compiled (backend={}, sdf={}, text={}, blur={}, icon={}, poster3d={})",
-            backendName(), sdfAvailable, textAvailable, blurAvailable, iconAvailable, poster3dAvailable
+            "Rodel UI RenderPearl pipelines compiled (backend={}, sdf={}, text={}, blur={}, icon={}, atmosphere={}, poster3d={})",
+            backendName(), sdfAvailable, textAvailable, blurAvailable, iconAvailable, atmosphereAvailable, poster3dAvailable
         );
     }
 
@@ -213,6 +228,11 @@ public final class RodelPipelines {
     public static boolean iconAvailable() {
         ensureChecked();
         return iconAvailable;
+    }
+
+    public static boolean atmosphereAvailable() {
+        ensureChecked();
+        return atmosphereAvailable;
     }
 
     public static boolean poster3dAvailable() {

@@ -199,12 +199,18 @@ public final class TitleScreenAdapter {
     }
 
     private void updateThemeButtonPresentation() {
-        if (uiRoot.findById("theme") instanceof BevelButton themeBtn) {
-            boolean dark = preferredMode() == ThemeMode.DARK;
-            String label = Component.translatable(dark ? "rodel_ui.theme.light" : "rodel_ui.theme.dark").getString();
-            themeBtn.leadingIcon(dark ? IconId.THEME_LIGHT : IconId.THEME_DARK);
+        boolean dark = preferredMode() == ThemeMode.DARK;
+        String label = Component.translatable(dark ? "rodel_ui.theme.light" : "rodel_ui.theme.dark").getString();
+        IconId icon = dark ? IconId.THEME_LIGHT : IconId.THEME_DARK;
+        var node = uiRoot.findById("theme");
+        if (node instanceof BevelButton themeBtn) {
+            themeBtn.leadingIcon(icon);
             themeBtn.label(label);
             themeBtn.tooltip(label);
+        } else if (node instanceof io.github.richasy.rodel.ui.core.widget.GameButton gameBtn) {
+            gameBtn.icon(icon);
+            gameBtn.label(label);
+            gameBtn.tooltip(label);
         }
     }
 
@@ -270,7 +276,7 @@ public final class TitleScreenAdapter {
         String versionLine = SharedConstants.getCurrentVersion().name() + "  ·  Fabric  ·  " + backendLabel;
         TitleLayoutVariant initialVariant = TitleLayoutVariant.parseOrDefault(
             RodelUiConfig.get().layoutVariant(),
-            TitleLayoutVariant.CINEMATIC_HORIZON
+            TitleLayoutVariant.AETHER_CHRONICLE
         );
 
         return new TitleScreenState(

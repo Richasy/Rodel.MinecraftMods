@@ -35,54 +35,47 @@ void main() {
     vec3 V = normalize(vec3(0.0, 0.15, 1.0));
     vec3 H = normalize(L + V);
 
-    // Procedural chiseled stone block micro-texture & cracks on voxel scale.
-    vec2 cell = floor(worldPos.xy * 1.85 + vec2(matInfo.y * 3.1));
-    float stoneGrain = (hash21(cell) - 0.5) * 0.14;
-    vec2 fineCell = floor(worldPos.xy * 5.2);
-    float microGrain = (hash21(fineCell) - 0.5) * 0.07;
-
-    // Subtle horizontal masonry strata + carved cracks on front stone face.
-    float brickSeam = smoothstep(0.06, 0.0, abs(fract(worldPos.y * 0.55) - 0.5)) * 0.10;
     float matId = matInfo.x;
-
     vec3 albedo = baseColor.rgb;
+
     if (matId < 0.5) {
-        // Front stone face: cool-warm carved granite with subtle poster-style tonal gradient from top to bottom.
-        float vertGrad = clamp((worldPos.y + 3.2) / 6.5, 0.0, 1.0);
-        albedo *= mix(0.84, 1.12, vertGrad);
-        albedo += vec3(stoneGrain + microGrain - brickSeam);
+        // Front chiseled poster stone: crisp pixel-art grain + subtle horizontal masonry strata.
+        vec2 pCell = floor(worldPos.xy * 1.80);
+        float pGrain = (hash21(pCell) - 0.5) * 0.08;
+        albedo = clamp(albedo + vec3(pGrain), 0.0, 1.0);
     } else if (matId < 1.5) {
-        // Chamfered 45-degree bright rim bevel.
-        albedo += vec3(microGrain * 0.5);
+        // Bright crisp top rim highlight bevel.
+        albedo = min(vec3(1.0), albedo * 1.15);
     } else if (matId < 2.5) {
-        // Deep Z-extruded dark basalt/deepslate wall with depth ambient occlusion.
-        float depthAo = clamp(1.0 + worldPos.z * 0.20, 0.42, 1.0);
-        albedo *= depthAo;
-        albedo += vec3(stoneGrain * 0.6);
+        // Deep sculpted underside/side extrusion with dramatic depth darkening (sweeping into dark stone shadow!).
+        float depthFade = clamp(1.0 + worldPos.z * 0.075, 0.22, 1.0);
+        float ribBand = 0.92 + 0.08 * sin(worldPos.z * 2.2);
+        albedo *= depthFade * ribBand;
     } else if (matId < 3.5) {
-        // Lush mossy-grass cap blocks along the upper letter shoulders.
-        albedo += vec3(microGrain * 0.7, stoneGrain * 0.9, microGrain * 0.4);
+        // Pitch-dark obsidian outer poster contour border (crisp contrast silhouette!).
+        fragColor = vec4(vec3(0.055, 0.068, 0.088), 1.0);
+        return;
+    } else if (matId < 4.5) {
+        // Bold golden-ivory JAVA EDITION lettering.
+        albedo *= 1.08;
     } else {
-        // Chiseled emerald/gold JAVA EDITION plaque.
-        albedo += vec3(microGrain * 0.35);
+        // Glowing emerald/gold subtitle rim accent.
+        albedo *= 1.12;
     }
 
-    // Hemisphere + directional sunlight + subtle golden specular highlight.
     float ndl = max(dot(N, L), 0.0);
     float hemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
-    vec3 skyFill = mix(vec3(0.16, 0.21, 0.26), RimColor.rgb, hemi) * LightDir.w;
-    float specPower = (matId > 3.5 || (matId > 0.5 && matId < 1.5)) ? 32.0 : 12.0;
-    float spec = pow(max(dot(N, H), 0.0), specPower) * ((matId > 0.5 && matId < 1.5) ? 0.42 : 0.18);
+    vec3 skyFill = mix(vec3(0.24, 0.28, 0.36), RimColor.rgb, hemi) * LightDir.w;
+    float specPower = (matId > 3.5 || (matId > 0.5 && matId < 1.5)) ? 28.0 : 14.0;
+    float spec = pow(max(dot(N, H), 0.0), specPower) * ((matId > 0.5 && matId < 1.5) ? 0.52 : 0.16);
 
-    // Periodic diagonal sunlit shimmer sweep across the sculpted stone front & bevels.
-    float diagCoord = worldPos.x * 0.042 - worldPos.y * 0.032;
-    float sweepBand = exp(-pow((diagCoord - SweepParams.x) * 4.8, 2.0)) * SweepParams.z;
-    float frontFacing = smoothstep(0.1, 0.85, N.z + N.y * 0.5);
-    vec3 sweepLight = KeyColor.rgb * sweepBand * frontFacing * (matId > 3.5 ? 0.55 : 0.32);
+    // Periodic diagonal sunlit shimmer sweep across the stone wordmark.
+    float diagCoord = worldPos.x * 0.040 - worldPos.y * 0.030;
+    float sweepBand = exp(-pow((diagCoord - SweepParams.x) * 4.5, 2.0)) * SweepParams.z;
+    float frontFacing = smoothstep(0.15, 0.85, N.z + N.y * 0.4);
+    vec3 sweepLight = KeyColor.rgb * sweepBand * frontFacing * (matId > 3.5 ? 0.65 : 0.38);
 
-    vec3 lit = albedo * (skyFill + KeyColor.rgb * ndl * 0.92) + KeyColor.rgb * spec + sweepLight;
-
-    // Gentle filmic tone-curve to preserve bright bevel highlights without clipping.
-    lit = lit / (lit + vec3(0.32)) * 1.32;
+    vec3 lit = albedo * (skyFill + KeyColor.rgb * ndl * 0.96) + KeyColor.rgb * spec + sweepLight;
+    lit = lit / (lit + vec3(0.28)) * 1.28;
     fragColor = vec4(clamp(lit, 0.0, 1.0), 1.0);
 }

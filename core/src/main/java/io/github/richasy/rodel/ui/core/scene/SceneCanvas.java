@@ -79,6 +79,18 @@ public interface SceneCanvas {
         emit(new DrawCommand.PosterTitle3D(bounds, parallaxX, parallaxY, timeSeconds, lightTheme, highContrast));
     }
 
+    default void atmosphere(
+        Rect bounds,
+        int baseTintArgb,
+        int accentGlowRgb,
+        float styleMode,
+        float timeSeconds,
+        float parallaxX,
+        float parallaxY
+    ) {
+        emit(new DrawCommand.Atmosphere(bounds, baseTintArgb, accentGlowRgb, styleMode, timeSeconds, parallaxX, parallaxY));
+    }
+
     default void pushClip(Rect bounds) {
         emit(new DrawCommand.PushClip(bounds));
     }

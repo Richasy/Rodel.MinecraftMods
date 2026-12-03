@@ -91,7 +91,7 @@ final class TitleScreenTest {
 
     @Test
     void highContrastAndInspectorWorkAcrossVariants() {
-        TitleScreenState state = sampleState(TitleLayoutVariant.CINEMATIC_HORIZON, new AtomicInteger());
+        TitleScreenState state = sampleState(TitleLayoutVariant.AETHER_CHRONICLE, new AtomicInteger());
         Box root = TitleScreenView.compose(state, 1280f, 720f);
         UiRoot ui = new UiRoot(root);
         ui.setTheme(RodelThemes.HIGH_CONTRAST);

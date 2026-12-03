@@ -22,7 +22,7 @@ public final class RodelUiConfig {
     private static volatile RodelUiConfig current;
 
     private String theme = "dark";
-    private String layoutVariant = "CINEMATIC_HORIZON";
+    private String layoutVariant = "AETHER_CHRONICLE";
     private boolean fontSmoothing = true;
     private boolean titleScreenEnabled = true;
 
@@ -61,7 +61,7 @@ public final class RodelUiConfig {
     }
 
     public String layoutVariant() {
-        return layoutVariant != null ? layoutVariant : "CINEMATIC_HORIZON";
+        return layoutVariant != null ? layoutVariant : "AETHER_CHRONICLE";
     }
 
     public void setLayoutVariant(String variant) {

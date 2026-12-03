@@ -14,6 +14,13 @@ layout(location = 4) flat in vec3 acrylicParams; // x = radius, y = luminosity, 
 layout(location = 0) out vec4 fragColor;
 
 float roundedBoxSdf(vec2 p, vec2 b, float r) {
+    if (r < -0.01) {
+        float cut = min(-r, min(b.x, b.y) * 0.65);
+        vec2 dBox = abs(p) - b;
+        float boxSdf = max(dBox.x, dBox.y);
+        float octSdf = (abs(p.x) + abs(p.y) - (b.x + b.y - cut)) * 0.70710678;
+        return max(boxSdf, octSdf);
+    }
     float cr = min(r, min(b.x, b.y));
     vec2 q = abs(p) - b + cr;
     return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - cr;

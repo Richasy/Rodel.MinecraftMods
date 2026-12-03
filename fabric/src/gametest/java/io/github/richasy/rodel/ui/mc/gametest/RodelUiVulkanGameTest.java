@@ -56,6 +56,7 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
                 && RodelPipelines.textAvailable()
                 && RodelPipelines.blurAvailable()
                 && RodelPipelines.iconAvailable()
+                && RodelPipelines.atmosphereAvailable()
                 && RodelPipelines.poster3dAvailable()
                 && RodelFontEngine.get().isAvailable()
         );
@@ -64,73 +65,66 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         }
 
         TitleScreenAdapter adapter = requireAdapter(context);
-
-        // 2. Capture Proposal A — CINEMATIC_HORIZON (Dark & Light in Simplified Chinese!).
-        context.runOnClient(mc -> {
-            adapter.setThemeMode(ThemeMode.DARK, true);
-            adapter.setLayoutVariant(TitleLayoutVariant.CINEMATIC_HORIZON, true);
-        });
-        context.getInput().setCursorPos(640, 360);
-        waitUntilSettled(context);
-        Path aDark = context.takeScreenshot("A1_cinematic_horizon_dark_zh");
-        LOGGER.info("Captured: {}", aDark);
-
-        context.runOnClient(mc -> adapter.setThemeMode(ThemeMode.LIGHT, false));
-        waitUntilSettled(context);
-        Path aLight = context.takeScreenshot("A2_cinematic_horizon_light_zh");
-        LOGGER.info("Captured: {}", aLight);
-
-        // 3. Capture Proposal B — EDITORIAL_GLASS_RAIL (RMCL Frosted Left Sidebar, Dark & Light!).
-        context.runOnClient(mc -> {
-            adapter.setThemeMode(ThemeMode.DARK, false);
-            adapter.setLayoutVariant(TitleLayoutVariant.EDITORIAL_GLASS_RAIL, false);
-        });
-        context.getInput().setCursorPos(820, 320);
-        waitUntilSettled(context);
-        Path bDark = context.takeScreenshot("B1_editorial_rail_dark_zh");
-        LOGGER.info("Captured: {}", bDark);
-
-        context.runOnClient(mc -> adapter.setThemeMode(ThemeMode.LIGHT, false));
-        waitUntilSettled(context);
-        Path bLight = context.takeScreenshot("B2_editorial_rail_light_zh");
-        LOGGER.info("Captured: {}", bLight);
-
-        // 4. Capture Proposal C — ARCHITECTURAL_DOCK (Full-Span Bottom Glass Dock, Dark & Light!).
-        context.runOnClient(mc -> {
-            adapter.setThemeMode(ThemeMode.DARK, false);
-            adapter.setLayoutVariant(TitleLayoutVariant.ARCHITECTURAL_DOCK, false);
-        });
-        context.getInput().setCursorPos(520, 300);
-        waitUntilSettled(context);
-        Path cDark = context.takeScreenshot("C1_architectural_dock_dark_zh");
-        LOGGER.info("Captured: {}", cDark);
-
-        context.runOnClient(mc -> adapter.setThemeMode(ThemeMode.LIGHT, false));
-        waitUntilSettled(context);
-        Path cLight = context.takeScreenshot("C2_architectural_dock_light_zh");
-        LOGGER.info("Captured: {}", cLight);
-
-        // 5. Capture Built-in F9 Visual DevTools Inspector over Proposal A Dark + verify FreeType glyph cache!
-        context.runOnClient(mc -> {
-            adapter.setThemeMode(ThemeMode.DARK, true);
-            adapter.setLayoutVariant(TitleLayoutVariant.CINEMATIC_HORIZON, true);
-            adapter.uiRoot().inspector().setEnabled(true);
-        });
-        waitUntilSettled(context);
-        Rect spBounds = context.computeOnClient(mc -> adapter.uiRoot().findById("singleplayer").bounds());
         double scaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
         double scaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
-        context.getInput().setCursorPos(
-            (spBounds.x() + spBounds.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
-            (spBounds.y() + spBounds.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
-        );
-        context.waitTicks(6);
-        Path inspectorShot = context.takeScreenshot("D1_inspector_devtools_overlay");
-        LOGGER.info("Captured Inspector: {} (FreeType cached glyphs={})",
-            inspectorShot, context.computeOnClient(mc -> RodelFontEngine.get().cachedGlyphCount()));
-        context.runOnClient(mc -> adapter.uiRoot().inspector().setEnabled(false));
 
-        // 6. Verify real Options button click & config persistence!
+        // 2. Capture Proposal 1 — AETHER_CHRONICLE (Frameless Chamfered Emerald Fantasy RPG).
+        context.runOnClient(mc -> {
+            adapter.setThemeMode(ThemeMode.DARK, true);
+            adapter.setLayoutVariant(TitleLayoutVariant.AETHER_CHRONICLE, true);
+        });
+        context.getInput().setCursorPos(640, 320);
+        waitUntilSettled(context);
+        Path s1 = context.takeScreenshot("01_aether_chronicle_zh");
+        LOGGER.info("Captured: {}", s1);
+
+        // Hover Multiplayer to showcase floating chamfered frosted glow + lift.
+        Rect mpA = context.computeOnClient(mc -> adapter.uiRoot().findById("multiplayer").bounds());
+        context.getInput().setCursorPos(
+            (mpA.x() + mpA.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
+            (mpA.y() + mpA.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(8);
+        Path s1h = context.takeScreenshot("02_aether_chronicle_hover_zh");
+        LOGGER.info("Captured: {}", s1h);
+
+        // 3. Capture Proposal 2 — OBSIDIAN_PRISM (Asymmetrical Cyber-Obsidian Diagonal Prism + Numbered Blades).
+        context.runOnClient(mc -> adapter.setLayoutVariant(TitleLayoutVariant.OBSIDIAN_PRISM, false));
+        context.getInput().setCursorPos(920, 340);
+        waitUntilSettled(context);
+        Path s2 = context.takeScreenshot("03_obsidian_prism_zh");
+        LOGGER.info("Captured: {}", s2);
+
+        // Hover 02 Multiplayer blade to showcase neon slide-right + energy blade glow!
+        Rect mpB = context.computeOnClient(mc -> adapter.uiRoot().findById("multiplayer").bounds());
+        context.getInput().setCursorPos(
+            (mpB.x() + mpB.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
+            (mpB.y() + mpB.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(8);
+        Path s2h = context.takeScreenshot("04_obsidian_prism_hover_zh");
+        LOGGER.info("Captured: {}", s2h);
+
+        // 4. Capture Proposal 3 — GOLDEN_RELIC (Warm Twilight Amber & Gilded Octagonal Relic Altar).
+        context.runOnClient(mc -> adapter.setLayoutVariant(TitleLayoutVariant.GOLDEN_RELIC, false));
+        context.getInput().setCursorPos(640, 300);
+        waitUntilSettled(context);
+        Path s3 = context.takeScreenshot("05_golden_relic_zh");
+        LOGGER.info("Captured: {}", s3);
+
+        // Hover Realms relic card.
+        Rect rC = context.computeOnClient(mc -> adapter.uiRoot().findById("realms").bounds());
+        context.getInput().setCursorPos(
+            (rC.x() + rC.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
+            (rC.y() + rC.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(8);
+        Path s3h = context.takeScreenshot("06_golden_relic_hover_zh");
+        LOGGER.info("Captured: {}", s3h);
+
+        // 5. Verify real Options button navigation back & forth cleanly!
+        context.runOnClient(mc -> adapter.setLayoutVariant(TitleLayoutVariant.AETHER_CHRONICLE, true));
+        waitUntilSettled(context);
         Rect optionsBounds = context.computeOnClient(mc -> adapter.uiRoot().findById("options").bounds());
         context.getInput().setCursorPos(
             (optionsBounds.x() + optionsBounds.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
@@ -147,7 +141,7 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         if (!Files.exists(RodelUiConfig.configPath())) {
             throw new AssertionError("Expected persisted config at " + RodelUiConfig.configPath());
         }
-        LOGGER.info("ALL v0.2 Vulkan E2E checks & 7 real screenshots passed cleanly!");
+        LOGGER.info("ALL v0.3 AAA Game Menu Vulkan E2E checks & 6 real screenshots passed cleanly!");
     }
 
     private static void waitUntilSettled(ClientGameTestContext context) {
