@@ -43,26 +43,25 @@ float fineGrain(ivec2 cell) {
     return (v - 0.5) * 0.028;
 }
 
-// Clean, straight-lined ("横平竖直") running-bond carved stone masonry using 100% exact integer math!
+// Sparse, stately monolithic cut-limestone joints ("横平竖直", keeping the upper crown pure & unbroken!).
 // Returns vec3(darkGroove, sunlitLip, blockToneOffset).
-vec3 cleanAshlarMasonry(ivec2 cell, int seed) {
-    int courseH = 8;
-    int slabW = 14;
+vec3 cleanAshlarMasonry(ivec2 cell, float worldY, int seed) {
+    int courseH = 14;
+    int slabW = 24;
     int rowIdx = int(floor(float(cell.y) / float(courseH)));
     int localY = imod(cell.y, courseH);
 
-    // Classic architectural running-bond half-brick stagger (strictly horizontal & vertical, zero crooked wounds!).
     int stagger = imod(rowIdx + seed, 2) * (slabW / 2);
     int shiftedX = cell.x + stagger;
     int colIdx = int(floor(float(shiftedX) / float(slabW)));
     int localX = imod(shiftedX, slabW);
 
-    // Subtle per-slab limestone color tone.
     float tone = slabTone(ivec2(colIdx + seed * 13, rowIdx * 7 + 3));
 
-    // Crisp straight chiseled joints on ~65% of vertical breaks and all horizontal courses for clean rhythm.
-    bool vJoint = ihash21(ivec2(colIdx * 5 + seed, rowIdx * 11 + 17)) > 0.32;
-    bool hJoint = ihash21(ivec2(colIdx * 3 + 7, rowIdx * 13 + seed)) > 0.22;
+    // Keep the top crown & very bottom rim clean and unbroken; sparsely chisel mid/lower stone courses only!
+    bool inSafeBand = (worldY > -0.35 && worldY < 3.65);
+    bool vJoint = inSafeBand && (ihash21(ivec2(colIdx * 5 + seed, rowIdx * 11 + 17)) > 0.62);
+    bool hJoint = inSafeBand && (ihash21(ivec2(colIdx * 3 + 7, rowIdx * 13 + seed)) > 0.52);
 
     float hDark = (hJoint && localY == 0) ? 1.0 : 0.0;
     float hLip  = (hJoint && localY == 1) ? 1.0 : 0.0;
@@ -99,36 +98,36 @@ void main() {
     float texel = 0.22;
 
     if (matId < 0.5) {
-        // Refined, clean straight-lined carved limestone masonry front face (zero irregular blotches!).
+        // Refined, stately monolithic carved limestone front face (clean top crown, sparse architectural joints!).
         ivec2 cell = ivec2(floor(worldPos.xy / texel));
         float vertBand = clamp((worldPos.y + 1.4) / 7.0, 0.0, 1.0);
         albedo *= mix(0.90, 1.10, vertBand);
 
-        vec3 masonry = cleanAshlarMasonry(cell, seed);
-        albedo += vec3(masonry.z + fineGrain(cell));
-        albedo = mix(albedo, albedo * 0.58, masonry.x * 0.78);
-        albedo = mix(albedo, min(vec3(1.0), albedo * 1.16), masonry.y * 0.65);
+        vec3 masonry = cleanAshlarMasonry(cell, worldPos.y, seed);
+        albedo += vec3(masonry.z + fineGrain(cell) * 0.75);
+        albedo = mix(albedo, albedo * 0.68, masonry.x * 0.72);
+        albedo = mix(albedo, min(vec3(1.0), albedo * 1.14), masonry.y * 0.58);
     } else if (matId < 1.5) {
-        // Clean straight horizontal cut-stone strata on left/right 3D extruded walls!
+        // Clean cut-stone side walls with sparse mid-height architectural seam (unbroken upper crown!).
         ivec2 wallCell = ivec2(floor(vec2(worldPos.z, worldPos.y) / texel));
-        int wy = imod(wallCell.y, 8);
-        int wRow = int(floor(float(wallCell.y) / 8.0));
-        int wCol = int(floor(float(wallCell.x + imod(wRow, 2) * 6) / 12.0));
-        albedo += vec3(slabTone(ivec2(wCol, wRow + 19)) * 0.8 + fineGrain(wallCell) * 0.7);
-        if (wy == 0) {
-            albedo *= 0.68;
+        int wy = imod(wallCell.y, 14);
+        int wRow = int(floor(float(wallCell.y) / 14.0));
+        int wCol = int(floor(float(wallCell.x + imod(wRow, 2) * 10) / 20.0));
+        albedo += vec3(slabTone(ivec2(wCol, wRow + 19)) * 0.7 + fineGrain(wallCell) * 0.6);
+        if (wy == 0 && worldPos.y > -0.35 && worldPos.y < 3.65) {
+            albedo *= 0.76;
         }
         float depthAO = clamp(1.0 + worldPos.z * 0.068, 0.42, 1.0);
         albedo *= depthAO;
     } else if (matId < 2.5) {
-        // Clean cut dark-basalt 3D underside extrusion with crisp straight block lines & physical overhang AO!
+        // Clean dark-basalt 3D underside extrusion with subtle wide architectural blocks & overhang AO!
         ivec2 botCell = ivec2(floor(vec2(worldPos.x, worldPos.z) / texel));
-        int bx = imod(botCell.x, 12);
-        int bCol = int(floor(float(botCell.x) / 12.0));
-        int bRow = int(floor(float(botCell.y) / 10.0));
-        albedo += vec3(slabTone(ivec2(bCol + 31, bRow)) * 0.55 + fineGrain(botCell) * 0.5);
+        int bx = imod(botCell.x, 22);
+        int bCol = int(floor(float(botCell.x) / 22.0));
+        int bRow = int(floor(float(botCell.y) / 16.0));
+        albedo += vec3(slabTone(ivec2(bCol + 31, bRow)) * 0.5 + fineGrain(botCell) * 0.45);
         if (bx == 0) {
-            albedo *= 0.74;
+            albedo *= 0.80;
         }
         float overhangCrease = mix(0.64, 1.0, smoothstep(0.0, -1.6, worldPos.z));
         float depthFade = clamp(1.0 + worldPos.z * 0.072, 0.36, 1.0);

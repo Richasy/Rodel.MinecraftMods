@@ -302,13 +302,15 @@ public final class TitleScreenView {
         Box meta = Ui.row()
             .id("title-meta-badge")
             .absolute()
-            .left(pad)
-            .bottom(compact ? 20f : 26f)
+            .left(0f)
+            .right(0f)
+            .bottom(compact ? 18f : 24f)
+            .justifyContent(AlignContent.CENTER)
             .children(
-                Ui.label(state.versionLine())
-                    .fontRole(FontRole.UI_REGULAR)
-                    .fontSize(12f)
-                    .color(t -> t.isLight() ? 0xAA182028 : 0xAAE5E3DD)
+                Ui.label(state.versionLine().toUpperCase())
+                    .fontRole(FontRole.UI_SEMIBOLD)
+                    .fontSize(11f)
+                    .color(t -> t.isLight() ? 0xAA182028 : 0xB0E5E3DD)
             );
 
         Box util = buildMinimalUtilityRow(state.utilityActions())
