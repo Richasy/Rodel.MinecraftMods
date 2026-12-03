@@ -44,18 +44,26 @@ public final class EditorialButton extends UiNode<EditorialButton> {
     private boolean enabled = true;
     private float fontSize = 15f;
     private float iconSize = 16f;
-    private float cornerRadius = 2f;
+    private float cornerRadius = 4f;
+    private boolean selected;
     private String tooltip;
     private Runnable onClick;
 
-    // Zero-latency instant hover lock (0ms enter delay) with ultra-clean 65ms soft release fade!
-    private float hoverLevel;
+    // Fast, crisp per-item spring for silky hover background + text animation (zero cross-item rolling lag!).
+    private static final SpringSpec CRISP_HOVER = new SpringSpec(520f, 0.96f, 0.002f);
+    private final SpringMotion hoverAnim = new SpringMotion(0f, CRISP_HOVER);
+    private final SpringMotion selectAnim = new SpringMotion(0f, SpringSpec.SNAPPY);
     private final SpringMotion pressAnim = new SpringMotion(0f, SpringSpec.STIFF);
     private float sheenProgress = 1f;
     private boolean wasHovered;
 
     public EditorialButton(String label) {
         this.label = label != null ? label : "";
+    }
+
+    public EditorialButton selected(boolean selected) {
+        this.selected = selected;
+        return this;
     }
 
     public EditorialButton label(String label) {
@@ -155,16 +163,11 @@ public final class EditorialButton extends UiNode<EditorialButton> {
             sheenProgress = 1f;
         }
 
-        // Instant pointer lock on enter (0ms interaction latency!), crisp 65ms release fade on exit.
-        if (activeHover) {
-            hoverLevel = 1f;
-        } else if (instant) {
-            hoverLevel = 0f;
-        } else {
-            hoverLevel = Math.max(0f, hoverLevel - Math.max(0.001f, deltaSeconds) * 15f);
-        }
-
+        hoverAnim.setTarget(activeHover ? 1f : 0f);
+        selectAnim.setTarget(selected ? 1f : 0f);
         pressAnim.setTarget(enabled && isPressed() ? 1f : 0f);
+        hoverAnim.advance(deltaSeconds, instant);
+        selectAnim.advance(deltaSeconds, instant);
         pressAnim.advance(deltaSeconds, instant);
     }
 
@@ -197,7 +200,7 @@ public final class EditorialButton extends UiNode<EditorialButton> {
     protected void render(SceneCanvas canvas, UiContext ctx) {
         UiTheme theme = ctx.theme();
         boolean hc = theme.isHighContrast();
-        float hT = hoverLevel;
+        float hT = hoverAnim.value();
         float pT = pressAnim.value();
         Rect r = bounds();
 
@@ -264,8 +267,8 @@ public final class EditorialButton extends UiNode<EditorialButton> {
         float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, fontSize);
 
         if (!metaRight.isEmpty()) {
-            // Spatially rock-solid primary CTA: zero jitter/sliding away from the cursor!
-            float cx = shifted.x() + 20f;
+            // Smooth per-item primary CTA hover micro-focus (crisp +2.5px inward balance, zero lag!).
+            float cx = shifted.x() + 20f + hT * 2.5f;
             if (icon != null) {
                 canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, ink);
                 cx += iconSize + 10f;
@@ -273,7 +276,7 @@ public final class EditorialButton extends UiNode<EditorialButton> {
             canvas.text(label, cx, cy - lineH * 0.5f, shifted.width() - 124f, FontRole.UI_BOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
             float metaH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, 10.5f);
             float metaW = ctx.textMeasurer().measureWidth(metaRight, FontRole.UI_SEMIBOLD, 10.5f);
-            canvas.text(metaRight, shifted.right() - 20f - metaW, cy - metaH * 0.5f, metaW + 4f, FontRole.UI_SEMIBOLD, 10.5f, metaInk, DrawCommand.TextAlign.LEFT, false);
+            canvas.text(metaRight, shifted.right() - 20f - hT * 2.5f - metaW, cy - metaH * 0.5f, metaW + 4f, FontRole.UI_SEMIBOLD, 10.5f, metaInk, DrawCommand.TextAlign.LEFT, false);
         } else {
             drawCenteredIconAndText(canvas, ctx, shifted, cy, FontRole.UI_BOLD, ink, ink);
         }
@@ -320,33 +323,41 @@ public final class EditorialButton extends UiNode<EditorialButton> {
     }
 
     private void renderTypoVertical(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, boolean light) {
-        // Zero-latency direct hover response right on the active row (no rolling/chasing bar!).
-        if (hT > 0.01f) {
-            int wash = light
-                ? ColorUtil.withAlpha(0xFF101820, hT * (0.09f + pT * 0.05f))
-                : ColorUtil.withAlpha(0xFFFFFFFF, hT * (0.12f + pT * 0.05f));
-            int border = light
-                ? ColorUtil.withAlpha(0xFF101820, hT * 0.14f)
-                : ColorUtil.withAlpha(0xFFFFFFFF, hT * 0.16f);
-            canvas.surface(r, 4f, wash, wash, 0.75f, border, BevelStyle.FLAT, 0, 0, 0);
+        float sT = selectAnim.value();
+        float bgT = Math.max(hT, sT * 0.72f);
 
-            float barH = r.height() * (0.52f - pT * 0.08f);
-            Rect indicator = new Rect(r.x(), r.y() + (r.height() - barH) * 0.5f, 3f, barH);
+        // Smooth per-item Fluent hover background & subtle border animation (no cross-item rolling!).
+        if (bgT > 0.01f) {
+            int wash = light
+                ? ColorUtil.withAlpha(0xFF101820, bgT * (0.09f + pT * 0.05f))
+                : ColorUtil.withAlpha(0xFFFFFFFF, bgT * (0.11f + pT * 0.05f));
+            int border = light
+                ? ColorUtil.withAlpha(0xFF101820, bgT * 0.13f)
+                : ColorUtil.withAlpha(0xFFFFFFFF, bgT * 0.15f);
+            canvas.surface(r, 5f, wash, wash, 0.75f, border, BevelStyle.FLAT, 0, 0, 0);
+        }
+
+        // Authentic Fluent Selection Indicator pill — ONLY rendered when this item is genuinely selected!
+        if (sT > 0.01f) {
+            float barH = r.height() * (0.46f * sT);
+            Rect indicator = new Rect(r.x() + 1f, r.y() + (r.height() - barH) * 0.5f, 3f, barH);
             int barCol = light
-                ? ColorUtil.withAlpha(0xFF141B22, hT)
-                : ColorUtil.withAlpha(0xFFF6F2EA, hT);
+                ? ColorUtil.withAlpha(0xFF141B22, sT)
+                : ColorUtil.withAlpha(0xFFF6F2EA, sT);
             canvas.surface(indicator, 1.5f, barCol, barCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
         }
 
-        // Spatially rock-solid layout under the pointer (zero text sliding/jumping!).
-        float cx = r.x() + 18f;
+        // Smooth, refined per-item text & icon hover animation (+3.5px gentle glide + contrast bloom).
+        float slide = hT * 3.5f - pT * 1.0f;
+        float cx = r.x() + 16f + slide;
         float cy = r.y() + r.height() * 0.5f;
+        float active = Math.max(hT, sT);
         int ink = light
-            ? ColorUtil.lerp(0xCC182028, 0xFF0A0E13, hT)
-            : ColorUtil.lerp(0xD8ECEAE4, 0xFFFFFFFF, hT);
+            ? ColorUtil.lerp(0xC8182028, 0xFF0A0E13, active)
+            : ColorUtil.lerp(0xCCE6E4DE, 0xFFFFFFFF, active);
         int iconCol = light
-            ? ColorUtil.lerp(0xAA25303B, 0xFF0A0E13, hT)
-            : ColorUtil.lerp(0xB8E0DDD6, 0xFFFFFFFF, hT);
+            ? ColorUtil.lerp(0xA425303B, 0xFF0A0E13, active)
+            : ColorUtil.lerp(0xA8DDDAD2, 0xFFFFFFFF, active);
 
         if (icon != null) {
             canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, iconCol);
@@ -359,9 +370,9 @@ public final class EditorialButton extends UiNode<EditorialButton> {
             float metaH = ctx.textMeasurer().lineHeight(FontRole.UI_REGULAR, 10.5f);
             float metaW = ctx.textMeasurer().measureWidth(metaRight, FontRole.UI_REGULAR, 10.5f);
             int metaCol = light
-                ? ColorUtil.lerp(0x801A242E, 0xDD10161C, hT)
-                : ColorUtil.lerp(0x80E5E2DA, 0xEEF6F3EC, hT);
-            canvas.text(metaRight, r.right() - 16f - metaW, cy - metaH * 0.5f, metaW + 4f, FontRole.UI_REGULAR, 10.5f, metaCol, DrawCommand.TextAlign.LEFT, false);
+                ? ColorUtil.lerp(0x781A242E, 0xDC10161C, active)
+                : ColorUtil.lerp(0x78E5E2DA, 0xEEF6F3EC, active);
+            canvas.text(metaRight, r.right() - 16f - hT * 2.5f - metaW, cy - metaH * 0.5f, metaW + 4f, FontRole.UI_REGULAR, 10.5f, metaCol, DrawCommand.TextAlign.LEFT, false);
         }
     }
 
