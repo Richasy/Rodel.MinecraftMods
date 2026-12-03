@@ -1,13 +1,38 @@
+# Gradle & build outputs
 .gradle/
+**/.gradle/
 build/
+**/build/
 out/
+**/out/
+.kotlin/
+
+# Minecraft / Loom runtime & crash outputs
 run/
+**/run/
 logs/
+**/logs/
+crash-reports/
 *.log
+hs_err_pid*.log
+replay_pid*.log
+*.hprof
+
+# Built JARs (keep Gradle Wrapper JAR)
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDEs & OS files
 *.iml
 .idea/
 .vscode/
+.eclipse/
+.classpath
+.project
+.settings/
+bin/
 .DS_Store
 Thumbs.db
 *.tmp
+*.swp
 artifacts/

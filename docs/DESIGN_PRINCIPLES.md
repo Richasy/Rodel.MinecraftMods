@@ -49,3 +49,19 @@ These principles were forged through iterative live 4K hardware review and are *
   - Burnished metallic gold-amber gradient floating 3D `JAVA EDITION` letters beneath (zero background box).
   - Bold, uniform, aspect-corrected solid jet-black graphic outer contour (`rodel_poster_resolve`, 16-tap RGSS supersampling) — zero fake blurry drop shadow, zero jagged edges.
   - Placement: Anchored cleanly atop the left column in `SIDEBAR` style (leaving 100% of the right 4K vista open); monumental upper-center hero in `CENTERED` style.
+
+## 6. Desktop-First Control Modernization & Workflow Rethinking
+
+- **Never clone legacy vanilla Minecraft controls**:
+  - Vanilla Minecraft's click-to-cycle buttons (`Graphics: Fancy` → click → `Fabulous` → click → `Fast`, or `Fullscreen: ON/OFF` rendered as a generic button) are a poor desktop UX pattern and are **explicitly forbidden** in redesigned screens.
+  - Map every setting and command to its authentic desktop UI control:
+    - Boolean options → **`ToggleSwitch`** (immediate visual state, zero guessing).
+    - Small mutually exclusive sets (2–4 options, e.g., Difficulty, Gamemode, Graphics Quality) → **`SegmentedControl`** or radio strip.
+    - Larger discrete option lists (5+ options, languages, audio devices, resolutions, shaders) → **`ComboBox`** (dropdown popup with search/scroll).
+    - Continuous numeric values → **`Slider`** with crisp direct numeric readout & keyboard stepping.
+    - Search/filter/naming → native **`TextInput` / `SearchBox`** with selection, clipboard, and IME awareness.
+- **First-class reusable & extensible widget library**:
+  - `:core` must provide a complete, composable desktop control library (`Button`, `ToggleSwitch`, `Slider`, `ComboBox`, `SegmentedControl`, `TextInput`, `Tabs`/`NavRail`, `ListView`/`ScrollArea`, `Dialog`/`Flyout`/`Drawer`, `Badge`, `Card`) plus clean extension points so external mods can build custom controls on top of `UiNode`, `UiTheme`, `MotionController`, and `DrawCommand.Custom`.
+- **Rethink Minecraft screen hierarchy & workflows (do NOT blindly replicate vanilla navigation)**:
+  - Treat vanilla's deeply nested modal button grids (e.g., `Options → Video Settings / Music & Sounds / Controls → Key Binds / Mouse Settings / Accessibility / Language`) as legacy debt, not a blueprint.
+  - Consolidate related tasks into shallow, high-clarity desktop workflows (e.g., a unified **Settings Workbench** with left category navigation rail + live search bar + instant-apply sections; streamlined **Singleplayer / Multiplayer Hub** with search, sort, quick-launch, and inline world/server details; clean **Create World** workspace without redundant nested sub-screens) — always minimizing clicks while keeping full compatibility with Minecraft's underlying `OptionInstance`, `WorldList`, `ServerList`, and Mod Menu / third-party mod hooks.
