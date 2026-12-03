@@ -242,13 +242,13 @@ public final class UiRoot {
                 true
             );
         } else {
-            // Sleek rounded Fluent frosted-glass Acrylic tooltip matching the modern rounded utility controls.
+            // Sleek rounded Fluent frosted-glass Acrylic tooltip with soft grounded shadow (no hollow offset tray!).
             boolean light = theme.isLight();
             float radius = 6f;
-            int bgTint = light ? 0xE8F6F8FC : 0xCC12171F;
-            int borderCol = light ? 0x24141B22 : 0x2AFFFFFF;
+            int bgTint = light ? 0xE8F6F8FC : 0xD012171F;
+            int borderCol = light ? 0x26141B22 : 0x2EFFFFFF;
             int inkCol = light ? 0xFF141B22 : 0xFFF3F1EC;
-            canvas.shadow(box, radius, 10f, 0f, 0f, 4f, light ? 0x260A121C : 0x5A000000, false, true);
+            canvas.shadow(box, radius, 12f, 0f, 0f, 2f, light ? 0x240A121C : 0x48000000, false, false);
             canvas.acrylic(box, radius, bgTint, 16f);
             canvas.surface(box, radius, 0, 0, 0.85f, borderCol, BevelStyle.FLAT, 0, 0, 0);
             canvas.text(

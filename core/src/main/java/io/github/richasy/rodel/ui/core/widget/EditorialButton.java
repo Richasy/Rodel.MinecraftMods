@@ -234,77 +234,145 @@ public final class EditorialButton extends UiNode<EditorialButton> {
     }
 
     private void renderPrimarySolid(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, boolean light) {
-        // Tactile lift on hover (-1.5px), crisp depression on press (+1.5px).
-        float liftY = -hT * 1.5f + pT * 2.0f;
-        Rect shifted = new Rect(r.x(), r.y() + liftY, r.width(), r.height());
+        // Authentic RMCL tactile bevel craftsmanship: crisp 90-degree architectural geometry (radius=0),
+        // tight soft contact shadow, connected 4-sided raised/recessed bevel rim, and signature
+        // crisp top-left L-shaped specular corner highlight ("左上角的高光直角")!
+        boolean pressed = pT > 0.35f;
+        float radius = 0f;
 
-        canvas.shadow(shifted, cornerRadius, 12f + hT * 6f, 0f, 0f, 5f + hT * 2f - pT * 2f,
-            light ? 0x380A121C : 0x7A000000, false, true);
+        canvas.shadow(r, radius, pressed ? 3f : 8f, 0f, 0f, pressed ? 1f : 2.5f,
+            light ? 0x260A121C : 0x4E000000, false, false);
 
         int fillTop = light
-            ? ColorUtil.lerp(0xFF151C24, 0xFF1F2A36, hT)
-            : ColorUtil.lerp(0xFFF4F1EB, 0xFFFFFFFF, hT);
+            ? ColorUtil.lerp(0xFF1F2B38, 0xFF2B3A4B, hT)
+            : ColorUtil.lerp(0xFFEBE6DC, 0xFFF7F4EE, hT);
         int fillBot = light
-            ? ColorUtil.lerp(0xFF0E141A, 0xFF17202B, hT)
-            : ColorUtil.lerp(0xFFEAE5DC, 0xFFF9F7F2, hT);
-        if (pT > 0.02f) {
-            fillTop = ColorUtil.lerp(fillTop, light ? 0xFF0A0F14 : 0xFFDAD5CB, pT);
-            fillBot = ColorUtil.lerp(fillBot, light ? 0xFF080C10 : 0xFFD2CCC1, pT);
+            ? ColorUtil.lerp(0xFF141C25, 0xFF1D2733, hT)
+            : ColorUtil.lerp(0xFFDDD6C9, 0xFFEBE6DC, hT);
+        if (pressed) {
+            fillTop = light ? 0xFF0E141C : 0xFFD2CBBB;
+            fillBot = light ? 0xFF151E29 : 0xFFDDD6C9;
         }
-        int border = light ? 0x33FFFFFF : 0xFFFFFFFF;
-        canvas.surface(shifted, cornerRadius, fillTop, fillBot, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+        int frameBorder = light
+            ? ColorUtil.lerp(0xFF0A0F15, 0xFF394F68, hT)
+            : ColorUtil.lerp(0xFF8E877A, 0xFFB8B0A0, hT);
+
+        // Connected 4-sided raised/recessed bevel colors seamlessly integrated with the button face.
+        int bevelHi = light
+            ? (pressed ? 0xB806090D : ColorUtil.lerp(0x52FFFFFF, 0x80FFFFFF, hT))
+            : (pressed ? 0x78554E45 : 0xFAFFFFFF);
+        int bevelLo = light
+            ? (pressed ? 0x38FFFFFF : 0xE005080C)
+            : (pressed ? 0xB8FFFFFF : ColorUtil.lerp(0xCC999081, 0xB0999081, hT));
+
+        canvas.surface(r, radius, fillTop, fillBot, 1f, frameBorder, BevelStyle.FLAT, 0, 0, 0);
+
+        // Connected 4-sided structural bevel strips flush inside the 1px architectural frame.
+        float ix0 = r.x() + 1f;
+        float iy0 = r.y() + 1f;
+        float iw = Math.max(0f, r.width() - 2f);
+        float ih = Math.max(0f, r.height() - 2f);
+        float topW = pressed ? 2.5f : 2.0f;
+        float leftW = pressed ? 2.0f : 1.5f;
+        float botW = pressed ? 1.5f : 3.5f;
+        float rightW = pressed ? 1.5f : 2.0f;
+        if (iw > 6f && ih > 6f) {
+            canvas.surface(new Rect(ix0, iy0, iw, topW), 0f, bevelHi, bevelHi, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            canvas.surface(new Rect(ix0, iy0, leftW, ih), 0f, ColorUtil.withAlpha(bevelHi, 0.72f), ColorUtil.withAlpha(bevelHi, 0.72f), 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            canvas.surface(new Rect(ix0, iy0 + ih - botW, iw, botW), 0f, bevelLo, bevelLo, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            canvas.surface(new Rect(ix0 + iw - rightW, iy0, rightW, ih), 0f, ColorUtil.withAlpha(bevelLo, 0.78f), ColorUtil.withAlpha(bevelLo, 0.78f), 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+        }
+
+        // Signature RMCL top-left crisp specular L-corner highlight ("左上角的高光直角", hidden while pressed).
+        if (enabled && !pressed && iw > 16f && ih > 16f) {
+            int glint = light
+                ? ColorUtil.lerp(0x88FFFFFF, 0xCCFFFFFF, hT)
+                : 0xFFFFFFFF;
+            float gx = r.x() + 5f;
+            float gy = r.y() + 5f;
+            canvas.surface(new Rect(gx, gy, 8f, 1.5f), 0f, glint, glint, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            canvas.surface(new Rect(gx, gy, 1.5f, 8f), 0f, glint, glint, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+        }
 
         // Subtle warm directional sheen sweeping across the CTA surface on hover enter.
-        if (sheenProgress < 0.99f && hT > 0.05f) {
-            float sheenW = shifted.width() * 0.36f;
-            float sheenX = shifted.x() - sheenW + (shifted.width() + sheenW * 2f) * sheenProgress;
-            float sheenAlpha = (float) Math.sin(sheenProgress * Math.PI) * (light ? 0.14f : 0.32f);
-            canvas.pushClip(shifted);
-            Rect band = new Rect(sheenX, shifted.y(), sheenW, shifted.height());
+        if (sheenProgress < 0.99f && hT > 0.05f && !pressed) {
+            float sheenW = r.width() * 0.36f;
+            float sheenX = r.x() - sheenW + (r.width() + sheenW * 2f) * sheenProgress;
+            float sheenAlpha = (float) Math.sin(sheenProgress * Math.PI) * (light ? 0.14f : 0.24f);
+            canvas.pushClip(r);
+            Rect band = new Rect(sheenX, r.y(), sheenW, r.height());
             int midCol = ColorUtil.withAlpha(0xFFFFFFFF, sheenAlpha);
             canvas.shadeGradient(new Rect(band.x(), band.y(), band.width() * 0.5f, band.height()), 0x00FFFFFF, midCol, true);
             canvas.shadeGradient(new Rect(band.x() + band.width() * 0.5f, band.y(), band.width() * 0.5f, band.height()), midCol, 0x00FFFFFF, true);
             canvas.popClip();
         }
 
-        int ink = light ? 0xFFF5F3EE : 0xFF121518;
-        int metaInk = light ? ColorUtil.lerp(0x99F5F3EE, 0xDDF5F3EE, hT) : ColorUtil.lerp(0x88121518, 0xCC121518, hT);
-        float cy = shifted.y() + shifted.height() * 0.5f;
+        int ink = light ? 0xFFF5F3EE : 0xFF14181D;
+        int metaInk = light ? ColorUtil.lerp(0x99F5F3EE, 0xDDF5F3EE, hT) : ColorUtil.lerp(0x8814181D, 0xCC14181D, hT);
+        // Subtle tactile press depth: content shifts +1px down inside the fixed frame when pressed!
+        float pressContentShift = pressed ? 1.0f : -0.5f;
+        float cy = r.y() + r.height() * 0.5f + pressContentShift;
         float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, fontSize);
 
         if (!metaRight.isEmpty()) {
-            // Smooth per-item primary CTA hover micro-focus (crisp +2.5px inward balance, zero lag!).
-            float cx = shifted.x() + 20f + hT * 2.5f;
+            float cx = r.x() + 20f + hT * 2.5f;
             if (icon != null) {
                 canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, ink);
                 cx += iconSize + 10f;
             }
-            canvas.text(label, cx, cy - lineH * 0.5f, shifted.width() - 124f, FontRole.UI_BOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
+            canvas.text(label, cx, cy - lineH * 0.5f, r.width() - 124f, FontRole.UI_BOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
             float metaH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, 10.5f);
             float metaW = ctx.textMeasurer().measureWidth(metaRight, FontRole.UI_SEMIBOLD, 10.5f);
-            canvas.text(metaRight, shifted.right() - 20f - hT * 2.5f - metaW, cy - metaH * 0.5f, metaW + 4f, FontRole.UI_SEMIBOLD, 10.5f, metaInk, DrawCommand.TextAlign.LEFT, false);
+            canvas.text(metaRight, r.right() - 20f - hT * 2.5f - metaW, cy - metaH * 0.5f, metaW + 4f, FontRole.UI_SEMIBOLD, 10.5f, metaInk, DrawCommand.TextAlign.LEFT, false);
         } else {
-            drawCenteredIconAndText(canvas, ctx, shifted, cy, FontRole.UI_BOLD, ink, ink);
+            drawCenteredIconAndText(canvas, ctx, r, cy, FontRole.UI_BOLD, ink, ink);
         }
     }
 
     private void renderMatteOutline(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, boolean light) {
+        boolean pressed = pT > 0.35f;
+        float radius = 0f;
         int bgTint = light
             ? ColorUtil.lerp(0x99F4F6FA, 0xCCF9FBFD, hT)
-            : ColorUtil.lerp(0x8810161B, 0xB81E272E, hT);
-        if (pT > 0.02f) {
-            bgTint = ColorUtil.lerp(bgTint, light ? 0xDDE5EAF0 : 0xD40A0E12, pT);
+            : ColorUtil.lerp(0x9010161D, 0xBE1C2530, hT);
+        if (pressed) {
+            bgTint = light ? 0xDDE2E7EE : 0xD80A0E14;
         }
-        canvas.acrylic(r, cornerRadius, bgTint, 18f);
+        canvas.shadow(r, radius, pressed ? 3f : 7f, 0f, 0f, pressed ? 1f : 2f,
+            light ? 0x1E0A121C : 0x44000000, false, false);
+        canvas.acrylic(r, radius, bgTint, 18f);
+
         int border = light
-            ? ColorUtil.lerp(0x44141B22, 0xAA141B22, hT)
-            : ColorUtil.lerp(0x55F3EFE8, 0xCCF3EFE8, hT);
-        canvas.surface(r, cornerRadius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            ? ColorUtil.lerp(0x4A141B22, 0xA8141B22, hT)
+            : ColorUtil.lerp(0x58F3EFE8, 0xCCF3EFE8, hT);
+        canvas.surface(r, radius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+
+        // Connected 4-sided raised/recessed bevel + signature RMCL top-left specular L-corner glint!
+        float ix0 = r.x() + 1f;
+        float iy0 = r.y() + 1f;
+        float iw = Math.max(0f, r.width() - 2f);
+        float ih = Math.max(0f, r.height() - 2f);
+        int bevHi = pressed ? (light ? 0x260A121C : 0x55000000) : (light ? 0x99FFFFFF : 0x38FFFFFF);
+        int bevLo = pressed ? (light ? 0x44FFFFFF : 0x1EFFFFFF) : (light ? 0x2E0A121C : 0x78000000);
+        if (iw > 6f && ih > 6f) {
+            canvas.surface(new Rect(ix0, iy0, iw, 1.5f), 0f, bevHi, bevHi, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            canvas.surface(new Rect(ix0, iy0, 1.5f, ih), 0f, ColorUtil.withAlpha(bevHi, 0.7f), ColorUtil.withAlpha(bevHi, 0.7f), 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            canvas.surface(new Rect(ix0, iy0 + ih - 3.0f, iw, 3.0f), 0f, bevLo, bevLo, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            canvas.surface(new Rect(ix0 + iw - 2.0f, iy0, 2.0f, ih), 0f, ColorUtil.withAlpha(bevLo, 0.75f), ColorUtil.withAlpha(bevLo, 0.75f), 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+        }
+        if (enabled && !pressed && iw > 16f && ih > 16f) {
+            int glint = light
+                ? ColorUtil.lerp(0x88FFFFFF, 0xCCFFFFFF, hT)
+                : ColorUtil.lerp(0x55FFFFFF, 0x99FFFFFF, hT);
+            canvas.surface(new Rect(r.x() + 5f, r.y() + 5f, 7f, 1.5f), 0f, glint, glint, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            canvas.surface(new Rect(r.x() + 5f, r.y() + 5f, 1.5f, 7f), 0f, glint, glint, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+        }
 
         int ink = light
             ? ColorUtil.lerp(0xFF1C232B, 0xFF0A0E13, hT)
             : ColorUtil.lerp(0xFFECEAE4, 0xFFFFFFFF, hT);
-        drawCenteredIconAndText(canvas, ctx, r, r.y() + r.height() * 0.5f, FontRole.UI_SEMIBOLD, ink, ink);
+        float cy = r.y() + r.height() * 0.5f + (pressed ? 1.0f : -0.5f);
+        drawCenteredIconAndText(canvas, ctx, r, cy, FontRole.UI_SEMIBOLD, ink, ink);
     }
 
     private void renderTypoHorizontal(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, boolean light) {

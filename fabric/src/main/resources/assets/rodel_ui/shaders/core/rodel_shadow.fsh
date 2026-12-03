@@ -42,10 +42,10 @@ float blurredRoundedBox(vec2 p, vec2 b, float corner, float sigma) {
     float high = p.y + b.y;
     float start = clamp(-3.0 * sigma, low, high);
     float end = clamp(3.0 * sigma, low, high);
-    float dy = (end - start) / 4.0;
+    float dy = (end - start) / 8.0;
     float y = start + dy * 0.5;
     float sum = 0.0;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 8; i++) {
         sum += shadowIntegralX(p.x, p.y - y, sigma, corner, b) * gaussian1d(y, sigma) * dy;
         y += dy;
     }
@@ -60,18 +60,15 @@ void main() {
     bool inset = shadowFlags.x > 0.5;
     bool cutout = shadowFlags.y > 0.5;
 
-    float boxCov = (inset || cutout) ? clamp(0.5 - roundedBoxSdf(localPos, halfSize, r) / aa, 0.0, 1.0) : 0.0;
-    if (cutout && !inset && boxCov >= 1.0) {
-        discard;
-    }
-
+    float boxCov = inset ? clamp(0.5 - roundedBoxSdf(localPos, halfSize, r) / aa, 0.0, 1.0) : 0.0;
     vec2 shape = halfSize + (inset ? -spread : spread);
     float corner = r > 0.0001 ? max(0.0, r + (inset ? -spread : spread)) : 0.0;
     float shadow = (shape.x > 0.0 && shape.y > 0.0)
         ? blurredRoundedBox(localPos, shape, min(corner, min(shape.x, shape.y)), sigma)
         : 0.0;
 
-    float alpha = inset ? boxCov * (1.0 - shadow) : shadow * (1.0 - boxCov);
+    // Never punch a hollow hole through an offset drop shadow (cutout only applies to inset shadows).
+    float alpha = inset ? boxCov * (1.0 - shadow) : shadow;
     vec4 color = vec4(vertexColor.rgb, vertexColor.a * alpha) * ColorModulator;
     if (color.a <= 0.001) {
         discard;

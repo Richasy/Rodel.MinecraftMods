@@ -37,22 +37,22 @@ void main() {
     float fgAlpha = clamp(sumA * (1.0 / 16.0), 0.0, 1.0);
     vec3 fgRgb = sumA > 0.0005 ? (sumRgb / sumA) : vec3(0.0);
 
-    // Bold, crisp, iconic Minecraft graphic black outer contour around the entire 3D silhouette!
-    // Aspect-corrected circular dilation (2880x840 -> aspect 3.4286) guarantees uniform stroke thickness
-    // around every letter and 3D underside with silky anti-aliased edges and zero fake blurry drop shadow.
-    float radiusY = 0.0155;
+    // Bold, thick, iconic Minecraft graphic black outer contour around the entire 3D silhouette!
+    // 3 concentric aspect-corrected rings (20 angles each) keep even a bold 0.0295 stroke 100% solid & smooth.
+    float radiusY = 0.0295;
     float radiusX = radiusY * (840.0 / 2880.0);
     float maxRing = fgAlpha;
-    for (int k = 0; k < 16; k++) {
-        float ang = float(k) * (6.2831853 / 16.0);
+    for (int k = 0; k < 20; k++) {
+        float ang = float(k) * (6.2831853 / 20.0);
         vec2 dir = vec2(cos(ang) * radiusX, sin(ang) * radiusY);
         maxRing = max(maxRing, texture(Sampler0, texCoord0 + dir).a);
-        maxRing = max(maxRing, texture(Sampler0, texCoord0 + dir * 0.56).a);
+        maxRing = max(maxRing, texture(Sampler0, texCoord0 + dir * 0.66).a);
+        maxRing = max(maxRing, texture(Sampler0, texCoord0 + dir * 0.34).a);
     }
 
     // Crisp anti-aliased solid jet-black graphic stroke beneath the 16x SSAA 3D stone & metallic gold letters!
-    float outlineAlpha = smoothstep(0.18, 0.76, maxRing);
-    vec3 outlineRgb = vec3(0.035, 0.035, 0.042);
+    float outlineAlpha = smoothstep(0.16, 0.74, maxRing);
+    vec3 outlineRgb = vec3(0.025, 0.025, 0.032);
 
     float outAlpha = max(fgAlpha, outlineAlpha);
     vec3 outRgb = mix(outlineRgb, fgRgb, fgAlpha);
