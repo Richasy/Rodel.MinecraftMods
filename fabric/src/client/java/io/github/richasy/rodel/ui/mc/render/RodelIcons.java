@@ -1,6 +1,7 @@
 package io.github.richasy.rodel.ui.mc.render;
 
 import io.github.richasy.rodel.ui.core.scene.IconId;
+import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
 import io.github.richasy.rodel.ui.mc.render.IconSdfRenderState.Stroke;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -10,8 +11,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Analytic SDF continuous-line vector icon renderer (24x24 design grid) with smooth
- * device-pixel antialiasing and rounded stroke caps on Vulkan.
+ * Microsoft Fluent System Icons renderer backed by our device-pixel FreeType 2 Vulkan font engine
+ * ({@code FluentSystemIcons-Regular.ttf} + {@code FluentSystemIcons-Filled.ttf}), with analytic
+ * SDF continuous-line vector fallback when FreeType is unavailable.
  */
 public final class RodelIcons {
     private static final float STROKE_HALF = 0.85f;
@@ -25,9 +27,17 @@ public final class RodelIcons {
 
     private RodelIcons() {}
 
-    public static void draw(GuiGraphicsExtractor graphics, IconId icon, float x, float y, float size, int color) {
+    public static void draw(GuiGraphicsExtractor graphics, IconId icon, float x, float y, float size, int color, float designScale) {
         if (icon == null || size <= 0f || ((color >>> 24) & 0xFF) == 0) {
             return;
+        }
+        RodelFontEngine ft = RodelFontEngine.get();
+        if (ft.fluentIconsAvailable()) {
+            int cp = fluentCodePoint(icon);
+            boolean filled = useFilledFluentGlyph(icon);
+            if (cp > 0 && ft.emitFluentIcon(graphics, cp, filled, x, y, size, color, ft.currentDeviceScale(designScale))) {
+                return;
+            }
         }
         if (RodelPipelines.iconAvailable()) {
             List<Stroke> strokes = GEOMETRY.get(icon);
@@ -48,6 +58,32 @@ public final class RodelIcons {
             }
         }
         drawFallback(graphics, icon, x, y, size, color);
+    }
+
+    private static boolean useFilledFluentGlyph(IconId icon) {
+        return icon == IconId.PLAY;
+    }
+
+    private static int fluentCodePoint(IconId icon) {
+        return switch (icon) {
+            case PLAY -> 0xF610;          // ic_fluent_play_24_filled
+            case SERVER -> 0xF76C;        // ic_fluent_server_24_regular
+            case WORLD -> 0xF3DB;         // ic_fluent_earth_24_regular
+            case PEOPLE -> 0xF5A9;        // ic_fluent_people_24_regular
+            case SETTINGS -> 0xF6AA;      // ic_fluent_settings_24_regular
+            case EXIT -> 0xF6DA;          // ic_fluent_sign_out_24_regular
+            case ARROW_RIGHT -> 0xF182;   // ic_fluent_arrow_right_24_regular
+            case ARROW_LEFT -> 0xF15C;    // ic_fluent_arrow_left_24_regular
+            case THEME_LIGHT -> 0xF8A2;   // ic_fluent_weather_sunny_24_regular
+            case THEME_DARK -> 0xF87E;    // ic_fluent_weather_moon_24_regular
+            case ACCESSIBILITY -> 0xF104; // ic_fluent_accessibility_24_regular
+            case LANGUAGE -> 0xF834;      // ic_fluent_translate_24_regular
+            case LAYOUT -> 0xE8B1;        // ic_fluent_panel_left_24_regular
+            case PACK -> 0xF336;          // ic_fluent_cube_24_regular
+            case CHECK -> 0xF295;         // ic_fluent_checkmark_24_regular
+            case CLOSE -> 0xF36A;         // ic_fluent_dismiss_24_regular
+            case INFO -> 0xF4A4;          // ic_fluent_info_24_regular
+        };
     }
 
     private static List<Stroke> buildGeometry(IconId icon) {
@@ -94,6 +130,10 @@ public final class RodelIcons {
             }
             case ARROW_RIGHT -> path(out, 9.2f, 5.5f, 15.8f, 12f, 9.2f, 18.5f);
             case ARROW_LEFT -> path(out, 15.8f, 5.5f, 9.2f, 12f, 15.8f, 18.5f);
+            case LAYOUT -> {
+                box(out, 3.5f, 4.5f, 17f, 15f);
+                seg(out, 9.5f, 4.5f, 9.5f, 19.5f, STROKE_HALF);
+            }
             case PACK -> {
                 path(out, 12f, 3.2f, 20.5f, 7.8f, 20.5f, 16.4f, 12f, 21f, 3.5f, 16.4f, 3.5f, 7.8f, 12f, 3.2f);
                 path(out, 3.5f, 7.8f, 12f, 12.4f, 20.5f, 7.8f);

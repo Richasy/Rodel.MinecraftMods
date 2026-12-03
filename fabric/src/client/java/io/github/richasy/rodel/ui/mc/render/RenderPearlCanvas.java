@@ -79,7 +79,7 @@ public final class RenderPearlCanvas implements SceneCanvas {
             case DrawCommand.Acrylic ac -> emitAcrylic(ac);
             case DrawCommand.ShadeGradient g -> emitShadeGradient(g);
             case DrawCommand.Text t -> emitText(t);
-            case DrawCommand.Icon ic -> RodelIcons.draw(graphics, ic.icon(), ic.x(), ic.y(), ic.size(), applyOpacity(ic.color()));
+            case DrawCommand.Icon ic -> RodelIcons.draw(graphics, ic.icon(), ic.x(), ic.y(), ic.size(), applyOpacity(ic.color()), designScale);
             case DrawCommand.FocusRing fr -> emitFocusRing(fr);
             case DrawCommand.PosterTitle3D pt -> emitPosterTitle3D(pt);
             case DrawCommand.Atmosphere at -> emitAtmosphere(at);

@@ -44,7 +44,7 @@ public final class TitleScreenState {
         this.utilityActions = List.copyOf(utilityActions);
         this.themeMode = new Signal<>(initialThemeMode != null ? initialThemeMode : ThemeMode.DARK);
         this.highContrast = new Signal<>(initialHighContrast);
-        this.layoutVariant = new Signal<>(initialVariant != null ? initialVariant : TitleLayoutVariant.MONUMENT_CENTER);
+        this.layoutVariant = new Signal<>(initialVariant != null ? initialVariant : TitleLayoutVariant.SIDEBAR);
     }
 
     public String editionText() { return editionText; }

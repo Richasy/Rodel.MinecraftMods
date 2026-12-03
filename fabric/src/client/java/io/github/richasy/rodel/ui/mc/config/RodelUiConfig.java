@@ -22,7 +22,7 @@ public final class RodelUiConfig {
     private static volatile RodelUiConfig current;
 
     private String theme = "dark";
-    private String layoutVariant = "SWISS_EDITORIAL";
+    private String layoutVariant = "SIDEBAR";
     private String backdropMode = "STYLIZED_VISTA";
     private boolean fontSmoothing = true;
     private boolean titleScreenEnabled = true;
@@ -62,7 +62,7 @@ public final class RodelUiConfig {
     }
 
     public String layoutVariant() {
-        return layoutVariant != null ? layoutVariant : "SWISS_EDITORIAL";
+        return layoutVariant != null ? layoutVariant : "SIDEBAR";
     }
 
     public void setLayoutVariant(String variant) {

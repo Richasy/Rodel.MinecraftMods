@@ -294,11 +294,25 @@ public final class TitleScreenAdapter {
             this::onThemeButtonPressed
         ));
 
+        String layoutTip = "F8 · Sidebar / Centered";
+        utilitySpecs.add(new TitleAction(
+            "layout-toggle",
+            layoutTip,
+            IconId.LAYOUT,
+            false,
+            true,
+            layoutTip,
+            () -> {
+                playClickSound();
+                setLayoutVariant(layoutVariant().next(), true);
+            }
+        ));
+
         String backendLabel = detectBackendLabel();
         String versionLine = SharedConstants.getCurrentVersion().name() + "  ·  Fabric  ·  " + backendLabel;
         TitleLayoutVariant initialVariant = TitleLayoutVariant.parseOrDefault(
             RodelUiConfig.get().layoutVariant(),
-            TitleLayoutVariant.SWISS_EDITORIAL
+            TitleLayoutVariant.SIDEBAR
         );
 
         return new TitleScreenState(

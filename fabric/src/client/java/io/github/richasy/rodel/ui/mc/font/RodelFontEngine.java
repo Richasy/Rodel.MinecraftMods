@@ -25,6 +25,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,23 +36,27 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * True device-pixel Vulkan font engine powered by Minecraft's bundled LWJGL FreeType 2 library
- * and a dynamically shelf-packed 1024x1024 RenderPearl {@code R8_UNORM} GPU texture atlas.
+ * True device-pixel Vulkan font &amp; Microsoft Fluent System Icons engine powered by Minecraft's
+ * bundled LWJGL FreeType 2 library and a dynamically shelf-packed 1024x1024 RenderPearl
+ * {@code R8_UNORM} GPU texture atlas.
  *
- * <p>Unlike Minecraft's 9px-scaled bitmap font, every glyph is rasterized at its exact physical
- * framebuffer pixel height with Light Auto-Hinting, real horizontal kerning, multi-weight faces
- * (Regular / SemiBold / Bold), and unified Latin + CJK baseline alignment.
+ * <p>Unlike Minecraft's 9px-scaled bitmap font, every text glyph and Fluent icon is rasterized at
+ * its exact physical framebuffer pixel height with auto-hinting, real horizontal kerning,
+ * multi-weight faces (Regular / SemiBold / Bold), and 0.0px optical ink-box centering.
  */
 public final class RodelFontEngine {
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI-Font");
     private static final int ATLAS_SIZE = 1024;
     private static final int GLYPH_PAD = 1;
     private static final int LOAD_FLAGS = FreeType.FT_LOAD_RENDER | FreeType.FT_LOAD_TARGET_LIGHT;
+    private static final int ICON_LOAD_FLAGS = FreeType.FT_LOAD_RENDER | FreeType.FT_LOAD_TARGET_NORMAL;
+    private static final String FLUENT_REGULAR_RES = "/assets/rodel_ui/fonts/FluentSystemIcons-Regular.ttf";
+    private static final String FLUENT_FILLED_RES = "/assets/rodel_ui/fonts/FluentSystemIcons-Filled.ttf";
 
     private static volatile RodelFontEngine instance;
 
     private record FaceSet(FT_Face latin, ByteBuffer latinMem, FT_Face cjk, ByteBuffer cjkMem) {}
-    private record GlyphKey(FontRole role, int pixelSize, int codePoint) {}
+    private record GlyphKey(int faceTag, int pixelSize, int codePoint) {}
     private record GlyphMetrics(
         float u0, float v0, float u1, float v1,
         int bearingX, int bearingY, int width, int height,
@@ -60,6 +65,10 @@ public final class RodelFontEngine {
 
     private long ftLibrary;
     private final Map<FontRole, FaceSet> faces = new EnumMap<>(FontRole.class);
+    private FT_Face fluentRegularFace;
+    private ByteBuffer fluentRegularMem;
+    private FT_Face fluentFilledFace;
+    private ByteBuffer fluentFilledMem;
     private final Map<GlyphKey, GlyphMetrics> cache = new HashMap<>();
     private final Map<Long, float[]> opticalSpanCache = new HashMap<>();
 
@@ -91,18 +100,16 @@ public final class RodelFontEngine {
         return usable && RodelPipelines.textAvailable();
     }
 
+    public boolean fluentIconsAvailable() {
+        return isAvailable() && (fluentRegularFace != null || fluentFilledFace != null);
+    }
+
     public int cachedGlyphCount() {
         return cache.size();
     }
 
     private void initialize() {
         initialized = true;
-        String windir = System.getenv("WINDIR");
-        if (windir == null || windir.isBlank()) {
-            LOGGER.info("Windows system font directory not present; RodelFontEngine will fall back to Minecraft Font");
-            return;
-        }
-        Path fontsDir = Path.of(windir, "Fonts");
         try (MemoryStack stack = MemoryStack.stackPush()) {
             PointerBuffer libBuf = stack.mallocPointer(1);
             if (FreeType.FT_Init_FreeType(libBuf) != 0) {
@@ -111,26 +118,55 @@ public final class RodelFontEngine {
             }
             ftLibrary = libBuf.get(0);
 
-            FaceSet regular = loadFaceSet(fontsDir, "segoeui.ttf", "msyh.ttc");
-            FaceSet semibold = loadFaceSet(fontsDir, "seguisb.ttf", "msyhbd.ttc");
-            FaceSet bold = loadFaceSet(fontsDir, "segoeuib.ttf", "msyhbd.ttc");
-            if (regular == null) {
-                LOGGER.warn("Could not load Segoe UI / Microsoft YaHei system fonts; falling back to vanilla Font");
+            // Load bundled cross-platform MIT-licensed Microsoft Fluent System Icons TTFs.
+            fluentRegularMem = readResourceToDirectBuffer(FLUENT_REGULAR_RES);
+            fluentRegularFace = fluentRegularMem != null ? createFace(fluentRegularMem) : null;
+            fluentFilledMem = readResourceToDirectBuffer(FLUENT_FILLED_RES);
+            fluentFilledFace = fluentFilledMem != null ? createFace(fluentFilledMem) : null;
+
+            String windir = System.getenv("WINDIR");
+            if (windir != null && !windir.isBlank()) {
+                Path fontsDir = Path.of(windir, "Fonts");
+                FaceSet regular = loadFaceSet(fontsDir, "segoeui.ttf", "msyh.ttc");
+                FaceSet semibold = loadFaceSet(fontsDir, "seguisb.ttf", "msyhbd.ttc");
+                FaceSet bold = loadFaceSet(fontsDir, "segoeuib.ttf", "msyhbd.ttc");
+                if (regular != null) {
+                    faces.put(FontRole.UI_REGULAR, regular);
+                    faces.put(FontRole.UI_SEMIBOLD, semibold != null ? semibold : regular);
+                    faces.put(FontRole.UI_BOLD, bold != null ? bold : (semibold != null ? semibold : regular));
+                }
+            }
+
+            if (faces.isEmpty() && fluentRegularFace == null && fluentFilledFace == null) {
+                LOGGER.warn("Neither system fonts nor Fluent icon fonts loaded; falling back to vanilla Font");
                 return;
             }
-            faces.put(FontRole.UI_REGULAR, regular);
-            faces.put(FontRole.UI_SEMIBOLD, semibold != null ? semibold : regular);
-            faces.put(FontRole.UI_BOLD, bold != null ? bold : (semibold != null ? semibold : regular));
 
             createAtlas();
             usable = atlasTexture != null && atlasView != null;
             if (usable) {
-                LOGGER.info("RodelFontEngine initialized with device-pixel FreeType 2 + {}x{} Vulkan R8_UNORM atlas",
-                    ATLAS_SIZE, ATLAS_SIZE);
+                LOGGER.info(
+                    "RodelFontEngine initialized (FreeType 2 + {}x{} Vulkan R8_UNORM atlas, fluentIcons={})",
+                    ATLAS_SIZE, ATLAS_SIZE, fluentRegularFace != null
+                );
             }
         } catch (Throwable t) {
             LOGGER.warn("Failed to initialize FreeType Vulkan font engine; falling back to vanilla Font", t);
             usable = false;
+        }
+    }
+
+    private static ByteBuffer readResourceToDirectBuffer(String resourcePath) {
+        try (InputStream in = RodelFontEngine.class.getResourceAsStream(resourcePath)) {
+            if (in == null) {
+                return null;
+            }
+            byte[] bytes = in.readAllBytes();
+            ByteBuffer direct = MemoryUtil.memAlloc(bytes.length);
+            direct.put(bytes).flip();
+            return direct;
+        } catch (IOException e) {
+            return null;
         }
     }
 
@@ -388,8 +424,89 @@ public final class RodelFontEngine {
         return 0f;
     }
 
+    /**
+     * Renders a genuine Microsoft Fluent System Icon glyph at exact physical device pixels with
+     * 0.0px optical ink-box centering inside {@code [x, x + logicalSize] x [y, y + logicalSize]}.
+     */
+    public boolean emitFluentIcon(
+        GuiGraphicsExtractor graphics,
+        int codePoint,
+        boolean filled,
+        float x,
+        float y,
+        float logicalSize,
+        int argbColor,
+        float deviceScale
+    ) {
+        if (!fluentIconsAvailable() || codePoint <= 0 || logicalSize <= 0f) {
+            return false;
+        }
+        FT_Face face = filled
+            ? (fluentFilledFace != null ? fluentFilledFace : fluentRegularFace)
+            : (fluentRegularFace != null ? fluentRegularFace : fluentFilledFace);
+        if (face == null) {
+            return false;
+        }
+        if (atlasTexture == null || atlasTexture.isClosed()) {
+            createAtlas();
+        }
+        // Slight 1.06x optical scale compensates for Fluent 24px grid's built-in 2px internal padding.
+        int pxSize = Math.max(10, Math.min(96, Math.round(logicalSize * deviceScale * 1.06f)));
+        int faceTag = filled ? 101 : 100;
+        GlyphMetrics g = getOrRasterizeSingleFace(faceTag, face, pxSize, codePoint, ICON_LOAD_FLAGS);
+        if (g == null || g.width() <= 0 || g.height() <= 0) {
+            return false;
+        }
+
+        float invScale = 1f / deviceScale;
+        float centerX = (x + logicalSize * 0.5f) * deviceScale;
+        float centerY = (y + logicalSize * 0.5f) * deviceScale;
+        float gx0 = Math.round(centerX - g.width() * 0.5f) * invScale;
+        float gy0 = Math.round(centerY - g.height() * 0.5f) * invScale;
+        float gx1 = gx0 + g.width() * invScale;
+        float gy1 = gy0 + g.height() * invScale;
+
+        ScreenRectangle scissor = graphics.scissorStack.peek();
+        ScreenRectangle rawBounds = SurfaceSdfRenderState.computeScreenBounds(graphics.pose(), gx0, gy0, gx1, gy1);
+        ScreenRectangle clipped = scissor != null ? rawBounds.intersection(scissor) : rawBounds;
+        if (clipped == null) {
+            return true;
+        }
+
+        GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+        List<TextGlyphRenderState.GlyphQuad> quads = List.of(
+            new TextGlyphRenderState.GlyphQuad(gx0, gy0, gx1, gy1, g.u0(), g.v0(), g.u1(), g.v1())
+        );
+        graphics.guiRenderState.addGuiElement(new TextGlyphRenderState(
+            graphics.pose(),
+            quads,
+            argbColor,
+            atlasView,
+            sampler,
+            scissor,
+            clipped
+        ));
+        return true;
+    }
+
+    private GlyphMetrics getOrRasterizeSingleFace(int faceTag, FT_Face face, int pxSize, int codePoint, int loadFlags) {
+        GlyphKey key = new GlyphKey(faceTag, pxSize, codePoint);
+        GlyphMetrics existing = cache.get(key);
+        if (existing != null) {
+            return existing;
+        }
+        int glyphIndex = FreeType.FT_Get_Char_Index(face, codePoint);
+        if (glyphIndex == 0) {
+            return null;
+        }
+        return rasterizeAndPack(key, face, glyphIndex, pxSize, loadFlags, false);
+    }
+
     private GlyphMetrics getOrRasterize(FontRole role, FaceSet set, int pxSize, int codePoint) {
-        GlyphKey key = new GlyphKey(role, pxSize, codePoint);
+        if (set == null) {
+            return null;
+        }
+        GlyphKey key = new GlyphKey(role.ordinal(), pxSize, codePoint);
         GlyphMetrics existing = cache.get(key);
         if (existing != null) {
             return existing;
@@ -409,9 +526,19 @@ public final class RodelFontEngine {
         if (glyphIndex == 0 && codePoint != ' ') {
             glyphIndex = FreeType.FT_Get_Char_Index(face, '?');
         }
+        return rasterizeAndPack(key, face, glyphIndex, pxSize, LOAD_FLAGS, useCjk);
+    }
 
+    private GlyphMetrics rasterizeAndPack(
+        GlyphKey key,
+        FT_Face face,
+        int glyphIndex,
+        int pxSize,
+        int loadFlags,
+        boolean fromCjk
+    ) {
         FreeType.FT_Set_Pixel_Sizes(face, 0, pxSize);
-        if (FreeType.FT_Load_Glyph(face, glyphIndex, LOAD_FLAGS) != 0) {
+        if (FreeType.FT_Load_Glyph(face, glyphIndex, loadFlags) != 0) {
             return null;
         }
 
@@ -422,7 +549,7 @@ public final class RodelFontEngine {
         float advancePx = slot.advance().x() / 64f;
 
         if (bw <= 0 || bh <= 0) {
-            GlyphMetrics empty = new GlyphMetrics(0, 0, 0, 0, 0, 0, 0, 0, advancePx, glyphIndex, useCjk);
+            GlyphMetrics empty = new GlyphMetrics(0, 0, 0, 0, 0, 0, 0, 0, advancePx, glyphIndex, fromCjk);
             cache.put(key, empty);
             return empty;
         }
@@ -474,7 +601,7 @@ public final class RodelFontEngine {
             bh,
             advancePx,
             glyphIndex,
-            useCjk
+            fromCjk
         );
         cache.put(key, metrics);
         return metrics;

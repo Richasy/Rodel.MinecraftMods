@@ -36,11 +36,21 @@ void main() {
     vec2 parallax = vec2(-MotionParams.x * 0.016, -MotionParams.y * 0.011);
 
     vec2 sampleUv = clamp(centered + 0.5 + ambientPan + parallax, vec2(0.002), vec2(0.998));
-    vec3 col = texture(VistaSampler, sampleUv).rgb;
 
-    // Subtle atmospheric warmth breathing so the painted vista feels genuinely alive.
-    float sunBreath = 1.0 + sin(t * 0.22) * 0.015;
-    col *= vec3(sunBreath, 1.0 + sin(t * 0.22) * 0.008, 1.0);
+    // 4-tap RGSS supersampling filter keeps the 4K (3840x2560) vista razor-sharp on 4K displays
+    // AND silky-clean with zero moire shimmer when downscaled to 1080p/720p!
+    vec2 dx = dFdx(sampleUv);
+    vec2 dy = dFdy(sampleUv);
+    vec3 col =
+        texture(VistaSampler, sampleUv + dx * 0.125 + dy * 0.375).rgb +
+        texture(VistaSampler, sampleUv - dx * 0.125 - dy * 0.375).rgb +
+        texture(VistaSampler, sampleUv + dx * 0.375 - dy * 0.125).rgb +
+        texture(VistaSampler, sampleUv - dx * 0.375 + dy * 0.125).rgb;
+    col *= 0.25;
+
+    // Subtle atmospheric warmth breathing so the 4K painted vista feels genuinely alive.
+    float sunBreath = 1.0 + sin(t * 0.22) * 0.014;
+    col *= vec3(sunBreath, 1.0 + sin(t * 0.22) * 0.007, 1.0);
 
     fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }

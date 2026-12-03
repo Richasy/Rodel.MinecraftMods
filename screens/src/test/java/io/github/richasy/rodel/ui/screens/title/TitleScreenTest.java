@@ -67,15 +67,14 @@ final class TitleScreenTest {
                 assertTrue(canvas.commands().stream().anyMatch(DrawCommand.PosterTitle3D.class::isInstance),
                     variant + " missing PosterTitle3D at " + size[0] + "x" + size[1]);
 
-                // Zero overlap between the 3D poster title and the primary command surface.
+                // Zero overlap between the 3D poster title and the primary CTA button.
                 Rect poster = ui.findById("title-3d-poster").bounds();
-                Rect surface = ui.findById("title-primary-surface").bounds();
+                Rect sp = ui.findById("singleplayer").bounds();
                 assertFalse(poster.isEmpty(), variant + " empty poster bounds");
-                assertTrue(poster.intersect(surface).isEmpty(),
-                    variant + " poster overlaps primary surface at " + size[0] + "x" + size[1] + ": " + poster + " vs " + surface);
+                assertTrue(poster.intersect(sp).isEmpty(),
+                    variant + " poster overlaps singleplayer CTA at " + size[0] + "x" + size[1] + ": " + poster + " vs " + sp);
 
                 // Every interactive button stays inside viewport cleanly.
-                Rect sp = ui.findById("singleplayer").bounds();
                 assertTrue(sp.x() >= 0f && sp.right() <= size[0] + 0.5f && sp.y() >= 0f && sp.bottom() <= size[1] + 0.5f,
                     variant + " singleplayer outside viewport: " + sp);
 
@@ -89,7 +88,7 @@ final class TitleScreenTest {
 
     @Test
     void swissEditorialGlidingRailTracksHoverTransitionsSmoothly() {
-        TitleScreenState state = sampleState(TitleLayoutVariant.SWISS_EDITORIAL, new AtomicInteger());
+        TitleScreenState state = sampleState(TitleLayoutVariant.SIDEBAR, new AtomicInteger());
         Box root = TitleScreenView.compose(state, 1280f, 720f);
         UiRoot ui = new UiRoot(root);
         ui.setTheme(RodelThemes.DARK);
@@ -120,7 +119,7 @@ final class TitleScreenTest {
 
     @Test
     void highContrastAndInspectorWorkAcrossVariants() {
-        TitleScreenState state = sampleState(TitleLayoutVariant.MONUMENT_CENTER, new AtomicInteger());
+        TitleScreenState state = sampleState(TitleLayoutVariant.CENTERED, new AtomicInteger());
         Box root = TitleScreenView.compose(state, 1280f, 720f);
         UiRoot ui = new UiRoot(root);
         ui.setTheme(RodelThemes.HIGH_CONTRAST);

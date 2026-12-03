@@ -16,6 +16,7 @@ public enum IconId {
     THEME_DARK,
     ACCESSIBILITY,
     LANGUAGE,
+    LAYOUT,
     PACK,
     CHECK,
     CLOSE,
