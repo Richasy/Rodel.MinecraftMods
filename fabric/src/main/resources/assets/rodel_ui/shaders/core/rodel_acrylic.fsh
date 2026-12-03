@@ -9,7 +9,7 @@ layout(location = 0) in vec4 tintColor;
 layout(location = 1) in vec2 localPos;
 layout(location = 2) flat in vec2 halfSize;
 layout(location = 3) in vec2 screenUv;
-layout(location = 4) flat in vec3 acrylicParams; // x = radius, y = luminosity, z = grain
+layout(location = 4) flat in vec4 acrylicParams; // x = radius, y = luminosity, z = grain, w = layerOpacity
 
 layout(location = 0) out vec4 fragColor;
 
@@ -52,5 +52,9 @@ void main() {
     float grain = (hash12(floor(gl_FragCoord.xy)) - 0.5) * acrylicParams.z;
     finalRgb = clamp(finalRgb + vec3(grain), 0.0, 1.0);
 
-    fragColor = vec4(finalRgb, cov) * ColorModulator;
+    float alpha = cov * clamp(acrylicParams.w, 0.0, 1.0);
+    if (alpha <= 0.001) {
+        discard;
+    }
+    fragColor = vec4(finalRgb, alpha) * ColorModulator;
 }

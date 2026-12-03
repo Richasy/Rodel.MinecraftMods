@@ -15,14 +15,14 @@ layout(location = 3) in vec2 UV3;
 // Normalized screen UV (0..1) of this corner in the blurred backdrop texture.
 layout(location = 4) in ivec2 UV1; // packed 0..16384 screen U, V
 layout(location = 5) in ivec2 UV2; // x = luminosity (0..1000), y = noiseStrength (0..1000)
-layout(location = 6) in float LineWidth; // unused
+layout(location = 6) in float LineWidth; // layer opacity (0..1)
 layout(location = 7) in vec3 Normal;    // unused
 
 layout(location = 0) out vec4 tintColor;
 layout(location = 1) out vec2 localPos;
 layout(location = 2) flat out vec2 halfSize;
 layout(location = 3) out vec2 screenUv;
-layout(location = 4) flat out vec3 acrylicParams; // x = radius, y = luminosity, z = grain
+layout(location = 4) flat out vec4 acrylicParams; // x = radius, y = luminosity, z = grain, w = layerOpacity
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position.xy, 0.0, 1.0);
@@ -30,5 +30,5 @@ void main() {
     localPos = UV0;
     halfSize = UV3;
     screenUv = vec2(UV1) / 16384.0;
-    acrylicParams = vec3(Position.z, float(UV2.x) / 1000.0, float(UV2.y) / 1000.0);
+    acrylicParams = vec4(Position.z, float(UV2.x) / 1000.0, float(UV2.y) / 1000.0, LineWidth);
 }

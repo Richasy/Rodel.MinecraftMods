@@ -216,17 +216,20 @@ public final class RenderPearlCanvas implements SceneCanvas {
     }
 
     private void emitAcrylic(DrawCommand.Acrylic ac) {
-        int tint = applyOpacity(ac.tintColor());
-        if (ac.bounds().isEmpty() || ((tint >>> 24) & 0xFF) == 0) {
+        if (ac.bounds().isEmpty() || currentOpacity <= 0.005f || ((ac.tintColor() >>> 24) & 0xFF) == 0) {
             return;
         }
-        DrawCommand.Acrylic modulated = new DrawCommand.Acrylic(ac.bounds(), ac.cornerRadius(), tint, ac.blurRadius());
-        AcrylicRenderState frosted = AcrylicRenderState.create(graphics.pose(), modulated, graphics.scissorStack.peek());
+        AcrylicRenderState frosted = AcrylicRenderState.create(
+            graphics.pose(),
+            ac,
+            currentOpacity,
+            graphics.scissorStack.peek()
+        );
         if (frosted != null) {
             graphics.guiRenderState.addGuiElement(frosted);
             return;
         }
-        // Fallback for the first warmup frame before the Kawase blur target is populated.
+        int tint = applyOpacity(ac.tintColor());
         DrawCommand.Surface backing = new DrawCommand.Surface(
             ac.bounds(),
             ac.cornerRadius(),

@@ -30,7 +30,7 @@ public final class UiRoot {
     private final MotionController motion = new MotionController();
     private final ThemeTransition themeTransition = new ThemeTransition(RodelThemes.DARK);
     private final UiInspector inspector = new UiInspector();
-    private final SpringMotion tooltipProgress = new SpringMotion(0f, SpringSpec.SNAPPY);
+    private final SpringMotion tooltipProgress = new SpringMotion(0f, new SpringSpec(680f, 1.0f, 0.002f));
     private TooltipRequest lastTooltip;
     private UiNode<?> rootNode;
     private InputMode inputMode = InputMode.POINTER;
@@ -185,13 +185,16 @@ public final class UiRoot {
         TooltipRequest tooltip = ctx.tooltipRequest();
         boolean instant = activeTheme.isHighContrast() || motion.isReducedMotion();
         if (tooltip != null) {
-            if (lastTooltip == null || !tooltip.text().equals(lastTooltip.text())) {
+            if (lastTooltip == null) {
                 tooltipProgress.snap(instant ? 1f : 0f);
             }
             lastTooltip = tooltip;
             tooltipProgress.setTarget(1f);
             tooltipProgress.advance(deltaSeconds, instant);
-            renderTooltip(canvas, ctx, activeTheme, tooltip, Math.max(0f, Math.min(1f, tooltipProgress.value())));
+            float reveal = Math.max(0f, Math.min(1f, tooltipProgress.value()));
+            if (reveal > 0.02f) {
+                renderTooltip(canvas, ctx, activeTheme, tooltip, reveal);
+            }
         } else {
             lastTooltip = null;
             tooltipProgress.snap(0f);
@@ -242,15 +245,15 @@ public final class UiRoot {
                 true
             );
         } else {
-            // Sleek rounded Fluent frosted-glass Acrylic tooltip with soft grounded shadow (no hollow offset tray!).
+            // Sleek rounded smoked-glass Fluent tooltip (fades uniformly via PushTransform with zero Acrylic pop/flash!).
             boolean light = theme.isLight();
             float radius = 6f;
-            int bgTint = light ? 0xE8F6F8FC : 0xD012171F;
+            int bgTop = light ? 0xF2F8FAFD : 0xEB181E27;
+            int bgBot = light ? 0xEBEEF3F8 : 0xEB12171F;
             int borderCol = light ? 0x26141B22 : 0x2EFFFFFF;
             int inkCol = light ? 0xFF141B22 : 0xFFF3F1EC;
-            canvas.shadow(box, radius, 12f, 0f, 0f, 2f, light ? 0x240A121C : 0x48000000, false, false);
-            canvas.acrylic(box, radius, bgTint, 16f);
-            canvas.surface(box, radius, 0, 0, 0.85f, borderCol, BevelStyle.FLAT, 0, 0, 0);
+            canvas.shadow(box, radius, 10f, 0f, 0f, 2f, light ? 0x220A121C : 0x48000000, false, false);
+            canvas.surface(box, radius, bgTop, bgBot, 0.85f, borderCol, BevelStyle.FLAT, 0, 0, 0);
             canvas.text(
                 tooltip.text(),
                 box.x() + padX,

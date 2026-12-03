@@ -23,6 +23,7 @@ public final class AcrylicRenderState implements GuiElementRenderState {
     private final Rect rect;
     private final float cornerRadius;
     private final int tintColor;
+    private final float layerOpacity;
     private final float guiWidth;
     private final float guiHeight;
     private final TextureSetup textureSetup;
@@ -32,6 +33,7 @@ public final class AcrylicRenderState implements GuiElementRenderState {
     private AcrylicRenderState(
         Matrix3x2fc pose,
         DrawCommand.Acrylic ac,
+        float layerOpacity,
         float guiWidth,
         float guiHeight,
         GpuTextureView blurredView,
@@ -42,6 +44,7 @@ public final class AcrylicRenderState implements GuiElementRenderState {
         this.rect = ac.bounds();
         this.cornerRadius = ac.cornerRadius();
         this.tintColor = ac.tintColor();
+        this.layerOpacity = Math.max(0f, Math.min(1f, layerOpacity));
         this.guiWidth = Math.max(1f, guiWidth);
         this.guiHeight = Math.max(1f, guiHeight);
         this.textureSetup = TextureSetup.singleTexture(
@@ -55,6 +58,7 @@ public final class AcrylicRenderState implements GuiElementRenderState {
     public static AcrylicRenderState create(
         Matrix3x2fc pose,
         DrawCommand.Acrylic ac,
+        float layerOpacity,
         ScreenRectangle scissorArea
     ) {
         if (ac.bounds().isEmpty() || !RodelPipelines.blurAvailable()) {
@@ -75,7 +79,7 @@ public final class AcrylicRenderState implements GuiElementRenderState {
         if (clipped == null) {
             return null;
         }
-        return new AcrylicRenderState(pose, ac, window.getGuiScaledWidth(), window.getGuiScaledHeight(), view, scissorArea, clipped);
+        return new AcrylicRenderState(pose, ac, layerOpacity, window.getGuiScaledWidth(), window.getGuiScaledHeight(), view, scissorArea, clipped);
     }
 
     @Override
@@ -128,7 +132,7 @@ public final class AcrylicRenderState implements GuiElementRenderState {
             .setUv3(halfW, halfH)
             .setUv1(su, sv)
             .setUv2(480, 14) // luminosity=0.48, subtle frosted micro-grain=0.014
-            .setLineWidth(0f)
+            .setLineWidth(layerOpacity)
             .setNormal(0f, 0f, 0f);
     }
 }
