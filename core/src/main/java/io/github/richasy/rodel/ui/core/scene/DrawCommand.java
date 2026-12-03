@@ -76,6 +76,18 @@ public sealed interface DrawCommand {
         float offset
     ) implements DrawCommand {}
 
+    /**
+     * Real-time procedural 3D sculpted promotional poster title (e.g. extruded stone/moss MINECRAFT wordmark).
+     */
+    record PosterTitle3D(
+        Rect bounds,
+        float parallaxX,
+        float parallaxY,
+        float timeSeconds,
+        boolean lightTheme,
+        boolean highContrast
+    ) implements DrawCommand {}
+
     record PushClip(Rect bounds) implements DrawCommand {}
 
     record PopClip() implements DrawCommand {}

@@ -2,24 +2,29 @@ package io.github.richasy.rodel.ui.mc.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.vertex.VertexFormat;
 import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * RenderPearl Vulkan/OpenGL custom GUI pipelines compiled from GLSL to SPIR-V by Mojang's ShaderC frontend.
+ * All RenderPearl Vulkan/OpenGL custom pipelines compiled from GLSL 330 to SPIR-V by Mojang's ShaderC frontend.
  */
 public final class RodelPipelines {
     public static final String NAMESPACE = "rodel_ui";
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI");
 
-    private static final VertexFormat SDF_VERTEX_FORMAT = VertexFormat.builder(0)
+    public static final VertexFormat SDF_VERTEX_FORMAT = VertexFormat.builder(0)
         .addAttribute("Position", GpuFormat.RGB32_FLOAT)
         .addAttribute("Color", GpuFormat.RGBA8_UNORM)
         .addAttribute("UV0", GpuFormat.RG32_FLOAT)
@@ -28,6 +33,27 @@ public final class RodelPipelines {
         .addAttribute("UV2", GpuFormat.RG16_SINT)
         .addAttribute("LineWidth", GpuFormat.R32_FLOAT)
         .addAttribute("Normal", GpuFormat.RGBA8_SNORM)
+        .build();
+
+    public static final VertexFormat TEXT_VERTEX_FORMAT = VertexFormat.builder(0)
+        .addAttribute("Position", GpuFormat.RGB32_FLOAT)
+        .addAttribute("Color", GpuFormat.RGBA8_UNORM)
+        .addAttribute("UV0", GpuFormat.RG32_FLOAT)
+        .build();
+
+    public static final VertexFormat POSTER_3D_VERTEX_FORMAT = VertexFormat.builder(0)
+        .addAttribute("Position", GpuFormat.RGB32_FLOAT)
+        .addAttribute("Normal", GpuFormat.RGB32_FLOAT)
+        .addAttribute("Color", GpuFormat.RGBA8_UNORM)
+        .addAttribute("UV0", GpuFormat.RG32_FLOAT)
+        .build();
+
+    public static final BindGroupLayout KAWASE_PARAMS_LAYOUT = BindGroupLayout.builder()
+        .withUniform("KawaseParams", UniformType.UNIFORM_BUFFER)
+        .build();
+
+    public static final BindGroupLayout POSTER_UNIFORMS_LAYOUT = BindGroupLayout.builder()
+        .withUniform("PosterUniforms", UniformType.UNIFORM_BUFFER)
         .build();
 
     public static final RenderPipeline SURFACE_SDF = RenderPipeline.builder()
@@ -56,8 +82,75 @@ public final class RodelPipelines {
         .withCull(false)
         .build();
 
+    public static final RenderPipeline TEXT_FREETYPE = RenderPipeline.builder()
+        .withLocation(id("pipeline/text_freetype"))
+        .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+        .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+        .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+        .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+        .withVertexShader(id("core/rodel_text"))
+        .withFragmentShader(id("core/rodel_text"))
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withVertexBinding(0, TEXT_VERTEX_FORMAT)
+        .withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .withCull(false)
+        .build();
+
+    public static final RenderPipeline ACRYLIC_SDF = RenderPipeline.builder()
+        .withLocation(id("pipeline/acrylic_sdf"))
+        .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+        .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+        .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+        .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+        .withVertexShader(id("core/rodel_acrylic"))
+        .withFragmentShader(id("core/rodel_acrylic"))
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withVertexBinding(0, SDF_VERTEX_FORMAT)
+        .withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .withCull(false)
+        .build();
+
+    public static final RenderPipeline ICON_SDF = RenderPipeline.builder()
+        .withLocation(id("pipeline/icon_sdf"))
+        .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+        .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+        .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+        .withVertexShader(id("core/rodel_icon"))
+        .withFragmentShader(id("core/rodel_icon"))
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withVertexBinding(0, SDF_VERTEX_FORMAT)
+        .withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .withCull(false)
+        .build();
+
+    public static final RenderPipeline KAWASE_BLUR = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+        .withLocation(id("pipeline/kawase_blur"))
+        .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
+        .withBindGroupLayout(KAWASE_PARAMS_LAYOUT)
+        .withVertexShader(Identifier.withDefaultNamespace("core/screenquad"))
+        .withFragmentShader(id("core/rodel_kawase"))
+        .withColorTargetState(ColorTargetState.DEFAULT)
+        .withCull(false)
+        .build();
+
+    public static final RenderPipeline POSTER_3D = RenderPipeline.builder()
+        .withLocation(id("pipeline/poster_3d"))
+        .withBindGroupLayout(POSTER_UNIFORMS_LAYOUT)
+        .withVertexShader(id("core/rodel_poster3d"))
+        .withFragmentShader(id("core/rodel_poster3d"))
+        .withColorTargetState(ColorTargetState.DEFAULT)
+        .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true))
+        .withVertexBinding(0, POSTER_3D_VERTEX_FORMAT)
+        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+        .withCull(false)
+        .build();
+
     private static boolean checked;
-    private static boolean available;
+    private static boolean sdfAvailable;
+    private static boolean textAvailable;
+    private static boolean blurAvailable;
+    private static boolean iconAvailable;
+    private static boolean poster3dAvailable;
 
     private RodelPipelines() {}
 
@@ -77,33 +170,62 @@ public final class RodelPipelines {
         return "RenderPearl";
     }
 
-    /**
-     * Checks once per resource load whether both SDF pipelines compiled cleanly to SPIR-V.
-     */
-    public static boolean available() {
+    private static void ensureChecked() {
         if (checked) {
-            return available;
+            return;
         }
         checked = true;
+        sdfAvailable = probe(SURFACE_SDF) && probe(SHADOW_SDF);
+        textAvailable = probe(TEXT_FREETYPE);
+        blurAvailable = probe(KAWASE_BLUR) && probe(ACRYLIC_SDF);
+        iconAvailable = probe(ICON_SDF);
+        poster3dAvailable = probe(POSTER_3D);
+        LOGGER.info(
+            "Rodel UI RenderPearl pipelines compiled (backend={}, sdf={}, text={}, blur={}, icon={}, poster3d={})",
+            backendName(), sdfAvailable, textAvailable, blurAvailable, iconAvailable, poster3dAvailable
+        );
+    }
+
+    private static boolean probe(RenderPipeline pipeline) {
         try {
-            boolean surfaceOk = RenderSystem.getCompiledPipelineNullable(SURFACE_SDF) != null;
-            boolean shadowOk = RenderSystem.getCompiledPipelineNullable(SHADOW_SDF) != null;
-            available = surfaceOk && shadowOk;
-            if (available) {
-                LOGGER.info("Rodel UI RenderPearl SDF pipelines compiled cleanly (backend: {})", backendName());
-            } else {
-                LOGGER.warn("Rodel UI SDF pipelines unavailable (surface={}, shadow={}); falling back to vanilla quads",
-                    surfaceOk, shadowOk);
-            }
+            return RenderSystem.getCompiledPipelineNullable(pipeline) != null;
         } catch (RuntimeException e) {
-            available = false;
-            LOGGER.warn("Failed to compile Rodel UI SDF pipelines; falling back to vanilla quads", e);
+            LOGGER.warn("Pipeline {} failed to compile", pipeline.getLocation(), e);
+            return false;
         }
-        return available;
+    }
+
+    public static boolean available() {
+        ensureChecked();
+        return sdfAvailable;
+    }
+
+    public static boolean textAvailable() {
+        ensureChecked();
+        return textAvailable;
+    }
+
+    public static boolean blurAvailable() {
+        ensureChecked();
+        return blurAvailable;
+    }
+
+    public static boolean iconAvailable() {
+        ensureChecked();
+        return iconAvailable;
+    }
+
+    public static boolean poster3dAvailable() {
+        ensureChecked();
+        return poster3dAvailable;
     }
 
     public static void invalidate() {
         checked = false;
-        available = false;
+        sdfAvailable = false;
+        textAvailable = false;
+        blurAvailable = false;
+        iconAvailable = false;
+        poster3dAvailable = false;
     }
 }

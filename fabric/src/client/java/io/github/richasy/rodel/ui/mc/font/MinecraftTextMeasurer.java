@@ -10,15 +10,21 @@ import net.minecraft.network.chat.Component;
  */
 public final class MinecraftTextMeasurer implements TextMeasurer {
     private final Font font;
+    private final float designScale;
 
-    public MinecraftTextMeasurer(Font font) {
+    public MinecraftTextMeasurer(Font font, float designScale) {
         this.font = font;
+        this.designScale = designScale;
     }
 
     @Override
     public float measureWidth(String text, FontRole role, float size) {
         if (text == null || text.isEmpty()) {
             return 0f;
+        }
+        RodelFontEngine ft = RodelFontEngine.get();
+        if (role != FontRole.PIXEL && ft.isAvailable()) {
+            return ft.measureWidth(text, role, size, ft.currentDeviceScale(designScale));
         }
         Component styled = RodelFonts.styled(text, role);
         float scale = size / Math.max(1f, font.lineHeight);
@@ -27,6 +33,10 @@ public final class MinecraftTextMeasurer implements TextMeasurer {
 
     @Override
     public float lineHeight(FontRole role, float size) {
+        RodelFontEngine ft = RodelFontEngine.get();
+        if (role != FontRole.PIXEL && ft.isAvailable()) {
+            return ft.lineHeight(role, size);
+        }
         return size;
     }
 

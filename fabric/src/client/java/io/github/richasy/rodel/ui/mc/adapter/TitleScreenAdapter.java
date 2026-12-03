@@ -1,16 +1,21 @@
 package io.github.richasy.rodel.ui.mc.adapter;
 
+import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
+import io.github.richasy.rodel.ui.core.theme.TokenOverrides;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
+import io.github.richasy.rodel.ui.mc.config.TokenHotReloader;
+import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
 import io.github.richasy.rodel.ui.mc.render.RenderPearlCanvas;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.screens.title.TitleAction;
+import io.github.richasy.rodel.ui.screens.title.TitleLayoutVariant;
 import io.github.richasy.rodel.ui.screens.title.TitleScreenState;
 import io.github.richasy.rodel.ui.screens.title.TitleScreenView;
 import net.minecraft.SharedConstants;
@@ -130,7 +135,37 @@ public final class TitleScreenAdapter {
     }
 
     private UiTheme resolveTheme() {
-        return isHighContrast() ? RodelThemes.HIGH_CONTRAST : RodelThemes.of(state.themeMode().get());
+        if (isHighContrast()) {
+            return RodelThemes.HIGH_CONTRAST;
+        }
+        UiTheme base = RodelThemes.of(state.themeMode().get());
+        TokenOverrides overrides = TokenHotReloader.poll();
+        if (overrides.reducedMotion() != null) {
+            uiRoot.motion().setReducedMotion(overrides.reducedMotion());
+        }
+        return overrides.applyTo(base);
+    }
+
+    public TitleLayoutVariant layoutVariant() {
+        return state.layoutVariant().get();
+    }
+
+    public void setLayoutVariant(TitleLayoutVariant variant, boolean persist) {
+        if (variant == null) {
+            return;
+        }
+        RodelUiConfig cfg = RodelUiConfig.get();
+        cfg.setLayoutVariant(variant.name());
+        state.layoutVariant().set(variant);
+        playedEntrance = false;
+        rebuildView(true);
+        if (persist) {
+            try {
+                cfg.save();
+            } catch (IOException e) {
+                LOGGER.warn("Failed to persist layout variant", e);
+            }
+        }
     }
 
     public void setThemeMode(ThemeMode mode, boolean persist) {
@@ -232,7 +267,11 @@ public final class TitleScreenAdapter {
         ));
 
         String backendLabel = detectBackendLabel();
-        String versionLine = SharedConstants.getCurrentVersion().name() + "  /  Fabric  /  " + backendLabel;
+        String versionLine = SharedConstants.getCurrentVersion().name() + "  ·  Fabric  ·  " + backendLabel;
+        TitleLayoutVariant initialVariant = TitleLayoutVariant.parseOrDefault(
+            RodelUiConfig.get().layoutVariant(),
+            TitleLayoutVariant.CINEMATIC_HORIZON
+        );
 
         return new TitleScreenState(
             "JAVA EDITION",
@@ -244,7 +283,8 @@ public final class TitleScreenAdapter {
             sideSpecs,
             utilitySpecs,
             initialTheme,
-            isHighContrast()
+            isHighContrast(),
+            initialVariant
         );
     }
 
@@ -287,10 +327,21 @@ public final class TitleScreenAdapter {
             }
         }
 
-        // Sync live High-Contrast changes from MC options immediately.
+        // Sync live High-Contrast and external hot-reloaded token changes immediately.
         UiTheme desired = resolveTheme();
         if (!desired.equals(uiRoot.targetTheme())) {
             uiRoot.transitionTheme(desired, THEME_TRANSITION_SECONDS);
+        }
+
+        if (uiRoot.inspector().isEnabled()) {
+            uiRoot.inspector().setExtraTelemetry(String.format(
+                "Backend: %s · Variant: %s (F8) · FreeType Glyphs: %d · Blur: %s · Poster3D: %s",
+                detectBackendLabel(),
+                layoutVariant().name(),
+                RodelFontEngine.get().cachedGlyphCount(),
+                RodelPipelines.blurAvailable() ? "Dual-Kawase" : "Fallback",
+                RodelPipelines.poster3dAvailable() ? "2xSSAA" : "Off"
+            ));
         }
 
         uiRoot.pointerMoved(mouseX / DESIGN_SCALE, mouseY / DESIGN_SCALE);
@@ -318,6 +369,10 @@ public final class TitleScreenAdapter {
     }
 
     public boolean keyPressed(int keyCode, int modifiers) {
+        if (keyCode == KeyCode.F8) {
+            setLayoutVariant(layoutVariant().next(), true);
+            return true;
+        }
         return uiRoot.keyDown(keyCode, modifiers);
     }
 

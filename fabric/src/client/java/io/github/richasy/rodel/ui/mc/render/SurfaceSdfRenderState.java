@@ -95,7 +95,7 @@ public final class SurfaceSdfRenderState implements GuiElementRenderState {
         return (short) ((a << 8) | b);
     }
 
-    static ScreenRectangle computeScreenBounds(Matrix3x2fc pose, float x0, float y0, float x1, float y1) {
+    public static ScreenRectangle computeScreenBounds(Matrix3x2fc pose, float x0, float y0, float x1, float y1) {
         float ax = pose.m00() * x0 + pose.m10() * y0 + pose.m20();
         float ay = pose.m01() * x0 + pose.m11() * y0 + pose.m21();
         float bx = pose.m00() * x1 + pose.m10() * y1 + pose.m20();

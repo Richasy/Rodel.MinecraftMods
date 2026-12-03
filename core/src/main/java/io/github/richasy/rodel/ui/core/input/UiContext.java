@@ -12,6 +12,8 @@ public final class UiContext {
     private final InputMode inputMode;
     private final float viewportWidth;
     private final float viewportHeight;
+    private final float pointerNormX;
+    private final float pointerNormY;
     private final float deltaSeconds;
     private TooltipRequest tooltipRequest;
 
@@ -21,6 +23,8 @@ public final class UiContext {
         InputMode inputMode,
         float viewportWidth,
         float viewportHeight,
+        float pointerNormX,
+        float pointerNormY,
         float deltaSeconds
     ) {
         this.theme = theme;
@@ -28,7 +32,17 @@ public final class UiContext {
         this.inputMode = inputMode;
         this.viewportWidth = viewportWidth;
         this.viewportHeight = viewportHeight;
+        this.pointerNormX = pointerNormX;
+        this.pointerNormY = pointerNormY;
         this.deltaSeconds = deltaSeconds;
+    }
+
+    public float pointerNormX() {
+        return pointerNormX;
+    }
+
+    public float pointerNormY() {
+        return pointerNormY;
     }
 
     public UiTheme theme() {

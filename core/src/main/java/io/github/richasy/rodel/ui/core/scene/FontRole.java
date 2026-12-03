@@ -4,10 +4,12 @@ package io.github.richasy.rodel.ui.core.scene;
  * Semantic font roles mapped by the platform renderer.
  */
 public enum FontRole {
-    /** Native Minecraft pixel typeface for iconic accents such as the hero wordmark. */
+    /** Native Minecraft pixel typeface for iconic accents. */
     PIXEL,
-    /** Regular system UI typeface for body copy, captions, and secondary labels. */
+    /** Regular system UI typeface (weight 400) for body copy, captions, and secondary labels. */
     UI_REGULAR,
-    /** True bold system UI typeface for headings, buttons, and emphasized labels. */
+    /** SemiBold system UI typeface (weight 600) for buttons, pills, and clean subheadings. */
+    UI_SEMIBOLD,
+    /** True bold system UI typeface (weight 700) for headings and emphasized labels. */
     UI_BOLD
 }

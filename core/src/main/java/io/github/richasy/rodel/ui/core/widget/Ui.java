@@ -49,6 +49,14 @@ public final class Ui {
         return new BevelButton(label).accent();
     }
 
+    public static BevelButton subtleButton(String label) {
+        return new BevelButton(label).subtle();
+    }
+
+    public static PosterTitleNode posterTitle() {
+        return new PosterTitleNode();
+    }
+
     public static BevelButton iconButton(IconId icon, String tooltip) {
         return new BevelButton(tooltip).leadingIcon(icon).iconOnly(true).tooltip(tooltip);
     }

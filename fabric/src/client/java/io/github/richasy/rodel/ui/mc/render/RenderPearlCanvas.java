@@ -2,11 +2,15 @@ package io.github.richasy.rodel.ui.mc.render;
 
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
+import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.mc.font.MinecraftTextMeasurer;
+import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
 import io.github.richasy.rodel.ui.mc.font.RodelFonts;
+import io.github.richasy.rodel.ui.mc.render.title3d.PosterTitle3DRenderer;
+import io.github.richasy.rodel.ui.mc.render.title3d.PosterTitleBlitState;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -17,7 +21,9 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /**
- * Translates backend-agnostic {@link DrawCommand}s into batched RenderPearl Vulkan GUI elements.
+ * Translates backend-agnostic {@link DrawCommand}s into batched RenderPearl Vulkan GUI elements:
+ * SDF surfaces &amp; shadows, Dual-Kawase frosted Acrylic, device-pixel FreeType text,
+ * SDF vector icons, and real-time 2x SSAA 3D sculpted stone promotional title.
  */
 public final class RenderPearlCanvas implements SceneCanvas {
     private final GuiGraphicsExtractor graphics;
@@ -33,7 +39,7 @@ public final class RenderPearlCanvas implements SceneCanvas {
     public RenderPearlCanvas(GuiGraphicsExtractor graphics, Font font, float designScale) {
         this.graphics = graphics;
         this.font = font;
-        this.measurer = new MinecraftTextMeasurer(font);
+        this.measurer = new MinecraftTextMeasurer(font, designScale);
         this.designScale = designScale;
         this.useSdfShaders = RodelPipelines.available();
     }
@@ -75,6 +81,7 @@ public final class RenderPearlCanvas implements SceneCanvas {
             case DrawCommand.Text t -> emitText(t);
             case DrawCommand.Icon ic -> RodelIcons.draw(graphics, ic.icon(), ic.x(), ic.y(), ic.size(), applyOpacity(ic.color()));
             case DrawCommand.FocusRing fr -> emitFocusRing(fr);
+            case DrawCommand.PosterTitle3D pt -> emitPosterTitle3D(pt);
             case DrawCommand.PushClip clip -> emitPushClip(clip.bounds());
             case DrawCommand.PopClip ignored -> emitPopClip();
             case DrawCommand.PushTransform tr -> emitPushTransform(tr);
@@ -208,11 +215,17 @@ public final class RenderPearlCanvas implements SceneCanvas {
     }
 
     private void emitAcrylic(DrawCommand.Acrylic ac) {
-        // Soft frosted tint backing; SurfacePanel draws the micro-bevel and material sheen directly over it.
         int tint = applyOpacity(ac.tintColor());
         if (ac.bounds().isEmpty() || ((tint >>> 24) & 0xFF) == 0) {
             return;
         }
+        DrawCommand.Acrylic modulated = new DrawCommand.Acrylic(ac.bounds(), ac.cornerRadius(), tint, ac.blurRadius());
+        AcrylicRenderState frosted = AcrylicRenderState.create(graphics.pose(), modulated, graphics.scissorStack.peek());
+        if (frosted != null) {
+            graphics.guiRenderState.addGuiElement(frosted);
+            return;
+        }
+        // Fallback for the first warmup frame before the Kawase blur target is populated.
         DrawCommand.Surface backing = new DrawCommand.Surface(
             ac.bounds(),
             ac.cornerRadius(),
@@ -226,6 +239,34 @@ public final class RenderPearlCanvas implements SceneCanvas {
             0
         );
         emitSurface(backing);
+    }
+
+    private void emitPosterTitle3D(DrawCommand.PosterTitle3D pt) {
+        if (pt.bounds().isEmpty()) {
+            return;
+        }
+        PosterTitle3DRenderer renderer = PosterTitle3DRenderer.get();
+        renderer.requestFrame(pt.parallaxX(), pt.parallaxY(), pt.timeSeconds(), pt.lightTheme(), pt.highContrast());
+        var view = renderer.renderedView();
+        if (view == null) {
+            return;
+        }
+        Rect r = pt.bounds();
+        ScreenRectangle scissor = graphics.scissorStack.peek();
+        if (!pt.highContrast()) {
+            // Soft cast silhouette shadow beneath the sculpted 3D title for crisp separation on bright skies.
+            Rect shadowRect = new Rect(r.x() + 2f, r.y() + 8f, r.width(), r.height());
+            int shadowTint = applyOpacity(pt.lightTheme() ? 0x58141A1E : 0x88020608);
+            PosterTitleBlitState shadowState = PosterTitleBlitState.create(graphics.pose(), shadowRect, shadowTint, view, scissor);
+            if (shadowState != null) {
+                graphics.guiRenderState.addGuiElement(shadowState);
+            }
+        }
+        int mainTint = applyOpacity(0xFFFFFFFF);
+        PosterTitleBlitState mainState = PosterTitleBlitState.create(graphics.pose(), r, mainTint, view, scissor);
+        if (mainState != null) {
+            graphics.guiRenderState.addGuiElement(mainState);
+        }
     }
 
     private void emitShadeGradient(DrawCommand.ShadeGradient g) {
@@ -259,6 +300,14 @@ public final class RenderPearlCanvas implements SceneCanvas {
             case CENTER -> t.x() + Math.max(0f, t.maxWidth() - textW) * 0.5f;
             case RIGHT -> t.x() + Math.max(0f, t.maxWidth() - textW);
         };
+
+        // Prefer our device-pixel FreeType 2 Vulkan font engine for crisp UI typography!
+        RodelFontEngine ft = RodelFontEngine.get();
+        if (t.fontRole() != FontRole.PIXEL && ft.isAvailable()) {
+            ft.emitText(graphics, rendered, drawX, t.y(), t.size(), t.fontRole(), color, ft.currentDeviceScale(designScale));
+            return;
+        }
+
         Component component = RodelFonts.styled(rendered, t.fontRole());
         float textScale = t.size() / Math.max(1f, font.lineHeight);
         graphics.pose().pushMatrix();

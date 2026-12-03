@@ -4,6 +4,7 @@ import io.github.richasy.rodel.ui.core.input.InputMode;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.input.TooltipRequest;
 import io.github.richasy.rodel.ui.core.input.UiContext;
+import io.github.richasy.rodel.ui.core.inspector.UiInspector;
 import io.github.richasy.rodel.ui.core.motion.MotionController;
 import io.github.richasy.rodel.ui.core.motion.SpringMotion;
 import io.github.richasy.rodel.ui.core.motion.SpringSpec;
@@ -28,6 +29,7 @@ public final class UiRoot {
     private final TaffyLayoutEngine layoutEngine = new TaffyLayoutEngine();
     private final MotionController motion = new MotionController();
     private final ThemeTransition themeTransition = new ThemeTransition(RodelThemes.DARK);
+    private final UiInspector inspector = new UiInspector();
     private final SpringMotion tooltipProgress = new SpringMotion(0f, SpringSpec.SNAPPY);
     private TooltipRequest lastTooltip;
     private UiNode<?> rootNode;
@@ -68,6 +70,10 @@ public final class UiRoot {
 
     public MotionController motion() {
         return motion;
+    }
+
+    public UiInspector inspector() {
+        return inspector;
     }
 
     public UiTheme theme() {
@@ -166,7 +172,15 @@ public final class UiRoot {
         layoutIfNeeded(width, height, measurer);
         tick(deltaSeconds);
         UiTheme activeTheme = themeTransition.current();
-        UiContext ctx = new UiContext(activeTheme, measurer, inputMode, viewportWidth, viewportHeight, deltaSeconds);
+        float normX = (viewportWidth > 1f && lastPointerX >= 0f)
+            ? Math.max(-1f, Math.min(1f, (lastPointerX / viewportWidth) * 2f - 1f))
+            : 0f;
+        float normY = (viewportHeight > 1f && lastPointerY >= 0f)
+            ? Math.max(-1f, Math.min(1f, (lastPointerY / viewportHeight) * 2f - 1f))
+            : 0f;
+        UiContext ctx = new UiContext(
+            activeTheme, measurer, inputMode, viewportWidth, viewportHeight, normX, normY, deltaSeconds
+        );
         rootNode.renderTree(canvas, ctx);
         TooltipRequest tooltip = ctx.tooltipRequest();
         boolean instant = activeTheme.isHighContrast() || motion.isReducedMotion();
@@ -182,6 +196,7 @@ public final class UiRoot {
             lastTooltip = null;
             tooltipProgress.snap(0f);
         }
+        inspector.render(canvas, this, ctx);
     }
 
     private void renderTooltip(SceneCanvas canvas, UiContext ctx, UiTheme theme, TooltipRequest tooltip, float reveal) {
@@ -338,6 +353,10 @@ public final class UiRoot {
     public boolean keyDown(int keyCode, int modifiers) {
         if (rootNode == null) {
             return false;
+        }
+        if (keyCode == KeyCode.F9) {
+            inspector.toggle();
+            return true;
         }
         if (keyCode == KeyCode.TAB) {
             inputMode = InputMode.KEYBOARD;

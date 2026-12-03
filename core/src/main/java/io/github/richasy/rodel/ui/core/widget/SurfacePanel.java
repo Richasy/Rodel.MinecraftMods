@@ -13,6 +13,8 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
 public final class SurfacePanel extends UiNode<SurfacePanel> {
     private boolean acrylic = true;
     private boolean elevatedShadow = true;
+    private Float cornerRadiusOverride;
+    private float surfaceAlphaScale = 1f;
 
     public SurfacePanel acrylic(boolean acrylic) {
         this.acrylic = acrylic;
@@ -24,26 +26,54 @@ public final class SurfacePanel extends UiNode<SurfacePanel> {
         return this;
     }
 
+    public SurfacePanel cornerRadius(float radius) {
+        this.cornerRadiusOverride = radius;
+        return this;
+    }
+
+    public SurfacePanel surfaceAlpha(float alphaScale) {
+        this.surfaceAlphaScale = Math.max(0f, Math.min(1f, alphaScale));
+        return this;
+    }
+
     @Override
     protected void render(SceneCanvas canvas, UiContext ctx) {
         UiTheme theme = ctx.theme();
+        float radius = theme.isHighContrast() ? 0f
+            : (cornerRadiusOverride != null ? cornerRadiusOverride : theme.cornerRadius());
         if (elevatedShadow && !theme.isHighContrast()) {
-            canvas.shadow(bounds(), theme.cornerRadius(), 8f, 0f, 1f, 4f, theme.shadow(), false, true);
+            canvas.shadow(bounds(), radius, 12f, 0f, 0f, 6f, theme.shadow(), false, true);
         }
-        if (acrylic && !theme.isHighContrast() && theme.acrylicBlurRadius() > 0f) {
-            canvas.acrylic(bounds(), theme.cornerRadius(), theme.surface(), theme.acrylicBlurRadius());
+        boolean useRealAcrylic = acrylic && !theme.isHighContrast() && theme.acrylicBlurRadius() > 0f;
+        if (useRealAcrylic) {
+            int tint = io.github.richasy.rodel.ui.core.theme.ColorUtil.withAlpha(theme.surface(), 0.72f * surfaceAlphaScale);
+            canvas.acrylic(bounds(), radius, tint, theme.acrylicBlurRadius());
+            // Draw crisp border & shallow bevel overlay on top of the frosted glass.
+            canvas.surface(
+                bounds(),
+                radius,
+                io.github.richasy.rodel.ui.core.theme.ColorUtil.withAlpha(theme.surfaceTopSheen(), 0.16f),
+                io.github.richasy.rodel.ui.core.theme.ColorUtil.withAlpha(theme.surfaceBottomSheen(), 0.08f),
+                1f,
+                theme.edge(),
+                BevelStyle.RAISED,
+                theme.bevelHighlight(),
+                theme.bevelShadow(),
+                0
+            );
+        } else {
+            canvas.surface(
+                bounds(),
+                radius,
+                theme.surfaceTopSheen(),
+                theme.surfaceBottomSheen(),
+                1f,
+                theme.edge(),
+                theme.isHighContrast() ? BevelStyle.FLAT : BevelStyle.RAISED,
+                theme.bevelHighlight(),
+                theme.bevelShadow(),
+                0
+            );
         }
-        canvas.surface(
-            bounds(),
-            theme.cornerRadius(),
-            theme.surfaceTopSheen(),
-            theme.surfaceBottomSheen(),
-            1f,
-            theme.edge(),
-            theme.isHighContrast() ? BevelStyle.FLAT : BevelStyle.RAISED,
-            theme.bevelHighlight(),
-            theme.bevelShadow(),
-            0
-        );
     }
 }

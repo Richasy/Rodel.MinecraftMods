@@ -25,7 +25,8 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
 public final class BevelButton extends UiNode<BevelButton> {
     public enum Role {
         STANDARD,
-        ACCENT
+        ACCENT,
+        SUBTLE
     }
 
     private String label = "";
@@ -38,6 +39,7 @@ public final class BevelButton extends UiNode<BevelButton> {
     private float fontSize = 15f;
     private float iconSize = 18f;
     private float horizontalPadding = 16f;
+    private Float cornerRadiusOverride;
     private String tooltip;
     private Runnable onClick;
 
@@ -68,6 +70,15 @@ public final class BevelButton extends UiNode<BevelButton> {
 
     public BevelButton accent() {
         return role(Role.ACCENT);
+    }
+
+    public BevelButton subtle() {
+        return role(Role.SUBTLE);
+    }
+
+    public BevelButton cornerRadius(float radius) {
+        this.cornerRadiusOverride = radius;
+        return this;
     }
 
     public BevelButton leadingIcon(IconId icon) {
@@ -210,15 +221,19 @@ public final class BevelButton extends UiNode<BevelButton> {
     protected void render(SceneCanvas canvas, UiContext ctx) {
         UiTheme theme = ctx.theme();
         boolean isAccent = enabled && role == Role.ACCENT;
+        boolean isSubtle = role == Role.SUBTLE;
         boolean down = enabled && isPressed();
         float hT = hoverAnim.value();
         float pT = pressAnim.value();
+        float radius = theme.isHighContrast() ? 0f
+            : (cornerRadiusOverride != null ? cornerRadiusOverride : theme.cornerRadius());
 
-        // Outer subtle shadow matching RMCL control depth.
-        if (!theme.isHighContrast() && enabled) {
+        // Outer subtle shadow matching RMCL control depth (omitted on subtle ghost controls until hovered).
+        if (!theme.isHighContrast() && enabled && (!isSubtle || hT > 0.08f)) {
             float shadowY = down ? 1f : 3f;
-            float shadowBlur = down ? 2f : (isAccent ? 6f : 4f);
-            canvas.shadow(bounds(), theme.cornerRadius(), shadowBlur, 0f, 0f, shadowY, theme.shadow(), false, true);
+            float shadowBlur = down ? 2f : (isAccent ? 8f : 4f);
+            int shadowCol = isSubtle ? ColorUtil.withAlpha(theme.shadow(), hT * 0.65f) : theme.shadow();
+            canvas.shadow(bounds(), radius, shadowBlur, 0f, 0f, shadowY, shadowCol, false, true);
         }
 
         int fillTop;
@@ -240,9 +255,9 @@ public final class BevelButton extends UiNode<BevelButton> {
             ink = !enabled ? theme.quiet() : (isAccent ? theme.primaryInk() : theme.ink());
             bevel = BevelStyle.FLAT;
         } else if (!enabled) {
-            fillTop = theme.surfaceDisabled();
-            fillBottom = theme.surfaceDisabled();
-            borderColor = theme.buttonEdge();
+            fillTop = isSubtle ? 0 : theme.surfaceDisabled();
+            fillBottom = fillTop;
+            borderColor = isSubtle ? 0 : theme.buttonEdge();
             highlight = 0;
             shadowColor = 0;
             glint = 0;
@@ -259,6 +274,18 @@ public final class BevelButton extends UiNode<BevelButton> {
             glint = down ? 0 : ColorUtil.withAlpha(theme.primaryHighlight(), 0.9f);
             ink = theme.primaryInk();
             bevel = down ? BevelStyle.ACCENT_INSET : BevelStyle.ACCENT_RAISED;
+        } else if (isSubtle) {
+            int restFill = ColorUtil.withAlpha(theme.surface(), 0.0f);
+            int hoverFill = ColorUtil.withAlpha(theme.surfaceHover(), 0.78f);
+            int activeFill = ColorUtil.lerp(ColorUtil.lerp(restFill, hoverFill, hT), theme.surfacePressed(), pT);
+            fillTop = activeFill;
+            fillBottom = activeFill;
+            borderColor = ColorUtil.withAlpha(theme.buttonEdge(), Math.max(hT * 0.85f, pT));
+            highlight = down ? theme.insetShadow() : ColorUtil.withAlpha(theme.bevelHighlight(), hT * 0.6f);
+            shadowColor = down ? theme.bevelHighlight() : ColorUtil.withAlpha(theme.bevelShadow(), hT * 0.5f);
+            glint = 0;
+            ink = down ? theme.pressedInk() : theme.ink();
+            bevel = down ? BevelStyle.INSET : (hT > 0.1f ? BevelStyle.RAISED : BevelStyle.FLAT);
         } else {
             int restTop = ColorUtil.lerp(theme.surfaceTopSheen(), theme.surfaceHover(), hT);
             int restBot = ColorUtil.lerp(theme.surfaceBottomSheen(), theme.surfaceHover(), hT);
@@ -273,21 +300,24 @@ public final class BevelButton extends UiNode<BevelButton> {
         }
 
         float borderWidth = (isAccent && !theme.isHighContrast()) ? 2f : 1f;
-        canvas.surface(
-            bounds(),
-            theme.cornerRadius(),
-            fillTop,
-            fillBottom,
-            borderWidth,
-            borderColor,
-            bevel,
-            highlight,
-            shadowColor,
-            glint
-        );
+        if ((fillTop >>> 24) > 0 || (borderColor >>> 24) > 0) {
+            canvas.surface(
+                bounds(),
+                radius,
+                fillTop,
+                fillBottom,
+                borderWidth,
+                borderColor,
+                bevel,
+                highlight,
+                shadowColor,
+                glint
+            );
+        }
 
         float pressShiftY = (down && !theme.isHighContrast()) ? 1f : 0f;
         boolean textTruncated = false;
+        FontRole textRole = isAccent ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;
 
         if (iconOnly) {
             if (leadingIcon != null) {
@@ -300,8 +330,8 @@ public final class BevelButton extends UiNode<BevelButton> {
             float innerLeft = bounds().x() + horizontalPadding;
             float innerRight = bounds().right() - horizontalPadding;
             float innerWidth = Math.max(0f, innerRight - innerLeft);
-            float textWidth = ctx.textMeasurer().measureWidth(label, FontRole.UI_BOLD, fontSize);
-            float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, fontSize);
+            float textWidth = ctx.textMeasurer().measureWidth(label, textRole, fontSize);
+            float lineH = ctx.textMeasurer().lineHeight(textRole, fontSize);
             float centerY = bounds().y() + bounds().height() * 0.5f + pressShiftY;
 
             if (alignLeft) {
@@ -318,7 +348,7 @@ public final class BevelButton extends UiNode<BevelButton> {
                     cursorX,
                     centerY - lineH * 0.5f,
                     availableTextW,
-                    FontRole.UI_BOLD,
+                    textRole,
                     fontSize,
                     ink,
                     DrawCommand.TextAlign.LEFT,
@@ -345,7 +375,7 @@ public final class BevelButton extends UiNode<BevelButton> {
                     startX,
                     centerY - lineH * 0.5f,
                     availableTextW,
-                    FontRole.UI_BOLD,
+                    textRole,
                     fontSize,
                     ink,
                     DrawCommand.TextAlign.LEFT,

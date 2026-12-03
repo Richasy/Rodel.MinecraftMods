@@ -63,6 +63,17 @@ public record UiTheme(
         );
     }
 
+    public UiTheme withAcrylicBlurRadius(float blur) {
+        return new UiTheme(
+            mode, ink, muted, quiet, surface, surfaceTopSheen, surfaceBottomSheen,
+            surfaceHover, surfacePressed, surfaceDisabled, pressedInk,
+            selectionSurface, selectionInk, edge, buttonEdge,
+            bevelHighlight, bevelShadow, insetShadow, glint, shadow,
+            primary, primaryHover, primaryPressed, primaryInk, primaryBorder, primaryHighlight, primaryShadow,
+            focus, shadeTop, shadeBottom, shadeLeft, shadeRight, cornerRadius, blur
+        );
+    }
+
     public UiTheme withAccent(
         int newPrimary,
         int newPrimaryHover,

@@ -19,6 +19,7 @@ public final class TitleScreenState {
     private final List<TitleAction> utilityActions;
     private final Signal<ThemeMode> themeMode;
     private final Signal<Boolean> highContrast;
+    private final Signal<TitleLayoutVariant> layoutVariant;
 
     public TitleScreenState(
         String editionText,
@@ -30,7 +31,8 @@ public final class TitleScreenState {
         List<TitleAction> sideActions,
         List<TitleAction> utilityActions,
         ThemeMode initialThemeMode,
-        boolean initialHighContrast
+        boolean initialHighContrast,
+        TitleLayoutVariant initialVariant
     ) {
         this.editionText = editionText;
         this.titleText = titleText;
@@ -42,6 +44,7 @@ public final class TitleScreenState {
         this.utilityActions = List.copyOf(utilityActions);
         this.themeMode = new Signal<>(initialThemeMode != null ? initialThemeMode : ThemeMode.DARK);
         this.highContrast = new Signal<>(initialHighContrast);
+        this.layoutVariant = new Signal<>(initialVariant != null ? initialVariant : TitleLayoutVariant.CINEMATIC_HORIZON);
     }
 
     public String editionText() { return editionText; }
@@ -54,4 +57,5 @@ public final class TitleScreenState {
     public List<TitleAction> utilityActions() { return utilityActions; }
     public Signal<ThemeMode> themeMode() { return themeMode; }
     public Signal<Boolean> highContrast() { return highContrast; }
+    public Signal<TitleLayoutVariant> layoutVariant() { return layoutVariant; }
 }

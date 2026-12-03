@@ -52,8 +52,8 @@ void main() {
 
     bool insideBorder = distLeft >= 0.0 && distRight >= 0.0 && distTop >= 0.0 && distBottom >= 0.0;
 
-    // RMCL shallow micro-bevel relief and top-left corner glint.
-    if (insideBorder && abs(bevelMode) > 0.1) {
+    // RMCL shallow micro-bevel relief and top-left corner glint (softened on highly rounded pill capsules).
+    if (insideBorder && abs(bevelMode) > 0.1 && radius <= 10.0) {
         bool accent = abs(bevelMode) > 0.75;
         bool raised = bevelMode > 0.0;
         float topDepth = accent ? (raised ? 2.0 : 4.0) : (raised ? 1.5 : 3.0);

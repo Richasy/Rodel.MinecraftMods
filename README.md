@@ -4,10 +4,11 @@ A Vulkan-first, declarative Minecraft UI framework and RMCL-aligned interface ov
 
 ## Design Goals
 
-- **Vulkan-native rendering on Mojang RenderPearl**: Built strictly on `com.mojang.renderpearl` (`RenderPipeline`, ShaderC GLSL → SPIR-V, `GuiElementRenderState`), with zero OpenGL calls and zero native binary bloat (~350 KB total JAR).
-- **Strict layered architecture**: Framework core (`:core`), screen presentation (`:screens`), and Minecraft/Vulkan integration (`:fabric`) are isolated at compile time so business logic, layout calculation, animation, and GPU rendering never couple.
-- **First-class motion & animations**: Interruptible damped-spring physics (`SpringMotion`), Fluent easing curves (`TweenMotion`), smooth `ThemeTransition` color cross-fades, and compositor-only `VisualStyle` offsets/opacity that never trigger layout recomputation.
-- **RMCL visual language**: Light, Dark, and High-Contrast semantic palettes matching Rodel Minecraft Launcher (Sprout) — crisp 1px borders, shallow 4-edge micro-bevels, top-left architectural glints, analytical Gaussian drop shadows, continuous-line vector icons, and 8× oversampled linear-filtered system typography.
+- **Vulkan-native rendering on Mojang RenderPearl**: Built strictly on `com.mojang.renderpearl` (7 custom GLSL → SPIR-V `RenderPipeline`s, zero OpenGL calls, zero native binary bloat, zero Vulkan object leaks verified under `--vulkanValidation`).
+- **Device-pixel FreeType 2 Vulkan font engine**: Uses Minecraft's bundled LWJGL FreeType 2 + a dynamic 1024×1024 `R8_UNORM` Vulkan atlas with Light Auto-Hinting, horizontal kerning, multi-weight faces (`Regular` / `SemiBold` / `Bold`), and unified Latin + CJK baseline alignment.
+- **True Dual-Kawase frosted glass & analytic SDF vector icons**: Offscreen 3-pass Vulkan Dual-Kawase blur blurs the live 3D Panorama/world behind Acrylic panels while keeping the open world sharp; icons use analytic SDF capsules/rings with resolution-independent `fwidth` antialiasing.
+- **Real-time procedural 3D sculpted stone poster title**: Generates a 7,668-vertex beveled stone & moss 3D mesh for `MINECRAFT` (with carved Creeper-face `'A'` and 3D `JAVA EDITION` plaque) rendered live into a 2× supersampled Vulkan target with `D32_FLOAT` depth, directional sunlight, golden specular sweep, and spring cursor parallax.
+- **Strict layered architecture + first-class motion + DevTools**: Compile-time isolated `:core`, `:screens`, and `:fabric` modules; interruptible `SpringMotion` / `TweenMotion` / `ThemeTransition` / compositor-only `VisualStyle`; hot-reloadable `config/rodel-ui-tokens.json`; `F8` live layout variant switching (`CINEMATIC_HORIZON` / `EDITORIAL_GLASS_RAIL` / `ARCHITECTURAL_DOCK`) and `F9` built-in visual box-model Inspector.
 
 ## Module Structure
 

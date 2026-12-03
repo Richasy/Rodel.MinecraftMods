@@ -68,6 +68,17 @@ public interface SceneCanvas {
         emit(new DrawCommand.FocusRing(bounds, color, thickness, offset));
     }
 
+    default void posterTitle3D(
+        Rect bounds,
+        float parallaxX,
+        float parallaxY,
+        float timeSeconds,
+        boolean lightTheme,
+        boolean highContrast
+    ) {
+        emit(new DrawCommand.PosterTitle3D(bounds, parallaxX, parallaxY, timeSeconds, lightTheme, highContrast));
+    }
+
     default void pushClip(Rect bounds) {
         emit(new DrawCommand.PushClip(bounds));
     }

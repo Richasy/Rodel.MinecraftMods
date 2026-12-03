@@ -5,6 +5,7 @@
   "client": [
     "FontAtlasSamplingMixin",
     "GlyphStitcherMixin",
+    "GuiRendererMixin",
     "SystemFontMixin",
     "TitleScreenMixin"
   ],
