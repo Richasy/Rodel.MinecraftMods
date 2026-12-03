@@ -10,6 +10,7 @@ import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.DoubleConsumer;
 
@@ -20,7 +21,7 @@ public final class Slider extends UiNode<Slider> {
     private double value;
     private double step = 0.05;
     private boolean enabled = true;
-    private DoubleConsumer onChange;
+    private @Nullable DoubleConsumer onChange;
 
     public Slider(double initialValue) {
         this.value = clamp(initialValue);
@@ -47,7 +48,7 @@ public final class Slider extends UiNode<Slider> {
         return this;
     }
 
-    public Slider onChange(DoubleConsumer onChange) {
+    public Slider onChange(@Nullable DoubleConsumer onChange) {
         this.onChange = onChange;
         return this;
     }

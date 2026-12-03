@@ -38,6 +38,7 @@ dependencies {
 
     testImplementation platform("org.junit:junit-bom:${project.junit_bom_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation "com.tngtech.archunit:archunit-junit5:${project.archunit_version}"
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 

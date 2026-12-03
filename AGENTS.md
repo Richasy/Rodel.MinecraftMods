@@ -15,10 +15,11 @@ Read this file first at the start of every session. Detailed operating commands 
 ## Hard Engineering Invariants
 
 1. **RenderPearl-only GPU baseline**: Target Minecraft 26.3+ `com.mojang.renderpearl` exclusively (all GLSL `#version 330` shaders with `GL_ARB_separate_shader_objects` and explicit `layout(location = N)` compiled through Mojang's ShaderC SPIR-V pipeline). Never introduce raw `GL11`/`GL30`, NanoVG, Skia, or CEF binaries. Every shader and offscreen pass must work identically across **both Vulkan and OpenGL RenderPearl backends**.
-2. **Strict compile-time layering**:
-   - `:core`: 100% pure Java 25; zero Minecraft, Fabric, LWJGL, or screen-specific imports.
-   - `:screens`: 100% pure Java 25; zero Minecraft or Fabric imports; separate `*State` (ViewModel) from `*View` (declarative composition).
-   - `:fabric`: RenderPearl GPU pipelines, FreeType 2 + Fluent icon atlas, SDL 3.4 `InputMapper`, atomic config, and minimal Mixins (target split: `:fabric-runtime` reusable SDK vs. `:fabric` vanilla overhaul).
+2. **Strict compile-time layering (enforced by ArchUnit)**:
+   - `:core`: 100% pure Java 25 (`@NullMarked` + NullAway + Error Prone); `dev.vfyjxf:taffy` is `implementation`-scoped and strictly encapsulated inside `io.github.richasy.rodel.ui.core.layout`; zero Minecraft, Fabric, LWJGL, or screen-specific imports.
+   - `:screens`: 100% pure Java 25 (`@NullMarked` + NullAway + Error Prone); zero Minecraft, Fabric, or Taffy imports; separate `*State` (ViewModel) from `*View` (declarative composition).
+   - `:fabric-runtime`: Reusable embeddable MC 26.3 / Fabric SDK (`rodel_ui_runtime`, `maven-publish`); owns `RodelScreen`, `RodelScreenHost`, core RenderPearl SPIR-V pipelines (`RodelPipelines`), `GpuResourceRegistry`, `CustomEffectRegistry`, multi-page FreeType 2 + Fluent icon atlas (`RodelFontEngine`), SDL 3.4 `InputMapper`, atomic config, and engine-only mixins (ZERO vanilla TitleScreen / Panorama mixins).
+   - `:fabric`: Optional vanilla-screen overhaul mod (`rodel_ui`) depending on `:fabric-runtime` + `:screens`; owns `RodelTitleScreen`, `TitlePipelines`, `TitleEffectsRegistrar`, 3D Poster Title, 4K Vista backdrop, `GuiMixin`, and `PanoramaMixin`.
 3. **Zero-recompute motion & unified geometry**:
    - Never trigger Taffy layout recomputation during per-frame animations; drive motion via `core.motion` (`SpringMotion`, `TweenMotion`, `ThemeTransition`, `VisualStyle`).
    - Paint and pointer hit-testing must agree on transformed bounds and clipping.
@@ -35,8 +36,8 @@ Read this file first at the start of every session. Detailed operating commands 
 
 ## Workflow, Verification & Branch Rules
 
-- **Offline fast gate (run after every `:core` / `:screens` change)**:
-  `.\gradlew.bat :core:test :screens:test :fabric:jar` (JDK 25; 0 errors, 0 new warnings).
+- **Offline fast gate (run after every code change)**:
+  `.\gradlew.bat spotlessCheck :core:test :screens:test :fabric:test :fabric-runtime:jar :fabric:jar` (JDK 25; `-Xlint:all -Werror`, Error Prone + NullAway `@NullMarked`, ArchUnit module-boundary guardrails, Spotless formatting, 0 errors/warnings).
 - **Real Vulkan E2E gate (run before pushing or installing a trial JAR)**:
   `.\gradlew.bat :fabric:runClientGameTest` (runs with `--graphicsBackend vulkan --vulkanValidation`, verifies all SPIR-V pipelines, real SDL 3.4 input, and **0 Vulkan shutdown leaks**).
 - **Visual inspection gate**: Any rendering, shader, font, icon, or layout change must be visually inspected via real rendered screenshots and zoomed pixel crops before sign-off.

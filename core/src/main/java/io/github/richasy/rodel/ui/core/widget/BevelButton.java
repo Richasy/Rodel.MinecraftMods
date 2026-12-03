@@ -4,16 +4,17 @@ import io.github.richasy.rodel.ui.core.input.TooltipRequest;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.LayoutConstraint;
 import io.github.richasy.rodel.ui.core.layout.Size2f;
+import io.github.richasy.rodel.ui.core.motion.SpringMotion;
+import io.github.richasy.rodel.ui.core.motion.SpringSpec;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
-import io.github.richasy.rodel.ui.core.motion.SpringMotion;
-import io.github.richasy.rodel.ui.core.motion.SpringSpec;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import org.jspecify.annotations.Nullable;
 
 /**
  * RMCL shallow micro-bevel button supporting Standard, Accent (3D green primary),
@@ -27,14 +28,14 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
     }
 
     private Role role = Role.STANDARD;
-    private IconId leadingIcon;
-    private IconId trailingIcon;
+    private @Nullable IconId leadingIcon;
+    private @Nullable IconId trailingIcon;
     private boolean iconOnly;
     private boolean alignLeft;
     private float fontSize = 15f;
     private float iconSize = 18f;
     private float horizontalPadding = 16f;
-    private Float cornerRadiusOverride;
+    private @Nullable Float cornerRadiusOverride;
 
     private final SpringMotion hoverAnim = new SpringMotion(0f, SpringSpec.SNAPPY);
 
@@ -60,13 +61,13 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
         return this;
     }
 
-    public BevelButton leadingIcon(IconId icon) {
+    public BevelButton leadingIcon(@Nullable IconId icon) {
         this.leadingIcon = icon;
         markLayoutDirty();
         return this;
     }
 
-    public BevelButton trailingIcon(IconId icon) {
+    public BevelButton trailingIcon(@Nullable IconId icon) {
         this.trailingIcon = icon;
         markLayoutDirty();
         return this;

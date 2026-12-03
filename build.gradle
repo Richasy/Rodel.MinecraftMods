@@ -1,3 +1,8 @@
+plugins {
+    id 'net.ltgt.errorprone' version "${errorprone_plugin_version}" apply false
+    id 'com.diffplug.spotless' version "${spotless_version}" apply false
+}
+
 allprojects {
     group = project.maven_group
     version = project.mod_version
@@ -12,6 +17,19 @@ allprojects {
 }
 
 subprojects {
+    apply plugin: 'com.diffplug.spotless'
+
+    spotless {
+        java {
+            target 'src/**/*.java'
+            removeUnusedImports()
+            importOrder('', 'javax|java', '\\#')
+            leadingTabsToSpaces(4)
+            trimTrailingWhitespace()
+            endWithNewline()
+        }
+    }
+
     plugins.withType(JavaPlugin).configureEach {
         java {
             toolchain {
@@ -23,7 +41,7 @@ subprojects {
         tasks.withType(JavaCompile).configureEach {
             options.release = Integer.parseInt(project.java_version.toString())
             options.encoding = 'UTF-8'
-            options.compilerArgs.addAll(['-Xlint:deprecation', '-Xlint:unchecked'])
+            options.compilerArgs.addAll(['-Xlint:all,-processing,-serial,-classfile,-this-escape', '-Werror'])
         }
     }
 }

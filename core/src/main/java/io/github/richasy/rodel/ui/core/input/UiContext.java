@@ -2,6 +2,7 @@ package io.github.richasy.rodel.ui.core.input;
 
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Per-frame read-only context passed down during rendering and interaction.
@@ -15,7 +16,7 @@ public final class UiContext {
     private final float pointerNormX;
     private final float pointerNormY;
     private final float deltaSeconds;
-    private TooltipRequest tooltipRequest;
+    private @Nullable TooltipRequest tooltipRequest;
 
     public UiContext(
         UiTheme theme,
@@ -73,13 +74,13 @@ public final class UiContext {
         return deltaSeconds;
     }
 
-    public void requestTooltip(TooltipRequest request) {
+    public void requestTooltip(@Nullable TooltipRequest request) {
         if (request != null && request.text() != null && !request.text().isBlank()) {
             this.tooltipRequest = request;
         }
     }
 
-    public TooltipRequest tooltipRequest() {
+    public @Nullable TooltipRequest tooltipRequest() {
         return tooltipRequest;
     }
 }

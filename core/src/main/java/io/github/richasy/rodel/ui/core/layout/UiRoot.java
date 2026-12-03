@@ -18,9 +18,11 @@ import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Owns a retained {@link UiNode} tree, dirty-driven Taffy layout, pointer/keyboard focus,
@@ -32,25 +34,25 @@ public final class UiRoot {
     private final ThemeTransition themeTransition = new ThemeTransition(RodelThemes.DARK);
     private final UiInspector inspector = new UiInspector();
     private final SpringMotion tooltipProgress = new SpringMotion(0f, new SpringSpec(680f, 1.0f, 0.002f));
-    private TooltipRequest lastTooltip;
-    private UiNode<?> rootNode;
+    private @Nullable TooltipRequest lastTooltip;
+    private @Nullable UiNode<?> rootNode;
     private InputMode inputMode = InputMode.POINTER;
     private float viewportWidth;
     private float viewportHeight;
     private boolean layoutDirty = true;
     private long layoutCount;
 
-    private UiNode<?> hoveredNode;
-    private UiNode<?> pressedNode;
-    private UiNode<?> focusedNode;
+    private @Nullable UiNode<?> hoveredNode;
+    private @Nullable UiNode<?> pressedNode;
+    private @Nullable UiNode<?> focusedNode;
     private float lastPointerX = -1f;
     private float lastPointerY = -1f;
 
-    public UiRoot(UiNode<?> rootNode) {
+    public UiRoot(@Nullable UiNode<?> rootNode) {
         setRoot(rootNode);
     }
 
-    public void setRoot(UiNode<?> rootNode) {
+    public void setRoot(@Nullable UiNode<?> rootNode) {
         if (this.rootNode != null) {
             this.rootNode.attachRoot(null);
         }
@@ -65,7 +67,7 @@ public final class UiRoot {
         this.layoutDirty = true;
     }
 
-    public UiNode<?> rootNode() {
+    public @Nullable UiNode<?> rootNode() {
         return rootNode;
     }
 
@@ -119,16 +121,16 @@ public final class UiRoot {
         return layoutCount;
     }
 
-    public UiNode<?> hoveredNode() {
+    public @Nullable UiNode<?> hoveredNode() {
         return hoveredNode;
     }
 
-    public UiNode<?> focusedNode() {
+    public @Nullable UiNode<?> focusedNode() {
         return focusedNode;
     }
 
-    public void focus(UiNode<?> node) {
-        if (focusedNode == node) {
+    public void focus(@Nullable UiNode<?> node) {
+        if (Objects.equals(focusedNode, node)) {
             return;
         }
         if (focusedNode != null) {
@@ -284,7 +286,7 @@ public final class UiRoot {
 
     private void updateHover(float x, float y) {
         UiNode<?> hit = rootNode != null ? rootNode.hitTest(x, y) : null;
-        if (hit == hoveredNode) {
+        if (Objects.equals(hit, hoveredNode)) {
             return;
         }
         if (hoveredNode != null) {
@@ -347,7 +349,7 @@ public final class UiRoot {
         return false;
     }
 
-    private UiNode<?> findDeepestContaining(UiNode<?> node, float x, float y) {
+    private @Nullable UiNode<?> findDeepestContaining(UiNode<?> node, float x, float y) {
         if (!node.isVisible() || !node.bounds().contains(x, y)) {
             return null;
         }
@@ -398,6 +400,10 @@ public final class UiRoot {
     }
 
     private void moveFocus(int delta) {
+        if (rootNode == null) {
+            focus(null);
+            return;
+        }
         List<UiNode<?>> focusables = new ArrayList<>();
         collectFocusables(rootNode, focusables);
         if (focusables.isEmpty()) {
@@ -423,7 +429,7 @@ public final class UiRoot {
         }
     }
 
-    public UiNode<?> findById(String id) {
+    public @Nullable UiNode<?> findById(String id) {
         return rootNode != null ? rootNode.findById(id) : null;
     }
 }

@@ -18,6 +18,7 @@ import io.github.richasy.rodel.ui.core.motion.VisualStyle;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,8 +31,8 @@ import java.util.List;
 public abstract class UiNode<SELF extends UiNode<SELF>> {
     private final TaffyStyle style = new TaffyStyle();
     private final List<UiNode<?>> children = new ArrayList<>();
-    private UiNode<?> parent;
-    private UiRoot root;
+    private @Nullable UiNode<?> parent;
+    private @Nullable UiRoot root;
     private String id = "";
     private boolean visible = true;
     private Rect bounds = Rect.ZERO;
@@ -90,7 +91,7 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         this.bounds = bounds;
     }
 
-    public UiNode<?> parent() {
+    public @Nullable UiNode<?> parent() {
         return parent;
     }
 
@@ -146,7 +147,7 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         markLayoutDirty();
     }
 
-    void attachRoot(UiRoot root) {
+    void attachRoot(@Nullable UiRoot root) {
         this.root = root;
         for (UiNode<?> child : children) {
             child.attachRoot(root);
@@ -355,7 +356,7 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         return self();
     }
 
-    private static AlignItems mapAlign(FlexAlign align) {
+    private static @Nullable AlignItems mapAlign(@Nullable FlexAlign align) {
         if (align == null) {
             return null;
         }
@@ -368,7 +369,7 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         };
     }
 
-    private static AlignContent mapJustify(Justify justify) {
+    private static @Nullable AlignContent mapJustify(@Nullable Justify justify) {
         if (justify == null) {
             return null;
         }
@@ -541,7 +542,7 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         return false;
     }
 
-    public UiNode<?> hitTest(float x, float y) {
+    public @Nullable UiNode<?> hitTest(float x, float y) {
         if (!visible || visual.opacity() <= 0.001f) {
             return null;
         }
@@ -586,7 +587,7 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         return true;
     }
 
-    public UiNode<?> findById(String targetId) {
+    public @Nullable UiNode<?> findById(String targetId) {
         if (targetId != null && targetId.equals(this.id)) {
             return this;
         }

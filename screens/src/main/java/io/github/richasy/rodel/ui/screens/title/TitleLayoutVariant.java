@@ -1,5 +1,7 @@
 package io.github.richasy.rodel.ui.screens.title;
 
+import java.util.Locale;
+
 /**
  * Two curated Title Screen home styles selectable by the player (live via F8 or utility icon).
  */
@@ -17,7 +19,7 @@ public enum TitleLayoutVariant {
         if (name == null || name.isBlank()) {
             return fallback;
         }
-        String normalized = name.strip().toUpperCase();
+        String normalized = name.strip().toUpperCase(Locale.ROOT);
         return switch (normalized) {
             case "SIDEBAR", "SWISS_EDITORIAL" -> SIDEBAR;
             case "CENTERED", "MONUMENT_CENTER" -> CENTERED;

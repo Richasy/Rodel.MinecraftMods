@@ -5,14 +5,15 @@ import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.LayoutConstraint;
 import io.github.richasy.rodel.ui.core.layout.Size2f;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
+import io.github.richasy.rodel.ui.core.motion.SpringMotion;
+import io.github.richasy.rodel.ui.core.motion.SpringSpec;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
-import io.github.richasy.rodel.ui.core.motion.SpringMotion;
-import io.github.richasy.rodel.ui.core.motion.SpringSpec;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
 
@@ -22,7 +23,7 @@ import java.util.function.Consumer;
 public final class ToggleSwitch extends UiNode<ToggleSwitch> {
     private boolean checked;
     private boolean enabled = true;
-    private Consumer<Boolean> onChange;
+    private @Nullable Consumer<Boolean> onChange;
     private final SpringMotion thumbProgress;
 
     public ToggleSwitch(boolean initial) {
@@ -46,7 +47,7 @@ public final class ToggleSwitch extends UiNode<ToggleSwitch> {
         return this;
     }
 
-    public ToggleSwitch onChange(Consumer<Boolean> onChange) {
+    public ToggleSwitch onChange(@Nullable Consumer<Boolean> onChange) {
         this.onChange = onChange;
         return this;
     }

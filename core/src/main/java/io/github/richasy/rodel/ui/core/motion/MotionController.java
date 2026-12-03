@@ -1,6 +1,7 @@
 package io.github.richasy.rodel.ui.core.motion;
 
 import io.github.richasy.rodel.ui.core.layout.UiNode;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -46,7 +47,7 @@ public final class MotionController {
      * Animates a node's visual offset and opacity smoothly into place without triggering layout.
      */
     public void animateEntrance(
-        UiNode<?> node,
+        @Nullable UiNode<?> node,
         float fromOffsetX,
         float fromOffsetY,
         float durationSeconds,

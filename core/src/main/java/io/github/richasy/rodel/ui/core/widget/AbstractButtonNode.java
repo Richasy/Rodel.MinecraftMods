@@ -4,6 +4,7 @@ import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.motion.SpringMotion;
 import io.github.richasy.rodel.ui.core.motion.SpringSpec;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Shared interactive button base class owning focus, enabled state, click/keyboard activation,
@@ -12,11 +13,11 @@ import io.github.richasy.rodel.ui.core.motion.SpringSpec;
 public abstract class AbstractButtonNode<SELF extends AbstractButtonNode<SELF>> extends UiNode<SELF> {
     protected String label = "";
     protected boolean enabled = true;
-    protected String tooltip;
-    protected Runnable onClick;
+    protected @Nullable String tooltip;
+    protected @Nullable Runnable onClick;
     protected final SpringMotion pressAnim = new SpringMotion(0f, SpringSpec.STIFF);
 
-    protected AbstractButtonNode(String label) {
+    protected AbstractButtonNode(@Nullable String label) {
         this.label = label != null ? label : "";
     }
 
@@ -24,7 +25,7 @@ public abstract class AbstractButtonNode<SELF extends AbstractButtonNode<SELF>> 
         return label;
     }
 
-    public SELF label(String label) {
+    public SELF label(@Nullable String label) {
         String next = label != null ? label : "";
         if (!next.equals(this.label)) {
             this.label = next;
@@ -42,12 +43,12 @@ public abstract class AbstractButtonNode<SELF extends AbstractButtonNode<SELF>> 
         return self();
     }
 
-    public SELF tooltip(String tooltip) {
+    public SELF tooltip(@Nullable String tooltip) {
         this.tooltip = tooltip;
         return self();
     }
 
-    public SELF onClick(Runnable onClick) {
+    public SELF onClick(@Nullable Runnable onClick) {
         this.onClick = onClick;
         return self();
     }

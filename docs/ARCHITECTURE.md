@@ -11,57 +11,40 @@
 - **Reject tactical DDD**: Do **not** add Aggregates, Repositories, Domain Services, or Domain Event buses to scene graph traversal, spring physics, or vertex generation.
 - **Canonical pattern**: **Layered Hexagonal Ports & Adapters + Retained Scene Graph + Immutable Display List (`DrawCommand`) + Unidirectional Presentation Model (`*State` → `*View`)**.
 
-## 2. Current vs. Target 4-Module SDK Architecture
+## 2. Implemented 4-Module Production SDK Architecture
 
-### Current Implemented Layout (v0.7.4)
-
-```
-:fabric (32 Java + 19 GLSL, 6 Mixins) ──▶ :screens (5 Java) ──▶ :core (43 Java) ──▶ taffy-java
-```
-
-### Target Production SDK Layout (Post-Foundation Refactor)
-
-Split `:fabric` into an embeddable, zero-intrusion **SDK Runtime** vs. the optional **Vanilla Overhaul** mod so external MC 26.3 mods (such as `HearthAndHarvest`) can adopt the framework cleanly without inheriting Title Screen or Panorama Mixins:
+External MC 26.3 mods (such as `HearthAndHarvest`) depend solely on `:core` and `:fabric-runtime` (`rodel-minecraft-ui-runtime`, published via `maven-publish`) with **zero vanilla TitleScreen or Panorama mixins**, while `:fabric` remains an optional vanilla-interface overhaul:
 
 ```
-:rodel-ui-core            (Pure Java 25; `implementation` taffy — ZERO Taffy types in public API!)
+:core                      (Pure Java 25 · @NullMarked + NullAway + Error Prone;
+                            `implementation` taffy — ZERO Taffy types in public API; ArchUnit enforced)
     ▲
-    ├── :rodel-ui-fabric-runtime   (`api :rodel-ui-core`; RenderPearl Vulkan/OpenGL, FreeType + Fluent TTF,
-    │                               SDL 3.4 InputMapper, `RodelScreen`, `RodelContainerScreen<T>`,
-    │                               CustomEffectRegistry, GpuResourceRegistry; ZERO vanilla screen Mixins)
+    ├── :fabric-runtime    (`api :core` · mod id `rodel_ui_runtime` · `maven-publish`;
+    │                       RenderPearl Vulkan/OpenGL core pipelines, multi-page FreeType + Fluent TTF,
+    │                       SDL 3.4 InputMapper, `RodelScreen`, `RodelScreenHost`,
+    │                       CustomEffectRegistry, GpuResourceRegistry; ZERO vanilla screen Mixins)
     │
-    └── :rodel-ui-screens          (Pure Java 25; vanilla screen `*State` + `*View` + headless JUnit tests)
+    └── :screens           (Pure Java 25 · @NullMarked + NullAway + Error Prone;
+                            vanilla screen `*State` + `*View` + headless JUnit & ArchUnit tests)
             ▲
-            └── :rodel-ui-overhaul (Optional Fabric mod; depends on runtime + screens; owns RodelTitleScreen,
-                                    3D Poster Title effect, 4K Vista backdrop, GuiMixin & PanoramaMixin)
+            └── :fabric    (Optional vanilla overhaul mod `rodel_ui`; depends on `:fabric-runtime` + `:screens`;
+                            owns `RodelTitleScreen`, `TitlePipelines`, `TitleEffectsRegistrar`,
+                            3D Poster Title effect, 4K Vista backdrop, `GuiMixin` & `PanoramaMixin`)
 ```
 
-## 3. Public API vs. Internal Package Discipline
+## 3. Package Boundaries & Automated Enforcement
 
-- **`io.github.richasy.rodel.ui.api.*`** (`layout`, `theme`, `motion`, `scene`, `widget`, `state`): Stable public SDK surface (`FlexAlign`, `Justify`, `TrackSize`, `Size2f`, structured `UiTheme` token records + builder, unified token-driven `Button` styles, extensible `DrawCommand.Custom(EffectId, Object payload)`).
-- **`io.github.richasy.rodel.ui.internal.*`**: Non-exported internals (`TaffyLayoutEngine`, `TaffyStyleMapper`, hit-testing internals). Enforced via ArchUnit.
-- **`io.github.richasy.rodel.ui.fabric.api.*`**: Public client hosts (`RodelScreen`, `RodelContainerScreen<T>`, `CustomEffectHandler`, `RodelUiApi`).
-- **`io.github.richasy.rodel.ui.fabric.internal.*`**: `GpuResourceRegistry`, RenderPearl SPIR-V pipelines, paged FreeType atlas, minimal `GuiRendererMixin`.
+- **`:core` (`io.github.richasy.rodel.ui.core.*`)**: Framework-owned layout types (`FlexAlign`, `Justify`, `TrackSize`, `Size2f`, `LayoutConstraint`), structured `UiTheme` token records (`SemanticPalette`, `EditorialCtaPalette`), unified `AbstractButtonNode`, extensible `DrawCommand.Custom(bounds, effectId, payload)`, and unified transformed paint/hit-test geometry. `UiNode.taffyStyle()` is strictly package-private inside `core.layout`.
+- **`:fabric-runtime` (`io.github.richasy.rodel.ui.mc.api.*`, `render.*`, `font.*`, `config.*`, `adapter.*`)**: Public client hosts (`RodelScreen`, `RodelScreenHost`), `GpuResourceRegistry` tied to `GuiRenderer.close()`, `CustomEffectRegistry`, non-destructive multi-page FreeType 2 atlas (`MAX_ATLAS_PAGES = 8`) with deterministic native `FT_Done_*` / `MemoryUtil.memFree` cleanup, and engine-only mixins (`rodel_ui_runtime.mixins.json`).
+- **`:fabric` (`io.github.richasy.rodel.ui.mc.*`)**: Slim vanilla overhaul registering `TitlePipelines` & `TitleEffectsRegistrar` on client init, swapping `TitleScreen` cleanly via `GuiMixin` + `PanoramaMixin` without touching reusable SDK modules.
 
-## 4. Dual-Reviewer Foundation Refactoring Backlog
+## 4. Automated Quality & Architecture Gates (Completed P0–P2)
 
-Derived from independent architecture audits by `gemini-4-neon` and `gpt-6.2-astra` against v0.7.4:
-
-### P0 — Close ABI Leaks, Resource Lifetimes & Correctness Bugs
-1. **Encapsulate Taffy**: Replace `api "dev.vfyjxf:taffy"` with `implementation`, introduce framework-owned layout enums/value types, remove mutable `UiNode.style()` escape hatch.
-2. **Decouple Title VFX from `:core` & reusable canvas**: Replace `DrawCommand.PosterTitle3D` & `Atmosphere` with extensible `DrawCommand.Custom(EffectId, payload)` + `CustomEffectRegistry`; keep ordinary screens independent of title-screen shaders.
-3. **Fix FreeType atlas rollover & native cleanup**: Page-own `1024x1024 R8_UNORM` atlas textures so mid-frame rollover never closes an `atlasView` referenced by already-queued quads; release `FT_Face`, `FT_Library`, and `MemoryUtil` buffers cleanly on shutdown; add cross-platform font fallbacks beyond `WINDIR`.
-4. **Unify paint & hit-testing geometry**: Apply `VisualStyle` transforms and clip bounds consistently across painting, hover, press, and pointer release without triggering layout.
-5. **Project real Minecraft permissions & callbacks**: Reflect actual multiplayer/Realms enabled state and restriction tooltips in `RodelTitleScreen` rather than hardcoded `enabled = true`.
-
-### P1 — Unify Theme/Widgets, Eliminate Static Singletons & Split SDK Runtime
-1. **Structured `UiTheme` + Unified Token-Driven Button**: Split the 34-field flat `UiTheme` into semantic sub-records (`Palette`, `SurfaceTokens`, `SemanticTokens` including `critical`, `Metrics`) with a builder; unify `BevelButton` + `EditorialButton` interaction state machine and eliminate all hardcoded hex ARGB colors in widgets and `UiRoot` tooltips.
-2. **Replace 5 static GPU singletons** (`RodelFontEngine`, `AcrylicBlurEngine`, `StylizedBackdropRenderer`, `PosterTitle3DRenderer`, `RodelPipelines`) with an instance-owned `GpuResourceRegistry` tied directly to `GuiRenderer` lifecycle.
-3. **Extract `RodelScreen` & `RodelContainerScreen<T>` hosts** and split `:fabric` into `:rodel-ui-fabric-runtime` (embeddable SDK) + `:rodel-ui-overhaul` (optional vanilla overhaul).
-
-### P2 — Automated Quality & Architecture Gates (Java 25 + Gradle 9 + Loom)
-1. Promote compiler warnings (`-Xlint:all,-processing,-serial -Werror`).
-2. Add **JSpecify (`@NullMarked`) + Error Prone + NullAway** on pure-Java modules and annotated SDK packages.
-3. Add **ArchUnit** structural tests in JUnit enforcing zero Taffy leakage, zero MC imports in pure modules, zero `internal` leakage, and zero runtime-to-overhaul dependencies.
-4. Add **Spotless** for deterministic formatting and `maven-publish` for external mod consumption.
+1. **P0 — ABI Encapsulation, Extensibility & Resource Lifetimes**: Taffy hidden behind `implementation` + framework enums/value types; `DrawCommand.Custom` + `CustomEffectRegistry`; unified transformed hit-testing & clipping; real MC multiplayer/Realms permission projection; non-destructive multi-page FreeType atlas with full native release + centralized `GpuResourceRegistry`.
+2. **P1 — Token-Driven Design System & 4-Module SDK Split**: `SemanticPalette` + `EditorialCtaPalette` in `UiTheme` with zero hardcoded widget hex literals; shared `AbstractButtonNode`; `:fabric-runtime` (`rodel_ui_runtime`) split cleanly from `:fabric` (`rodel_ui`) with `RodelScreen`, `RodelScreenHost`, `TitlePipelines`, and `maven-publish`.
+3. **P2 — Automated Static Analysis & Structural Guardrails**:
+   - Strict compiler warnings as errors (`-Xlint:all,-processing,-serial,-classfile,-this-escape -Werror`) across all 4 modules.
+   - **JSpecify (`@NullMarked` + `@Nullable`) + Error Prone 2.53.0 + NullAway 0.14.4** across every package in `:core` and `:screens`.
+   - **ArchUnit 1.5.1** JUnit tests (`CoreArchitectureTest`, `ScreensArchitectureTest`, `ModuleBoundaryArchitectureTest`) enforcing zero Taffy leakage, pure-Java purity, MVVM separation, and `:fabric-runtime` isolation from vanilla overhaul code/mixins.
+   - **Spotless 8.12.0** deterministic formatting hygiene (`spotlessCheck` / `spotlessApply`).
 

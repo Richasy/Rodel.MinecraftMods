@@ -4,6 +4,7 @@ import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Function;
 
@@ -11,10 +12,10 @@ import java.util.function.Function;
  * General-purpose Flexbox/Grid layout container.
  */
 public class Box extends UiNode<Box> {
-    private Function<UiTheme, Integer> backgroundResolver;
+    private @Nullable Function<UiTheme, Integer> backgroundResolver;
     private boolean shadeBackdrop;
 
-    public Box background(Function<UiTheme, Integer> colorResolver) {
+    public Box background(@Nullable Function<UiTheme, Integer> colorResolver) {
         this.backgroundResolver = colorResolver;
         return this;
     }

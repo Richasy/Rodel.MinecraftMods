@@ -17,6 +17,7 @@ import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.EditorialCtaPalette;
 import io.github.richasy.rodel.ui.core.theme.SemanticPalette;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Token-driven editorial button extending {@link AbstractButtonNode}.
@@ -36,7 +37,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
 
     private String metaRight = "";
     private Variant variant = Variant.TYPO_HORIZONTAL;
-    private IconId icon;
+    private @Nullable IconId icon;
     private float fontSize = 15f;
     private float iconSize = 16f;
     private float cornerRadius = 4f;
@@ -62,7 +63,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         return this;
     }
 
-    public EditorialButton icon(IconId icon) {
+    public EditorialButton icon(@Nullable IconId icon) {
         this.icon = icon;
         markLayoutDirty();
         return this;
@@ -146,9 +147,9 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         switch (variant) {
             case PRIMARY_SOLID -> renderPrimarySolid(canvas, ctx, r, hT, pT, theme);
             case MATTE_OUTLINE -> renderMatteOutline(canvas, ctx, r, hT, pT, theme);
-            case TYPO_HORIZONTAL -> renderTypoHorizontal(canvas, ctx, r, hT, pT, theme);
+            case TYPO_HORIZONTAL -> renderTypoHorizontal(canvas, ctx, r, hT, theme);
             case TYPO_VERTICAL -> renderTypoVertical(canvas, ctx, r, hT, pT, theme);
-            case MINIMAL_ICON -> renderMinimalIcon(canvas, ctx, r, hT, pT, theme);
+            case MINIMAL_ICON -> renderMinimalIcon(canvas, r, hT, pT, theme);
         }
 
         if (isFocused() && ctx.focusVisible()) {
@@ -239,7 +240,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         drawCenteredIconAndText(canvas, ctx, r, cy, FontRole.UI_SEMIBOLD, ink, ink);
     }
 
-    private void renderTypoHorizontal(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, UiTheme theme) {
+    private void renderTypoHorizontal(SceneCanvas canvas, UiContext ctx, Rect r, float hT, UiTheme theme) {
         SemanticPalette sem = theme.semantics();
         if (hT > 0.02f) {
             int washBase = critical ? sem.critical() : sem.editorialWash();
@@ -314,7 +315,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         }
     }
 
-    private void renderMinimalIcon(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, UiTheme theme) {
+    private void renderMinimalIcon(SceneCanvas canvas, Rect r, float hT, float pT, UiTheme theme) {
         SemanticPalette sem = theme.semantics();
         float liftY = -hT * 1.0f + pT * 1.5f;
         Rect shifted = new Rect(r.x(), r.y() + liftY, r.width(), r.height());

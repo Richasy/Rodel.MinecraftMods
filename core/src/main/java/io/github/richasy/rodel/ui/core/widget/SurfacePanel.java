@@ -5,6 +5,7 @@ import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import org.jspecify.annotations.Nullable;
 
 /**
  * RMCL floating architectural surface panel with translucent acrylic backdrop,
@@ -13,7 +14,7 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
 public final class SurfacePanel extends UiNode<SurfacePanel> {
     private boolean acrylic = true;
     private boolean elevatedShadow = true;
-    private Float cornerRadiusOverride;
+    private @Nullable Float cornerRadiusOverride;
     private float surfaceAlphaScale = 1f;
 
     public SurfacePanel acrylic(boolean acrylic) {

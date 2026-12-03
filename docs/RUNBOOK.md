@@ -12,17 +12,20 @@ $env:JAVA_HOME = "C:\Users\zrich\.rmcl\dependencies\java\java-runtime-epsilon-wi
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 ```
 
-## 2. Offline Fast Gate (Pure Java + Fabric Packaging)
+## 2. Offline Fast Gate (Quality Gates + 4-Module Packaging)
 
-Run after every edit to `:core`, `:screens`, or non-shader `:fabric` code:
+Run after every code edit across `:core`, `:screens`, `:fabric-runtime`, or `:fabric`:
 
 ```powershell
-.\gradlew.bat :core:test :screens:test :fabric:jar --console=plain
+.\gradlew.bat spotlessCheck :core:test :screens:test :fabric:test :fabric-runtime:jar :fabric:jar --console=plain
 ```
 
 Expected:
-- Exit code `0`, zero compiler errors, zero new warnings.
-- Produces production Jar-in-Jar artifact at `fabric\build\libs\rodel-minecraft-ui-fabric-0.1.0+26.3.jar` (bundling `:core`, `:screens`, `taffy`, Microsoft Fluent System Icons TTFs, and 4K vista asset).
+- Exit code `0`, zero compiler warnings (`-Xlint:all -Werror`), zero Error Prone / NullAway (`@NullMarked`) violations, zero Spotless formatting violations.
+- All unit + ArchUnit architecture guardrail tests pass (`CoreArchitectureTest`, `ScreensArchitectureTest`, `ModuleBoundaryArchitectureTest`).
+- Produces both artifacts cleanly:
+  - Reusable SDK JAR: `fabric-runtime\build\libs\rodel-minecraft-ui-runtime-0.1.0+26.3.jar` (`rodel_ui_runtime`, `maven-publish`, zero vanilla screen mixins)
+  - Vanilla Overhaul JAR: `fabric\build\libs\rodel-minecraft-ui-fabric-0.1.0+26.3.jar` (`rodel_ui`, bundling `:fabric-runtime`, `:core`, `:screens`, `taffy`, Fluent Icons TTFs, and 4K vista asset)
 
 ## 3. Real Vulkan 1.4 E2E & Leak Gate
 

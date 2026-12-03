@@ -9,7 +9,6 @@ import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 
 import java.util.IdentityHashMap;
-import java.util.Map;
 
 /**
  * Synchronizes a {@link UiNode} tree into {@link TaffyTree}, computes CSS Flexbox/Grid geometry,
@@ -17,7 +16,7 @@ import java.util.Map;
  */
 public final class TaffyLayoutEngine {
     private final TaffyTree tree = new TaffyTree();
-    private final Map<UiNode<?>, NodeId> nodeIds = new IdentityHashMap<>();
+    private final IdentityHashMap<UiNode<?>, NodeId> nodeIds = new IdentityHashMap<>();
 
     public TaffyLayoutEngine() {
         tree.enableRounding();

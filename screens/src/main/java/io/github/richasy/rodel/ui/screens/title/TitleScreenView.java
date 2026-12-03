@@ -9,9 +9,11 @@ import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.EditorialButton.Variant;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Three restrained, gallery-grade Title Screen compositions featuring {@code SWISS_EDITORIAL}
@@ -47,7 +49,7 @@ public final class TitleScreenView {
     public static Box compose(TitleScreenState state, float logicalWidth, float logicalHeight) {
         Density density = classifyDensity(logicalWidth, logicalHeight);
         return switch (state.layoutVariant().get()) {
-            case SIDEBAR -> buildSidebar(state, density, logicalWidth);
+            case SIDEBAR -> buildSidebar(state, density);
             case CENTERED -> buildCentered(state, density, logicalWidth);
         };
     }
@@ -114,7 +116,7 @@ public final class TitleScreenView {
         motion.animateEntrance(meta, 0f, 8f, 0.24f, 0.12f);
     }
 
-    private static void resetVisual(UiNode<?> node) {
+    private static void resetVisual(@Nullable UiNode<?> node) {
         if (node != null) {
             node.visual().offsetX(0f).offsetY(0f).opacity(1f);
         }
@@ -124,7 +126,7 @@ public final class TitleScreenView {
     // STYLE 1 — SIDEBAR (Default · Top-Anchored 3D Logo + Progressive Blur + 100% Open 4K Vista)
     // =========================================================================
 
-    private static Box buildSidebar(TitleScreenState state, Density density, float logicalWidth) {
+    private static Box buildSidebar(TitleScreenState state, Density density) {
         boolean compact = density == Density.COMPACT;
         boolean dense = density == Density.DENSE;
         float leftPad = compact ? 24f : 44f;
@@ -149,7 +151,7 @@ public final class TitleScreenView {
 
         Box metaHeader = Ui.column().id("title-meta-badge").gap(8f).widthPercent(1f).alignItems(FlexAlign.CENTER).children(
             Ui.box().widthPercent(1f).height(1f).background(t -> t.semantics().divider()),
-            Ui.label(state.versionLine().toUpperCase())
+            Ui.label(state.versionLine().toUpperCase(Locale.ROOT))
                 .fontRole(FontRole.UI_SEMIBOLD)
                 .fontSize(11f)
                 .color(t -> t.semantics().editorialInk())
@@ -307,7 +309,7 @@ public final class TitleScreenView {
             .bottom(compact ? 18f : 24f)
             .justifyContent(Justify.CENTER)
             .children(
-                Ui.label(state.versionLine().toUpperCase())
+                Ui.label(state.versionLine().toUpperCase(Locale.ROOT))
                     .fontRole(FontRole.UI_SEMIBOLD)
                     .fontSize(11f)
                     .color(t -> t.semantics().editorialInk())

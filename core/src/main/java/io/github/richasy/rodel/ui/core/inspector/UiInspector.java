@@ -8,6 +8,9 @@ import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
 
 /**
  * Built-in F9 Visual DevTools Inspector rendering Taffy box-model wireframes,
@@ -82,11 +85,11 @@ public final class UiInspector {
         canvas.text(line3, card.x() + 12f, card.y() + 44f, cardW - 24f, FontRole.UI_REGULAR, 11.5f, 0xFF94A3B8, DrawCommand.TextAlign.LEFT, true);
     }
 
-    private void drawSubtleGrid(SceneCanvas canvas, UiNode<?> node, UiNode<?> hovered) {
+    private void drawSubtleGrid(SceneCanvas canvas, UiNode<?> node, @Nullable UiNode<?> hovered) {
         if (!node.isVisible() || node.bounds().isEmpty()) {
             return;
         }
-        if (node != hovered && (node.isInteractive() || !node.id().isEmpty())) {
+        if (!Objects.equals(node, hovered) && (node.isInteractive() || !node.id().isEmpty())) {
             canvas.surface(node.bounds(), 0f, 0, 0, 1f, 0x38FBBF24, BevelStyle.FLAT, 0, 0, 0);
         }
         for (UiNode<?> child : node.children()) {
