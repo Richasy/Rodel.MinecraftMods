@@ -46,6 +46,7 @@ public final class EditorialButton extends UiNode<EditorialButton> {
     private float iconSize = 16f;
     private float cornerRadius = 4f;
     private boolean selected;
+    private boolean critical;
     private String tooltip;
     private Runnable onClick;
 
@@ -63,6 +64,11 @@ public final class EditorialButton extends UiNode<EditorialButton> {
 
     public EditorialButton selected(boolean selected) {
         this.selected = selected;
+        return this;
+    }
+
+    public EditorialButton critical(boolean critical) {
+        this.critical = critical;
         return this;
     }
 
@@ -303,21 +309,24 @@ public final class EditorialButton extends UiNode<EditorialButton> {
 
     private void renderTypoHorizontal(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, boolean light) {
         if (hT > 0.02f) {
-            int wash = ColorUtil.withAlpha(light ? 0xFF141B22 : 0xFFFFFFFF, hT * 0.09f);
+            int washBase = critical ? (light ? 0xFFC42B1C : 0xFFFF6B6B) : (light ? 0xFF141B22 : 0xFFFFFFFF);
+            int wash = ColorUtil.withAlpha(washBase, hT * (critical ? 0.14f : 0.09f));
             canvas.surface(r, cornerRadius, wash, wash, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
         }
         int ink = light
             ? ColorUtil.lerp(0xCC182028, 0xFF0A0E13, hT)
             : ColorUtil.lerp(0xD8E8E6E0, 0xFFFFFFFF, hT);
-        int iconCol = light
-            ? ColorUtil.lerp(0xAA25303B, 0xFF0A0E13, hT)
-            : ColorUtil.lerp(0xB8DDDAD2, 0xFFFFFFFF, hT);
+        int iconCol = critical
+            ? (light ? ColorUtil.lerp(0xDDC42B1C, 0xFFA4262C, hT) : ColorUtil.lerp(0xE6FF6B6B, 0xFFFF8787, hT))
+            : (light ? ColorUtil.lerp(0xAA25303B, 0xFF0A0E13, hT) : ColorUtil.lerp(0xB8DDDAD2, 0xFFFFFFFF, hT));
         drawCenteredIconAndText(canvas, ctx, r, r.y() + r.height() * 0.5f, FontRole.UI_SEMIBOLD, ink, iconCol);
 
         if (hT > 0.02f) {
             float barW = (r.width() - 16f) * hT;
             Rect underline = new Rect(r.x() + (r.width() - barW) * 0.5f, r.bottom() - 2f, barW, 2f);
-            int barCol = light ? 0xFF141B22 : 0xFFF5F2EB;
+            int barCol = critical
+                ? (light ? 0xFFC42B1C : 0xFFFF6B6B)
+                : (light ? 0xFF141B22 : 0xFFF5F2EB);
             canvas.surface(underline, 0f, barCol, barCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
         }
     }
@@ -328,12 +337,9 @@ public final class EditorialButton extends UiNode<EditorialButton> {
 
         // Smooth per-item Fluent hover background & subtle border animation (no cross-item rolling!).
         if (bgT > 0.01f) {
-            int wash = light
-                ? ColorUtil.withAlpha(0xFF101820, bgT * (0.09f + pT * 0.05f))
-                : ColorUtil.withAlpha(0xFFFFFFFF, bgT * (0.11f + pT * 0.05f));
-            int border = light
-                ? ColorUtil.withAlpha(0xFF101820, bgT * 0.13f)
-                : ColorUtil.withAlpha(0xFFFFFFFF, bgT * 0.15f);
+            int washBase = critical ? (light ? 0xFFC42B1C : 0xFFFF6B6B) : (light ? 0xFF101820 : 0xFFFFFFFF);
+            int wash = ColorUtil.withAlpha(washBase, bgT * (critical ? (0.13f + pT * 0.06f) : (light ? (0.09f + pT * 0.05f) : (0.11f + pT * 0.05f))));
+            int border = ColorUtil.withAlpha(washBase, bgT * (critical ? 0.28f : (light ? 0.13f : 0.15f)));
             canvas.surface(r, 5f, wash, wash, 0.75f, border, BevelStyle.FLAT, 0, 0, 0);
         }
 
@@ -355,9 +361,9 @@ public final class EditorialButton extends UiNode<EditorialButton> {
         int ink = light
             ? ColorUtil.lerp(0xC8182028, 0xFF0A0E13, active)
             : ColorUtil.lerp(0xCCE6E4DE, 0xFFFFFFFF, active);
-        int iconCol = light
-            ? ColorUtil.lerp(0xA425303B, 0xFF0A0E13, active)
-            : ColorUtil.lerp(0xA8DDDAD2, 0xFFFFFFFF, active);
+        int iconCol = critical
+            ? (light ? ColorUtil.lerp(0xE0C42B1C, 0xFFA4262C, active) : ColorUtil.lerp(0xEBFF6B6B, 0xFFFF8585, active))
+            : (light ? ColorUtil.lerp(0xA425303B, 0xFF0A0E13, active) : ColorUtil.lerp(0xA8DDDAD2, 0xFFFFFFFF, active));
 
         if (icon != null) {
             canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, iconCol);

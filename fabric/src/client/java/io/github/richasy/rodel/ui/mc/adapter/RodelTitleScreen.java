@@ -310,7 +310,7 @@ public final class RodelTitleScreen extends TitleScreen {
         String themeTip = Component.translatable(dark ? "rodel_ui.theme.light" : "rodel_ui.theme.dark").getString();
         String langLabel = cleanCaption(Component.translatable("options.language").getString());
         String accLabel = cleanCaption(Component.translatable("options.accessibility").getString());
-        String layoutTip = "F8 · Sidebar / Centered";
+        String layoutTip = Component.translatable("rodel_ui.layout.toggle").getString();
 
         List<TitleAction> utilities = List.of(
             new TitleAction(

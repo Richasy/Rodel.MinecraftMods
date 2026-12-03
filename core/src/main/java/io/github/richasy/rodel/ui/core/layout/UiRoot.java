@@ -201,58 +201,68 @@ public final class UiRoot {
 
     private void renderTooltip(SceneCanvas canvas, UiContext ctx, UiTheme theme, TooltipRequest tooltip, float reveal) {
         float fontSize = 12f;
-        float padX = 10f;
+        float padX = 11f;
         float padY = 6f;
         float textWidth = ctx.textMeasurer().measureWidth(tooltip.text(), FontRole.UI_REGULAR, fontSize);
         float textHeight = ctx.textMeasurer().lineHeight(FontRole.UI_REGULAR, fontSize);
         float boxW = Math.min(viewportWidth - 16f, textWidth + padX * 2f);
         float boxH = textHeight + padY * 2f;
 
+        // Center cleanly above the hovered control, clamped within viewport margins.
         Rect anchor = tooltip.anchor();
-        float x = anchor.right() - boxW;
+        float x = anchor.x() + (anchor.width() - boxW) * 0.5f;
         if (x < 8f) {
-            x = Math.max(8f, anchor.x());
+            x = 8f;
         }
         if (x + boxW > viewportWidth - 8f) {
             x = Math.max(8f, viewportWidth - 8f - boxW);
         }
-        float y = anchor.y() - boxH - 10f;
+        float y = anchor.y() - boxH - 8f;
         if (y < 8f) {
-            y = Math.min(viewportHeight - 8f - boxH, anchor.bottom() + 10f);
+            y = Math.min(viewportHeight - 8f - boxH, anchor.bottom() + 8f);
         }
 
         Rect box = new Rect(Math.round(x), Math.round(y), Math.round(boxW), Math.round(boxH));
         canvas.nextStratum();
         boolean animated = reveal < 0.999f;
         if (animated) {
-            canvas.pushTransform(0f, (1f - reveal) * 5f, reveal);
+            canvas.pushTransform(0f, (1f - reveal) * 4f, reveal);
         }
-        if (!theme.isHighContrast()) {
-            canvas.shadow(box, theme.cornerRadius(), 6f, 0f, 0f, 3f, theme.shadow(), false, true);
+        if (theme.isHighContrast()) {
+            canvas.surface(box, 0f, theme.surface(), theme.surface(), 1.5f, theme.focus(), BevelStyle.FLAT, 0, 0, 0);
+            canvas.text(
+                tooltip.text(),
+                box.x() + padX,
+                box.y() + (box.height() - textHeight) * 0.5f,
+                box.width() - padX * 2f,
+                FontRole.UI_REGULAR,
+                fontSize,
+                theme.ink(),
+                DrawCommand.TextAlign.LEFT,
+                true
+            );
+        } else {
+            // Sleek rounded Fluent frosted-glass Acrylic tooltip matching the modern rounded utility controls.
+            boolean light = theme.isLight();
+            float radius = 6f;
+            int bgTint = light ? 0xE8F6F8FC : 0xCC12171F;
+            int borderCol = light ? 0x24141B22 : 0x2AFFFFFF;
+            int inkCol = light ? 0xFF141B22 : 0xFFF3F1EC;
+            canvas.shadow(box, radius, 10f, 0f, 0f, 4f, light ? 0x260A121C : 0x5A000000, false, true);
+            canvas.acrylic(box, radius, bgTint, 16f);
+            canvas.surface(box, radius, 0, 0, 0.85f, borderCol, BevelStyle.FLAT, 0, 0, 0);
+            canvas.text(
+                tooltip.text(),
+                box.x() + padX,
+                box.y() + (box.height() - textHeight) * 0.5f,
+                box.width() - padX * 2f,
+                FontRole.UI_REGULAR,
+                fontSize,
+                inkCol,
+                DrawCommand.TextAlign.LEFT,
+                true
+            );
         }
-        canvas.surface(
-            box,
-            theme.cornerRadius(),
-            theme.surface(),
-            theme.surface(),
-            1f,
-            theme.edge(),
-            theme.isHighContrast() ? BevelStyle.FLAT : BevelStyle.RAISED,
-            theme.bevelHighlight(),
-            theme.bevelShadow(),
-            0
-        );
-        canvas.text(
-            tooltip.text(),
-            box.x() + padX,
-            box.y() + (box.height() - textHeight) * 0.5f,
-            box.width() - padX * 2f,
-            FontRole.UI_REGULAR,
-            fontSize,
-            theme.ink(),
-            DrawCommand.TextAlign.LEFT,
-            true
-        );
         if (animated) {
             canvas.popTransform();
         }

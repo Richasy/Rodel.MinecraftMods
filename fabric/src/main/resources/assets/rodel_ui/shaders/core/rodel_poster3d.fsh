@@ -133,19 +133,55 @@ void main() {
         float depthFade = clamp(1.0 + worldPos.z * 0.072, 0.36, 1.0);
         albedo *= overhangCrease * depthFade;
     } else if (matId < 4.5) {
-        // Crisp carved limestone JAVA EDITION 3D letters with subtle fine grain!
-        ivec2 subCell = ivec2(floor(worldPos.xy / 0.18));
-        float subGrad = clamp((worldPos.y + 4.8) / 2.6, 0.0, 1.0);
-        albedo *= mix(0.90, 1.10, subGrad);
-        albedo += vec3(fineGrain(subCell) * 0.8);
-    } else {
-        // Material 5: Crisp 45-degree sculpted bevels catching sunlit limestone rim & carved dark shadow.
+        // Metallic burnished-gold JAVA EDITION front face with classic Minecraft Story-Mode golden horizon gradient!
+        // subBaseY = -4.30, height = 7 * 0.34 = 2.38 -> y in [-4.30 .. -1.92].
+        float t = clamp((worldPos.y + 4.30) / 2.38, 0.0, 1.0);
+        vec3 deepAmber = vec3(0.68, 0.42, 0.11);
+        vec3 warmGold  = vec3(0.95, 0.72, 0.25);
+        vec3 champGold = vec3(1.00, 0.93, 0.62);
+        vec3 ivorySheen = vec3(1.00, 0.99, 0.88);
+        vec3 gold;
+        if (t < 0.48) {
+            gold = mix(deepAmber, warmGold, t / 0.48);
+        } else if (t < 0.82) {
+            gold = mix(warmGold, champGold, (t - 0.48) / 0.34);
+        } else {
+            gold = mix(champGold, ivorySheen, (t - 0.82) / 0.18);
+        }
+        // Subtle metallic specular sheen sweep across gold letters.
+        float diagCoord = worldPos.x * 0.045 - worldPos.y * 0.03;
+        float sweepBand = exp(-pow((diagCoord - SweepParams.x) * 4.2, 2.0)) * SweepParams.z;
+        gold += vec3(0.32, 0.28, 0.18) * sweepBand;
+        fragColor = vec4(clamp(gold, 0.0, 1.0), 1.0);
+        return;
+    } else if (matId < 5.5) {
+        // Material 5: Stone 45-degree sculpted bevels catching sunlit limestone rim & carved dark shadow.
         float bevelLight = dot(N, normalize(vec3(-0.32, 0.88, 0.35)));
         if (bevelLight > 0.15) {
-            albedo = mix(albedo, vec3(0.97, 0.96, 0.93), smoothstep(0.15, 0.90, bevelLight) * 0.72);
+            albedo = mix(albedo, vec3(0.98, 0.97, 0.94), smoothstep(0.15, 0.90, bevelLight) * 0.74);
         } else {
-            albedo = mix(albedo, vec3(0.18, 0.18, 0.20), smoothstep(0.15, -0.75, bevelLight) * 0.78);
+            albedo = mix(albedo, vec3(0.10, 0.10, 0.12), smoothstep(0.15, -0.75, bevelLight) * 0.86);
         }
+    } else if (matId < 6.5) {
+        // Material 6: Burnished bronze JAVA EDITION left/right 3D extruded walls.
+        float depthFade = clamp(1.0 + (worldPos.z - 0.9) * 0.22, 0.32, 1.0);
+        vec3 bronzeSide = mix(vec3(0.32, 0.20, 0.06), vec3(0.74, 0.50, 0.16), clamp(N.y * 0.5 + 0.5, 0.0, 1.0));
+        fragColor = vec4(clamp(bronzeSide * depthFade, 0.0, 1.0), 1.0);
+        return;
+    } else if (matId < 7.5) {
+        // Material 7: Deep antique espresso-bronze JAVA EDITION 3D underside extrusion.
+        float depthFade = clamp(1.0 + (worldPos.z - 0.9) * 0.26, 0.24, 1.0);
+        vec3 bronzeBot = vec3(0.28, 0.17, 0.05) * depthFade;
+        fragColor = vec4(clamp(bronzeBot, 0.0, 1.0), 1.0);
+        return;
+    } else {
+        // Material 8: Metallic gold 45-degree bevel rim on JAVA EDITION (bright cream-gold top, deep bronze lower edge).
+        float bevelLight = dot(N, normalize(vec3(-0.30, 0.90, 0.35)));
+        vec3 bCol = bevelLight > 0.15
+            ? mix(vec3(0.98, 0.84, 0.42), vec3(1.00, 0.99, 0.88), smoothstep(0.15, 0.90, bevelLight))
+            : mix(vec3(0.56, 0.34, 0.09), vec3(0.14, 0.08, 0.02), smoothstep(0.15, -0.75, bevelLight));
+        fragColor = vec4(clamp(bCol, 0.0, 1.0), 1.0);
+        return;
     }
 
     // Crisp architectural sunlight + cool alpine sky fill (strong tonal readability against any backdrop!).

@@ -55,6 +55,14 @@ public final class StylizedBackdropRenderer {
         requestedThisFrame = true;
     }
 
+    /**
+     * Reuses the latest smooth camera time and parallax state for sub-screens and shutdown/progress
+     * frames so vanilla's panorama never flashes during navigation or game exit.
+     */
+    public static void requestFramePreserveMotion() {
+        requestedThisFrame = true;
+    }
+
     public static boolean isAvailable() {
         return RodelPipelines.backdropAvailable() && (vistaView != null || !loadAttempted);
     }

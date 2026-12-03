@@ -90,13 +90,15 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         Path s2 = context.takeScreenshot("02_sidebar_dark_hover");
         LOGGER.info("Captured: {}", s2);
 
-        // 3. Test REAL MC 26.3 SDL 3.4 left mouse click (MOUSE_BUTTON_LEFT == 1!) on Layout Toggle button!
+        // 3. Hover Layout Toggle icon to visually audit the rounded frosted Acrylic Fluent tooltip, then click via SDL3!
         Rect layoutBtn = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("layout-toggle").bounds());
         context.getInput().setCursorPos(
             (layoutBtn.x() + layoutBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
             (layoutBtn.y() + layoutBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
         );
-        context.waitTicks(4);
+        context.waitTicks(10);
+        Path sTip = context.takeScreenshot("02b_sidebar_tooltip_and_critical_quit");
+        LOGGER.info("Captured: {}", sTip);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         waitUntilSettled(context);
         TitleLayoutVariant afterClick = context.computeOnClient(mc -> requireScreen(context).layoutVariant());

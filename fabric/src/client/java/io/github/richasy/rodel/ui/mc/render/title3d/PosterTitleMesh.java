@@ -18,18 +18,24 @@ public final class PosterTitleMesh {
     public static final int BYTES_PER_VERTEX = 36;
 
     // Material codes for rodel_poster3d.fsh:
-    // 0 = warm chiseled limestone front face (with analytical fwidth masonry joints)
+    // 0 = warm chiseled limestone front face (MINECRAFT)
     // 1 = medium warm stone left/right 3D extruded wall
     // 2 = deep dark charcoal-slate 3D underside extrusion
     // 3 = deep recessed Creeper face cutout inside 'A'
-    // 4 = floating 3D light-stone JAVA EDITION letter front face
-    // 5 = true 45-degree beveled stone rim catching sunlit highlights & carved creases
+    // 4 = metallic burnished gold JAVA EDITION front face
+    // 5 = stone 45-degree beveled rim
+    // 6 = burnished bronze JAVA EDITION 3D side wall
+    // 7 = deep antique-bronze JAVA EDITION 3D underside extrusion
+    // 8 = metallic gold JAVA EDITION 45-degree beveled rim
     private static final float MAT_STONE_FRONT = 0f;
     private static final float MAT_STONE_SIDE = 1f;
     private static final float MAT_STONE_BOTTOM = 2f;
     private static final float MAT_CUTOUT_DARK = 3f;
     private static final float MAT_SUBTITLE_FRONT = 4f;
     private static final float MAT_BEVEL = 5f;
+    private static final float MAT_SUBTITLE_SIDE = 6f;
+    private static final float MAT_SUBTITLE_BOTTOM = 7f;
+    private static final float MAT_SUBTITLE_BEVEL = 8f;
 
     // Crisp 10-row architectural block letter grids (each cell is exact sharp geometry, zero fuzzy halo).
     private static final String[][] LETTERS = {
@@ -152,22 +158,22 @@ public final class PosterTitleMesh {
         }
     };
 
-    // Crisp 7-row floating 3D "JAVA EDITION" block letters — ZERO background box!
+    // Crisp bold 7-row floating 3D metallic-gold "JAVA EDITION" block letters — ZERO background box!
     private static final String[][] SUB_LETTERS = {
         // J
-        {"#####", "   ##", "   ##", "   ##", "## ##", "#####", " ### "},
+        {"#####", "   ##", "   ##", "   ##", "## ##", "#####", "#####"},
         // A
-        {" ### ", "#####", "## ##", "#####", "#####", "## ##", "## ##"},
+        {"#####", "#####", "## ##", "#####", "#####", "## ##", "## ##"},
         // V
-        {"## ##", "## ##", "## ##", "## ##", " ### ", " ### ", "  #  "},
+        {"## ##", "## ##", "## ##", "## ##", "## ##", "#####", " ### "},
         // A
-        {" ### ", "#####", "## ##", "#####", "#####", "## ##", "## ##"},
+        {"#####", "#####", "## ##", "#####", "#####", "## ##", "## ##"},
         // SPACE
         {"   ", "   ", "   ", "   ", "   ", "   ", "   "},
         // E
         {"#####", "##   ", "##   ", "#### ", "##   ", "##   ", "#####"},
         // D
-        {"#### ", "## ##", "## ##", "## ##", "## ##", "## ##", "#### "},
+        {"#### ", "#####", "## ##", "## ##", "## ##", "#####", "#### "},
         // I
         {"####", " ## ", " ## ", " ## ", " ## ", " ## ", "####"},
         // T
@@ -175,7 +181,7 @@ public final class PosterTitleMesh {
         // I
         {"####", " ## ", " ## ", " ## ", " ## ", " ## ", "####"},
         // O
-        {" ### ", "#####", "## ##", "## ##", "## ##", "#####", " ### "},
+        {"#####", "#####", "## ##", "## ##", "## ##", "#####", "#####"},
         // N
         {"##  ##", "### ##", "######", "######", "## ###", "##  ##", "##  ##"}
     };
@@ -279,11 +285,14 @@ public final class PosterTitleMesh {
         int rows = g.length;
         int cols = g[0].length();
 
-        int frontCol = mainTitle ? 0xFFD2CCC4 : 0xFFE6E1DA;
-        int bevelCol = mainTitle ? 0xFFEAE5DD : 0xFFF2EEE8;
-        int sideCol = mainTitle ? 0xFF837D76 : 0xFF908A83;
-        int botCol = mainTitle ? 0xFF4F4B47 : 0xFF56524D;
-        int topCol = mainTitle ? 0xFFECE8E2 : 0xFFF4F0EB;
+        int frontCol = mainTitle ? 0xFFD2CCC4 : 0xFFF4C858;
+        int bevelCol = mainTitle ? 0xFFEAE5DD : 0xFFFFE599;
+        int sideCol = mainTitle ? 0xFF837D76 : 0xFF8C5D1E;
+        int botCol = mainTitle ? 0xFF4F4B47 : 0xFF4E310D;
+        int topCol = mainTitle ? 0xFFECE8E2 : 0xFFFFEA9E;
+        float sideMat = mainTitle ? MAT_STONE_SIDE : MAT_SUBTITLE_SIDE;
+        float botMat = mainTitle ? MAT_STONE_BOTTOM : MAT_SUBTITLE_BOTTOM;
+        float bevelMat = mainTitle ? MAT_BEVEL : MAT_SUBTITLE_BEVEL;
         float zBevel = zFront - bevel;
         float invSqrt2 = 0.70710678f;
 
@@ -312,27 +321,27 @@ public final class PosterTitleMesh {
                 // Watertight 45-degree beveled chamfer rims + deep 3D extruded sides.
                 if (!solidT) {
                     emitQuad(v, fx0, fy1, zFront, fx1, fy1, zFront, x1, y1, zBevel, x0, y1, zBevel,
-                        0f, invSqrt2, invSqrt2, bevelCol, MAT_BEVEL, seed);
+                        0f, invSqrt2, invSqrt2, bevelCol, bevelMat, seed);
                     emitQuad(v, x0, y1, zBevel, x1, y1, zBevel, x1, y1, zBack, x0, y1, zBack,
-                        0f, 1f, 0f, topCol, MAT_STONE_SIDE, seed);
+                        0f, 1f, 0f, topCol, sideMat, seed);
                 }
                 if (!solidB) {
                     emitQuad(v, x0, y0, zBevel, x1, y0, zBevel, fx1, fy0, zFront, fx0, fy0, zFront,
-                        0f, -invSqrt2, invSqrt2, bevelCol, MAT_BEVEL, seed);
+                        0f, -invSqrt2, invSqrt2, bevelCol, bevelMat, seed);
                     emitQuad(v, x0, y0, zBack, x1, y0, zBack, x1, y0, zBevel, x0, y0, zBevel,
-                        0f, -1f, 0f, botCol, MAT_STONE_BOTTOM, seed);
+                        0f, -1f, 0f, botCol, botMat, seed);
                 }
                 if (!solidL) {
                     emitQuad(v, x0, y0, zBevel, fx0, fy0, zFront, fx0, fy1, zFront, x0, y1, zBevel,
-                        -invSqrt2, 0f, invSqrt2, bevelCol, MAT_BEVEL, seed);
+                        -invSqrt2, 0f, invSqrt2, bevelCol, bevelMat, seed);
                     emitQuad(v, x0, y0, zBack, x0, y0, zBevel, x0, y1, zBevel, x0, y1, zBack,
-                        -1f, 0f, 0f, sideCol, MAT_STONE_SIDE, seed);
+                        -1f, 0f, 0f, sideCol, sideMat, seed);
                 }
                 if (!solidR) {
                     emitQuad(v, fx1, fy0, zFront, x1, y0, zBevel, x1, y1, zBevel, fx1, fy1, zFront,
-                        invSqrt2, 0f, invSqrt2, bevelCol, MAT_BEVEL, seed);
+                        invSqrt2, 0f, invSqrt2, bevelCol, bevelMat, seed);
                     emitQuad(v, x1, y0, zBevel, x1, y0, zBack, x1, y1, zBack, x1, y1, zBevel,
-                        1f, 0f, 0f, sideCol, MAT_STONE_SIDE, seed);
+                        1f, 0f, 0f, sideCol, sideMat, seed);
                 }
             }
         }

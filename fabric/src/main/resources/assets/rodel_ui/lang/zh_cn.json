@@ -3,5 +3,6 @@
   "rodel_ui.title.actions": "探索与设置",
   "rodel_ui.theme.light": "切换到浅色主题",
   "rodel_ui.theme.dark": "切换到深色主题",
+  "rodel_ui.layout.toggle": "切换首页风格 (F8)",
   "rodel_ui.theme.error": "无法保存 Rodel UI 主题偏好"
 }
