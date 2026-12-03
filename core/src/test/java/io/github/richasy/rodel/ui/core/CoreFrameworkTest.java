@@ -101,6 +101,32 @@ final class CoreFrameworkTest {
     }
 
     @Test
+    void visualTransformOffsetSynchronizesHitTestAndPointerUp() {
+        AtomicInteger clicks = new AtomicInteger();
+        BevelButton btn = Ui.button("Animated").id("anim-btn").size(160f, 44f).onClick(clicks::incrementAndGet);
+        Box wrapper = Ui.box().padding(20f).children(btn);
+        UiRoot ui = new UiRoot(Ui.box().fillSize().children(wrapper));
+        RecordingCanvas canvas = new RecordingCanvas();
+
+        ui.render(canvas, 600f, 400f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        // Apply compositor-only visual offset (+120px X, +60px Y) without dirtying layout!
+        wrapper.visual().offsetX(120f).offsetY(60f);
+
+        // Old unshifted layout position must NOT hit or click the shifted button.
+        float oldX = btn.bounds().x() + 20f;
+        float oldY = btn.bounds().y() + 20f;
+        assertFalse(ui.pointerDown(oldX, oldY, 0));
+        assertEquals(0, clicks.get());
+
+        // Visually rendered position MUST hit, press, and fire click on release.
+        float shiftedX = oldX + 120f;
+        float shiftedY = oldY + 60f;
+        assertTrue(ui.pointerDown(shiftedX, shiftedY, 0));
+        assertTrue(ui.pointerUp(shiftedX, shiftedY, 0));
+        assertEquals(1, clicks.get());
+    }
+
+    @Test
     void tooltipPolicySuppressesFullTextButtonsAndShowsForIconOnlyAndTruncated() {
         BevelButton fullBtn = Ui.button("Play").id("full").size(160f, 44f).tooltip("Play");
         BevelButton iconBtn = Ui.iconButton(IconId.SETTINGS, "Settings").id("icon").size(44f, 44f);

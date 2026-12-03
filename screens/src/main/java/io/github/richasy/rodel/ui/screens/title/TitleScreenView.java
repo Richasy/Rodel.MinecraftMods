@@ -1,15 +1,13 @@
 package io.github.richasy.rodel.ui.screens.title;
 
-import dev.vfyjxf.taffy.style.AlignContent;
-import dev.vfyjxf.taffy.style.AlignItems;
+import io.github.richasy.rodel.ui.core.layout.FlexAlign;
+import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.motion.MotionController;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
-import io.github.richasy.rodel.ui.core.widget.AtmosphereNode;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.EditorialButton.Variant;
-import io.github.richasy.rodel.ui.core.widget.PosterTitleNode;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 
 import java.util.ArrayList;
@@ -59,11 +57,11 @@ public final class TitleScreenView {
             return;
         }
         UiNode<?> atmos = root.findById("title-atmosphere");
-        if (atmos instanceof AtmosphereNode an) {
+        if (atmos instanceof ProgressiveAtmosphereNode an) {
             an.playCurtainEntrance(instant);
         }
         UiNode<?> posterNode = root.findById("title-3d-poster");
-        if (posterNode instanceof PosterTitleNode pn) {
+        if (posterNode instanceof TitlePosterNode pn) {
             pn.playSpatialEntrance(instant);
         }
 
@@ -137,19 +135,19 @@ public final class TitleScreenView {
 
         Box root = Ui.box().id("title-root").fillSize();
         // True 4-level Vulkan Progressive Variable-Radius Blur Gradient smoothly ramping 30px -> 0px across the left rail!
-        AtmosphereNode scrim = Ui.atmosphere().id("title-atmosphere").absolute().left(0).right(0).top(0).bottom(0)
+        ProgressiveAtmosphereNode scrim = new ProgressiveAtmosphereNode().id("title-atmosphere").absolute().left(0).right(0).top(0).bottom(0)
             .palette(0xC6080D14, 0xFFFFFF, 1f);
 
         // Top-of-sidebar 3D carved stone MINECRAFT: JAVA EDITION logo crown.
         Box posterStage = Ui.column()
             .id("title-poster-stage")
             .widthPercent(1f)
-            .alignItems(AlignItems.CENTER)
+            .alignItems(FlexAlign.CENTER)
             .children(
-                Ui.posterTitle().id("title-3d-poster").preferredSize(titleW, titleH)
+                new TitlePosterNode().id("title-3d-poster").preferredSize(titleW, titleH)
             );
 
-        Box metaHeader = Ui.column().id("title-meta-badge").gap(8f).widthPercent(1f).alignItems(AlignItems.CENTER).children(
+        Box metaHeader = Ui.column().id("title-meta-badge").gap(8f).widthPercent(1f).alignItems(FlexAlign.CENTER).children(
             Ui.box().widthPercent(1f).height(1f).background(t -> t.isLight() ? 0x2E141B22 : 0x36FFFFFF),
             Ui.label(state.versionLine().toUpperCase())
                 .fontRole(FontRole.UI_SEMIBOLD)
@@ -211,7 +209,7 @@ public final class TitleScreenView {
                 Ui.box().widthPercent(1f).height(1f).background(t -> t.isLight() ? 0x22141B22 : 0x26FFFFFF),
                 navStack,
                 Ui.spacer(),
-                Ui.row().widthPercent(1f).alignItems(AlignItems.CENTER).justifyContent(AlignContent.SPACE_BETWEEN).children(
+                Ui.row().widthPercent(1f).alignItems(FlexAlign.CENTER).justifyContent(Justify.SPACE_BETWEEN).children(
                     buildMinimalUtilityRow(state.utilityActions()),
                     Ui.label("F7 · F8")
                         .fontRole(FontRole.UI_REGULAR)
@@ -235,17 +233,17 @@ public final class TitleScreenView {
         float titleH = titleW * POSTER_ASPECT_H_OVER_W;
 
         Box root = Ui.box().id("title-root").fillSize();
-        AtmosphereNode scrim = Ui.atmosphere().id("title-atmosphere").absolute().left(0).right(0).top(0).bottom(0)
+        ProgressiveAtmosphereNode scrim = new ProgressiveAtmosphereNode().id("title-atmosphere").absolute().left(0).right(0).top(0).bottom(0)
             .palette(0xB8090D12, 0xFFFFFF, 0f);
 
         Box posterStage = Ui.column()
             .id("title-poster-stage")
-            .alignItems(AlignItems.CENTER)
+            .alignItems(FlexAlign.CENTER)
             .children(
-                Ui.posterTitle().id("title-3d-poster").preferredSize(titleW, titleH)
+                new TitlePosterNode().id("title-3d-poster").preferredSize(titleW, titleH)
             );
 
-        Box heroRow = Ui.row().alignItems(AlignItems.CENTER).justifyContent(AlignContent.CENTER).gap(12f);
+        Box heroRow = Ui.row().alignItems(FlexAlign.CENTER).justifyContent(Justify.CENTER).gap(12f);
         for (int i = 0; i < state.heroActions().size(); i++) {
             TitleAction spec = state.heroActions().get(i);
             boolean primary = spec.primary();
@@ -264,8 +262,8 @@ public final class TitleScreenView {
 
         Box secondaryRow = Ui.row()
             .id("title-side-actions")
-            .alignItems(AlignItems.CENTER)
-            .justifyContent(AlignContent.CENTER)
+            .alignItems(FlexAlign.CENTER)
+            .justifyContent(Justify.CENTER)
             .gap(compact ? 4f : 8f);
         for (int i = 0; i < state.sideActions().size(); i++) {
             TitleAction spec = state.sideActions().get(i);
@@ -287,7 +285,7 @@ public final class TitleScreenView {
 
         Box commandCluster = Ui.column()
             .id("title-primary-surface")
-            .alignItems(AlignItems.CENTER)
+            .alignItems(FlexAlign.CENTER)
             .gap(16f)
             .children(heroRow, secondaryRow);
 
@@ -297,8 +295,8 @@ public final class TitleScreenView {
             .right(pad)
             .top(compact ? 32f : (dense ? 34f : 48f))
             .bottom(compact ? 58f : 70f)
-            .alignItems(AlignItems.CENTER)
-            .justifyContent(AlignContent.SPACE_BETWEEN)
+            .alignItems(FlexAlign.CENTER)
+            .justifyContent(Justify.SPACE_BETWEEN)
             .children(posterStage, commandCluster);
 
         Box meta = Ui.row()
@@ -307,7 +305,7 @@ public final class TitleScreenView {
             .left(0f)
             .right(0f)
             .bottom(compact ? 18f : 24f)
-            .justifyContent(AlignContent.CENTER)
+            .justifyContent(Justify.CENTER)
             .children(
                 Ui.label(state.versionLine().toUpperCase())
                     .fontRole(FontRole.UI_SEMIBOLD)
@@ -324,7 +322,7 @@ public final class TitleScreenView {
     }
 
     private static Box buildMinimalUtilityRow(List<TitleAction> utilities) {
-        Box row = Ui.row().id("title-utility-bar").gap(4f).alignItems(AlignItems.CENTER);
+        Box row = Ui.row().id("title-utility-bar").gap(4f).alignItems(FlexAlign.CENTER);
         for (TitleAction spec : utilities) {
             row.add(Ui.editorialButton(spec.label())
                 .id(spec.id())

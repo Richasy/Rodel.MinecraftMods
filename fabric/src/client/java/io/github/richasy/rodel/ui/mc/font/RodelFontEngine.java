@@ -8,6 +8,7 @@ import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
+import io.github.richasy.rodel.ui.mc.render.GpuResourceRegistry;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.SurfaceSdfRenderState;
 import net.minecraft.client.Minecraft;
@@ -47,6 +48,7 @@ import java.util.Map;
 public final class RodelFontEngine {
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI-Font");
     private static final int ATLAS_SIZE = 1024;
+    private static final int MAX_ATLAS_PAGES = 8;
     private static final int GLYPH_PAD = 1;
     private static final int LOAD_FLAGS = FreeType.FT_LOAD_RENDER | FreeType.FT_LOAD_TARGET_LIGHT;
     private static final int ICON_LOAD_FLAGS = FreeType.FT_LOAD_RENDER | FreeType.FT_LOAD_TARGET_NORMAL;
@@ -57,7 +59,9 @@ public final class RodelFontEngine {
 
     private record FaceSet(FT_Face latin, ByteBuffer latinMem, FT_Face cjk, ByteBuffer cjkMem) {}
     private record GlyphKey(int faceTag, int pixelSize, int codePoint) {}
+    private record AtlasPage(int index, GpuTexture texture, GpuTextureView view) {}
     private record GlyphMetrics(
+        int pageIndex,
         float u0, float v0, float u1, float v1,
         int bearingX, int bearingY, int width, int height,
         float advancePx, int glyphIndex, boolean fromCjk
@@ -65,15 +69,14 @@ public final class RodelFontEngine {
 
     private long ftLibrary;
     private final Map<FontRole, FaceSet> faces = new EnumMap<>(FontRole.class);
+    private final List<FT_Face> ownedFaces = new ArrayList<>();
+    private final List<ByteBuffer> ownedBuffers = new ArrayList<>();
     private FT_Face fluentRegularFace;
-    private ByteBuffer fluentRegularMem;
     private FT_Face fluentFilledFace;
-    private ByteBuffer fluentFilledMem;
     private final Map<GlyphKey, GlyphMetrics> cache = new HashMap<>();
     private final Map<Long, float[]> opticalSpanCache = new HashMap<>();
 
-    private GpuTexture atlasTexture;
-    private GpuTextureView atlasView;
+    private final List<AtlasPage> atlasPages = new ArrayList<>();
     private int cursorX = GLYPH_PAD;
     private int cursorY = GLYPH_PAD;
     private int shelfHeight = 0;
@@ -119,40 +122,64 @@ public final class RodelFontEngine {
             ftLibrary = libBuf.get(0);
 
             // Load bundled cross-platform MIT-licensed Microsoft Fluent System Icons TTFs.
-            fluentRegularMem = readResourceToDirectBuffer(FLUENT_REGULAR_RES);
-            fluentRegularFace = fluentRegularMem != null ? createFace(fluentRegularMem) : null;
-            fluentFilledMem = readResourceToDirectBuffer(FLUENT_FILLED_RES);
-            fluentFilledFace = fluentFilledMem != null ? createFace(fluentFilledMem) : null;
+            ByteBuffer fluentRegularMem = readResourceToDirectBuffer(FLUENT_REGULAR_RES);
+            fluentRegularFace = fluentRegularMem != null ? createTrackedFace(fluentRegularMem) : null;
+            ByteBuffer fluentFilledMem = readResourceToDirectBuffer(FLUENT_FILLED_RES);
+            fluentFilledFace = fluentFilledMem != null ? createTrackedFace(fluentFilledMem) : null;
 
-            String windir = System.getenv("WINDIR");
-            if (windir != null && !windir.isBlank()) {
-                Path fontsDir = Path.of(windir, "Fonts");
-                FaceSet regular = loadFaceSet(fontsDir, "segoeui.ttf", "msyh.ttc");
-                FaceSet semibold = loadFaceSet(fontsDir, "seguisb.ttf", "msyhbd.ttc");
-                FaceSet bold = loadFaceSet(fontsDir, "segoeuib.ttf", "msyhbd.ttc");
-                if (regular != null) {
-                    faces.put(FontRole.UI_REGULAR, regular);
-                    faces.put(FontRole.UI_SEMIBOLD, semibold != null ? semibold : regular);
-                    faces.put(FontRole.UI_BOLD, bold != null ? bold : (semibold != null ? semibold : regular));
-                }
-            }
+            loadPlatformSystemFonts();
 
             if (faces.isEmpty() && fluentRegularFace == null && fluentFilledFace == null) {
                 LOGGER.warn("Neither system fonts nor Fluent icon fonts loaded; falling back to vanilla Font");
                 return;
             }
 
-            createAtlas();
-            usable = atlasTexture != null && atlasView != null;
+            allocateAtlasPage();
+            usable = !atlasPages.isEmpty();
             if (usable) {
+                GpuResourceRegistry.registerCloseable(this::close);
                 LOGGER.info(
-                    "RodelFontEngine initialized (FreeType 2 + {}x{} Vulkan R8_UNORM atlas, fluentIcons={})",
+                    "RodelFontEngine initialized (FreeType 2 + paged {}x{} Vulkan R8_UNORM atlas, fluentIcons={})",
                     ATLAS_SIZE, ATLAS_SIZE, fluentRegularFace != null
                 );
             }
         } catch (Throwable t) {
             LOGGER.warn("Failed to initialize FreeType Vulkan font engine; falling back to vanilla Font", t);
             usable = false;
+        }
+    }
+
+    private void loadPlatformSystemFonts() {
+        String windir = System.getenv("WINDIR");
+        if (windir != null && !windir.isBlank()) {
+            Path fontsDir = Path.of(windir, "Fonts");
+            FaceSet regular = loadFaceSet(fontsDir, "segoeui.ttf", "msyh.ttc");
+            FaceSet semibold = loadFaceSet(fontsDir, "seguisb.ttf", "msyhbd.ttc");
+            FaceSet bold = loadFaceSet(fontsDir, "segoeuib.ttf", "msyhbd.ttc");
+            if (regular != null) {
+                faces.put(FontRole.UI_REGULAR, regular);
+                faces.put(FontRole.UI_SEMIBOLD, semibold != null ? semibold : regular);
+                faces.put(FontRole.UI_BOLD, bold != null ? bold : (semibold != null ? semibold : regular));
+                return;
+            }
+        }
+        // Cross-platform macOS & Linux fallbacks.
+        for (String[] pair : new String[][] {
+            {"/System/Library/Fonts", "SFNS.ttf", "PingFang.ttc"},
+            {"/System/Library/Fonts", "Helvetica.ttc", "STHeiti Medium.ttc"},
+            {"/usr/share/fonts/truetype/dejavu", "DejaVuSans.ttf", "DejaVuSans.ttf"},
+            {"/usr/share/fonts/noto", "NotoSans-Regular.ttf", "NotoSansCJK-Regular.ttc"}
+        }) {
+            Path dir = Path.of(pair[0]);
+            if (Files.isDirectory(dir)) {
+                FaceSet fallback = loadFaceSet(dir, pair[1], pair[2]);
+                if (fallback != null) {
+                    faces.put(FontRole.UI_REGULAR, fallback);
+                    faces.put(FontRole.UI_SEMIBOLD, fallback);
+                    faces.put(FontRole.UI_BOLD, fallback);
+                    return;
+                }
+            }
         }
     }
 
@@ -173,8 +200,8 @@ public final class RodelFontEngine {
     private FaceSet loadFaceSet(Path fontsDir, String latinFile, String cjkFile) {
         ByteBuffer latinMem = readFontToDirectBuffer(fontsDir.resolve(latinFile));
         ByteBuffer cjkMem = readFontToDirectBuffer(fontsDir.resolve(cjkFile));
-        FT_Face latinFace = latinMem != null ? createFace(latinMem) : null;
-        FT_Face cjkFace = cjkMem != null ? createFace(cjkMem) : null;
+        FT_Face latinFace = latinMem != null ? createTrackedFace(latinMem) : null;
+        FT_Face cjkFace = cjkMem != null ? createTrackedFace(cjkMem) : null;
         if (latinFace == null && cjkFace == null) {
             return null;
         }
@@ -186,7 +213,8 @@ public final class RodelFontEngine {
         );
     }
 
-    private FT_Face createFace(ByteBuffer memory) {
+    private FT_Face createTrackedFace(ByteBuffer memory) {
+        ownedBuffers.add(memory);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             PointerBuffer ptr = stack.mallocPointer(1);
             int err = FreeType.FT_New_Memory_Face(ftLibrary, memory, 0L, ptr);
@@ -195,6 +223,7 @@ public final class RodelFontEngine {
             }
             FT_Face face = FT_Face.create(ptr.get(0));
             FreeType.FT_Select_Charmap(face, FreeType.FT_ENCODING_UNICODE);
+            ownedFaces.add(face);
             return face;
         }
     }
@@ -213,31 +242,36 @@ public final class RodelFontEngine {
         }
     }
 
-    private void createAtlas() {
+    private AtlasPage allocateAtlasPage() {
         GpuDevice device = RenderSystem.tryGetDevice();
         if (device == null) {
-            return;
+            return null;
         }
-        if (atlasView != null && !atlasView.isClosed()) {
-            atlasView.close();
-        }
-        if (atlasTexture != null && !atlasTexture.isClosed()) {
-            atlasTexture.close();
-        }
+        int pageIndex = atlasPages.size();
         int usage = GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING;
-        atlasTexture = device.createTexture("rodel_ui_freetype_atlas", usage, GpuFormat.R8_UNORM, ATLAS_SIZE, ATLAS_SIZE, 1, 1);
-        atlasView = device.createTextureView(atlasTexture);
-        // Zero-clear atlas cleanly so transparent borders never sample uninitialized VRAM.
+        GpuTexture tex = device.createTexture("rodel_ui_freetype_atlas_" + pageIndex, usage, GpuFormat.R8_UNORM, ATLAS_SIZE, ATLAS_SIZE, 1, 1);
+        GpuTextureView view = device.createTextureView(tex);
         ByteBuffer clear = MemoryUtil.memCalloc(ATLAS_SIZE * ATLAS_SIZE);
         try {
-            device.createCommandEncoder().writeToTexture(atlasTexture, clear, 0, 0, 0, 0, ATLAS_SIZE, ATLAS_SIZE);
+            device.createCommandEncoder().writeToTexture(tex, clear, 0, 0, 0, 0, ATLAS_SIZE, ATLAS_SIZE);
         } finally {
             MemoryUtil.memFree(clear);
         }
+        AtlasPage page = new AtlasPage(pageIndex, tex, view);
+        atlasPages.add(page);
         cursorX = GLYPH_PAD;
         cursorY = GLYPH_PAD;
         shelfHeight = 0;
-        cache.clear();
+        return page;
+    }
+
+    private AtlasPage activeAtlasPage() {
+        if (atlasPages.isEmpty() || atlasPages.getLast().texture().isClosed()) {
+            atlasPages.clear();
+            cache.clear();
+            return allocateAtlasPage();
+        }
+        return atlasPages.getLast();
     }
 
     public float currentDeviceScale(float designScale) {
@@ -295,11 +329,14 @@ public final class RodelFontEngine {
         if (text == null || text.isEmpty() || !isAvailable() || role == FontRole.PIXEL) {
             return;
         }
-        if (atlasTexture == null || atlasTexture.isClosed()) {
-            createAtlas();
+        if (activeAtlasPage() == null) {
+            return;
         }
         int pxSize = toPixelSize(logicalSize, deviceScale);
         FaceSet set = faces.getOrDefault(role, faces.get(FontRole.UI_REGULAR));
+        if (set == null) {
+            return;
+        }
         boolean hasCjk = containsCjk(text);
         float[] span = queryOpticalSpan(role, set, pxSize, hasCjk);
         float capTopPx = span[0];
@@ -312,11 +349,8 @@ public final class RodelFontEngine {
         float baselinePx = Math.round(boxCenterPx + (capTopPx - descBotPx) * 0.5f);
         float cursorPx = Math.round(x * deviceScale);
 
-        List<TextGlyphRenderState.GlyphQuad> quads = new ArrayList<>(text.length());
-        float minX = Float.POSITIVE_INFINITY;
-        float minY = Float.POSITIVE_INFINITY;
-        float maxX = Float.NEGATIVE_INFINITY;
-        float maxY = Float.NEGATIVE_INFINITY;
+        Map<Integer, List<TextGlyphRenderState.GlyphQuad>> quadsByPage = new HashMap<>();
+        Map<Integer, float[]> boundsByPage = new HashMap<>();
 
         int prevGlyph = 0;
         boolean prevCjk = false;
@@ -329,43 +363,54 @@ public final class RodelFontEngine {
             if (prevGlyph != 0 && prevCjk == g.fromCjk()) {
                 cursorPx += queryKerning(g.fromCjk() ? set.cjk() : set.latin(), pxSize, prevGlyph, g.glyphIndex());
             }
-            if (g.width() > 0 && g.height() > 0) {
+            if (g.width() > 0 && g.height() > 0 && g.pageIndex() >= 0 && g.pageIndex() < atlasPages.size()) {
                 float gx0 = (Math.round(cursorPx) + g.bearingX()) * invScale;
                 float gy0 = (baselinePx - g.bearingY()) * invScale;
                 float gx1 = gx0 + g.width() * invScale;
                 float gy1 = gy0 + g.height() * invScale;
-                quads.add(new TextGlyphRenderState.GlyphQuad(gx0, gy0, gx1, gy1, g.u0(), g.v0(), g.u1(), g.v1()));
-                minX = Math.min(minX, gx0);
-                minY = Math.min(minY, gy0);
-                maxX = Math.max(maxX, gx1);
-                maxY = Math.max(maxY, gy1);
+                quadsByPage.computeIfAbsent(g.pageIndex(), ignored -> new ArrayList<>())
+                    .add(new TextGlyphRenderState.GlyphQuad(gx0, gy0, gx1, gy1, g.u0(), g.v0(), g.u1(), g.v1()));
+                float[] b = boundsByPage.computeIfAbsent(g.pageIndex(), ignored -> new float[] {
+                    Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY
+                });
+                b[0] = Math.min(b[0], gx0);
+                b[1] = Math.min(b[1], gy0);
+                b[2] = Math.max(b[2], gx1);
+                b[3] = Math.max(b[3], gy1);
             }
             cursorPx += g.advancePx();
             prevGlyph = g.glyphIndex();
             prevCjk = g.fromCjk();
         }
 
-        if (quads.isEmpty()) {
+        if (quadsByPage.isEmpty()) {
             return;
         }
 
         ScreenRectangle scissor = graphics.scissorStack.peek();
-        ScreenRectangle rawBounds = SurfaceSdfRenderState.computeScreenBounds(graphics.pose(), minX, minY, maxX, maxY);
-        ScreenRectangle clipped = scissor != null ? rawBounds.intersection(scissor) : rawBounds;
-        if (clipped == null) {
-            return;
-        }
-
         GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-        graphics.guiRenderState.addGuiElement(new TextGlyphRenderState(
-            graphics.pose(),
-            quads,
-            argbColor,
-            atlasView,
-            sampler,
-            scissor,
-            clipped
-        ));
+        for (var entry : quadsByPage.entrySet()) {
+            int pageIdx = entry.getKey();
+            AtlasPage page = atlasPages.get(pageIdx);
+            if (page.view().isClosed()) {
+                continue;
+            }
+            float[] b = boundsByPage.get(pageIdx);
+            ScreenRectangle rawBounds = SurfaceSdfRenderState.computeScreenBounds(graphics.pose(), b[0], b[1], b[2], b[3]);
+            ScreenRectangle clipped = scissor != null ? rawBounds.intersection(scissor) : rawBounds;
+            if (clipped == null) {
+                continue;
+            }
+            graphics.guiRenderState.addGuiElement(new TextGlyphRenderState(
+                graphics.pose(),
+                entry.getValue(),
+                argbColor,
+                page.view(),
+                sampler,
+                scissor,
+                clipped
+            ));
+        }
     }
 
     private static boolean containsCjk(String text) {
@@ -447,14 +492,18 @@ public final class RodelFontEngine {
         if (face == null) {
             return false;
         }
-        if (atlasTexture == null || atlasTexture.isClosed()) {
-            createAtlas();
+        if (activeAtlasPage() == null) {
+            return false;
         }
         // Slight 1.06x optical scale compensates for Fluent 24px grid's built-in 2px internal padding.
         int pxSize = Math.max(10, Math.min(96, Math.round(logicalSize * deviceScale * 1.06f)));
         int faceTag = filled ? 101 : 100;
         GlyphMetrics g = getOrRasterizeSingleFace(faceTag, face, pxSize, codePoint, ICON_LOAD_FLAGS);
-        if (g == null || g.width() <= 0 || g.height() <= 0) {
+        if (g == null || g.width() <= 0 || g.height() <= 0 || g.pageIndex() < 0 || g.pageIndex() >= atlasPages.size()) {
+            return false;
+        }
+        AtlasPage page = atlasPages.get(g.pageIndex());
+        if (page.view().isClosed()) {
             return false;
         }
 
@@ -481,7 +530,7 @@ public final class RodelFontEngine {
             graphics.pose(),
             quads,
             argbColor,
-            atlasView,
+            page.view(),
             sampler,
             scissor,
             clipped
@@ -549,20 +598,32 @@ public final class RodelFontEngine {
         float advancePx = slot.advance().x() / 64f;
 
         if (bw <= 0 || bh <= 0) {
-            GlyphMetrics empty = new GlyphMetrics(0, 0, 0, 0, 0, 0, 0, 0, advancePx, glyphIndex, fromCjk);
+            GlyphMetrics empty = new GlyphMetrics(-1, 0, 0, 0, 0, 0, 0, 0, 0, advancePx, glyphIndex, fromCjk);
             cache.put(key, empty);
             return empty;
         }
 
-        // Shelf-pack into the 1024x1024 Vulkan R8_UNORM atlas.
+        AtlasPage page = activeAtlasPage();
+        if (page == null) {
+            return null;
+        }
+
+        // Shelf-pack into the current 1024x1024 Vulkan R8_UNORM atlas page; append a fresh page if full
+        // so already-queued draws referencing earlier pages in the same frame are NEVER invalidated!
         if (cursorX + bw + GLYPH_PAD >= ATLAS_SIZE) {
             cursorX = GLYPH_PAD;
             cursorY += shelfHeight + GLYPH_PAD;
             shelfHeight = 0;
         }
         if (cursorY + bh + GLYPH_PAD >= ATLAS_SIZE) {
-            // Reset atlas cleanly if completely saturated across many sizes.
-            createAtlas();
+            if (atlasPages.size() >= MAX_ATLAS_PAGES) {
+                LOGGER.warn("RodelFontEngine reached max {} atlas pages; dropping overflow glyph U+{}", MAX_ATLAS_PAGES, Integer.toHexString(key.codePoint()));
+                return null;
+            }
+            page = allocateAtlasPage();
+            if (page == null) {
+                return null;
+            }
         }
 
         int destX = cursorX;
@@ -583,7 +644,7 @@ public final class RodelFontEngine {
                 }
                 upload.flip();
                 RenderSystem.getDevice().createCommandEncoder()
-                    .writeToTexture(atlasTexture, upload, 0, 0, destX, destY, bw, bh);
+                    .writeToTexture(page.texture(), upload, 0, 0, destX, destY, bw, bh);
             } finally {
                 MemoryUtil.memFree(upload);
             }
@@ -591,6 +652,7 @@ public final class RodelFontEngine {
 
         float invAtlas = 1f / ATLAS_SIZE;
         GlyphMetrics metrics = new GlyphMetrics(
+            page.index(),
             destX * invAtlas,
             destY * invAtlas,
             (destX + bw) * invAtlas,
@@ -608,15 +670,31 @@ public final class RodelFontEngine {
     }
 
     public void close() {
-        if (atlasView != null) {
-            try { atlasView.close(); } catch (Exception ignored) {}
-            atlasView = null;
+        for (AtlasPage page : atlasPages) {
+            try { page.view().close(); } catch (Exception ignored) {}
+            try { page.texture().close(); } catch (Exception ignored) {}
         }
-        if (atlasTexture != null) {
-            try { atlasTexture.close(); } catch (Exception ignored) {}
-            atlasTexture = null;
-        }
+        atlasPages.clear();
         cache.clear();
         opticalSpanCache.clear();
+
+        for (FT_Face face : ownedFaces) {
+            try { FreeType.FT_Done_Face(face); } catch (Throwable ignored) {}
+        }
+        ownedFaces.clear();
+        faces.clear();
+        fluentRegularFace = null;
+        fluentFilledFace = null;
+
+        if (ftLibrary != 0L) {
+            try { FreeType.FT_Done_FreeType(ftLibrary); } catch (Throwable ignored) {}
+            ftLibrary = 0L;
+        }
+        for (ByteBuffer buf : ownedBuffers) {
+            try { MemoryUtil.memFree(buf); } catch (Throwable ignored) {}
+        }
+        ownedBuffers.clear();
+        initialized = false;
+        usable = false;
     }
 }

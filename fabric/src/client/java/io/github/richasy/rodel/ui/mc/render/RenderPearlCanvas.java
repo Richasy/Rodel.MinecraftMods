@@ -9,8 +9,6 @@ import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.mc.font.MinecraftTextMeasurer;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
 import io.github.richasy.rodel.ui.mc.font.RodelFonts;
-import io.github.richasy.rodel.ui.mc.render.title3d.PosterTitle3DRenderer;
-import io.github.richasy.rodel.ui.mc.render.title3d.PosterTitleBlitState;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -81,8 +79,7 @@ public final class RenderPearlCanvas implements SceneCanvas {
             case DrawCommand.Text t -> emitText(t);
             case DrawCommand.Icon ic -> RodelIcons.draw(graphics, ic.icon(), ic.x(), ic.y(), ic.size(), applyOpacity(ic.color()), designScale);
             case DrawCommand.FocusRing fr -> emitFocusRing(fr);
-            case DrawCommand.PosterTitle3D pt -> emitPosterTitle3D(pt);
-            case DrawCommand.Atmosphere at -> emitAtmosphere(at);
+            case DrawCommand.Custom custom -> CustomEffectRegistry.dispatch(custom.effectId(), graphics, custom.bounds(), currentOpacity, custom.payload());
             case DrawCommand.PushClip clip -> emitPushClip(clip.bounds());
             case DrawCommand.PopClip ignored -> emitPopClip();
             case DrawCommand.PushTransform tr -> emitPushTransform(tr);
@@ -243,55 +240,6 @@ public final class RenderPearlCanvas implements SceneCanvas {
             0
         );
         emitSurface(backing);
-    }
-
-    private void emitPosterTitle3D(DrawCommand.PosterTitle3D pt) {
-        if (pt.bounds().isEmpty()) {
-            return;
-        }
-        PosterTitle3DRenderer renderer = PosterTitle3DRenderer.get();
-        renderer.requestFrame(pt.parallaxX(), pt.parallaxY(), pt.timeSeconds(), pt.entranceProgress(), pt.lightTheme(), pt.highContrast());
-        var view = renderer.renderedView();
-        if (view == null) {
-            return;
-        }
-        // 16-tap RGSS supersampling resolve + soft atmospheric drop shadow in POSTER_RESOLVE!
-        Rect r = pt.bounds();
-        ScreenRectangle scissor = graphics.scissorStack.peek();
-        int mainTint = applyOpacity(0xFFFFFFFF);
-        PosterTitleBlitState mainState = PosterTitleBlitState.create(graphics.pose(), r, mainTint, view, scissor);
-        if (mainState != null) {
-            graphics.guiRenderState.addGuiElement(mainState);
-        }
-    }
-
-    private void emitAtmosphere(DrawCommand.Atmosphere at) {
-        if (RodelPipelines.progressiveBlurAvailable()) {
-            AcrylicBlurEngine.requestProgressiveVeil(
-                at.styleMode(),
-                at.curtainProgress(),
-                at.lightTheme(),
-                at.timeSeconds(),
-                at.baseTintArgb()
-            );
-            var veilView = AcrylicBlurEngine.progressiveVeilView();
-            if (veilView != null) {
-                ProgressiveVeilRenderState veil = ProgressiveVeilRenderState.create(
-                    graphics.pose(),
-                    at.bounds(),
-                    veilView,
-                    graphics.scissorStack.peek()
-                );
-                if (veil != null) {
-                    graphics.guiRenderState.addGuiElement(veil);
-                    return;
-                }
-            }
-        }
-        AtmosphereRenderState state = AtmosphereRenderState.create(graphics.pose(), at, graphics.scissorStack.peek());
-        if (state != null) {
-            graphics.guiRenderState.addGuiElement(state);
-        }
     }
 
     private void emitShadeGradient(DrawCommand.ShadeGradient g) {

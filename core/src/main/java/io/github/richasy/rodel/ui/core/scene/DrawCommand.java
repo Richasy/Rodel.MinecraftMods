@@ -77,31 +77,13 @@ public sealed interface DrawCommand {
     ) implements DrawCommand {}
 
     /**
-     * Real-time procedural 3D sculpted promotional poster title (e.g. extruded stone/moss MINECRAFT wordmark).
+     * Extensible custom backend effect command (e.g. 3D promotional logo or progressive backdrop veil)
+     * keeping screen-specific GPU effects cleanly decoupled from the core display list.
      */
-    record PosterTitle3D(
+    record Custom(
         Rect bounds,
-        float parallaxX,
-        float parallaxY,
-        float timeSeconds,
-        float entranceProgress,
-        boolean lightTheme,
-        boolean highContrast
-    ) implements DrawCommand {}
-
-    /**
-     * Real-time GPU progressive variable-radius side blur &amp; photographic atmospheric scrim.
-     */
-    record Atmosphere(
-        Rect bounds,
-        int baseTintArgb,
-        int accentGlowRgb,
-        float styleMode,
-        float timeSeconds,
-        float parallaxX,
-        float parallaxY,
-        float curtainProgress,
-        boolean lightTheme
+        String effectId,
+        Object payload
     ) implements DrawCommand {}
 
     record PushClip(Rect bounds) implements DrawCommand {}

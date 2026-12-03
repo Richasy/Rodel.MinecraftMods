@@ -1,4 +1,4 @@
-package io.github.richasy.rodel.ui.core.widget;
+package io.github.richasy.rodel.ui.screens.title;
 
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
@@ -7,23 +7,36 @@ import io.github.richasy.rodel.ui.core.motion.SpringSpec;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 
 /**
- * Full-screen atmospheric VFX backdrop node rendering cinematic color grading,
- * directional hero bloom, and multi-layer GPU glowing firefly particles.
+ * Pure-Java title screen node requesting the progressive variable-radius side blur &amp;
+ * photographic scrim via {@link io.github.richasy.rodel.ui.core.scene.DrawCommand.Custom}.
  */
-public final class AtmosphereNode extends UiNode<AtmosphereNode> {
-    private int baseTintArgb = 0xCC060D12;
-    private int accentGlowRgb = 0x52D97B;
-    private float styleMode = 0f;
+public final class ProgressiveAtmosphereNode extends UiNode<ProgressiveAtmosphereNode> {
+    public static final String EFFECT_ID = "rodel_ui:progressive_atmosphere";
+
+    public record Payload(
+        int baseTintArgb,
+        int accentGlowRgb,
+        float styleMode,
+        float timeSeconds,
+        float parallaxX,
+        float parallaxY,
+        float curtainProgress,
+        boolean lightTheme
+    ) {}
+
+    private int baseTintArgb = 0xC6080D14;
+    private int accentGlowRgb = 0xFFFFFF;
+    private float styleMode = 1f;
     private float elapsedSeconds;
     private final SpringMotion parallaxX = new SpringMotion(0f, SpringSpec.GENTLE);
     private final SpringMotion parallaxY = new SpringMotion(0f, SpringSpec.GENTLE);
     private final SpringMotion curtainAnim = new SpringMotion(1f, SpringSpec.GENTLE);
 
-    public AtmosphereNode() {
+    public ProgressiveAtmosphereNode() {
         fillSize();
     }
 
-    public AtmosphereNode palette(int baseTintArgb, int accentGlowRgb, float styleMode) {
+    public ProgressiveAtmosphereNode palette(int baseTintArgb, int accentGlowRgb, float styleMode) {
         this.baseTintArgb = baseTintArgb;
         this.accentGlowRgb = accentGlowRgb;
         this.styleMode = styleMode;
@@ -58,8 +71,7 @@ public final class AtmosphereNode extends UiNode<AtmosphereNode> {
         }
         parallaxX.setTarget(ctx.pointerNormX());
         parallaxY.setTarget(ctx.pointerNormY());
-        canvas.atmosphere(
-            bounds(),
+        canvas.customEffect(bounds(), EFFECT_ID, new Payload(
             baseTintArgb,
             accentGlowRgb,
             styleMode,
@@ -68,6 +80,6 @@ public final class AtmosphereNode extends UiNode<AtmosphereNode> {
             parallaxY.value(),
             Math.max(0f, Math.min(1f, curtainAnim.value())),
             ctx.theme().isLight()
-        );
+        ));
     }
 }

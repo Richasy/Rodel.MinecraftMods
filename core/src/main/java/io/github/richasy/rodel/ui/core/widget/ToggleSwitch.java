@@ -1,10 +1,9 @@
 package io.github.richasy.rodel.ui.core.widget;
 
-import dev.vfyjxf.taffy.geometry.FloatSize;
-import dev.vfyjxf.taffy.geometry.TaffySize;
-import dev.vfyjxf.taffy.style.AvailableSpace;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.input.UiContext;
+import io.github.richasy.rodel.ui.core.layout.LayoutConstraint;
+import io.github.richasy.rodel.ui.core.layout.Size2f;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.Rect;
@@ -79,8 +78,8 @@ public final class ToggleSwitch extends UiNode<ToggleSwitch> {
     }
 
     @Override
-    public FloatSize measureIntrinsic(FloatSize known, TaffySize<AvailableSpace> avail, TextMeasurer measurer) {
-        return new FloatSize(52f, 28f);
+    public Size2f measureIntrinsic(Size2f known, LayoutConstraint constraint, TextMeasurer measurer) {
+        return new Size2f(52f, 28f);
     }
 
     @Override

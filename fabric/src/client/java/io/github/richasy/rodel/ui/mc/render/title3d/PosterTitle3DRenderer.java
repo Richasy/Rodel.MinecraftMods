@@ -10,6 +10,7 @@ import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import io.github.richasy.rodel.ui.mc.render.GpuResourceRegistry;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
@@ -49,6 +50,8 @@ public final class PosterTitle3DRenderer {
     private boolean reqLightTheme;
     private boolean reqHighContrast;
 
+    private boolean registeredInGpuRegistry;
+
     private PosterTitle3DRenderer() {}
 
     public static PosterTitle3DRenderer get() {
@@ -70,6 +73,11 @@ public final class PosterTitle3DRenderer {
         boolean lightTheme,
         boolean highContrast
     ) {
+        if (!registeredInGpuRegistry) {
+            registeredInGpuRegistry = true;
+            GpuResourceRegistry.registerPreGuiPass("rodel_poster_3d", 30, this::renderOffscreenIfRequested);
+            GpuResourceRegistry.registerCloseable(this::close);
+        }
         this.reqParallaxX = parallaxX;
         this.reqParallaxY = parallaxY;
         this.reqTime = timeSeconds;

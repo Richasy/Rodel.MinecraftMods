@@ -45,9 +45,12 @@ public final class StylizedBackdropRenderer {
     private static int imageHeight;
     private static boolean loadAttempted;
 
+    private static volatile boolean registeredInGpuRegistry;
+
     private StylizedBackdropRenderer() {}
 
     public static void requestFrame(float timeSeconds, float parallaxX, float parallaxY, boolean lightTheme) {
+        ensureRegistered();
         reqTime = timeSeconds;
         reqParallaxX = parallaxX;
         reqParallaxY = parallaxY;
@@ -55,12 +58,17 @@ public final class StylizedBackdropRenderer {
         requestedThisFrame = true;
     }
 
-    /**
-     * Reuses the latest smooth camera time and parallax state for sub-screens and shutdown/progress
-     * frames so vanilla's panorama never flashes during navigation or game exit.
-     */
     public static void requestFramePreserveMotion() {
+        ensureRegistered();
         requestedThisFrame = true;
+    }
+
+    private static void ensureRegistered() {
+        if (!registeredInGpuRegistry) {
+            registeredInGpuRegistry = true;
+            GpuResourceRegistry.registerPreGuiPass("rodel_stylized_backdrop", 10, StylizedBackdropRenderer::renderToMainTargetIfRequested);
+            GpuResourceRegistry.registerCloseable(StylizedBackdropRenderer::close);
+        }
     }
 
     public static boolean isAvailable() {

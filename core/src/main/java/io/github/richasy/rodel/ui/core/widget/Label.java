@@ -1,10 +1,9 @@
 package io.github.richasy.rodel.ui.core.widget;
 
-import dev.vfyjxf.taffy.geometry.FloatSize;
-import dev.vfyjxf.taffy.geometry.TaffySize;
-import dev.vfyjxf.taffy.style.AvailableSpace;
 import io.github.richasy.rodel.ui.core.input.TooltipRequest;
 import io.github.richasy.rodel.ui.core.input.UiContext;
+import io.github.richasy.rodel.ui.core.layout.LayoutConstraint;
+import io.github.richasy.rodel.ui.core.layout.Size2f;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
@@ -87,19 +86,19 @@ public final class Label extends UiNode<Label> {
     }
 
     @Override
-    public FloatSize measureIntrinsic(
-        FloatSize knownDimensions,
-        TaffySize<AvailableSpace> availableSpace,
+    public Size2f measureIntrinsic(
+        Size2f knownDimensions,
+        LayoutConstraint constraint,
         TextMeasurer measurer
     ) {
         float measuredW = measurer.measureWidth(text, fontRole, fontSize);
         float measuredH = measurer.lineHeight(fontRole, fontSize);
-        float w = knownDimensions.width != knownDimensions.width ? measuredW : knownDimensions.width;
-        if (availableSpace.width.isDefinite() && knownDimensions.width != knownDimensions.width) {
-            w = Math.min(measuredW, availableSpace.width.getValue());
+        float w = knownDimensions.hasWidth() ? knownDimensions.width() : measuredW;
+        if (constraint.definiteWidth() && !knownDimensions.hasWidth()) {
+            w = Math.min(measuredW, constraint.availableWidth());
         }
-        float h = knownDimensions.height != knownDimensions.height ? measuredH : knownDimensions.height;
-        return new FloatSize(Math.max(0f, w), Math.max(0f, h));
+        float h = knownDimensions.hasHeight() ? knownDimensions.height() : measuredH;
+        return new Size2f(Math.max(0f, w), Math.max(0f, h));
     }
 
     @Override

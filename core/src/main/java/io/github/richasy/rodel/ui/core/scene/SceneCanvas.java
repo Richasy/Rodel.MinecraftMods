@@ -68,32 +68,8 @@ public interface SceneCanvas {
         emit(new DrawCommand.FocusRing(bounds, color, thickness, offset));
     }
 
-    default void posterTitle3D(
-        Rect bounds,
-        float parallaxX,
-        float parallaxY,
-        float timeSeconds,
-        float entranceProgress,
-        boolean lightTheme,
-        boolean highContrast
-    ) {
-        emit(new DrawCommand.PosterTitle3D(bounds, parallaxX, parallaxY, timeSeconds, entranceProgress, lightTheme, highContrast));
-    }
-
-    default void atmosphere(
-        Rect bounds,
-        int baseTintArgb,
-        int accentGlowRgb,
-        float styleMode,
-        float timeSeconds,
-        float parallaxX,
-        float parallaxY,
-        float curtainProgress,
-        boolean lightTheme
-    ) {
-        emit(new DrawCommand.Atmosphere(
-            bounds, baseTintArgb, accentGlowRgb, styleMode, timeSeconds, parallaxX, parallaxY, curtainProgress, lightTheme
-        ));
+    default void customEffect(Rect bounds, String effectId, Object payload) {
+        emit(new DrawCommand.Custom(bounds, effectId, payload));
     }
 
     default void pushClip(Rect bounds) {

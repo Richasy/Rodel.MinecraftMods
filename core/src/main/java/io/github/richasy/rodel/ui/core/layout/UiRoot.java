@@ -325,7 +325,7 @@ public final class UiRoot {
             UiNode<?> target = pressedNode;
             pressedNode = null;
             target.setPressed(false);
-            boolean inside = target.bounds().contains(x, y);
+            boolean inside = target.containsTransformedPoint(x, y);
             return target.onPointerUp(x, y, button, inside);
         }
         return false;

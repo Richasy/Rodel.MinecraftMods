@@ -1,6 +1,6 @@
 package io.github.richasy.rodel.ui.core.widget;
 
-import dev.vfyjxf.taffy.style.TrackSizingFunction;
+import io.github.richasy.rodel.ui.core.layout.TrackSize;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 
 /**
@@ -21,7 +21,7 @@ public final class Ui {
         return new Box().column();
     }
 
-    public static Box grid(TrackSizingFunction... columns) {
+    public static Box grid(TrackSize... columns) {
         return new Box().gridColumns(columns);
     }
 
@@ -51,14 +51,6 @@ public final class Ui {
 
     public static BevelButton subtleButton(String label) {
         return new BevelButton(label).subtle();
-    }
-
-    public static PosterTitleNode posterTitle() {
-        return new PosterTitleNode();
-    }
-
-    public static AtmosphereNode atmosphere() {
-        return new AtmosphereNode();
     }
 
     public static EditorialButton editorialButton(String label) {

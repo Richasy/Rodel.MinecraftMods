@@ -40,18 +40,28 @@ public final class TaffyLayoutEngine {
         if (node.children().isEmpty()) {
             if (node.hasIntrinsicMeasure()) {
                 id = tree.newLeafWithMeasure(
-                    node.style(),
-                    (known, available) -> node.measureIntrinsic(known, available, measurer)
+                    node.taffyStyle(),
+                    (known, available) -> {
+                        Size2f knownSize = new Size2f(known.width, known.height);
+                        LayoutConstraint constraint = new LayoutConstraint(
+                            available.width.isDefinite() ? available.width.getValue() : Float.POSITIVE_INFINITY,
+                            available.width.isDefinite(),
+                            available.height.isDefinite() ? available.height.getValue() : Float.POSITIVE_INFINITY,
+                            available.height.isDefinite()
+                        );
+                        Size2f measured = node.measureIntrinsic(knownSize, constraint, measurer);
+                        return new dev.vfyjxf.taffy.geometry.FloatSize(measured.width(), measured.height());
+                    }
                 );
             } else {
-                id = tree.newLeaf(node.style());
+                id = tree.newLeaf(node.taffyStyle());
             }
         } else {
             NodeId[] childIds = new NodeId[node.children().size()];
             for (int i = 0; i < childIds.length; i++) {
                 childIds[i] = buildNode(node.children().get(i), measurer);
             }
-            id = tree.newWithChildren(node.style(), childIds);
+            id = tree.newWithChildren(node.taffyStyle(), childIds);
         }
         nodeIds.put(node, id);
         return id;

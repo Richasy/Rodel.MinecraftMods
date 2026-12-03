@@ -1,9 +1,8 @@
 package io.github.richasy.rodel.ui.core.widget;
 
-import dev.vfyjxf.taffy.geometry.FloatSize;
-import dev.vfyjxf.taffy.geometry.TaffySize;
-import dev.vfyjxf.taffy.style.AvailableSpace;
 import io.github.richasy.rodel.ui.core.input.UiContext;
+import io.github.richasy.rodel.ui.core.layout.LayoutConstraint;
+import io.github.richasy.rodel.ui.core.layout.Size2f;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
@@ -46,14 +45,14 @@ public final class IconView extends UiNode<IconView> {
     }
 
     @Override
-    public FloatSize measureIntrinsic(
-        FloatSize knownDimensions,
-        TaffySize<AvailableSpace> availableSpace,
+    public Size2f measureIntrinsic(
+        Size2f knownDimensions,
+        LayoutConstraint constraint,
         TextMeasurer measurer
     ) {
-        float w = Float.isNaN(knownDimensions.width) ? iconSize : knownDimensions.width;
-        float h = Float.isNaN(knownDimensions.height) ? iconSize : knownDimensions.height;
-        return new FloatSize(w, h);
+        float w = knownDimensions.hasWidth() ? knownDimensions.width() : iconSize;
+        float h = knownDimensions.hasHeight() ? knownDimensions.height() : iconSize;
+        return new Size2f(w, h);
     }
 
     @Override

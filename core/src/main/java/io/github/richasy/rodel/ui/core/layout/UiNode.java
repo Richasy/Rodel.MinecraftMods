@@ -1,11 +1,9 @@
 package io.github.richasy.rodel.ui.core.layout;
 
-import dev.vfyjxf.taffy.geometry.FloatSize;
 import dev.vfyjxf.taffy.geometry.TaffyRect;
 import dev.vfyjxf.taffy.geometry.TaffySize;
 import dev.vfyjxf.taffy.style.AlignContent;
 import dev.vfyjxf.taffy.style.AlignItems;
-import dev.vfyjxf.taffy.style.AvailableSpace;
 import dev.vfyjxf.taffy.style.FlexDirection;
 import dev.vfyjxf.taffy.style.FlexWrap;
 import dev.vfyjxf.taffy.style.LengthPercentage;
@@ -22,15 +20,15 @@ import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Base retained layout and rendering node backed by Taffy Flexbox/Grid.
+ * Base retained layout and rendering node backed internally by Taffy Flexbox/Grid.
+ * Exposes exclusively framework-owned layout types so third-party layout libraries never leak into public APIs.
  */
 public abstract class UiNode<SELF extends UiNode<SELF>> {
-    protected final TaffyStyle style = new TaffyStyle();
+    private final TaffyStyle style = new TaffyStyle();
     private final List<UiNode<?>> children = new ArrayList<>();
     private UiNode<?> parent;
     private UiRoot root;
@@ -69,17 +67,14 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
     public SELF visible(boolean visible) {
         if (this.visible != visible) {
             this.visible = visible;
-            style.display = visible ? defaultDisplay() : TaffyDisplay.NONE;
+            style.display = visible ? TaffyDisplay.FLEX : TaffyDisplay.NONE;
             markLayoutDirty();
         }
         return self();
     }
 
-    protected TaffyDisplay defaultDisplay() {
-        return TaffyDisplay.FLEX;
-    }
-
-    public TaffyStyle style() {
+    /** Package-private backing style consumed exclusively by {@link TaffyLayoutEngine}. */
+    TaffyStyle taffyStyle() {
         return style;
     }
 
@@ -186,11 +181,23 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         return self();
     }
 
-    public SELF gridColumns(TrackSizingFunction... columns) {
+    public SELF gridColumns(TrackSize... columns) {
         style.display = visible ? TaffyDisplay.GRID : TaffyDisplay.NONE;
-        style.gridTemplateColumns = Arrays.asList(columns);
+        List<TrackSizingFunction> mapped = new ArrayList<>(columns.length);
+        for (TrackSize col : columns) {
+            mapped.add(mapTrackSize(col));
+        }
+        style.gridTemplateColumns = mapped;
         markLayoutDirty();
         return self();
+    }
+
+    private static TrackSizingFunction mapTrackSize(TrackSize track) {
+        return switch (track) {
+            case TrackSize.Px px -> TrackSizingFunction.fixed(LengthPercentage.length(px.pixels()));
+            case TrackSize.Fr fr -> TrackSizingFunction.flex(fr.weight());
+            case TrackSize.Auto ignored -> TrackSizingFunction.AUTO;
+        };
     }
 
     public SELF width(float px) {
@@ -260,8 +267,14 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         return self();
     }
 
-    public SELF flexBasis(TaffyDimension basis) {
-        style.flexBasis = basis != null ? basis : TaffyDimension.AUTO;
+    public SELF flexBasisPx(float px) {
+        style.flexBasis = TaffyDimension.length(px);
+        markLayoutDirty();
+        return self();
+    }
+
+    public SELF flexBasisAuto() {
+        style.flexBasis = TaffyDimension.AUTO;
         markLayoutDirty();
         return self();
     }
@@ -324,22 +337,49 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         return self();
     }
 
-    public SELF alignItems(AlignItems align) {
-        style.alignItems = align;
+    public SELF alignItems(FlexAlign align) {
+        style.alignItems = mapAlign(align);
         markLayoutDirty();
         return self();
     }
 
-    public SELF alignSelf(AlignItems align) {
-        style.alignSelf = align;
+    public SELF alignSelf(FlexAlign align) {
+        style.alignSelf = mapAlign(align);
         markLayoutDirty();
         return self();
     }
 
-    public SELF justifyContent(AlignContent justify) {
-        style.justifyContent = justify;
+    public SELF justifyContent(Justify justify) {
+        style.justifyContent = mapJustify(justify);
         markLayoutDirty();
         return self();
+    }
+
+    private static AlignItems mapAlign(FlexAlign align) {
+        if (align == null) {
+            return null;
+        }
+        return switch (align) {
+            case START -> AlignItems.FLEX_START;
+            case CENTER -> AlignItems.CENTER;
+            case END -> AlignItems.FLEX_END;
+            case STRETCH -> AlignItems.STRETCH;
+            case BASELINE -> AlignItems.BASELINE;
+        };
+    }
+
+    private static AlignContent mapJustify(Justify justify) {
+        if (justify == null) {
+            return null;
+        }
+        return switch (justify) {
+            case START -> AlignContent.FLEX_START;
+            case CENTER -> AlignContent.CENTER;
+            case END -> AlignContent.FLEX_END;
+            case SPACE_BETWEEN -> AlignContent.SPACE_BETWEEN;
+            case SPACE_AROUND -> AlignContent.SPACE_AROUND;
+            case SPACE_EVENLY -> AlignContent.SPACE_EVENLY;
+        };
     }
 
     public SELF absolute() {
@@ -378,12 +418,12 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         return false;
     }
 
-    public FloatSize measureIntrinsic(
-        FloatSize knownDimensions,
-        TaffySize<AvailableSpace> availableSpace,
+    public Size2f measureIntrinsic(
+        Size2f knownDimensions,
+        LayoutConstraint constraint,
         TextMeasurer measurer
     ) {
-        return FloatSize.ZERO;
+        return Size2f.ZERO;
     }
 
     public float childOffsetX() {
@@ -502,16 +542,48 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
     }
 
     public UiNode<?> hitTest(float x, float y) {
-        if (!visible || !bounds.contains(x, y)) {
+        if (!visible || visual.opacity() <= 0.001f) {
+            return null;
+        }
+        float localX = x - visual.offsetX();
+        float localY = y - visual.offsetY();
+        if (!bounds.contains(localX, localY)) {
             return null;
         }
         for (int i = children.size() - 1; i >= 0; i--) {
-            UiNode<?> hit = children.get(i).hitTest(x, y);
+            UiNode<?> hit = children.get(i).hitTest(localX, localY);
             if (hit != null) {
                 return hit;
             }
         }
         return isInteractive() ? this : null;
+    }
+
+    /**
+     * Checks whether a screen-space point falls inside this node's visually transformed bounds
+     * and every clipping ancestor's transformed bounds (matching {@link #renderTree} and {@link #hitTest}).
+     */
+    public boolean containsTransformedPoint(float x, float y) {
+        List<UiNode<?>> chain = new ArrayList<>();
+        UiNode<?> cur = this;
+        while (cur != null) {
+            chain.add(cur);
+            cur = cur.parent;
+        }
+        float lx = x;
+        float ly = y;
+        for (int i = chain.size() - 1; i >= 0; i--) {
+            UiNode<?> node = chain.get(i);
+            if (!node.visible || node.visual.opacity() <= 0.001f) {
+                return false;
+            }
+            lx -= node.visual.offsetX();
+            ly -= node.visual.offsetY();
+            if ((i == 0 || node.clipsChildren()) && !node.bounds.contains(lx, ly)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public UiNode<?> findById(String targetId) {

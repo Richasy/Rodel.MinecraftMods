@@ -1,11 +1,10 @@
 package io.github.richasy.rodel.ui.core.widget;
 
-import dev.vfyjxf.taffy.geometry.FloatSize;
-import dev.vfyjxf.taffy.geometry.TaffySize;
-import dev.vfyjxf.taffy.style.AvailableSpace;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.input.TooltipRequest;
 import io.github.richasy.rodel.ui.core.input.UiContext;
+import io.github.richasy.rodel.ui.core.layout.LayoutConstraint;
+import io.github.richasy.rodel.ui.core.layout.Size2f;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.motion.SpringMotion;
 import io.github.richasy.rodel.ui.core.motion.SpringSpec;
@@ -142,18 +141,18 @@ public final class EditorialButton extends UiNode<EditorialButton> {
     }
 
     @Override
-    public FloatSize measureIntrinsic(FloatSize known, TaffySize<AvailableSpace> avail, TextMeasurer measurer) {
+    public Size2f measureIntrinsic(Size2f known, LayoutConstraint constraint, TextMeasurer measurer) {
         if (variant == Variant.MINIMAL_ICON) {
-            float s = !Float.isNaN(known.width) ? known.width : 38f;
-            return new FloatSize(s, !Float.isNaN(known.height) ? known.height : s);
+            float s = known.hasWidth() ? known.width() : 38f;
+            return new Size2f(s, known.hasHeight() ? known.height() : s);
         }
         FontRole role = variant == Variant.PRIMARY_SOLID ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;
         float textW = measurer.measureWidth(label, role, fontSize);
         float iconW = icon != null ? iconSize + 9f : 0f;
         float padH = variant == Variant.TYPO_HORIZONTAL ? 14f : 22f;
-        float w = !Float.isNaN(known.width) ? known.width : (textW + iconW + padH * 2f);
-        float h = !Float.isNaN(known.height) ? known.height : Math.max(36f, fontSize + 20f);
-        return new FloatSize(w, h);
+        float w = known.hasWidth() ? known.width() : (textW + iconW + padH * 2f);
+        float h = known.hasHeight() ? known.height() : Math.max(36f, fontSize + 20f);
+        return new Size2f(w, h);
     }
 
     @Override

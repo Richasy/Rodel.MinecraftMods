@@ -1,10 +1,9 @@
 package io.github.richasy.rodel.ui.core.widget;
 
-import dev.vfyjxf.taffy.geometry.FloatSize;
-import dev.vfyjxf.taffy.geometry.TaffySize;
-import dev.vfyjxf.taffy.style.AvailableSpace;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.input.UiContext;
+import io.github.richasy.rodel.ui.core.layout.LayoutConstraint;
+import io.github.richasy.rodel.ui.core.layout.Size2f;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.Rect;
@@ -86,10 +85,10 @@ public final class Slider extends UiNode<Slider> {
     }
 
     @Override
-    public FloatSize measureIntrinsic(FloatSize known, TaffySize<AvailableSpace> avail, TextMeasurer measurer) {
-        float w = Float.isNaN(known.width) ? 160f : known.width;
-        float h = Float.isNaN(known.height) ? 28f : known.height;
-        return new FloatSize(w, h);
+    public Size2f measureIntrinsic(Size2f known, LayoutConstraint constraint, TextMeasurer measurer) {
+        float w = known.hasWidth() ? known.width() : 160f;
+        float h = known.hasHeight() ? known.height() : 28f;
+        return new Size2f(w, h);
     }
 
     @Override

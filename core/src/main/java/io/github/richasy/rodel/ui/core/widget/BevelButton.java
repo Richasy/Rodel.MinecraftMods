@@ -1,11 +1,10 @@
 package io.github.richasy.rodel.ui.core.widget;
 
-import dev.vfyjxf.taffy.geometry.FloatSize;
-import dev.vfyjxf.taffy.geometry.TaffySize;
-import dev.vfyjxf.taffy.style.AvailableSpace;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.input.TooltipRequest;
 import io.github.richasy.rodel.ui.core.input.UiContext;
+import io.github.richasy.rodel.ui.core.layout.LayoutConstraint;
+import io.github.richasy.rodel.ui.core.layout.Size2f;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
@@ -163,14 +162,14 @@ public final class BevelButton extends UiNode<BevelButton> {
     }
 
     @Override
-    public FloatSize measureIntrinsic(
-        FloatSize knownDimensions,
-        TaffySize<AvailableSpace> availableSpace,
+    public Size2f measureIntrinsic(
+        Size2f knownDimensions,
+        LayoutConstraint constraint,
         TextMeasurer measurer
     ) {
         float w;
-        if (!Float.isNaN(knownDimensions.width)) {
-            w = knownDimensions.width;
+        if (knownDimensions.hasWidth()) {
+            w = knownDimensions.width();
         } else if (iconOnly) {
             w = Math.max(36f, iconSize + 24f);
         } else {
@@ -180,10 +179,10 @@ public final class BevelButton extends UiNode<BevelButton> {
                 + (trailingIcon != null ? 14f + 10f : 0f);
             w = contentW + horizontalPadding * 2f;
         }
-        float h = !Float.isNaN(knownDimensions.height)
-            ? knownDimensions.height
+        float h = knownDimensions.hasHeight()
+            ? knownDimensions.height()
             : Math.max(40f, fontSize + 24f);
-        return new FloatSize(w, h);
+        return new Size2f(w, h);
     }
 
     @Override

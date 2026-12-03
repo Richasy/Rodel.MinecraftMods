@@ -17,6 +17,7 @@ import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
 import io.github.richasy.rodel.ui.mc.render.RenderPearlCanvas;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.StylizedBackdropRenderer;
+import io.github.richasy.rodel.ui.mc.render.TitleEffectsRegistrar;
 import io.github.richasy.rodel.ui.screens.title.TitleAction;
 import io.github.richasy.rodel.ui.screens.title.TitleLayoutVariant;
 import io.github.richasy.rodel.ui.screens.title.TitleScreenState;
@@ -111,6 +112,7 @@ public final class RodelTitleScreen extends TitleScreen {
 
     @Override
     protected void init() {
+        TitleEffectsRegistrar.ensureRegistered();
         invokeIrisLoadingCompleteOnce();
         logicalWidth = Math.max(1f, width / DESIGN_SCALE);
         logicalHeight = Math.max(1f, height / DESIGN_SCALE);
@@ -219,7 +221,29 @@ public final class RodelTitleScreen extends TitleScreen {
         }
     }
 
+    private String resolveMultiplayerDisabledReason() {
+        if (minecraft == null || minecraft.allowsMultiplayer()) {
+            return null;
+        }
+        if (minecraft.isNameBanned()) {
+            return Component.translatable("title.multiplayer.disabled.banned.name").getString();
+        }
+        var ban = minecraft.multiplayerBan();
+        if (ban != null) {
+            return Component.translatable(
+                ban.expires() != null
+                    ? "title.multiplayer.disabled.banned.temporary"
+                    : "title.multiplayer.disabled.banned.permanent"
+            ).getString();
+        }
+        return Component.translatable("title.multiplayer.disabled").getString();
+    }
+
     private TitleScreenState buildState(ThemeMode initialTheme) {
+        String mpDisabledReason = resolveMultiplayerDisabledReason();
+        boolean mpAllowed = mpDisabledReason == null;
+        boolean realmsAllowed = mpAllowed && (minecraft == null || minecraft.allowsRealms());
+
         List<TitleAction> hero = List.of(
             new TitleAction(
                 "singleplayer",
@@ -235,8 +259,8 @@ public final class RodelTitleScreen extends TitleScreen {
                 cleanCaption(Component.translatable("menu.multiplayer").getString()),
                 IconId.SERVER,
                 false,
-                true,
-                null,
+                mpAllowed,
+                mpDisabledReason,
                 () -> openScreen(minecraft.options.skipMultiplayerWarning
                     ? new JoinMultiplayerScreen(this)
                     : new SafetyScreen(this))
@@ -249,8 +273,8 @@ public final class RodelTitleScreen extends TitleScreen {
             cleanCaption(Component.translatable("menu.online").getString()),
             IconId.WORLD,
             false,
-            true,
-            null,
+            realmsAllowed,
+            realmsAllowed ? null : mpDisabledReason,
             () -> openScreen(new RealmsMainScreen(this))
         ));
 

@@ -203,7 +203,8 @@ public final class RodelPipelines {
         .withCull(false)
         .build();
 
-    private static boolean checked;
+    private static boolean coreChecked;
+    private static boolean titleChecked;
     private static boolean sdfAvailable;
     private static boolean textAvailable;
     private static boolean blurAvailable;
@@ -232,24 +233,34 @@ public final class RodelPipelines {
         return "RenderPearl";
     }
 
-    private static void ensureChecked() {
-        if (checked) {
+    private static void ensureCoreChecked() {
+        if (coreChecked) {
             return;
         }
-        checked = true;
+        coreChecked = true;
         sdfAvailable = probe(SURFACE_SDF) && probe(SHADOW_SDF);
         textAvailable = probe(TEXT_FREETYPE);
         blurAvailable = probe(KAWASE_BLUR) && probe(ACRYLIC_SDF);
         progressiveBlurAvailable = blurAvailable && probe(PROGRESSIVE_BLUR);
-        backdropAvailable = probe(BACKDROP_VISTA);
         iconAvailable = probe(ICON_SDF);
+        LOGGER.info(
+            "Rodel UI core RenderPearl pipelines compiled (backend={}, sdf={}, text={}, blur={}, progressive={}, icon={})",
+            backendName(), sdfAvailable, textAvailable, blurAvailable, progressiveBlurAvailable, iconAvailable
+        );
+    }
+
+    private static void ensureTitleChecked() {
+        if (titleChecked) {
+            return;
+        }
+        titleChecked = true;
+        backdropAvailable = probe(BACKDROP_VISTA);
         atmosphereAvailable = probe(ATMOSPHERE);
         poster3dAvailable = probe(POSTER_3D);
         posterResolveAvailable = probe(POSTER_RESOLVE);
         LOGGER.info(
-            "Rodel UI RenderPearl pipelines compiled (backend={}, sdf={}, text={}, blur={}, progressive={}, backdrop={}, icon={}, atmosphere={}, poster3d={}, posterResolve={})",
-            backendName(), sdfAvailable, textAvailable, blurAvailable, progressiveBlurAvailable,
-            backdropAvailable, iconAvailable, atmosphereAvailable, poster3dAvailable, posterResolveAvailable
+            "Rodel UI title-effect RenderPearl pipelines compiled (backdrop={}, atmosphere={}, poster3d={}, posterResolve={})",
+            backdropAvailable, atmosphereAvailable, poster3dAvailable, posterResolveAvailable
         );
     }
 
@@ -263,52 +274,53 @@ public final class RodelPipelines {
     }
 
     public static boolean available() {
-        ensureChecked();
+        ensureCoreChecked();
         return sdfAvailable;
     }
 
     public static boolean textAvailable() {
-        ensureChecked();
+        ensureCoreChecked();
         return textAvailable;
     }
 
     public static boolean blurAvailable() {
-        ensureChecked();
+        ensureCoreChecked();
         return blurAvailable;
     }
 
     public static boolean progressiveBlurAvailable() {
-        ensureChecked();
+        ensureCoreChecked();
         return progressiveBlurAvailable;
     }
 
     public static boolean backdropAvailable() {
-        ensureChecked();
+        ensureTitleChecked();
         return backdropAvailable;
     }
 
     public static boolean iconAvailable() {
-        ensureChecked();
+        ensureCoreChecked();
         return iconAvailable;
     }
 
     public static boolean atmosphereAvailable() {
-        ensureChecked();
+        ensureTitleChecked();
         return atmosphereAvailable;
     }
 
     public static boolean poster3dAvailable() {
-        ensureChecked();
+        ensureTitleChecked();
         return poster3dAvailable;
     }
 
     public static boolean posterResolveAvailable() {
-        ensureChecked();
+        ensureTitleChecked();
         return posterResolveAvailable;
     }
 
     public static void invalidate() {
-        checked = false;
+        coreChecked = false;
+        titleChecked = false;
         sdfAvailable = false;
         textAvailable = false;
         blurAvailable = false;

@@ -48,9 +48,20 @@ public final class AcrylicBlurEngine {
     private static GpuTexture progressiveTex;
     private static GpuTextureView progressiveView;
 
+    private static volatile boolean registeredInGpuRegistry;
+
     private AcrylicBlurEngine() {}
 
+    private static void ensureRegistered() {
+        if (!registeredInGpuRegistry) {
+            registeredInGpuRegistry = true;
+            GpuResourceRegistry.registerPreGuiPass("rodel_acrylic_blur", 20, AcrylicBlurEngine::captureAndBlurBackdrop);
+            GpuResourceRegistry.registerCloseable(AcrylicBlurEngine::releaseTargets);
+        }
+    }
+
     public static void markRequestedThisFrame() {
+        ensureRegistered();
         requestedThisFrame = true;
     }
 
@@ -61,6 +72,7 @@ public final class AcrylicBlurEngine {
         float timeSeconds,
         int tintArgb
     ) {
+        ensureRegistered();
         reqStyleMode = styleMode;
         reqCurtainProgress = curtainProgress;
         reqLightTheme = lightTheme;

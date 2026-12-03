@@ -63,9 +63,10 @@ final class TitleScreenTest {
                     ui.render(canvas, size[0], size[1], 0.016f, TextMeasurer.MONOSPACE_TEST);
                 }
 
-                // Every variant emits our real-time 3D sculpted stone poster title.
-                assertTrue(canvas.commands().stream().anyMatch(DrawCommand.PosterTitle3D.class::isInstance),
-                    variant + " missing PosterTitle3D at " + size[0] + "x" + size[1]);
+                // Every variant emits our real-time 3D sculpted stone poster title via DrawCommand.Custom.
+                assertTrue(canvas.commands().stream().anyMatch(
+                    cmd -> cmd instanceof DrawCommand.Custom c && TitlePosterNode.EFFECT_ID.equals(c.effectId())
+                ), variant + " missing PosterTitle custom effect at " + size[0] + "x" + size[1]);
 
                 // Zero overlap between the 3D poster title and the primary CTA button.
                 Rect poster = ui.findById("title-3d-poster").bounds();
