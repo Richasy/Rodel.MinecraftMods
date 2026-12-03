@@ -1,3 +1,9 @@
 accessWidener v2 official
 
 accessible method net/minecraft/client/gui/screens/Screen extractPanorama (Lnet/minecraft/client/gui/GuiGraphicsExtractor;F)V
+accessible field net/minecraft/client/OptionInstance caption Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/OptionInstance toString Ljava/util/function/Function;
+accessible field net/minecraft/client/OptionInstance tooltip Lnet/minecraft/client/OptionInstance$TooltipSupplier;
+accessible field net/minecraft/client/OptionInstance initialValue Ljava/lang/Object;
+accessible field net/minecraft/client/gui/components/Tooltip message Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/screens/options/OptionsSubScreen lastScreen Lnet/minecraft/client/gui/screens/Screen;

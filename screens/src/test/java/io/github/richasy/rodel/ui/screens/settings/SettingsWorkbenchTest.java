@@ -1,0 +1,435 @@
+package io.github.richasy.rodel.ui.screens.settings;
+
+import io.github.richasy.rodel.ui.core.input.KeyCode;
+import io.github.richasy.rodel.ui.core.layout.UiNode;
+import io.github.richasy.rodel.ui.core.layout.UiRoot;
+import io.github.richasy.rodel.ui.core.scene.DrawCommand;
+import io.github.richasy.rodel.ui.core.scene.IconId;
+import io.github.richasy.rodel.ui.core.scene.RecordingCanvas;
+import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
+import io.github.richasy.rodel.ui.core.theme.RodelThemes;
+import io.github.richasy.rodel.ui.core.theme.ThemeMode;
+import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.core.widget.BevelButton;
+import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.ComboBox;
+import io.github.richasy.rodel.ui.core.widget.KeybindRecorder;
+import io.github.richasy.rodel.ui.core.widget.NavRail;
+import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
+import io.github.richasy.rodel.ui.core.widget.SettingRow;
+import io.github.richasy.rodel.ui.core.widget.Slider;
+import io.github.richasy.rodel.ui.core.widget.TabStrip;
+import io.github.richasy.rodel.ui.core.widget.TextInput;
+import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+final class SettingsWorkbenchTest {
+
+    private static final class Fixture {
+        final AtomicBoolean vsync = new AtomicBoolean(true);
+        final AtomicBoolean shadows = new AtomicBoolean(true);
+        final AtomicReference<String> graphicsPreset = new AtomicReference<>("fancy");
+        final AtomicReference<String> soundDevice = new AtomicReference<>("default");
+        final AtomicReference<Double> renderDistance = new AtomicReference<>(16.0);
+        final AtomicReference<Double> masterVolume = new AtomicReference<>(0.8);
+        final AtomicBoolean autoJump = new AtomicBoolean(false);
+        final AtomicBoolean forceUnicode = new AtomicBoolean(false);
+        final AtomicBoolean highContrast = new AtomicBoolean(false);
+        final AtomicBoolean chatColors = new AtomicBoolean(true);
+        final AtomicBoolean capeVisible = new AtomicBoolean(true);
+        final AtomicInteger resourcePackClicks = new AtomicInteger();
+        final AtomicInteger backClicks = new AtomicInteger();
+        final AtomicReference<String> selectedLanguage = new AtomicReference<>("en_us");
+        final AtomicReference<String> forwardKey = new AtomicReference<>("W");
+        final AtomicReference<String> jumpKey = new AtomicReference<>("W");
+        final AtomicBoolean anisotropyEnabled = new AtomicBoolean(false);
+        final AtomicBoolean restartNeeded = new AtomicBoolean(false);
+
+        SettingsWorkbenchState build(SettingsCategory initialCategory, ThemeMode themeMode) {
+            List<SettingItemModel> items = List.of(
+                new SettingItemModel.ToggleItem(
+                    "vsync", SettingsCategory.VIDEO, "Display", "VSync",
+                    "Synchronize frame presentation with monitor refresh rate", null,
+                    IconId.FLASH, true, vsync::get, vsync::set, true, "vsync vertical sync display"
+                ),
+                new SettingItemModel.SegmentedItem(
+                    "graphics_preset", SettingsCategory.VIDEO, "Quality", "Graphics Preset",
+                    "Choose overall visual fidelity preset", null,
+                    IconId.SPARKLE, true,
+                    List.of(
+                        SettingItemModel.OptionChoice.of("fast", "Fast"),
+                        SettingItemModel.OptionChoice.of("fancy", "Fancy"),
+                        SettingItemModel.OptionChoice.of("fabulous", "Fabulous"),
+                        SettingItemModel.OptionChoice.of("custom", "Custom")
+                    ),
+                    graphicsPreset::get,
+                    val -> {
+                        graphicsPreset.set(val);
+                        if ("fast".equals(val)) {
+                            renderDistance.set(8.0);
+                            shadows.set(false);
+                        } else if ("fabulous".equals(val)) {
+                            renderDistance.set(24.0);
+                            shadows.set(true);
+                        }
+                    },
+                    "graphics quality fast fancy fabulous preset"
+                ),
+                new SettingItemModel.SliderItem(
+                    "render_distance", SettingsCategory.VIDEO, "Quality", "Render Distance",
+                    "Maximum terrain chunk visibility radius", null,
+                    IconId.WORLD, true, 2.0, 32.0, 1.0, true, 16.0,
+                    renderDistance::get,
+                    v -> {
+                        renderDistance.set(v);
+                        graphicsPreset.set("custom");
+                    },
+                    v -> Math.round(v) + " chunks",
+                    "render distance chunks view"
+                ),
+                new SettingItemModel.ToggleItem(
+                    "entity_shadows", SettingsCategory.VIDEO, "Quality", "Entity Shadows",
+                    "Render soft ground shadows underneath entities", null,
+                    IconId.EYE, true, shadows::get, shadows::set, true, "entity shadows"
+                ),
+                new SettingItemModel.SliderItem(
+                    "anisotropy", SettingsCategory.VIDEO, "Quality", "Anisotropic Filtering",
+                    "Improves texture sharpness at grazing angles", null,
+                    IconId.DISPLAY, false, 0.0, 4.0, 1.0, true, 0.0,
+                    () -> 0.0, v -> {}, v -> v <= 0.5 ? "Off" : (1 << (int) Math.round(v)) + "x",
+                    "anisotropic filtering"
+                ),
+                new SettingItemModel.SliderItem(
+                    "master_volume", SettingsCategory.AUDIO, "Volume Mixer", "Master Volume",
+                    "Global game audio output level", null,
+                    IconId.VOLUME, true, 0.0, 1.0, 0.05, false, 1.0,
+                    masterVolume::get, masterVolume::set,
+                    v -> Math.round(v * 100.0) + "%",
+                    "master volume audio sound"
+                ),
+                new SettingItemModel.ComboItem(
+                    "sound_device", SettingsCategory.AUDIO, "Audio Output", "Sound Device",
+                    "Select active audio playback device", null,
+                    IconId.VOLUME, true, true,
+                    List.of(
+                        SettingItemModel.OptionChoice.of("default", "System Default"),
+                        SettingItemModel.OptionChoice.of("headphones", "Studio Headphones"),
+                        SettingItemModel.OptionChoice.of("hdmi", "DisplayPort Audio"),
+                        SettingItemModel.OptionChoice.of("dac", "USB DAC"),
+                        SettingItemModel.OptionChoice.of("speakers", "Desktop Speakers")
+                    ),
+                    soundDevice::get, soundDevice::set, "sound device output speaker"
+                ),
+                new SettingItemModel.ToggleItem(
+                    "auto_jump", SettingsCategory.CONTROLS, "Gameplay Controls", "Auto-Jump",
+                    "Automatically jump over single-block ledges", null,
+                    IconId.GAMEPAD, true, autoJump::get, autoJump::set, false, "auto jump movement"
+                ),
+                new SettingItemModel.ToggleItem(
+                    "force_unicode", SettingsCategory.LANGUAGE, "Font Settings", "Force Unicode Font",
+                    "Always render using the high-coverage Unicode glyph sheet", null,
+                    IconId.FONT, true, forceUnicode::get, forceUnicode::set, false, "unicode font glyph"
+                ),
+                new SettingItemModel.ToggleItem(
+                    "high_contrast", SettingsCategory.ACCESSIBILITY, "Visual Comfort", "High Contrast",
+                    "Enhance UI borders and contrast for legibility", null,
+                    IconId.ACCESSIBILITY, true, highContrast::get, highContrast::set, false, "high contrast accessibility"
+                ),
+                new SettingItemModel.ToggleItem(
+                    "chat_colors", SettingsCategory.CHAT, "Chat Formatting", "Chat Colors",
+                    "Display colored formatting codes in chat messages", null,
+                    IconId.CHAT, true, chatColors::get, chatColors::set, true, "chat colors formatting"
+                ),
+                new SettingItemModel.ToggleItem(
+                    "skin_cape", SettingsCategory.ONLINE_SKIN, "Skin Layers", "Cape",
+                    "Show equipped character cape", null,
+                    IconId.PERSON, true, capeVisible::get, capeVisible::set, true, "skin cape layer"
+                ),
+                new SettingItemModel.ActionItem(
+                    "resource_packs", SettingsCategory.APPEARANCE, "Resource Packs & Info", "Resource Packs",
+                    "Manage active texture and audio resource packs", null,
+                    IconId.PACK, "Open Packs", true, true, resourcePackClicks::incrementAndGet,
+                    "resource packs textures"
+                )
+            );
+
+            List<KeybindEntryModel> keybinds = List.of(
+                new KeybindEntryModel(
+                    "key.forward", "movement", "Movement", "Walk Forwards",
+                    forwardKey::get, "W",
+                    () -> "W".equals(forwardKey.get()),
+                    () -> forwardKey.get().equals(jumpKey.get()) && !"Not Bound".equals(forwardKey.get()),
+                    () -> forwardKey.get().equals(jumpKey.get()) ? "Conflicts with: Jump" : null,
+                    (code, mods) -> forwardKey.set(KeybindRecorder.formatKey(code, mods)),
+                    btn -> forwardKey.set(KeybindRecorder.formatMouseButton(btn)),
+                    () -> forwardKey.set("Not Bound"),
+                    () -> forwardKey.set("W"),
+                    "walk forward movement w"
+                ),
+                new KeybindEntryModel(
+                    "key.jump", "movement", "Movement", "Jump",
+                    jumpKey::get, "Space",
+                    () -> "Space".equals(jumpKey.get()),
+                    () -> forwardKey.get().equals(jumpKey.get()) && !"Not Bound".equals(jumpKey.get()),
+                    () -> forwardKey.get().equals(jumpKey.get()) ? "Conflicts with: Walk Forwards" : null,
+                    (code, mods) -> jumpKey.set(KeybindRecorder.formatKey(code, mods)),
+                    btn -> jumpKey.set(KeybindRecorder.formatMouseButton(btn)),
+                    () -> jumpKey.set("Not Bound"),
+                    () -> jumpKey.set("Space"),
+                    "jump movement space"
+                )
+            );
+
+            List<LanguageEntryModel> languages = List.of(
+                new LanguageEntryModel("en_us", "English", "United States", false, "english us default"),
+                new LanguageEntryModel("zh_cn", "简体中文", "中国大陆", false, "chinese simplified zh_cn"),
+                new LanguageEntryModel("ja_jp", "日本語", "日本", false, "japanese ja_jp")
+            );
+
+            SettingsWorkbenchState[] stateRef = new SettingsWorkbenchState[1];
+            SettingsWorkbenchState state = new SettingsWorkbenchState(
+                initialCategory,
+                themeMode,
+                "Vulkan",
+                restartNeeded.get(),
+                "Restart Minecraft to switch graphics backend.",
+                selectedLanguage.get(),
+                items,
+                keybinds,
+                languages,
+                backClicks::incrementAndGet,
+                null,
+                selectedLanguage::set,
+                () -> {
+                    forwardKey.set("W");
+                    jumpKey.set("Space");
+                },
+                () -> {
+                    if (stateRef[0] != null) {
+                        stateRef[0].restartRequired().set(restartNeeded.get());
+                    }
+                },
+                id -> !"anisotropy".equals(id) || anisotropyEnabled.get(),
+                SettingsStrings.englishDefaults()
+            );
+            stateRef[0] = state;
+            return state;
+        }
+    }
+
+    @Test
+    void allEightCategoriesRenderCleanlyAcrossDarkLightAndHighContrastThemes() {
+        for (UiTheme theme : new UiTheme[] {RodelThemes.DARK, RodelThemes.LIGHT, RodelThemes.HIGH_CONTRAST}) {
+            for (float[] viewport : new float[][] {{1280f, 720f}, {860f, 600f}}) {
+                Fixture fixture = new Fixture();
+                for (SettingsCategory category : SettingsCategory.values()) {
+                    SettingsWorkbenchState state = fixture.build(category, theme.mode());
+                    Box root = SettingsWorkbenchView.compose(state, viewport[0], viewport[1]);
+                    UiRoot ui = new UiRoot(root);
+                    ui.setTheme(theme);
+
+                    RecordingCanvas canvas = new RecordingCanvas();
+                    ui.render(canvas, viewport[0], viewport[1], 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+                    assertFalse(canvas.commands().isEmpty(), "Expected draw commands for " + category);
+                    assertNotNull(ui.findById("settings-nav"));
+                    assertNotNull(ui.findById("settings-search"));
+                    assertNotNull(ui.findById("settings-back"));
+                    assertNotNull(ui.findById("settings-backend-badge"));
+
+                    if (theme.isHighContrast()) {
+                        assertTrue(
+                            canvas.commands().stream().noneMatch(DrawCommand.Shadow.class::isInstance),
+                            "High Contrast must emit zero shadows for " + category
+                        );
+                        assertTrue(
+                            canvas.commands().stream().noneMatch(DrawCommand.Acrylic.class::isInstance),
+                            "High Contrast must emit zero acrylic blur for " + category
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void crossCategorySearchFiltersHighlightsWithoutLeftPillAndShowsEmptyState() {
+        Fixture fixture = new Fixture();
+        SettingsWorkbenchState state = fixture.build(SettingsCategory.VIDEO, ThemeMode.DARK);
+        Box root = SettingsWorkbenchView.compose(state, 1280f, 720f);
+        UiRoot ui = new UiRoot(root);
+        ui.setTheme(RodelThemes.DARK);
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        TextInput search = assertInstanceOf(TextInput.class, ui.findById("settings-search"));
+        ui.focus(search);
+
+        // Search across categories: "master" matches Audio's Master Volume even while Video is active.
+        for (char c : "master".toCharArray()) {
+            assertTrue(ui.charTyped(c));
+        }
+        RecordingCanvas searchCanvas = new RecordingCanvas();
+        ui.render(searchCanvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        SettingRow masterRow = assertInstanceOf(SettingRow.class, ui.findById("setting-row-master_volume"));
+        SettingRow vsyncRow = assertInstanceOf(SettingRow.class, ui.findById("setting-row-vsync"));
+        assertTrue(masterRow.isVisible());
+        assertTrue(masterRow.isHighlighted());
+        assertFalse(vsyncRow.isVisible());
+        assertFalse(ui.findById("settings-search-empty").isVisible());
+
+        // Strict Fluent Selection Indicator discipline: matched SettingRow uses tint ONLY, NEVER a 3px left bar!
+        Rect rowBounds = masterRow.bounds();
+        boolean hasLeftPillInRow = searchCanvas.commands().stream()
+            .filter(DrawCommand.Surface.class::isInstance)
+            .map(DrawCommand.Surface.class::cast)
+            .map(DrawCommand.Surface::bounds)
+            .anyMatch(r -> r.width() <= 4f
+                && r.height() >= 10f
+                && r.x() >= rowBounds.x() - 1f
+                && r.x() <= rowBounds.x() + 6f
+                && r.y() >= rowBounds.y()
+                && r.bottom() <= rowBounds.bottom());
+        assertFalse(hasLeftPillInRow, "Search-highlighted SettingRow must NEVER draw a 3px left selection pill");
+
+        // Search matches languages too ("简体中文").
+        search.clear();
+        for (char c : "zh_cn".toCharArray()) {
+            assertTrue(ui.charTyped(c));
+        }
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(ui.findById("settings-language-card").isVisible());
+        assertTrue(ui.findById("language-row-zh_cn").isVisible());
+        assertFalse(ui.findById("language-row-ja_jp").isVisible());
+
+        // Search matches keybinds too ("jump").
+        search.clear();
+        for (char c : "jump".toCharArray()) {
+            assertTrue(ui.charTyped(c));
+        }
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(ui.findById("keybind-row-key.jump").isVisible());
+        assertTrue(ui.findById("setting-row-auto_jump").isVisible());
+
+        // Zero matches shows EmptyState.
+        search.clear();
+        for (char c : "nonexistent_xyz_option".toCharArray()) {
+            assertTrue(ui.charTyped(c));
+        }
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(ui.findById("settings-search-empty").isVisible());
+
+        // Escape clears search and restores active category view.
+        assertTrue(ui.keyDown(KeyCode.ESCAPE, 0));
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertFalse(ui.findById("settings-search-empty").isVisible());
+        assertTrue(vsyncRow.isVisible());
+        assertFalse(vsyncRow.isHighlighted());
+    }
+
+    @Test
+    void interactiveControlsMutateStateAndSyncDependentWidgetsLive() {
+        Fixture fixture = new Fixture();
+        SettingsWorkbenchState state = fixture.build(SettingsCategory.VIDEO, ThemeMode.DARK);
+        Box root = SettingsWorkbenchView.compose(state, 1280f, 720f);
+        UiRoot ui = new UiRoot(root);
+        ui.setTheme(RodelThemes.DARK);
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        // ToggleSwitch mutates backing boolean.
+        ToggleSwitch vsync = assertInstanceOf(ToggleSwitch.class, ui.findById("setting-ctrl-vsync"));
+        assertTrue(fixture.vsync.get());
+        vsync.toggle();
+        assertFalse(fixture.vsync.get());
+
+        // SegmentedControl for Graphics Preset cascades live to Render Distance & Entity Shadows!
+        @SuppressWarnings("unchecked")
+        SegmentedControl<String> preset = assertInstanceOf(SegmentedControl.class, ui.findById("setting-ctrl-graphics_preset"));
+        Slider distance = assertInstanceOf(Slider.class, ui.findById("setting-ctrl-render_distance"));
+        ToggleSwitch shadows = assertInstanceOf(ToggleSwitch.class, ui.findById("setting-ctrl-entity_shadows"));
+        assertEquals(16.0, distance.value(), 0.01);
+        assertTrue(shadows.isChecked());
+
+        // Click "Fast" segment via keyboard Left arrow from Fancy.
+        ui.focus(preset);
+        assertTrue(ui.keyDown(KeyCode.LEFT, 0));
+        assertEquals("fast", fixture.graphicsPreset.get());
+        assertEquals(8.0, distance.value(), 0.01, "Dependent Slider must update live when GraphicsPreset changes");
+        assertFalse(shadows.isChecked(), "Dependent ToggleSwitch must update live when GraphicsPreset changes");
+
+        // Slider keyboard step updates value and switches GraphicsPreset to custom live.
+        ui.focus(distance);
+        assertTrue(ui.keyDown(KeyCode.RIGHT, 0));
+        assertEquals(9.0, fixture.renderDistance.get(), 0.01);
+        assertEquals("custom", preset.value(), "GraphicsPreset must sync live to custom after tweaking quality slider");
+
+        // Switch to Audio via NavRail and test ComboBox selection.
+        @SuppressWarnings("unchecked")
+        NavRail<SettingsCategory> nav = assertInstanceOf(NavRail.class, ui.findById("settings-nav"));
+        ui.focus(nav);
+        assertTrue(ui.keyDown(KeyCode.DOWN, 0));
+        assertEquals(SettingsCategory.AUDIO, state.activeCategory().get());
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        @SuppressWarnings("unchecked")
+        ComboBox<String> deviceCombo = assertInstanceOf(ComboBox.class, ui.findById("setting-ctrl-sound_device"));
+        deviceCombo.openPopup();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(ui.overlays().hasOverlays());
+        UiNode<?> secondDevice = ui.findById("combobox-popup-setting-ctrl-sound_device-item-1");
+        assertNotNull(secondDevice);
+        Rect optRect = secondDevice.bounds();
+        ui.pointerDown(optRect.x() + 10f, optRect.y() + 10f, 0);
+        ui.pointerUp(optRect.x() + 10f, optRect.y() + 10f, 0);
+        assertEquals("headphones", fixture.soundDevice.get());
+
+        // Switch to Controls -> Key Binds tab, verify conflict banner + Reset All resolves conflict.
+        state.activeCategory().set(SettingsCategory.CONTROLS);
+        state.syncView();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        @SuppressWarnings("unchecked")
+        TabStrip<String> tabs = assertInstanceOf(TabStrip.class, ui.findById("settings-controls-tabs"));
+        ui.focus(tabs);
+        assertTrue(ui.keyDown(KeyCode.RIGHT, 0));
+        assertEquals(SettingsWorkbenchState.CONTROLS_TAB_KEYBINDS, state.controlsSubTab().get());
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(ui.findById("settings-keybind-conflicts").isVisible());
+        assertEquals(2, state.conflictCount());
+
+        BevelButton resetAll = assertInstanceOf(BevelButton.class, ui.findById("settings-keybind-reset-all"));
+        resetAll.triggerClick();
+        assertEquals(0, state.conflictCount());
+        assertFalse(ui.findById("settings-keybind-conflicts").isVisible());
+
+        // Switch to Language and select zh_cn via keyboard Enter on language row.
+        state.activeCategory().set(SettingsCategory.LANGUAGE);
+        state.syncView();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        UiNode<?> zhRow = ui.findById("language-row-zh_cn");
+        assertNotNull(zhRow);
+        ui.focus(zhRow);
+        assertTrue(ui.keyDown(KeyCode.ENTER, 0));
+        assertEquals("zh_cn", fixture.selectedLanguage.get());
+        assertEquals("zh_cn", state.selectedLanguageCode().get());
+
+        // Restart banner dynamically appears when restartRequired flips true.
+        fixture.restartNeeded.set(true);
+        state.syncView();
+        assertTrue(ui.findById("settings-restart-banner").isVisible());
+
+        // Back button fires callback cleanly.
+        BevelButton backBtn = assertInstanceOf(BevelButton.class, ui.findById("settings-back"));
+        backBtn.triggerClick();
+        assertEquals(1, fixture.backClicks.get());
+    }
+}

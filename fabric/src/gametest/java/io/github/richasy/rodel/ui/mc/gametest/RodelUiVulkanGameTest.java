@@ -5,16 +5,18 @@ import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
+import io.github.richasy.rodel.ui.mc.adapter.RodelSettingsScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelTitleScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelWidgetGalleryScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.TitlePipelines;
+import io.github.richasy.rodel.ui.screens.settings.SettingsCategory;
+import io.github.richasy.rodel.ui.screens.settings.SettingsWorkbenchState;
 import io.github.richasy.rodel.ui.screens.title.TitleLayoutVariant;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.minecraft.client.gui.screens.options.OptionsScreen;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -120,7 +122,7 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             throw new AssertionError("Expected SDL3 KEY_F8 to toggle back to SIDEBAR, got: " + afterF8);
         }
 
-        // 5. Test REAL SDL3 left mouse click on Options button -> OptionsScreen -> Done -> RodelTitleScreen!
+        // 5. Test REAL SDL3 left mouse click on Options -> Unified Settings Workbench (RodelSettingsScreen)!
         Rect optionsBounds = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("options").bounds());
         context.getInput().setCursorPos(
             (optionsBounds.x() + optionsBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
@@ -128,8 +130,89 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         );
         context.waitTicks(6);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
-        context.waitForScreen(OptionsScreen.class);
-        context.clickScreenButton("gui.done");
+        context.waitForScreen(RodelSettingsScreen.class);
+        context.waitTicks(8);
+
+        // 5a. Video category (Dark)
+        context.runOnClient(mc -> {
+            RodelSettingsScreen s = requireSettings(mc);
+            s.setThemeMode(ThemeMode.DARK);
+            s.selectCategory(SettingsCategory.VIDEO);
+        });
+        context.getInput().setCursorPos(640, 20);
+        waitSettingsSettled(context);
+        Path sSettingsVideoDark = context.takeScreenshot("03b_settings_video_dark");
+        LOGGER.info("Captured: {}", sSettingsVideoDark);
+
+        // 5b. Audio category (Dark)
+        context.runOnClient(mc -> requireSettings(mc).selectCategory(SettingsCategory.AUDIO));
+        waitSettingsSettled(context);
+        Path sSettingsAudioDark = context.takeScreenshot("03c_settings_audio_dark");
+        LOGGER.info("Captured: {}", sSettingsAudioDark);
+
+        // 5c. Controls -> Key Binds sub-tab (Dark)
+        context.runOnClient(mc -> {
+            RodelSettingsScreen s = requireSettings(mc);
+            s.selectCategory(SettingsCategory.CONTROLS);
+            s.selectControlsSubTab(SettingsWorkbenchState.CONTROLS_TAB_KEYBINDS);
+        });
+        waitSettingsSettled(context);
+        Path sSettingsKeybindsDark = context.takeScreenshot("03d_settings_controls_keybinds_dark");
+        LOGGER.info("Captured: {}", sSettingsKeybindsDark);
+
+        // 5d. Global real-time cross-category search active
+        context.runOnClient(mc -> requireSettings(mc).setSearchQuery("音量"));
+        waitSettingsSettled(context);
+        Path sSettingsSearch = context.takeScreenshot("03e_settings_global_search");
+        LOGGER.info("Captured: {}", sSettingsSearch);
+
+        // 5e. Light theme (Video category)
+        context.runOnClient(mc -> {
+            RodelSettingsScreen s = requireSettings(mc);
+            s.setSearchQuery("");
+            s.selectCategory(SettingsCategory.VIDEO);
+            s.setThemeMode(ThemeMode.LIGHT);
+        });
+        waitSettingsSettled(context);
+        Path sSettingsLight = context.takeScreenshot("03f_settings_video_light");
+        LOGGER.info("Captured: {}", sSettingsLight);
+
+        // 5f. Toggle a real MC OptionInstance (entityShadows) via real SDL3 click, verify mutation, and restore!
+        context.runOnClient(mc -> {
+            RodelSettingsScreen s = requireSettings(mc);
+            s.setThemeMode(ThemeMode.DARK);
+            s.selectCategory(SettingsCategory.VIDEO);
+            UiNode<?> toggle = s.uiRoot().findById("setting-ctrl-video_entity_shadows");
+            if (s.uiRoot().findById("settings-scroll") instanceof ScrollArea sc && toggle != null) {
+                sc.scrollIntoView(toggle);
+            }
+        });
+        waitSettingsSettled(context);
+        boolean initialShadows = context.computeOnClient(mc -> mc.options.entityShadows().get());
+        Rect shadowToggleRect = context.computeOnClient(mc ->
+            requireSettings(mc).uiRoot().findById("setting-ctrl-video_entity_shadows").bounds()
+        );
+        context.getInput().setCursorPos(
+            (shadowToggleRect.x() + 26.0) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (shadowToggleRect.y() + shadowToggleRect.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(6);
+        boolean toggledShadows = context.computeOnClient(mc -> mc.options.entityShadows().get());
+        if (toggledShadows == initialShadows) {
+            throw new AssertionError("Expected clicking Entity Shadows ToggleSwitch to mutate mc.options.entityShadows()");
+        }
+        // Restore original entityShadows value cleanly.
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(6);
+        boolean restoredShadows = context.computeOnClient(mc -> mc.options.entityShadows().get());
+        if (restoredShadows != initialShadows) {
+            throw new AssertionError("Expected second click on Entity Shadows ToggleSwitch to restore original value");
+        }
+
+        // Press Escape to return cleanly to RodelTitleScreen!
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitForScreen(RodelTitleScreen.class);
         context.waitTicks(4);
 
@@ -245,6 +328,12 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.waitTicks(5);
     }
 
+    private static void waitSettingsSettled(ClientGameTestContext context) {
+        context.waitTicks(4);
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelSettingsScreen s && !s.uiRoot().isAnimating());
+        context.waitTicks(5);
+    }
+
     private static RodelTitleScreen requireScreen(ClientGameTestContext context) {
         RodelTitleScreen screen = context.computeOnClient(mc ->
             mc.gui.screen() instanceof RodelTitleScreen s ? s : null
@@ -253,6 +342,13 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             throw new AssertionError("Expected standalone RodelTitleScreen to be active");
         }
         return screen;
+    }
+
+    private static RodelSettingsScreen requireSettings(net.minecraft.client.Minecraft mc) {
+        if (mc.gui.screen() instanceof RodelSettingsScreen s) {
+            return s;
+        }
+        throw new AssertionError("Expected RodelSettingsScreen to be active");
     }
 
     private static RodelWidgetGalleryScreen requireGallery(net.minecraft.client.Minecraft mc) {
