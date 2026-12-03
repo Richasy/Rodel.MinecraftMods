@@ -149,19 +149,12 @@ public final class TitleScreenView {
                 Ui.posterTitle().id("title-3d-poster").preferredSize(titleW, titleH)
             );
 
-        Box metaHeader = Ui.column().id("title-meta-badge").gap(7f).widthPercent(1f).children(
+        Box metaHeader = Ui.column().id("title-meta-badge").gap(8f).widthPercent(1f).alignItems(AlignItems.CENTER).children(
             Ui.box().widthPercent(1f).height(1f).background(t -> t.isLight() ? 0x2E141B22 : 0x36FFFFFF),
-            Ui.row().widthPercent(1f).alignItems(AlignItems.CENTER).justifyContent(AlignContent.SPACE_BETWEEN).children(
-                Ui.label(state.taglineText())
-                    .id("title-tagline")
-                    .fontRole(FontRole.UI_REGULAR)
-                    .fontSize(compact ? 11.5f : 12.5f)
-                    .color(t -> t.isLight() ? 0xCC182028 : 0xCCEBE8E0),
-                Ui.label(state.versionLine().toUpperCase())
-                    .fontRole(FontRole.UI_SEMIBOLD)
-                    .fontSize(10f)
-                    .color(t -> t.isLight() ? 0x88161E26 : 0x8CE6E3DC)
-            )
+            Ui.label(state.versionLine().toUpperCase())
+                .fontRole(FontRole.UI_SEMIBOLD)
+                .fontSize(11f)
+                .color(t -> t.isLight() ? 0xA8161E26 : 0xB8EBE8E0)
         );
 
         TitleAction primary = state.heroActions().getFirst();
@@ -247,21 +240,8 @@ public final class TitleScreenView {
         Box posterStage = Ui.column()
             .id("title-poster-stage")
             .alignItems(AlignItems.CENTER)
-            .gap(6f)
             .children(
-                Ui.posterTitle().id("title-3d-poster").preferredSize(titleW, titleH),
-                Ui.panel()
-                    .id("title-tagline")
-                    .padding(5f, 16f)
-                    .cornerRadius(999f)
-                    .elevatedShadow(false)
-                    .surfaceAlpha(0.58f)
-                    .children(
-                        Ui.label(state.taglineText())
-                            .fontRole(FontRole.UI_REGULAR)
-                            .fontSize(compact ? 12.5f : 13.5f)
-                            .color(t -> t.isLight() ? 0xEE141B22 : 0xF0F4F2EC)
-                    )
+                Ui.posterTitle().id("title-3d-poster").preferredSize(titleW, titleH)
             );
 
         Box heroRow = Ui.row().alignItems(AlignItems.CENTER).justifyContent(AlignContent.CENTER).gap(12f);

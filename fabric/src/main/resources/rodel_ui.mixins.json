@@ -5,9 +5,9 @@
   "client": [
     "FontAtlasSamplingMixin",
     "GlyphStitcherMixin",
+    "GuiMixin",
     "GuiRendererMixin",
-    "SystemFontMixin",
-    "TitleScreenMixin"
+    "SystemFontMixin"
   ],
   "injectors": {
     "defaultRequire": 1
