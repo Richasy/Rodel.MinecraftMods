@@ -14,9 +14,12 @@ import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton.Variant;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
-import io.github.richasy.rodel.ui.core.widget.SurfacePanel;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
+import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -33,13 +36,22 @@ public final class DisconnectedView {
         boolean compact = logicalWidth < 680f;
         float maxPanelW = compact ? Math.max(320f, logicalWidth - 32f) : 560f;
 
-        Box root = Ui.column()
+        Box root = Ui.box()
             .id("disconnected-root")
+            .fillSize();
+
+        LivingBackdropNode backdrop = LivingBackdropNode.cinematicStage()
+            .id("disconnected-backdrop");
+
+        Box scrimStage = Ui.column()
+            .id("disconnected-stage")
             .fillSize()
             .alignItems(FlexAlign.CENTER)
             .justifyContent(Justify.CENTER)
             .padding(compact ? 16f : 24f)
-            .background(UiTheme::surfaceBottomSheen);
+            .background(t -> t.isHighContrast()
+                ? t.surface()
+                : ColorUtil.withAlpha(t.semantics().overlayScrim(), t.isLight() ? 0.50f : 0.62f));
 
         // --- 1. Header ---
         Box headerText = Ui.column()
@@ -157,12 +169,15 @@ public final class DisconnectedView {
             .children(errorWell, secondaryRow);
 
         // --- 4. Primary Footer CTA ---
-        BevelButton backButton = Ui.accentButton(state.backButtonLabel())
+        EditorialButton backButton = Ui.editorialButton(state.backButtonLabel())
             .id("disconnected-back")
-            .leadingIcon(IconId.ARROW_LEFT)
-            .height(38f)
+            .variant(Variant.PRIMARY_SOLID)
+            .icon(IconId.ARROW_LEFT)
+            .height(40f)
             .fontSize(14f)
-            .horizontalPadding(20f)
+            .iconSize(16f)
+            .minWidth(compact ? 168f : 196f)
+            .shrink(0f)
             .onClick(state::invokeBack);
 
         Box footer = Ui.row()
@@ -180,11 +195,8 @@ public final class DisconnectedView {
                 .label(isCopied ? state.copiedErrorLabel() : state.copyErrorLabel());
         });
 
-        SurfacePanel panel = Ui.panel()
+        ConfirmDialogView.FrostedDialogCard panel = new ConfirmDialogView.FrostedDialogCard()
             .id("disconnected-panel")
-            .acrylic(true)
-            .elevatedShadow(true)
-            .column()
             .widthPercent(1f)
             .minWidth(Math.min(360f, maxPanelW))
             .maxWidth(maxPanelW)
@@ -196,19 +208,14 @@ public final class DisconnectedView {
                 footer
             );
 
-        return root.children(panel);
+        scrimStage.children(panel);
+        return root.children(backdrop, scrimStage);
     }
 
     public static void playEntrance(Box root, MotionController motion, boolean instant) {
-        UiNode<?> panel = root.findById("disconnected-panel");
-        if (panel == null) {
-            return;
-        }
-        if (instant) {
-            panel.visual().offsetX(0f).offsetY(0f).opacity(1f);
-            return;
-        }
-        motion.animateEntrance(panel, 0f, 12f, 0.26f, 0.0f);
+        boolean snap = instant || motion.isReducedMotion();
+        ScreenMotion.playBackdropCurtain(root.findById("disconnected-backdrop"), snap);
+        ScreenMotion.playWorkbenchEntrance(motion, null, null, root.findById("disconnected-panel"), snap);
     }
 
     private static Box hairline() {

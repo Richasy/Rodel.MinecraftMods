@@ -16,6 +16,8 @@ import net.minecraft.client.Minecraft;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -48,6 +50,14 @@ public final class AcrylicBlurEngine {
     private static GpuTexture progressiveTex;
     private static GpuTextureView progressiveView;
 
+    /**
+     * Targets retired on resize are kept alive through the active frame so any already-queued
+     * {@link AcrylicRenderState} or {@link ProgressiveVeilRenderState} draws remain valid,
+     * then deterministically closed at the start of the next frame (and unconditionally on shutdown).
+     */
+    private static final List<GpuTextureView> retiredViews = new ArrayList<>();
+    private static final List<GpuTexture> retiredTextures = new ArrayList<>();
+
     private static volatile boolean registeredInGpuRegistry;
 
     private AcrylicBlurEngine() {}
@@ -56,7 +66,7 @@ public final class AcrylicBlurEngine {
         if (!registeredInGpuRegistry) {
             registeredInGpuRegistry = true;
             GpuResourceRegistry.registerPreGuiPass("rodel_acrylic_blur", 20, AcrylicBlurEngine::captureAndBlurBackdrop);
-            GpuResourceRegistry.registerCloseable(AcrylicBlurEngine::releaseTargets);
+            GpuResourceRegistry.registerCloseable(AcrylicBlurEngine::close);
         }
     }
 
@@ -104,6 +114,8 @@ public final class AcrylicBlurEngine {
      * and optionally composites the progressive variable-radius side blur veil at full resolution.
      */
     public static void captureAndBlurBackdrop() {
+        // Drain targets retired during a previous frame's resize before evaluating this frame's work.
+        drainRetiredTargets();
         if (!requestedThisFrame) {
             return;
         }
@@ -243,7 +255,7 @@ public final class AcrylicBlurEngine {
         if (w == cachedWidth && h == cachedHeight && halfViewB != null && !halfViewB.isClosed()) {
             return;
         }
-        releaseTargets();
+        retireActiveTargets();
         GpuDevice device = RenderSystem.tryGetDevice();
         if (device == null) {
             return;
@@ -273,19 +285,13 @@ public final class AcrylicBlurEngine {
         cachedHeight = h;
     }
 
-    public static void releaseTargets() {
-        closeQuietly(progressiveView);
-        closeQuietly(progressiveTex);
-        closeQuietly(halfViewA);
-        closeQuietly(halfTexA);
-        closeQuietly(quarterViewA);
-        closeQuietly(quarterTexA);
-        closeQuietly(eighthView);
-        closeQuietly(eighthTex);
-        closeQuietly(quarterViewB);
-        closeQuietly(quarterTexB);
-        closeQuietly(halfViewB);
-        closeQuietly(halfTexB);
+    private static void retireActiveTargets() {
+        retire(progressiveView, progressiveTex);
+        retire(halfViewA, halfTexA);
+        retire(quarterViewA, quarterTexA);
+        retire(eighthView, eighthTex);
+        retire(quarterViewB, quarterTexB);
+        retire(halfViewB, halfTexB);
         progressiveView = null;
         progressiveTex = null;
         halfViewA = null;
@@ -300,6 +306,42 @@ public final class AcrylicBlurEngine {
         halfTexB = null;
         cachedWidth = 0;
         cachedHeight = 0;
+    }
+
+    private static void retire(GpuTextureView view, GpuTexture tex) {
+        if (view != null) {
+            retiredViews.add(view);
+        }
+        if (tex != null) {
+            retiredTextures.add(tex);
+        }
+    }
+
+    private static void drainRetiredTargets() {
+        if (retiredViews.isEmpty() && retiredTextures.isEmpty()) {
+            return;
+        }
+        for (GpuTextureView view : retiredViews) {
+            if (!view.isClosed()) {
+                closeQuietly(view);
+            }
+        }
+        retiredViews.clear();
+        for (GpuTexture tex : retiredTextures) {
+            if (!tex.isClosed()) {
+                closeQuietly(tex);
+            }
+        }
+        retiredTextures.clear();
+    }
+
+    public static void close() {
+        releaseTargets();
+    }
+
+    public static void releaseTargets() {
+        retireActiveTargets();
+        drainRetiredTargets();
     }
 
     private static void closeQuietly(AutoCloseable c) {

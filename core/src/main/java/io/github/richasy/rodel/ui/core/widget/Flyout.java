@@ -10,6 +10,7 @@ import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
+import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.SemanticPalette;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import org.jspecify.annotations.Nullable;
@@ -100,22 +101,35 @@ public final class Flyout extends UiNode<Flyout> {
     protected void render(SceneCanvas canvas, UiContext ctx) {
         UiTheme theme = ctx.theme();
         SemanticPalette sem = theme.semantics();
+        Rect r = bounds();
         float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
-        if (!theme.isHighContrast()) {
-            canvas.shadow(bounds(), radius, 12f, 0f, 0f, 4f, theme.shadow(), false, false);
+        if (theme.isHighContrast()) {
+            canvas.surface(r, 0f, sem.popoverSurface(), sem.popoverSurface(), 1.5f, sem.popoverBorder(), BevelStyle.FLAT, 0, 0, 0);
+            return;
         }
-        canvas.surface(
-            bounds(),
-            radius,
-            sem.popoverSurface(),
-            sem.popoverSurface(),
-            theme.isHighContrast() ? 1.5f : 1f,
-            sem.popoverBorder(),
-            BevelStyle.FLAT,
-            0,
-            0,
-            0
-        );
+        canvas.shadow(r, radius, 12f, 0f, 0f, 4f, theme.shadow(), false, false);
+        if (theme.acrylicBlurRadius() > 0f) {
+            int glassTint = ColorUtil.withAlpha(sem.popoverSurface(), theme.isLight() ? 0.88f : 0.82f);
+            canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
+            canvas.surface(r, radius, 0, 0, 1f, sem.popoverBorder(), BevelStyle.FLAT, 0, 0, 0);
+        } else {
+            canvas.surface(r, radius, sem.popoverSurface(), sem.popoverSurface(), 1f, sem.popoverBorder(), BevelStyle.FLAT, 0, 0, 0);
+        }
+        if (r.width() > 2f && r.height() > 2f) {
+            int topSpecular = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.72f : 0.34f);
+            canvas.surface(
+                new Rect(r.x() + 1f, r.y() + 1f, r.width() - 2f, 1f),
+                0f,
+                topSpecular,
+                topSpecular,
+                0f,
+                0,
+                BevelStyle.FLAT,
+                0,
+                0,
+                0
+            );
+        }
     }
 
     private static final class FlyoutDivider extends UiNode<FlyoutDivider> {

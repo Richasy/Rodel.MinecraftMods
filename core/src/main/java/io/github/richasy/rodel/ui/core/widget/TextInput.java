@@ -47,6 +47,7 @@ public final class TextInput extends UiNode<TextInput> {
     private @Nullable String shortcutHint;
     private boolean enabled = true;
     private boolean readOnly;
+    private boolean frosted;
     private int maxLength;
     private @Nullable Function<String, @Nullable String> validator;
     private @Nullable String errorMessage;
@@ -156,6 +157,15 @@ public final class TextInput extends UiNode<TextInput> {
         if (readOnly) {
             preedit = PreeditState.EMPTY;
         }
+        return this;
+    }
+
+    public boolean isFrosted() {
+        return frosted;
+    }
+
+    public TextInput frosted(boolean frosted) {
+        this.frosted = frosted;
         return this;
     }
 
@@ -871,7 +881,13 @@ public final class TextInput extends UiNode<TextInput> {
             borderW = (isFocused() || invalid) ? 1.5f : 1f;
         }
 
-        canvas.surface(bounds(), radius, bg, bg, borderW, border, BevelStyle.FLAT, 0, 0, 0);
+        if (frosted && !theme.isHighContrast() && theme.acrylicBlurRadius() > 0f) {
+            int glassTint = ColorUtil.withAlpha(bg, theme.isLight() ? 0.80f : 0.72f);
+            canvas.acrylic(bounds(), radius, glassTint, theme.acrylicBlurRadius());
+            canvas.surface(bounds(), radius, 0, 0, borderW, border, BevelStyle.FLAT, 0, 0, 0);
+        } else {
+            canvas.surface(bounds(), radius, bg, bg, borderW, border, BevelStyle.FLAT, 0, 0, 0);
+        }
 
         if ((isFocused() || invalid) && !theme.isHighContrast() && enabled) {
             int underline = invalid ? sem.critical() : sem.inputBorderFocus();

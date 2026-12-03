@@ -14,6 +14,7 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.ComboBox;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.Label;
 import io.github.richasy.rodel.ui.core.widget.ModalDialog;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
@@ -244,14 +245,20 @@ final class WorldsAndCreateScreensTest {
                 Box root = WorldHubView.compose(state, viewport[0], viewport[1]);
                 UiRoot ui = new UiRoot(root);
                 ui.setTheme(theme);
+                WorldHubView.playEntrance(root, ui.motion(), theme.isHighContrast());
 
                 RecordingCanvas canvas = new RecordingCanvas();
-                ui.render(canvas, viewport[0], viewport[1], 0.016f, TextMeasurer.MONOSPACE_TEST);
+                for (int frame = 0; frame < 30; frame++) {
+                    canvas.clear();
+                    ui.render(canvas, viewport[0], viewport[1], 0.016f, TextMeasurer.MONOSPACE_TEST);
+                }
+                assertFalse(ui.motion().isAnimating());
 
                 assertFalse(canvas.commands().isEmpty());
+                assertNotNull(ui.findById("world-hub-backdrop"));
                 assertNotNull(ui.findById("world-hub-header"));
                 assertNotNull(ui.findById("world-hub-filter"));
-                assertNotNull(ui.findById("world-detail-play"));
+                assertInstanceOf(EditorialButton.class, ui.findById("world-detail-play"));
 
                 // Default sort is RECENT, so creative_lab (5000ms) is first and selected.
                 UiNode<?> selectedRow = ui.findById("world-row-creative_lab");
@@ -364,7 +371,7 @@ final class WorldsAndCreateScreensTest {
         UiRoot emptyUi = new UiRoot(emptyRoot);
         emptyUi.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
         assertTrue(emptyUi.findById("world-hub-empty-worlds").isVisible());
-        BevelButton createCta = assertInstanceOf(BevelButton.class, emptyUi.findById("world-hub-create"));
+        EditorialButton createCta = assertInstanceOf(EditorialButton.class, emptyUi.findById("world-hub-create"));
         createCta.triggerClick();
         assertEquals(1, createClicks.get());
     }
@@ -457,11 +464,21 @@ final class WorldsAndCreateScreensTest {
             Box root = CreateWorldView.compose(themeState, 1280f, 720f);
             UiRoot ui = new UiRoot(root);
             ui.setTheme(theme);
+            CreateWorldView.playEntrance(root, ui.motion(), theme.isHighContrast());
             RecordingCanvas canvas = new RecordingCanvas();
-            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            for (int frame = 0; frame < 30; frame++) {
+                canvas.clear();
+                ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            }
+            assertFalse(ui.motion().isAnimating());
             assertFalse(canvas.commands().isEmpty());
+            assertNotNull(ui.findById("create-world-backdrop"));
+            assertNotNull(ui.findById("create-world-mode-survival"));
+            assertNotNull(ui.findById("create-world-mode-hardcore"));
+            assertNotNull(ui.findById("create-world-mode-creative"));
             if (theme.isHighContrast()) {
                 assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Shadow.class::isInstance));
+                assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Acrylic.class::isInstance));
             }
         }
 
@@ -474,9 +491,8 @@ final class WorldsAndCreateScreensTest {
         RecordingCanvas canvas = new RecordingCanvas();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
 
-        @SuppressWarnings("unchecked")
-        SegmentedControl<String> modeControl = assertInstanceOf(
-            SegmentedControl.class, ui.findById("create-world-gamemode-control")
+        CreateWorldView.GameModeSelector modeControl = assertInstanceOf(
+            CreateWorldView.GameModeSelector.class, ui.findById("create-world-gamemode-control")
         );
         @SuppressWarnings("unchecked")
         SegmentedControl<String> difficultyControl = assertInstanceOf(
@@ -546,7 +562,7 @@ final class WorldsAndCreateScreensTest {
 
         // Blank world name disables Create CTA; non-blank enables and fires onCreateWorld.
         TextInput nameInput = assertInstanceOf(TextInput.class, ui.findById("create-world-name-input"));
-        BevelButton submitBtn = assertInstanceOf(BevelButton.class, ui.findById("create-world-submit"));
+        EditorialButton submitBtn = assertInstanceOf(EditorialButton.class, ui.findById("create-world-submit"));
         ui.focus(nameInput);
         nameInput.selectAll();
         assertTrue(ui.keyDown(KeyCode.BACKSPACE, 0));

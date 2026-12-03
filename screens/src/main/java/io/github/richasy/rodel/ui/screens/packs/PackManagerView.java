@@ -6,6 +6,7 @@ import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
+import io.github.richasy.rodel.ui.core.motion.MotionController;
 import io.github.richasy.rodel.ui.core.motion.SpringMotion;
 import io.github.richasy.rodel.ui.core.motion.SpringSpec;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
@@ -14,136 +15,137 @@ import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
-import io.github.richasy.rodel.ui.core.theme.SemanticPalette;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
-import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton.Variant;
 import io.github.richasy.rodel.ui.core.widget.EmptyState;
 import io.github.richasy.rodel.ui.core.widget.ImageView;
 import io.github.richasy.rodel.ui.core.widget.InfoBar;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
+import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Declarative Dual-Pane Resource &amp; Data Pack Manager desktop workbench featuring live dual-pane
- * filtering, 40x40 pack thumbnails, compatibility &amp; required-pack badges, one-click transfer &amp;
- * priority reordering, and drag-and-drop guidance.
+ * Living Game UI Dual-Pane Resource &amp; Data Pack Manager floating frosted Vulkan Acrylic panes
+ * over the breathing 4K Alpine Fjord vista or live 3D Minecraft world. Features frameless
+ * editorial chrome, live dual-pane filtering, 44x44 pack thumbnails, micro-gliding pack cards,
+ * compatibility &amp; required-pack badges, one-click transfer/priority controls, and sculpted CTA.
  */
 public final class PackManagerView {
     private PackManagerView() {}
 
+    /**
+     * Plays the 3-layer staggered workbench entrance choreography on initial screen open.
+     */
+    public static void playEntrance(Box root, MotionController motion, boolean instant) {
+        ScreenMotion.playBackdropCurtain(root.findById("packs-backdrop"), instant);
+        ScreenMotion.playWorkbenchEntrance(
+            motion,
+            root.findById("packs-header"),
+            root.findById("packs-available-pane"),
+            root.findById("packs-selected-pane"),
+            instant
+        );
+    }
+
     public static Box compose(PackManagerState state, float logicalWidth, float logicalHeight) {
         boolean compact = logicalWidth < 960f;
+        float outerPadX = compact ? 16f : 28f;
+        float outerPadBottom = compact ? 16f : 26f;
+        float paneGap = compact ? 14f : 20f;
         PackManagerStrings strings = state.strings();
+
+        LivingBackdropNode backdrop = LivingBackdropNode.cinematicStage()
+            .id("packs-backdrop");
 
         Box root = Ui.column()
             .id("packs-root")
-            .fillSize()
-            .background(UiTheme::surfaceBottomSheen);
+            .fillSize();
 
         SyncSlot syncSlot = new SyncSlot();
         boolean[] syncing = {false};
 
-        // --- 1. Header Bar (56px) ---
+        // --- 1. Frameless Floating Editorial Header ---
         TextInput searchBox = Ui.searchBox(strings.searchPlaceholder())
             .id("packs-search")
+            .frosted(true)
             .text(state.searchQuery().get())
             .shortcutHint("Ctrl+F")
-            .width(compact ? 176f : 244f)
+            .width(compact ? 152f : 228f)
             .onChange(q -> {
                 state.searchQuery().set(q);
                 syncSlot.run();
             });
 
-        BevelButton openFolderBtn = compact
-            ? Ui.iconButton(IconId.FOLDER_OPEN, strings.openFolderTooltip())
-                .id("packs-open-folder")
-                .size(34f, 34f)
-                .iconSize(16f)
-                .onClick(state::invokeOpenPackFolder)
-            : Ui.button(strings.openFolderLabel())
-                .id("packs-open-folder")
-                .leadingIcon(IconId.FOLDER_OPEN)
-                .tooltip(strings.openFolderTooltip())
-                .height(34f)
-                .fontSize(13f)
-                .horizontalPadding(12f)
-                .onClick(state::invokeOpenPackFolder);
+        EditorialButton openFolderBtn = Ui.editorialButton(strings.openFolderLabel())
+            .id("packs-open-folder")
+            .variant(Variant.MINIMAL_ICON)
+            .icon(IconId.FOLDER_OPEN)
+            .tooltip(strings.openFolderTooltip())
+            .size(38f, 38f)
+            .iconSize(17.5f)
+            .shrink(0f)
+            .onClick(state::invokeOpenPackFolder);
 
-        BevelButton refreshBtn = Ui.iconButton(IconId.REFRESH, strings.refreshLabel())
+        EditorialButton refreshBtn = Ui.editorialButton(strings.refreshLabel())
             .id("packs-refresh")
-            .size(34f, 34f)
-            .iconSize(16f)
+            .variant(Variant.MINIMAL_ICON)
+            .icon(IconId.REFRESH)
+            .tooltip(strings.refreshLabel())
+            .size(38f, 38f)
+            .iconSize(17.5f)
+            .shrink(0f)
             .onClick(state::invokeRefresh);
 
         boolean initialDark = state.themeMode().get() == ThemeMode.DARK;
         String initialThemeTip = initialDark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-        BevelButton themeButton = Ui.iconButton(
-            initialDark ? IconId.THEME_LIGHT : IconId.THEME_DARK,
-            initialThemeTip
-        )
-            .id("packs-theme-toggle")
-            .subtle()
-            .size(34f, 34f)
-            .onClick(state::invokeToggleTheme);
+        EditorialButton themeButton = EditorialHeader.createThemeToggle(
+            "packs-theme-toggle",
+            initialDark,
+            initialThemeTip,
+            state::invokeToggleTheme
+        );
 
-        BevelButton applyButton = Ui.accentButton(strings.applyLabel())
+        EditorialButton applyButton = Ui.editorialButton(strings.applyLabel())
             .id("packs-apply")
-            .leadingIcon(IconId.CHECK)
-            .height(34f)
-            .fontSize(13.5f)
-            .horizontalPadding(16f)
+            .variant(Variant.PRIMARY_SOLID)
+            .icon(IconId.CHECK)
+            .iconSize(15.5f)
+            .fontSize(14f)
+            .height(40f)
+            .shrink(0f)
             .onClick(state::invokeApply);
 
-        Box titleColumn = Ui.column().shrink(0f).gap(1f).children(
-            Ui.label(state.title())
-                .id("packs-title")
-                .fontRole(FontRole.UI_BOLD)
-                .fontSize(16f)
-        );
+        EditorialHeader.Builder headerBuilder = EditorialHeader.builder(state.title())
+            .id("packs-header")
+            .titleId("packs-title")
+            .eyebrow("RESOURCES")
+            .compact(compact)
+            .horizontalPadding(outerPadX)
+            .backButton("packs-back", strings.backLabel(), state::invokeBack)
+            .rightContent(searchBox, openFolderBtn, refreshBtn, themeButton, applyButton);
+
         if (!state.subtitle().isBlank()) {
-            titleColumn.add(
-                Ui.label(state.subtitle())
+            headerBuilder.badge(
+                Ui.badge(state.subtitle(), Badge.Tone.NEUTRAL)
                     .id("packs-subtitle")
-                    .fontRole(FontRole.UI_REGULAR)
-                    .fontSize(11.5f)
-                    .muted()
+                    .icon(IconId.FOLDER)
             );
         }
 
-        Box headerBar = Ui.row()
-            .id("packs-header")
-            .widthPercent(1f)
-            .height(56f)
-            .shrink(0f)
-            .padding(16f, 0f, 16f, 0f)
-            .gap(10f)
-            .alignItems(FlexAlign.CENTER)
-            .background(UiTheme::surfaceTopSheen)
-            .children(
-                Ui.subtleButton(strings.backLabel())
-                    .id("packs-back")
-                    .leadingIcon(IconId.ARROW_LEFT)
-                    .height(34f)
-                    .horizontalPadding(12f)
-                    .onClick(state::invokeBack),
-                titleColumn,
-                Ui.spacer(),
-                searchBox,
-                openFolderBtn,
-                refreshBtn,
-                themeButton,
-                applyButton
-            );
+        Box headerBar = headerBuilder.build();
 
-        // --- 2. Subtle Drag-and-Drop InfoBar Hint ---
+        // --- 2. Floating Translucent Drag-and-Drop InfoBar Hint ---
         InfoBar dropHintBar = Ui.infoBar(
             InfoBar.Tone.INFO,
             strings.dropHintTitle(),
@@ -155,17 +157,17 @@ public final class PackManagerView {
         Box hintWrapper = Ui.column()
             .widthPercent(1f)
             .shrink(0f)
-            .padding(16f, 10f, 16f, 0f)
+            .padding(outerPadX, 4f, outerPadX, 12f)
             .children(dropHintBar);
 
-        // --- 3. Left Pane (Available Packs) & Right Pane (Selected Packs) ---
+        // --- 3. Dual Floating Frosted Acrylic Panes (Available Left, Selected Right) ---
         Badge availableCountBadge = Ui.badge("0", Badge.Tone.NEUTRAL).id("packs-available-count");
         Box availableList = Ui.column()
             .id("packs-available-list")
             .widthPercent(1f)
             .shrink(0f)
-            .padding(12f, 10f, 12f, 12f)
-            .gap(8f);
+            .padding(14f, 12f, 14f, 14f)
+            .gap(10f);
         EmptyState availableEmpty = Ui.emptyState(
             IconId.PACK,
             strings.emptyAvailableTitle(),
@@ -186,15 +188,15 @@ public final class PackManagerView {
                 Ui.row()
                     .widthPercent(1f)
                     .shrink(0f)
-                    .padding(14f, 12f, 14f, 10f)
+                    .padding(18f, 14f, 18f, 12f)
                     .gap(8f)
                     .alignItems(FlexAlign.CENTER)
                     .children(
-                        Ui.icon(IconId.PACK).iconSize(16f).shrink(0f).color(UiTheme::muted),
-                        Ui.label(strings.availablePaneTitle()).fontRole(FontRole.UI_BOLD).fontSize(14f),
+                        Ui.icon(IconId.PACK).iconSize(16.5f).shrink(0f).color(UiTheme::muted),
+                        Ui.label(strings.availablePaneTitle()).fontRole(FontRole.UI_BOLD).fontSize(15f),
                         availableCountBadge
                     ),
-                Ui.box().widthPercent(1f).height(1f).background(t -> t.semantics().divider()),
+                createPaneHairline(),
                 availableScroll
             );
 
@@ -203,8 +205,8 @@ public final class PackManagerView {
             .id("packs-selected-list")
             .widthPercent(1f)
             .shrink(0f)
-            .padding(12f, 10f, 12f, 12f)
-            .gap(8f);
+            .padding(14f, 12f, 14f, 14f)
+            .gap(10f);
         EmptyState selectedEmpty = Ui.emptyState(
             IconId.CHECK,
             strings.emptySelectedTitle(),
@@ -225,17 +227,17 @@ public final class PackManagerView {
                 Ui.row()
                     .widthPercent(1f)
                     .shrink(0f)
-                    .padding(14f, 12f, 14f, 10f)
+                    .padding(18f, 14f, 18f, 12f)
                     .gap(8f)
                     .alignItems(FlexAlign.CENTER)
                     .children(
-                        Ui.icon(IconId.CHECK).iconSize(16f).shrink(0f).color(UiTheme::primary),
-                        Ui.label(strings.selectedPaneTitle()).fontRole(FontRole.UI_BOLD).fontSize(14f),
+                        Ui.icon(IconId.CHECK).iconSize(16.5f).shrink(0f).color(UiTheme::primary),
+                        Ui.label(strings.selectedPaneTitle()).fontRole(FontRole.UI_BOLD).fontSize(15f),
                         selectedCountBadge,
                         Ui.spacer(),
-                        Ui.label(strings.priorityHint()).fontRole(FontRole.UI_REGULAR).fontSize(11.5f).quiet()
+                        Ui.label(strings.priorityHint()).fontRole(FontRole.UI_REGULAR).fontSize(11.5f).muted()
                     ),
-                Ui.box().widthPercent(1f).height(1f).background(t -> t.semantics().divider()),
+                createPaneHairline(),
                 selectedScroll
             );
 
@@ -244,8 +246,8 @@ public final class PackManagerView {
             .widthPercent(1f)
             .grow(1f)
             .minHeight(0f)
-            .padding(16f, 12f, 16f, 16f)
-            .gap(16f)
+            .padding(outerPadX, 0f, outerPadX, outerPadBottom)
+            .gap(paneGap)
             .children(availablePane, selectedPane);
 
         // --- 4. Live Dual-Pane Sync Coordinator ---
@@ -271,7 +273,7 @@ public final class PackManagerView {
             try {
                 boolean dark = state.themeMode().get() == ThemeMode.DARK;
                 String tip = dark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-                themeButton.leadingIcon(dark ? IconId.THEME_LIGHT : IconId.THEME_DARK).label(tip).tooltip(tip);
+                EditorialHeader.syncThemeToggle(themeButton, dark, tip);
 
                 boolean searching = !state.searchQuery().get().trim().isEmpty();
                 List<PackEntryModel> avail = state.filteredAvailablePacks();
@@ -352,11 +354,27 @@ public final class PackManagerView {
         syncView.run();
 
         return root.children(
+            backdrop,
             headerBar,
-            Ui.box().widthPercent(1f).height(1f).background(t -> t.semantics().divider()),
             hintWrapper,
             dualPanes
         );
+    }
+
+    private static Box createPaneHairline() {
+        return Ui.box()
+            .widthPercent(1f)
+            .height(1f)
+            .shrink(0f)
+            .padding(0f, 18f)
+            .children(
+                Ui.box()
+                    .widthPercent(1f)
+                    .height(1f)
+                    .background(t -> t.isHighContrast()
+                        ? t.edge()
+                        : ColorUtil.withAlpha(t.semantics().divider(), 0.78f))
+            );
     }
 
     private static final class SyncSlot {
@@ -385,7 +403,8 @@ public final class PackManagerView {
     }
 
     /**
-     * Architectural dual-pane container frame with crisp 1px structural border.
+     * Floating Vulkan Acrylic dual-pane glass container with grounded outer shadow,
+     * crisp 1px edge, and subtle 1px top specular highlight.
      */
     private static final class PaneFrame extends UiNode<PaneFrame> {
         private PaneFrame() {
@@ -398,17 +417,48 @@ public final class PackManagerView {
         @Override
         protected void render(SceneCanvas canvas, UiContext ctx) {
             UiTheme theme = ctx.theme();
-            SemanticPalette sem = theme.semantics();
-            float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
-            int bg = theme.isHighContrast() ? theme.surface() : theme.surfaceTopSheen();
-            int border = theme.isHighContrast() ? theme.edge() : sem.divider();
-            canvas.surface(bounds(), radius, bg, bg, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            Rect r = bounds();
+            if (r.isEmpty()) {
+                return;
+            }
+            if (theme.isHighContrast()) {
+                canvas.surface(r, 0f, theme.surface(), theme.surface(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
+                return;
+            }
+            float radius = theme.cornerRadius();
+            if (theme.acrylicBlurRadius() > 0f) {
+                canvas.shadow(r, radius, 14f, 0f, 0f, 5f, ColorUtil.withAlpha(theme.shadow(), 0.45f), false, false);
+                int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.78f : 0.72f);
+                canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
+                int border = ColorUtil.withAlpha(theme.edge(), 0.75f);
+                canvas.surface(r, radius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            } else {
+                int bg = ColorUtil.withAlpha(theme.surface(), 0.88f);
+                int border = ColorUtil.withAlpha(theme.edge(), 0.72f);
+                canvas.surface(r, radius, bg, bg, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            }
+            if (r.width() > 2f && r.height() > 2f) {
+                int topSpecular = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.70f : 0.32f);
+                canvas.surface(
+                    new Rect(r.x() + 1f, r.y() + 1f, r.width() - 2f, 1f),
+                    0f,
+                    topSpecular,
+                    topSpecular,
+                    0f,
+                    0,
+                    BevelStyle.FLAT,
+                    0,
+                    0,
+                    0
+                );
+            }
         }
     }
 
     /**
-     * Interactive pack card showing a 40x40 thumbnail, title, description, semantic status badges,
-     * and one-click transfer/reorder controls respecting Minecraft's required/fixed-position locks.
+     * Interactive pack card showing a 44x44 framed thumbnail, title, description, semantic status
+     * badges, lightweight hover wash with +3px visual micro-glide on the thumbnail/text cluster
+     * (keeping outer hitbox and action buttons stationary), and one-click transfer/reorder controls.
      */
     private static final class PackRowNode extends UiNode<PackRowNode> {
         private final PackEntryModel pack;
@@ -416,6 +466,7 @@ public final class PackManagerView {
         private boolean focusedEntry;
         private final PackManagerState state;
         private final Runnable onFocusChanged;
+        private final Box contentGroup;
         private final SpringMotion hoverAnim = new SpringMotion(0f, SpringSpec.STIFF);
 
         private PackRowNode(
@@ -436,15 +487,15 @@ public final class PackManagerView {
             id((inSelectedPane ? "pack-row-selected-" : "pack-row-available-") + suffix);
             row();
             widthPercent(1f);
-            minHeight(64f);
+            minHeight(70f);
             shrink(0f);
-            padding(12f, 10f, 12f, 10f);
-            gap(10f);
+            padding(14f, 11f, 14f, 11f);
+            gap(12f);
             alignItems(FlexAlign.CENTER);
 
             ImageView iconView = Ui.image(pack.iconHandle())
                 .id("pack-icon-" + suffix)
-                .size(40f, 40f)
+                .size(44f, 44f)
                 .shrink(0f)
                 .fallbackIcon(IconId.PACK);
 
@@ -455,7 +506,7 @@ public final class PackManagerView {
                 .children(
                     Ui.label(pack.title().isBlank() ? pack.id() : pack.title())
                         .fontRole(inSelectedPane ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD)
-                        .fontSize(13.5f)
+                        .fontSize(14f)
                         .grow(1f)
                         .minWidth(0f)
                         .color(t -> this.focusedEntry && t.isHighContrast() ? t.selectionInk() : t.ink())
@@ -488,7 +539,7 @@ public final class PackManagerView {
             Box textCol = Ui.column()
                 .grow(1f)
                 .minWidth(0f)
-                .gap(3f)
+                .gap(4f)
                 .justifyContent(Justify.CENTER)
                 .children(titleRow);
 
@@ -501,6 +552,13 @@ public final class PackManagerView {
                         .color(t -> this.focusedEntry && t.isHighContrast() ? t.selectionInk() : t.muted())
                 );
             }
+
+            this.contentGroup = Ui.row()
+                .grow(1f)
+                .minWidth(0f)
+                .gap(12f)
+                .alignItems(FlexAlign.CENTER)
+                .children(iconView, textCol);
 
             Box actions = Ui.row()
                 .shrink(0f)
@@ -546,7 +604,7 @@ public final class PackManagerView {
                 );
             }
 
-            children(iconView, textCol, actions);
+            children(contentGroup, actions);
         }
 
         private String packId() {
@@ -576,6 +634,7 @@ public final class PackManagerView {
         public void tick(float deltaSeconds, boolean instant) {
             hoverAnim.setTarget(isHovered() ? 1f : 0f);
             hoverAnim.advance(deltaSeconds, instant);
+            contentGroup.visual().offsetX(instant ? 0f : hoverAnim.value() * 3f);
             super.tick(deltaSeconds, instant);
         }
 
@@ -621,7 +680,7 @@ public final class PackManagerView {
         @Override
         protected void render(SceneCanvas canvas, UiContext ctx) {
             UiTheme theme = ctx.theme();
-            SemanticPalette sem = theme.semantics();
+            boolean light = theme.isLight();
             float hT = hoverAnim.value();
             float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
             Rect r = bounds();
@@ -633,25 +692,29 @@ public final class PackManagerView {
                 border = focusedEntry ? theme.focus() : theme.edge();
             } else if (focusedEntry) {
                 fill = ColorUtil.lerp(
-                    ColorUtil.withAlpha(theme.selectionSurface(), 0.56f),
-                    ColorUtil.withAlpha(theme.surfaceHover(), 0.78f),
+                    ColorUtil.withAlpha(theme.selectionSurface(), light ? 0.72f : 0.56f),
+                    ColorUtil.withAlpha(theme.surfaceHover(), light ? 0.82f : 0.72f),
                     hT
                 );
                 border = ColorUtil.withAlpha(theme.primary(), 0.62f);
             } else {
                 fill = ColorUtil.lerp(
-                    ColorUtil.withAlpha(theme.surface(), 0.65f),
-                    ColorUtil.withAlpha(theme.surfaceHover(), 0.70f),
+                    ColorUtil.withAlpha(theme.surface(), light ? 0.24f : 0.20f),
+                    ColorUtil.withAlpha(theme.surfaceHover(), light ? 0.62f : 0.50f),
                     hT
                 );
-                border = ColorUtil.lerp(sem.divider(), theme.edge(), hT);
+                border = ColorUtil.lerp(
+                    ColorUtil.withAlpha(theme.edge(), 0.28f),
+                    ColorUtil.withAlpha(theme.edge(), 0.72f),
+                    hT
+                );
             }
 
             canvas.surface(r, radius, fill, fill, theme.isHighContrast() ? 1.5f : 1f, border, BevelStyle.FLAT, 0, 0, 0);
 
             // Strict Fluent Selection Indicator: 3px left pill ONLY when genuinely focused/selected.
             if (focusedEntry) {
-                float barH = Math.max(18f, r.height() * 0.54f);
+                float barH = Math.max(20f, r.height() * 0.54f);
                 Rect indicator = new Rect(r.x() + 1f, r.y() + (r.height() - barH) * 0.5f, 3f, barH);
                 int pillColor = theme.isHighContrast() ? theme.focus() : theme.primary();
                 canvas.surface(indicator, 0f, pillColor, pillColor, 0f, 0, BevelStyle.FLAT, 0, 0, 0);

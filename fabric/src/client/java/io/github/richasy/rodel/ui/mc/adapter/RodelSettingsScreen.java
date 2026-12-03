@@ -13,7 +13,6 @@ import io.github.richasy.rodel.ui.core.widget.KeybindRecorder;
 import io.github.richasy.rodel.ui.core.widget.NavRail;
 import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
-import io.github.richasy.rodel.ui.mc.api.RodelScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.screens.settings.KeybindEntryModel;
@@ -61,7 +60,7 @@ import java.util.Optional;
  * {@link SoundSource}, {@link PlayerModelPart}, and fullscreen {@link Monitor}/{@link VideoMode}
  * state into the pure-Java {@link SettingsWorkbenchState} / {@link SettingsWorkbenchView}.
  */
-public final class RodelSettingsScreen extends RodelScreen {
+public final class RodelSettingsScreen extends RodelBackdropScreen {
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI");
     private static final String KEYBIND_NODE_PREFIX = "keybind-";
     private static volatile java.lang.ref.WeakReference<OptionsScreen> allowedVanillaOptions =
@@ -196,6 +195,11 @@ public final class RodelSettingsScreen extends RodelScreen {
             state = buildState(initialCategory, RodelUiConfig.get().preferredThemeMode());
         }
         return SettingsWorkbenchView.compose(state, logicalWidth, logicalHeight);
+    }
+
+    @Override
+    protected void playEntranceOnce(Box root) {
+        SettingsWorkbenchView.playEntrance(root, uiRoot().motion(), isHighContrast());
     }
 
     @Override

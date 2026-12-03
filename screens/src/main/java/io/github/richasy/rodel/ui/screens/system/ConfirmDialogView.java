@@ -13,15 +13,20 @@ import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
+import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
+import io.github.richasy.rodel.ui.core.theme.SemanticPalette;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.core.widget.AbstractButtonNode;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton.Variant;
 import io.github.richasy.rodel.ui.core.widget.InfoBar;
-import io.github.richasy.rodel.ui.core.widget.SurfacePanel;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
+import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,13 +43,22 @@ public final class ConfirmDialogView {
         boolean compact = logicalWidth < 640f;
         float maxPanelW = compact ? Math.max(300f, logicalWidth - 32f) : 520f;
 
-        Box root = Ui.column()
+        Box root = Ui.box()
             .id("confirm-root")
+            .fillSize();
+
+        LivingBackdropNode backdrop = LivingBackdropNode.cinematicStage()
+            .id("confirm-backdrop");
+
+        Box scrimStage = Ui.column()
+            .id("confirm-stage")
             .fillSize()
             .alignItems(FlexAlign.CENTER)
             .justifyContent(Justify.CENTER)
             .padding(compact ? 16f : 24f)
-            .background(t -> t.isHighContrast() ? t.surface() : t.semantics().overlayScrim());
+            .background(t -> t.isHighContrast()
+                ? t.surface()
+                : ColorUtil.withAlpha(t.semantics().overlayScrim(), t.isLight() ? 0.55f : 0.65f));
 
         // --- 1. Header ---
         FramedIconNode iconBadge = new FramedIconNode(state.icon(), state.isCritical());
@@ -93,20 +107,29 @@ public final class ConfirmDialogView {
         boolean initialEnabled = state.actionsEnabled().get();
         BevelButton cancelButton = Ui.button(state.cancelLabel())
             .id("confirm-cancel")
-            .height(36f)
+            .height(38f)
             .fontSize(13.5f)
             .horizontalPadding(18f)
             .enabled(initialEnabled)
             .onClick(state::invokeCancel);
 
-        BevelButton confirmButton = Ui.button(state.confirmLabel())
-            .id("confirm-accept")
-            .role(state.isCritical() ? BevelButton.Role.CRITICAL : BevelButton.Role.ACCENT)
-            .height(36f)
-            .fontSize(13.5f)
-            .horizontalPadding(18f)
-            .enabled(initialEnabled)
-            .onClick(state::invokeConfirm);
+        AbstractButtonNode<?> confirmButton = state.isCritical()
+            ? Ui.criticalButton(state.confirmLabel())
+                .id("confirm-accept")
+                .height(38f)
+                .fontSize(13.5f)
+                .horizontalPadding(18f)
+                .enabled(initialEnabled)
+                .onClick(state::invokeConfirm)
+            : Ui.editorialButton(state.confirmLabel())
+                .id("confirm-accept")
+                .variant(Variant.PRIMARY_SOLID)
+                .height(38f)
+                .fontSize(13.5f)
+                .minWidth(116f)
+                .shrink(0f)
+                .enabled(initialEnabled)
+                .onClick(state::invokeConfirm);
 
         Box footer = Ui.row()
             .id("confirm-footer")
@@ -123,11 +146,8 @@ public final class ConfirmDialogView {
             confirmButton.enabled(enabled);
         });
 
-        SurfacePanel panel = Ui.panel()
+        FrostedDialogCard panel = new FrostedDialogCard()
             .id("confirm-panel")
-            .acrylic(true)
-            .elevatedShadow(true)
-            .column()
             .widthPercent(1f)
             .minWidth(Math.min(340f, maxPanelW))
             .maxWidth(maxPanelW)
@@ -139,7 +159,8 @@ public final class ConfirmDialogView {
                 footer
             );
 
-        return root.children(panel);
+        scrimStage.children(panel);
+        return root.children(backdrop, scrimStage);
     }
 
     public static void registerShortcuts(UiRoot root, ConfirmDialogState state) {
@@ -149,15 +170,9 @@ public final class ConfirmDialogView {
     }
 
     public static void playEntrance(Box root, MotionController motion, boolean instant) {
-        UiNode<?> panel = root.findById("confirm-panel");
-        if (panel == null) {
-            return;
-        }
-        if (instant) {
-            panel.visual().offsetX(0f).offsetY(0f).opacity(1f);
-            return;
-        }
-        motion.animateEntrance(panel, 0f, 10f, 0.24f, 0.0f);
+        boolean snap = instant || motion.isReducedMotion();
+        ScreenMotion.playBackdropCurtain(root.findById("confirm-backdrop"), snap);
+        ScreenMotion.playWorkbenchEntrance(motion, null, null, root.findById("confirm-panel"), snap);
     }
 
     private static Box hairline() {
@@ -166,6 +181,64 @@ public final class ConfirmDialogView {
             .height(1f)
             .shrink(0f)
             .background(t -> t.semantics().divider());
+    }
+
+    static final class FrostedDialogCard extends UiNode<FrostedDialogCard> {
+        FrostedDialogCard() {
+            column();
+        }
+
+        @Override
+        protected void render(SceneCanvas canvas, UiContext ctx) {
+            UiTheme theme = ctx.theme();
+            SemanticPalette sem = theme.semantics();
+            Rect r = bounds();
+            if (r.isEmpty()) {
+                return;
+            }
+            float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
+            if (theme.isHighContrast()) {
+                canvas.surface(
+                    r,
+                    0f,
+                    sem.popoverSurface(),
+                    sem.popoverSurface(),
+                    1.5f,
+                    sem.popoverBorder(),
+                    BevelStyle.FLAT,
+                    0,
+                    0,
+                    0
+                );
+                return;
+            }
+            canvas.shadow(r, radius, 20f, 0f, 0f, 8f, ColorUtil.withAlpha(theme.shadow(), 0.58f), false, false);
+            if (theme.acrylicBlurRadius() > 0f) {
+                int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.90f : 0.84f);
+                canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
+                int border = ColorUtil.withAlpha(theme.edge(), 0.82f);
+                canvas.surface(r, radius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            } else {
+                int bg = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.94f : 0.90f);
+                int border = ColorUtil.withAlpha(theme.edge(), 0.82f);
+                canvas.surface(r, radius, bg, bg, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            }
+            if (r.width() > 2f && r.height() > 2f) {
+                int topSpecular = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.78f : 0.38f);
+                canvas.surface(
+                    new Rect(r.x() + 1f, r.y() + 1f, r.width() - 2f, 1f),
+                    0f,
+                    topSpecular,
+                    topSpecular,
+                    0f,
+                    0,
+                    BevelStyle.FLAT,
+                    0,
+                    0,
+                    0
+                );
+            }
+        }
     }
 
     private static final class FramedIconNode extends UiNode<FramedIconNode> {

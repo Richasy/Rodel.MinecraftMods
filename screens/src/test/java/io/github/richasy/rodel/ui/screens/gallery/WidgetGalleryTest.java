@@ -8,6 +8,7 @@ import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.core.widget.AbstractButtonNode;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.ComboBox;
@@ -30,6 +31,7 @@ final class WidgetGalleryTest {
                 Box root = WidgetGalleryView.compose(state, viewport[0], viewport[1]);
                 UiRoot ui = new UiRoot(root);
                 ui.setTheme(theme);
+                WidgetGalleryView.playEntrance(root, ui.motion(), true);
 
                 RecordingCanvas canvas = new RecordingCanvas();
                 ui.render(canvas, viewport[0], viewport[1], 0.016f, TextMeasurer.MONOSPACE_TEST);
@@ -126,11 +128,11 @@ final class WidgetGalleryTest {
         assertFalse(ui.overlays().hasModal());
 
         // Theme toggle & back callbacks fire cleanly.
-        BevelButton themeBtn = assertInstanceOf(BevelButton.class, ui.findById("gallery-theme-toggle"));
+        AbstractButtonNode<?> themeBtn = assertInstanceOf(AbstractButtonNode.class, ui.findById("gallery-theme-toggle"));
         themeBtn.triggerClick();
         assertEquals(ThemeMode.LIGHT, state.themeMode().get());
 
-        BevelButton backBtn = assertInstanceOf(BevelButton.class, ui.findById("gallery-back"));
+        AbstractButtonNode<?> backBtn = assertInstanceOf(AbstractButtonNode.class, ui.findById("gallery-back"));
         backBtn.triggerClick();
         assertEquals(1, backClicks.get());
     }

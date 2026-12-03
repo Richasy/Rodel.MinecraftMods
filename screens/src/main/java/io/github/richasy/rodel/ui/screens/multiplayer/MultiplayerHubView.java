@@ -7,6 +7,7 @@ import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
+import io.github.richasy.rodel.ui.core.motion.MotionController;
 import io.github.richasy.rodel.ui.core.motion.SpringMotion;
 import io.github.richasy.rodel.ui.core.motion.SpringSpec;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
@@ -21,6 +22,8 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton.Variant;
 import io.github.richasy.rodel.ui.core.widget.EmptyState;
 import io.github.richasy.rodel.ui.core.widget.ImageView;
 import io.github.richasy.rodel.ui.core.widget.Label;
@@ -29,6 +32,9 @@ import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
+import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -38,14 +44,29 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Declarative Master-Detail Multiplayer Hub workbench featuring live server search &amp; filtering,
- * semantic latency badges, a rich right-hand server inspector with inline resource-pack policy
- * controls, and zero-hop inline {@link ModalDialog} flows for Direct Connect, Add, Edit, and Remove.
+ * Living Game UI Multiplayer Hub workbench floating frosted Vulkan Acrylic master-detail panes
+ * over the breathing 4K Alpine Fjord vista. Features frameless editorial chrome, live server
+ * search &amp; filtering, semantic latency badges, micro-gliding server cards, a rich Server
+ * Showcase inspector with sculpted hero Join CTA, and zero-hop inline {@link ModalDialog} flows.
  */
 public final class MultiplayerHubView {
     private static final int MAX_VISIBLE_PLAYER_CHIPS = 16;
 
     private MultiplayerHubView() {}
+
+    /**
+     * Plays the 3-layer staggered workbench entrance choreography on initial screen open.
+     */
+    public static void playEntrance(Box root, MotionController motion, boolean instant) {
+        ScreenMotion.playBackdropCurtain(root.findById("mp-backdrop"), instant);
+        ScreenMotion.playWorkbenchEntrance(
+            motion,
+            root.findById("mp-header"),
+            root.findById("mp-list-pane"),
+            root.findById("mp-inspector-pane"),
+            instant
+        );
+    }
 
     public static Badge.Tone resolveLatencyTone(ServerEntryModel model) {
         if (model.lan()) {
@@ -84,19 +105,24 @@ public final class MultiplayerHubView {
 
     public static Box compose(MultiplayerHubState state, float logicalWidth, float logicalHeight) {
         boolean compact = logicalWidth < 960f;
+        float outerPadX = compact ? 16f : 28f;
+        float outerPadBottom = compact ? 16f : 26f;
+        float paneGap = compact ? 14f : 20f;
         MultiplayerStrings strings = state.strings();
+
+        LivingBackdropNode backdrop = LivingBackdropNode.cinematicStage()
+            .id("mp-backdrop");
 
         Box root = Ui.column()
             .id("mp-root")
-            .fillSize()
-            .background(UiTheme::surfaceBottomSheen);
+            .fillSize();
 
-        // --- 1. Left Master List & Empty State ---
+        // --- 1. Left Floating Acrylic Master List & Empty State ---
         Box serverListContainer = Ui.column()
             .id("mp-server-list")
             .widthPercent(1f)
             .shrink(0f)
-            .padding(16f, 14f, 16f, 14f)
+            .padding(12f, 12f, 12f, 14f)
             .gap(8f);
 
         EmptyState listEmpty = Ui.emptyState(
@@ -119,14 +145,14 @@ public final class MultiplayerHubView {
             .minHeight(0f)
             .children(listWrapper);
 
-        Box leftPane = Ui.column()
+        AcrylicPane leftPane = new AcrylicPane()
             .id("mp-list-pane")
-            .grow(compact ? 52f : 58f)
+            .grow(compact ? 48f : 46f)
             .minWidth(0f)
             .heightPercent(1f)
             .children(listScroll);
 
-        // --- 2. Right Inspector Pane ---
+        // --- 2. Right Floating Acrylic Server Showcase Pane ---
         EmptyState inspectorEmpty = Ui.emptyState(
             IconId.SERVER,
             strings.selectServerTitle(),
@@ -137,14 +163,16 @@ public final class MultiplayerHubView {
 
         ImageView inspectorIcon = Ui.image(null)
             .id("mp-inspector-icon")
-            .size(64f, 64f)
+            .size(72f, 72f)
             .shrink(0f)
             .fallbackIcon(IconId.SERVER);
+
+        ThumbnailFrame inspectorIconFrame = new ThumbnailFrame(72f, 72f, inspectorIcon);
 
         Label inspectorName = Ui.label("")
             .id("mp-inspector-name")
             .fontRole(FontRole.UI_BOLD)
-            .fontSize(18f)
+            .fontSize(compact ? 20f : 22f)
             .widthPercent(1f);
 
         Label inspectorIp = Ui.label("")
@@ -178,14 +206,14 @@ public final class MultiplayerHubView {
             .id("mp-inspector-hero")
             .widthPercent(1f)
             .shrink(0f)
-            .gap(14f)
+            .gap(16f)
             .alignItems(FlexAlign.CENTER)
             .children(
-                inspectorIcon,
+                inspectorIconFrame,
                 Ui.column()
                     .grow(1f)
                     .minWidth(0f)
-                    .gap(4f)
+                    .gap(5f)
                     .children(inspectorName, inspectorIp, inspectorBadgeRow)
             );
 
@@ -200,7 +228,7 @@ public final class MultiplayerHubView {
                 Ui.label(strings.motdSectionLabel())
                     .fontRole(FontRole.UI_SEMIBOLD)
                     .fontSize(11.5f)
-                    .quiet(),
+                    .muted(),
                 motdLinesContainer
             );
 
@@ -217,7 +245,7 @@ public final class MultiplayerHubView {
                 Ui.label(strings.playersSectionLabel())
                     .fontRole(FontRole.UI_SEMIBOLD)
                     .fontSize(11.5f)
-                    .quiet(),
+                    .muted(),
                 playerChipsRow
             );
         playerSampleCard.visible(false);
@@ -249,12 +277,15 @@ public final class MultiplayerHubView {
                 packPolicyControl
             );
 
-        BevelButton joinButton = Ui.accentButton(strings.joinServerLabel())
+        EditorialButton joinButton = Ui.editorialButton(strings.joinServerLabel())
             .id("mp-inspector-join")
-            .leadingIcon(IconId.PLAY)
+            .variant(Variant.PRIMARY_SOLID)
+            .icon(IconId.PLAY)
+            .iconSize(16.5f)
+            .metaRight("ENTER")
             .widthPercent(1f)
-            .height(42f)
-            .fontSize(15f)
+            .height(50f)
+            .fontSize(16f)
             .onClick(() -> {
                 ServerEntryModel selected = state.selectedServer();
                 if (selected != null) {
@@ -264,7 +295,7 @@ public final class MultiplayerHubView {
 
         BevelButton moveUpBtn = Ui.iconButton(IconId.ARROW_UP, strings.moveUpTooltip())
             .id("mp-inspector-move-up")
-            .size(34f, 34f)
+            .size(36f, 36f)
             .iconSize(15f)
             .onClick(() -> {
                 ServerEntryModel selected = state.selectedServer();
@@ -275,7 +306,7 @@ public final class MultiplayerHubView {
 
         BevelButton moveDownBtn = Ui.iconButton(IconId.ARROW_DOWN, strings.moveDownTooltip())
             .id("mp-inspector-move-down")
-            .size(34f, 34f)
+            .size(36f, 36f)
             .iconSize(15f)
             .onClick(() -> {
                 ServerEntryModel selected = state.selectedServer();
@@ -287,9 +318,9 @@ public final class MultiplayerHubView {
         BevelButton editBtn = Ui.button(strings.editLabel())
             .id("mp-inspector-edit")
             .leadingIcon(IconId.EDIT)
-            .height(34f)
+            .height(36f)
             .fontSize(13f)
-            .horizontalPadding(12f)
+            .horizontalPadding(14f)
             .onClick(() -> {
                 ServerEntryModel selected = state.selectedServer();
                 if (selected != null && !selected.lan()) {
@@ -300,9 +331,9 @@ public final class MultiplayerHubView {
         BevelButton removeBtn = Ui.criticalButton(strings.removeLabel())
             .id("mp-inspector-delete")
             .leadingIcon(IconId.DELETE)
-            .height(34f)
+            .height(36f)
             .fontSize(13f)
-            .horizontalPadding(12f)
+            .horizontalPadding(14f)
             .onClick(() -> {
                 ServerEntryModel selected = state.selectedServer();
                 if (selected != null && !selected.lan()) {
@@ -318,15 +349,19 @@ public final class MultiplayerHubView {
             .alignItems(FlexAlign.CENTER)
             .children(moveUpBtn, moveDownBtn, Ui.spacer(), editBtn, removeBtn);
 
+        float detailPad = compact ? 18f : 24f;
         Box inspectorContent = Ui.column()
             .id("mp-inspector-content")
             .widthPercent(1f)
             .shrink(0f)
-            .padding(20f, 18f, 20f, 18f)
-            .gap(14f)
+            .padding(detailPad, compact ? 18f : 22f, detailPad, compact ? 18f : 22f)
+            .gap(16f)
             .children(
                 inspectorHero,
-                Ui.box().widthPercent(1f).height(1f).background(t -> t.semantics().divider()),
+                Ui.box().widthPercent(1f).height(1f).shrink(0f)
+                    .background(t -> t.isHighContrast()
+                        ? t.edge()
+                        : ColorUtil.withAlpha(t.semantics().divider(), 0.72f)),
                 motdCard,
                 playerSampleCard,
                 packPolicySection,
@@ -346,96 +381,76 @@ public final class MultiplayerHubView {
             .minHeight(0f)
             .children(inspectorScrollInner);
 
-        Box rightPane = Ui.column()
+        AcrylicPane rightPane = new AcrylicPane()
             .id("mp-inspector-pane")
-            .grow(compact ? 48f : 42f)
-            .minWidth(compact ? 280f : 340f)
+            .grow(compact ? 52f : 54f)
+            .minWidth(compact ? 290f : 350f)
             .heightPercent(1f)
-            .background(UiTheme::surfaceTopSheen)
             .children(inspectorScroll);
 
-        // --- 3. Header Bar + Filter Strip ---
+        // --- 3. Frameless Floating Editorial Header + Filter Strip ---
         SyncSlot syncSlot = new SyncSlot();
 
         TextInput searchBox = Ui.searchBox(strings.searchPlaceholder())
             .id("mp-search")
+            .frosted(true)
             .text(state.searchQuery().get())
             .shortcutHint("Ctrl+F")
-            .width(compact ? 168f : 236f)
+            .width(compact ? 148f : 216f)
             .onChange(q -> {
                 state.searchQuery().set(q);
                 listScroll.setScrollY(0f);
                 syncSlot.run();
             });
 
-        BevelButton refreshBtn = compact
-            ? Ui.iconButton(IconId.REFRESH, strings.refreshLabel())
-                .id("mp-refresh")
-                .size(34f, 34f)
-                .iconSize(16f)
-                .onClick(state::invokeRefresh)
-            : Ui.button(strings.refreshLabel())
-                .id("mp-refresh")
-                .leadingIcon(IconId.REFRESH)
-                .height(34f)
-                .fontSize(13f)
-                .horizontalPadding(12f)
-                .onClick(state::invokeRefresh);
+        EditorialButton refreshBtn = Ui.editorialButton(strings.refreshLabel())
+            .id("mp-refresh")
+            .variant(Variant.MINIMAL_ICON)
+            .icon(IconId.REFRESH)
+            .tooltip(strings.refreshLabel())
+            .size(38f, 38f)
+            .iconSize(17.5f)
+            .shrink(0f)
+            .onClick(state::invokeRefresh);
 
-        BevelButton directConnectBtn = Ui.button(strings.directConnectLabel())
+        EditorialButton directConnectBtn = Ui.editorialButton(strings.directConnectLabel())
             .id("mp-direct-connect")
-            .leadingIcon(IconId.FLASH)
-            .height(34f)
-            .fontSize(13f)
-            .horizontalPadding(12f)
+            .variant(Variant.MATTE_OUTLINE)
+            .icon(IconId.FLASH)
+            .fontSize(compact ? 12.5f : 13f)
+            .iconSize(15f)
+            .height(38f)
+            .shrink(0f)
             .onClick(() -> openDirectConnectDialog(root, state));
 
-        BevelButton addServerBtn = Ui.accentButton(strings.addServerLabel())
+        EditorialButton addServerBtn = Ui.editorialButton(strings.addServerLabel())
             .id("mp-add-server")
-            .leadingIcon(IconId.ADD)
-            .height(34f)
-            .fontSize(13f)
-            .horizontalPadding(14f)
+            .variant(Variant.MATTE_OUTLINE)
+            .icon(IconId.ADD)
+            .fontSize(compact ? 12.5f : 13f)
+            .iconSize(15f)
+            .height(38f)
+            .shrink(0f)
             .onClick(() -> openAddServerDialog(root, state));
 
         boolean initialDark = state.themeMode().get() == ThemeMode.DARK;
         String initialThemeTip = initialDark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-        BevelButton themeButton = Ui.iconButton(
-            initialDark ? IconId.THEME_LIGHT : IconId.THEME_DARK,
-            initialThemeTip
-        )
-            .id("mp-theme-toggle")
-            .subtle()
-            .size(34f, 34f)
-            .onClick(state::invokeToggleTheme);
+        EditorialButton themeButton = EditorialHeader.createThemeToggle(
+            "mp-theme-toggle",
+            initialDark,
+            initialThemeTip,
+            state::invokeToggleTheme
+        );
 
-        Box headerBar = Ui.row()
+        Box headerBar = EditorialHeader.builder(strings.title())
             .id("mp-header")
-            .widthPercent(1f)
-            .height(56f)
-            .shrink(0f)
-            .padding(16f, 0f, 16f, 0f)
-            .gap(10f)
-            .alignItems(FlexAlign.CENTER)
-            .background(UiTheme::surfaceTopSheen)
-            .children(
-                Ui.subtleButton(strings.backLabel())
-                    .id("mp-back")
-                    .leadingIcon(IconId.ARROW_LEFT)
-                    .height(34f)
-                    .horizontalPadding(12f)
-                    .onClick(state::invokeBack),
-                Ui.label(strings.title())
-                    .id("mp-title")
-                    .fontRole(FontRole.UI_BOLD)
-                    .fontSize(16.5f),
-                Ui.spacer(),
-                searchBox,
-                refreshBtn,
-                directConnectBtn,
-                addServerBtn,
-                themeButton
-            );
+            .titleId("mp-title")
+            .eyebrow("MULTIPLAYER")
+            .compact(compact)
+            .horizontalPadding(outerPadX)
+            .backButton("mp-back", strings.backLabel(), state::invokeBack)
+            .rightContent(searchBox, refreshBtn, directConnectBtn, addServerBtn, themeButton)
+            .build();
 
         SegmentedControl<ServerFilterMode> filterControl = Ui.segmented(
             List.of(
@@ -460,10 +475,9 @@ public final class MultiplayerHubView {
             .id("mp-filter-strip")
             .widthPercent(1f)
             .shrink(0f)
-            .padding(16f, 8f, 16f, 8f)
+            .padding(outerPadX, 4f, outerPadX, 12f)
             .gap(12f)
             .alignItems(FlexAlign.CENTER)
-            .background(UiTheme::surfaceTopSheen)
             .children(filterControl, Ui.spacer(), lanScanningBadge);
 
         // --- 4. Live Synchronization Coordinator (updates rows & inspector in-place without closing modals) ---
@@ -477,19 +491,16 @@ public final class MultiplayerHubView {
             }
             syncing[0] = true;
             try {
-                // Theme toggle icon/tooltip
                 boolean dark = state.themeMode().get() == ThemeMode.DARK;
                 String tip = dark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-                themeButton.leadingIcon(dark ? IconId.THEME_LIGHT : IconId.THEME_DARK).label(tip).tooltip(tip);
+                EditorialHeader.syncThemeToggle(themeButton, dark, tip);
 
-                // Filter control + LAN scanning indicator
                 filterControl.select(state.filterMode().get());
                 lanScanningBadge.visible(Boolean.TRUE.equals(state.scanningLan().get()));
 
                 List<ServerEntryModel> visibleServers = state.filteredServers();
                 String currentSelectedId = state.selectedServerId().get();
 
-                // Ensure selection stays valid when current selection disappears from full list
                 ServerEntryModel selectedModel = state.selectedServer();
                 if (selectedModel == null && !visibleServers.isEmpty()) {
                     selectedModel = visibleServers.getFirst();
@@ -497,7 +508,6 @@ public final class MultiplayerHubView {
                     state.selectedServerId().set(currentSelectedId);
                 }
 
-                // Determine if row sequence changed (rebuild list children only when order/membership changed)
                 boolean sequenceChanged = visibleServers.size() != lastRenderedOrder.size();
                 if (!sequenceChanged) {
                     for (int i = 0; i < visibleServers.size(); i++) {
@@ -528,7 +538,6 @@ public final class MultiplayerHubView {
                     }
                 }
 
-                // Empty state when no servers match
                 boolean noVisible = visibleServers.isEmpty();
                 serverListContainer.visible(!noVisible);
                 listEmpty.visible(noVisible);
@@ -553,7 +562,6 @@ public final class MultiplayerHubView {
                     }
                 }
 
-                // Inspector synchronization
                 if (selectedModel == null) {
                     inspectorEmpty.visible(true);
                     inspectorContent.visible(false);
@@ -589,7 +597,6 @@ public final class MultiplayerHubView {
                         inspectorPlayersBadge.visible(false);
                     }
 
-                    // Multi-line MOTD lines
                     String motdValue = selectedModel.motd();
                     if (!Objects.equals(inspectorCache.motd, motdValue)) {
                         inspectorCache.motd = motdValue;
@@ -626,7 +633,6 @@ public final class MultiplayerHubView {
                         }
                     }
 
-                    // Player sample badges
                     List<String> sample = selectedModel.playerSample();
                     if (!Objects.equals(inspectorCache.playerSample, sample)) {
                         inspectorCache.playerSample = sample;
@@ -649,7 +655,6 @@ public final class MultiplayerHubView {
                         }
                     }
 
-                    // Saved-server-only inline policy & management actions
                     boolean isSaved = !selectedModel.lan();
                     packPolicySection.visible(isSaved);
                     actionRow.visible(isSaved);
@@ -673,19 +678,16 @@ public final class MultiplayerHubView {
             .widthPercent(1f)
             .grow(1f)
             .minHeight(0f)
-            .children(
-                leftPane,
-                Ui.box().width(1f).heightPercent(1f).background(t -> t.semantics().divider()),
-                rightPane
-            );
+            .padding(outerPadX, 0f, outerPadX, outerPadBottom)
+            .gap(paneGap)
+            .children(leftPane, rightPane);
 
         syncView.run();
 
         return root.children(
+            backdrop,
             headerBar,
-            Ui.box().widthPercent(1f).height(1f).background(t -> t.semantics().divider()),
             filterStrip,
-            Ui.box().widthPercent(1f).height(1f).background(t -> t.semantics().divider()),
             bodyRow
         );
     }
@@ -945,14 +947,95 @@ public final class MultiplayerHubView {
     }
 
     /**
-     * Subtle architectural container card for inspector subsections (MOTD, player sample, pack policy).
+     * Single-surface floating Vulkan Acrylic glass pane with grounded outer drop shadow,
+     * crisp 1px structural edge, and subtle 1px top specular highlight.
+     */
+    private static final class AcrylicPane extends UiNode<AcrylicPane> {
+        private AcrylicPane() {
+            column();
+        }
+
+        @Override
+        protected void render(SceneCanvas canvas, UiContext ctx) {
+            UiTheme theme = ctx.theme();
+            Rect r = bounds();
+            if (r.isEmpty()) {
+                return;
+            }
+            if (theme.isHighContrast()) {
+                canvas.surface(r, 0f, theme.surface(), theme.surface(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
+                return;
+            }
+            float radius = theme.cornerRadius();
+            if (theme.acrylicBlurRadius() > 0f) {
+                canvas.shadow(r, radius, 14f, 0f, 0f, 5f, ColorUtil.withAlpha(theme.shadow(), 0.45f), false, false);
+                int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.78f : 0.72f);
+                canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
+                int border = ColorUtil.withAlpha(theme.edge(), 0.75f);
+                canvas.surface(r, radius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            } else {
+                int bg = ColorUtil.withAlpha(theme.surface(), 0.88f);
+                int border = ColorUtil.withAlpha(theme.edge(), 0.72f);
+                canvas.surface(r, radius, bg, bg, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            }
+            if (r.width() > 2f && r.height() > 2f) {
+                int topSpecular = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.70f : 0.32f);
+                canvas.surface(
+                    new Rect(r.x() + 1f, r.y() + 1f, r.width() - 2f, 1f),
+                    0f,
+                    topSpecular,
+                    topSpecular,
+                    0f,
+                    0,
+                    BevelStyle.FLAT,
+                    0,
+                    0,
+                    0
+                );
+            }
+        }
+    }
+
+    /**
+     * Subtle contact-shadow frame elevating hero server favicons inside the frosted showcase pane.
+     */
+    private static final class ThumbnailFrame extends UiNode<ThumbnailFrame> {
+        private ThumbnailFrame(float w, float h, ImageView imageView) {
+            size(w, h);
+            shrink(0f);
+            add(imageView);
+        }
+
+        @Override
+        protected void render(SceneCanvas canvas, UiContext ctx) {
+            UiTheme theme = ctx.theme();
+            Rect r = bounds();
+            if (theme.isHighContrast() || r.isEmpty()) {
+                return;
+            }
+            canvas.shadow(
+                r,
+                theme.cornerRadius(),
+                10f,
+                0f,
+                0f,
+                3f,
+                ColorUtil.withAlpha(theme.shadow(), 0.50f),
+                false,
+                false
+            );
+        }
+    }
+
+    /**
+     * Subtle translucent subsection card inside the frosted Server Showcase (MOTD, player sample, pack policy).
      */
     private static final class SectionCard extends UiNode<SectionCard> {
         private SectionCard() {
             column();
             widthPercent(1f);
             shrink(0f);
-            padding(12f, 10f, 12f, 10f);
+            padding(14f, 11f, 14f, 11f);
             gap(8f);
         }
 
@@ -961,20 +1044,26 @@ public final class MultiplayerHubView {
             UiTheme theme = ctx.theme();
             SemanticPalette sem = theme.semantics();
             float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
-            int bg = theme.isHighContrast() ? theme.surface() : sem.inputSurface();
-            int border = theme.isHighContrast() ? theme.edge() : sem.divider();
+            if (theme.isHighContrast()) {
+                canvas.surface(bounds(), 0f, theme.surface(), theme.surface(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
+                return;
+            }
+            int bg = ColorUtil.withAlpha(sem.inputSurface(), theme.isLight() ? 0.55f : 0.45f);
+            int border = ColorUtil.withAlpha(sem.divider(), 0.80f);
             canvas.surface(bounds(), radius, bg, bg, 1f, border, BevelStyle.FLAT, 0, 0, 0);
         }
     }
 
     /**
      * Interactive server list card honoring strict Fluent Selection Indicator discipline:
-     * renders the 3px left vertical pill STRICTLY when {@code selected == true}, never on hover.
+     * lightweight hover wash + +3px horizontal visual micro-glide on the favicon/text cluster
+     * (keeping outer hitbox stationary), and 3px left vertical pill STRICTLY when {@code selected == true}.
      */
     private static final class ServerRowNode extends UiNode<ServerRowNode> {
         private final MultiplayerHubState state;
         private final MultiplayerStrings strings;
         private final Runnable onSelectionChanged;
+        private final Box leftContentGroup;
         private final ImageView iconView;
         private final Label nameLabel;
         private final Label summaryLabel;
@@ -1000,7 +1089,7 @@ public final class MultiplayerHubView {
             id("mp-server-row-" + suffix);
             row();
             widthPercent(1f);
-            height(68f);
+            height(74f);
             shrink(0f);
             padding(14f, 10f, 14f, 10f);
             gap(12f);
@@ -1008,13 +1097,13 @@ public final class MultiplayerHubView {
 
             this.iconView = Ui.image(initialModel.iconHandle())
                 .id("mp-server-icon-" + suffix)
-                .size(44f, 44f)
+                .size(48f, 48f)
                 .shrink(0f)
                 .fallbackIcon(initialModel.lan() ? IconId.WIFI : IconId.SERVER);
 
             this.nameLabel = Ui.label("")
                 .fontRole(FontRole.UI_BOLD)
-                .fontSize(14f)
+                .fontSize(14.5f)
                 .widthPercent(1f)
                 .color(t -> selected && t.isHighContrast() ? t.selectionInk() : t.ink());
 
@@ -1035,9 +1124,16 @@ public final class MultiplayerHubView {
             Box middleCol = Ui.column()
                 .grow(1f)
                 .minWidth(0f)
-                .gap(3f)
+                .gap(4f)
                 .justifyContent(Justify.CENTER)
                 .children(nameLabel, summaryLabel);
+
+            this.leftContentGroup = Ui.row()
+                .grow(1f)
+                .minWidth(0f)
+                .gap(12f)
+                .alignItems(FlexAlign.CENTER)
+                .children(iconView, middleCol);
 
             Box rightCol = Ui.column()
                 .shrink(0f)
@@ -1046,7 +1142,7 @@ public final class MultiplayerHubView {
                 .justifyContent(Justify.CENTER)
                 .children(latencyBadge, playersLabel);
 
-            children(iconView, middleCol, rightCol);
+            children(leftContentGroup, rightCol);
         }
 
         private void update(ServerEntryModel nextModel, boolean nextSelected) {
@@ -1095,6 +1191,7 @@ public final class MultiplayerHubView {
         public void tick(float deltaSeconds, boolean instant) {
             hoverAnim.setTarget(isHovered() ? 1f : 0f);
             hoverAnim.advance(deltaSeconds, instant);
+            leftContentGroup.visual().offsetX(instant ? 0f : hoverAnim.value() * 3f);
             super.tick(deltaSeconds, instant);
         }
 
@@ -1137,7 +1234,7 @@ public final class MultiplayerHubView {
         @Override
         protected void render(SceneCanvas canvas, UiContext ctx) {
             UiTheme theme = ctx.theme();
-            SemanticPalette sem = theme.semantics();
+            boolean light = theme.isLight();
             float hT = hoverAnim.value();
             float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
             Rect r = bounds();
@@ -1149,25 +1246,29 @@ public final class MultiplayerHubView {
                 border = selected ? theme.focus() : theme.edge();
             } else if (selected) {
                 fill = ColorUtil.lerp(
-                    ColorUtil.withAlpha(theme.selectionSurface(), 0.62f),
-                    ColorUtil.withAlpha(theme.surfaceHover(), 0.80f),
+                    ColorUtil.withAlpha(theme.selectionSurface(), light ? 0.72f : 0.56f),
+                    ColorUtil.withAlpha(theme.surfaceHover(), light ? 0.82f : 0.72f),
                     hT
                 );
                 border = ColorUtil.withAlpha(theme.primary(), 0.65f);
             } else {
                 fill = ColorUtil.lerp(
-                    ColorUtil.withAlpha(theme.surface(), 0.72f),
-                    ColorUtil.withAlpha(theme.surfaceHover(), 0.72f),
+                    ColorUtil.withAlpha(theme.surface(), light ? 0.24f : 0.20f),
+                    ColorUtil.withAlpha(theme.surfaceHover(), light ? 0.62f : 0.50f),
                     hT
                 );
-                border = ColorUtil.lerp(sem.divider(), theme.edge(), hT);
+                border = ColorUtil.lerp(
+                    ColorUtil.withAlpha(theme.edge(), 0.28f),
+                    ColorUtil.withAlpha(theme.edge(), 0.72f),
+                    hT
+                );
             }
 
             canvas.surface(r, radius, fill, fill, theme.isHighContrast() ? 1.5f : 1f, border, BevelStyle.FLAT, 0, 0, 0);
 
             // Strict Fluent Selection Indicator: 3px left vertical pill ONLY when selected == true.
             if (selected) {
-                float barH = Math.max(20f, r.height() * 0.54f);
+                float barH = Math.max(22f, r.height() * 0.54f);
                 Rect indicator = new Rect(r.x() + 1f, r.y() + (r.height() - barH) * 0.5f, 3f, barH);
                 int pillColor = theme.isHighContrast() ? theme.focus() : theme.primary();
                 canvas.surface(indicator, 0f, pillColor, pillColor, 0f, 0, BevelStyle.FLAT, 0, 0, 0);

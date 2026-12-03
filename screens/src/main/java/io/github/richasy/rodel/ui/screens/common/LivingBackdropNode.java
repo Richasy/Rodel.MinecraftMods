@@ -1,0 +1,157 @@
+package io.github.richasy.rodel.ui.screens.common;
+
+import io.github.richasy.rodel.ui.core.input.UiContext;
+import io.github.richasy.rodel.ui.core.layout.UiNode;
+import io.github.richasy.rodel.ui.core.motion.SpringMotion;
+import io.github.richasy.rodel.ui.core.motion.SpringSpec;
+import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
+import io.github.richasy.rodel.ui.core.theme.ColorUtil;
+import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.screens.title.ProgressiveAtmosphereNode;
+
+import java.util.Objects;
+
+/**
+ * Pure-Java full-viewport atmospheric stage backdrop emitting
+ * {@link ProgressiveAtmosphereNode#EFFECT_ID} with contrast-calibrated scrims so screens
+ * float effortlessly over the live 4K Alpine Fjord vista or live 3D Minecraft world.
+ *
+ * <p>Honors High-Contrast (instant solid {@link UiTheme#surface()}) and reduced-motion
+ * ({@code instant == true}: zero breathing clock, zero pointer parallax) unconditionally.
+ */
+public final class LivingBackdropNode extends UiNode<LivingBackdropNode> {
+    public enum Style {
+        /**
+         * Left progressive 4-level Vulkan blur protecting left navigation &amp; header at
+         * ~66% Dark ({@code #080D14}) / ~68% Light ({@code #F2F5FA}), fading smoothly across
+         * the viewport so the right scenic vista or live world shimmers cleanly behind Acrylic cards.
+         */
+        LEFT_RAIL,
+
+        /**
+         * Gentle edge-anchored atmospheric depth vignette + subtle progressive veil leaving
+         * the living 4K alpine sky/peaks or live 3D world glowing vividly behind floating Acrylic cards.
+         */
+        CINEMATIC_STAGE
+    }
+
+    private Style style;
+    private float elapsedSeconds;
+    private boolean reducedMotion;
+    private final SpringMotion parallaxX = new SpringMotion(0f, SpringSpec.GENTLE);
+    private final SpringMotion parallaxY = new SpringMotion(0f, SpringSpec.GENTLE);
+    private final SpringMotion curtainAnim = new SpringMotion(1f, SpringSpec.GENTLE);
+
+    public LivingBackdropNode(Style style) {
+        this.style = Objects.requireNonNull(style, "style");
+        fillSize().absolute().left(0f).right(0f).top(0f).bottom(0f);
+    }
+
+    public static LivingBackdropNode leftRail() {
+        return new LivingBackdropNode(Style.LEFT_RAIL);
+    }
+
+    public static LivingBackdropNode cinematicStage() {
+        return new LivingBackdropNode(Style.CINEMATIC_STAGE);
+    }
+
+    public Style style() {
+        return style;
+    }
+
+    public LivingBackdropNode style(Style style) {
+        this.style = Objects.requireNonNull(style, "style");
+        return this;
+    }
+
+    public float elapsedSeconds() {
+        return elapsedSeconds;
+    }
+
+    public void playCurtainEntrance(boolean instant) {
+        if (instant || reducedMotion) {
+            curtainAnim.snap(1f);
+        } else {
+            curtainAnim.snap(0f);
+            curtainAnim.setTarget(1f);
+        }
+    }
+
+    @Override
+    public void tick(float deltaSeconds, boolean instant) {
+        reducedMotion = instant;
+        if (instant) {
+            parallaxX.snap(0f);
+            parallaxY.snap(0f);
+            curtainAnim.snap(1f);
+        } else {
+            elapsedSeconds += Math.max(0f, Math.min(deltaSeconds, 0.1f));
+            parallaxX.advance(deltaSeconds, false);
+            parallaxY.advance(deltaSeconds, false);
+            curtainAnim.advance(deltaSeconds, false);
+        }
+        super.tick(deltaSeconds, instant);
+    }
+
+    @Override
+    protected void render(SceneCanvas canvas, UiContext ctx) {
+        UiTheme theme = ctx.theme();
+        Rect r = bounds();
+        if (r.isEmpty()) {
+            return;
+        }
+        if (theme.isHighContrast()) {
+            canvas.shadeGradient(r, theme.surface(), theme.surface(), false);
+            return;
+        }
+
+        if (reducedMotion) {
+            parallaxX.snap(0f);
+            parallaxY.snap(0f);
+        } else {
+            parallaxX.setTarget(ctx.pointerNormX());
+            parallaxY.setTarget(ctx.pointerNormY());
+        }
+
+        boolean light = theme.isLight();
+        float styleMode = style == Style.LEFT_RAIL ? 1f : 2f;
+        int themeRgb = light
+            ? (theme.semantics().tooltipTop() & 0x00FFFFFF)
+            : (theme.semantics().overlayScrim() & 0x00FFFFFF);
+        int baseAlpha = switch (style) {
+            case LEFT_RAIL -> light ? 0xEE : 0xEA;
+            case CINEMATIC_STAGE -> light ? 0xCC : 0xC6;
+        };
+        int baseTint = (baseAlpha << 24) | themeRgb;
+        int accentGlowRgb = (light ? theme.bevelHighlight() : theme.ink()) & 0x00FFFFFF;
+
+        canvas.customEffect(
+            r,
+            ProgressiveAtmosphereNode.EFFECT_ID,
+            new ProgressiveAtmosphereNode.Payload(
+                baseTint,
+                accentGlowRgb,
+                styleMode,
+                elapsedSeconds,
+                reducedMotion ? 0f : parallaxX.value(),
+                reducedMotion ? 0f : parallaxY.value(),
+                Math.max(0f, Math.min(1f, curtainAnim.value())),
+                light
+            )
+        );
+
+        // Smooth top atmospheric depth veil protecting floating frameless header typography & section
+        // headlines over bright alpine clouds/snow while keeping the vista vivid immediately below.
+        float topBandH = Math.min(156f, r.height() * 0.25f);
+        if (topBandH > 1f) {
+            int veilBase = (0xFF << 24) | themeRgb;
+            float startAlpha = style == Style.CINEMATIC_STAGE
+                ? (light ? 0.80f : 0.76f)
+                : (light ? 0.72f : 0.68f);
+            int topStart = ColorUtil.withAlpha(veilBase, startAlpha);
+            int topEnd = ColorUtil.withAlpha(veilBase, 0f);
+            canvas.shadeGradient(new Rect(r.x(), r.y(), r.width(), topBandH), topStart, topEnd, false);
+        }
+    }
+}

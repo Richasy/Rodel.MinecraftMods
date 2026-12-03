@@ -7,7 +7,6 @@ import io.github.richasy.rodel.ui.core.scene.TextureHandle;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
-import io.github.richasy.rodel.ui.mc.api.RodelScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.TextureRegistry;
 import io.github.richasy.rodel.ui.screens.packs.PackEntryModel;
@@ -62,7 +61,7 @@ import java.util.stream.Stream;
  * GPU texture cleanup, watches {@code packDir} for live filesystem additions, and supports OS
  * drag-and-drop via {@link #onFilesDrop(List)}.
  */
-public final class RodelPackSelectionScreen extends RodelScreen {
+public final class RodelPackSelectionScreen extends RodelBackdropScreen {
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI");
     private static final Identifier DEFAULT_ICON = Identifier.withDefaultNamespace("textures/misc/unknown_pack.png");
     private static final long RELOAD_COOLDOWN_TICKS = 20L;
@@ -188,6 +187,11 @@ public final class RodelPackSelectionScreen extends RodelScreen {
             syncPacksToState(false);
         }
         return PackManagerView.compose(state, logicalWidth, logicalHeight);
+    }
+
+    @Override
+    protected void playEntranceOnce(Box root) {
+        PackManagerView.playEntrance(root, uiRoot().motion(), isHighContrast());
     }
 
     @Override

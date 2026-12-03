@@ -118,7 +118,7 @@ public final class RodelTitleScreen extends TitleScreen {
         }
         builtDensity = TitleScreenView.classifyDensity(w, h);
         Box tree = TitleScreenView.compose(state, w, h);
-        host.attachTree(tree, first ? host.resolveTheme(minecraft, currentTheme) : null);
+        host.attachTree(tree, first ? host.resolveTheme(minecraft, currentTheme) : null, w, h);
         if (!playedEntrance) {
             TitleScreenView.playEntrance(tree, host.uiRoot().motion(), isHighContrast());
             playedEntrance = true;

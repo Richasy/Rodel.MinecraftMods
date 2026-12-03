@@ -14,6 +14,7 @@ import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
+import io.github.richasy.rodel.ui.core.theme.SemanticPalette;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import org.jspecify.annotations.Nullable;
 
@@ -58,9 +59,13 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
         }
     }
 
+    private static final SpringSpec CRISP_HOVER = new SpringSpec(520f, 0.96f, 0.002f);
+
     private List<Item<T>> items = List.of();
     private @Nullable T selectedId;
     private float itemHeight = 38f;
+    private boolean customItemHeight;
+    private boolean frameless;
     private float fontSize = 13.5f;
     private float iconSize = 16.5f;
     private @Nullable Consumer<T> onSelect;
@@ -98,8 +103,28 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
     }
 
     public NavRail<T> itemHeight(float height) {
+        this.customItemHeight = true;
         this.itemHeight = Math.max(28f, height);
         rebuildItems();
+        return this;
+    }
+
+    public boolean isFrameless() {
+        return frameless;
+    }
+
+    public NavRail<T> frameless(boolean frameless) {
+        if (this.frameless != frameless) {
+            this.frameless = frameless;
+            if (!customItemHeight) {
+                this.itemHeight = frameless ? 42f : 38f;
+            }
+            this.fontSize = frameless ? 14.5f : 13.5f;
+            this.iconSize = frameless ? 17f : 16.5f;
+            gap(frameless ? 4f : 2f);
+            padding(6f, frameless ? 8f : 6f);
+            rebuildItems();
+        }
         return this;
     }
 
@@ -221,7 +246,7 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
 
     private final class NavItemNode extends UiNode<NavItemNode> {
         private final int index;
-        private final SpringMotion hoverAnim = new SpringMotion(0f, SpringSpec.STIFF);
+        private final SpringMotion hoverAnim = new SpringMotion(0f, CRISP_HOVER);
 
         private NavItemNode(int index) {
             this.index = index;
@@ -283,10 +308,11 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
         @Override
         protected void render(SceneCanvas canvas, UiContext ctx) {
             UiTheme theme = ctx.theme();
+            SemanticPalette sem = theme.semantics();
             Item<T> item = item();
             boolean selected = isSelected();
             float hT = hoverAnim.value();
-            float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
+            float radius = theme.isHighContrast() ? 0f : (frameless ? 5f : theme.cornerRadius());
             Rect r = bounds();
 
             int fill = 0;
@@ -299,6 +325,16 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
                     fill = theme.surfaceHover();
                     border = theme.edge();
                 }
+            } else if (frameless) {
+                if (selected) {
+                    int baseTint = ColorUtil.withAlpha(sem.editorialWash(), theme.isLight() ? 0.14f : 0.13f);
+                    int hoverTint = ColorUtil.withAlpha(sem.editorialWash(), theme.isLight() ? 0.20f : 0.18f);
+                    fill = ColorUtil.lerp(baseTint, hoverTint, hT);
+                    border = ColorUtil.withAlpha(sem.editorialBorder(), theme.isLight() ? 0.22f : 0.18f);
+                } else if (hT > 0.01f) {
+                    fill = ColorUtil.withAlpha(sem.editorialWash(), hT * 0.11f);
+                    border = ColorUtil.withAlpha(sem.editorialBorder(), hT * 0.14f);
+                }
             } else {
                 if (selected) {
                     fill = ColorUtil.lerp(
@@ -309,12 +345,13 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
                     border = ColorUtil.withAlpha(theme.edge(), 0.35f);
                 } else if (hT > 0.01f) {
                     fill = ColorUtil.withAlpha(theme.surfaceHover(), hT * 0.62f);
-                    border = ColorUtil.withAlpha(theme.semantics().divider(), hT * 0.5f);
+                    border = ColorUtil.withAlpha(sem.divider(), hT * 0.5f);
                 }
             }
 
             if ((fill >>> 24) > 0 || (border >>> 24) > 0) {
-                canvas.surface(r, radius, fill, fill, (border >>> 24) > 0 ? 1f : 0f, border, BevelStyle.FLAT, 0, 0, 0);
+                float bw = (border >>> 24) > 0 ? (frameless && !theme.isHighContrast() ? 0.75f : 1f) : 0f;
+                canvas.surface(r, radius, fill, fill, bw, border, BevelStyle.FLAT, 0, 0, 0);
             }
 
             // Strict Fluent Selection Indicator discipline: 3px vertical left pill ONLY when selected == true!
@@ -322,7 +359,8 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
                 float barH = Math.max(14f, r.height() * 0.48f);
                 Rect indicator = new Rect(r.x() + 1f, r.y() + (r.height() - barH) * 0.5f, 3f, barH);
                 int pillCol = theme.isHighContrast() ? theme.focus() : theme.primary();
-                canvas.surface(indicator, 0f, pillCol, pillCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                float pillRadius = frameless && !theme.isHighContrast() ? 1.5f : 0f;
+                canvas.surface(indicator, pillRadius, pillCol, pillCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             }
 
             int textInk;
@@ -331,17 +369,24 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
                 textInk = theme.quiet();
                 iconInk = theme.quiet();
             } else if (selected) {
-                textInk = theme.isHighContrast() ? theme.selectionInk() : theme.ink();
+                textInk = theme.isHighContrast()
+                    ? theme.selectionInk()
+                    : (frameless ? sem.editorialInkActive() : theme.ink());
                 iconInk = theme.isHighContrast() ? theme.selectionInk() : theme.primary();
+            } else if (frameless && !theme.isHighContrast()) {
+                textInk = ColorUtil.lerp(sem.editorialInk(), sem.editorialInkActive(), hT);
+                iconInk = ColorUtil.lerp(sem.editorialIcon(), sem.editorialInkActive(), hT);
             } else {
                 textInk = ColorUtil.lerp(theme.muted(), theme.ink(), hT);
                 iconInk = ColorUtil.lerp(theme.muted(), theme.ink(), hT);
             }
 
+            // Visual-only horizontal micro-glide in frameless mode (hitbox & focus ring stay stationary).
+            float glide = (frameless && !theme.isHighContrast()) ? hT * 3.5f : 0f;
             float cy = r.y() + r.height() * 0.5f;
-            float cx = r.x() + 14f;
+            float cx = r.x() + (frameless ? 15f : 14f) + glide;
             canvas.icon(item.icon(), cx, cy - iconSize * 0.5f, iconSize, iconInk);
-            cx += iconSize + 10f;
+            cx += iconSize + (frameless ? 12f : 10f);
 
             float rightLimit = r.right() - 10f;
             String badge = item.badgeText();

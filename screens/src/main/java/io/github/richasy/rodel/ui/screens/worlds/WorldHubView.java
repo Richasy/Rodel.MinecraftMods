@@ -4,10 +4,10 @@ import io.github.richasy.rodel.ui.core.input.CursorShape;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.FlexAlign;
-import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.layout.TrackSize;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
+import io.github.richasy.rodel.ui.core.motion.MotionController;
 import io.github.richasy.rodel.ui.core.motion.SpringMotion;
 import io.github.richasy.rodel.ui.core.motion.SpringSpec;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
@@ -22,6 +22,8 @@ import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.ComboBox;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton.Variant;
 import io.github.richasy.rodel.ui.core.widget.EmptyState;
 import io.github.richasy.rodel.ui.core.widget.ImageView;
 import io.github.richasy.rodel.ui.core.widget.InfoBar;
@@ -30,23 +32,27 @@ import io.github.richasy.rodel.ui.core.widget.ModalDialog;
 import io.github.richasy.rodel.ui.core.widget.ProgressBar;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
-import io.github.richasy.rodel.ui.core.widget.SettingGroupCard;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
+import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * Declarative Master-Detail desktop workbench for Singleplayer Worlds.
- * Replaces vanilla's narrow flat list + bottom button strip with live search, sorting,
- * game-mode filtering, double-click launch, inline Rename/Delete modal dialogs,
- * and a rich selected-world detail inspector honoring Fluent Selection Indicator discipline.
+ * Living Game UI World Showcase workbench for Singleplayer Worlds.
+ * Floats frosted Vulkan Acrylic master-detail glass panes over the breathing 4K Alpine Fjord
+ * vista with frameless editorial chrome, sculpted hero CTA, inline Rename/Delete modal dialogs,
+ * lightweight micro-gliding world cards, and strict Fluent Selection Indicator discipline.
  */
 public final class WorldHubView {
     private static final String RENAME_MODAL_ID = "world-rename-modal";
@@ -54,89 +60,95 @@ public final class WorldHubView {
 
     private WorldHubView() {}
 
+    /**
+     * Plays the 3-layer staggered workbench entrance choreography on initial screen open.
+     */
+    public static void playEntrance(Box root, MotionController motion, boolean instant) {
+        ScreenMotion.playBackdropCurtain(root.findById("world-hub-backdrop"), instant);
+        ScreenMotion.playWorkbenchEntrance(
+            motion,
+            root.findById("world-hub-header"),
+            root.findById("world-hub-master"),
+            root.findById("world-hub-inspector"),
+            instant
+        );
+    }
+
     public static Box compose(WorldHubState state, float logicalWidth, float logicalHeight) {
         boolean compact = logicalWidth < 960f;
         boolean stacked = logicalWidth < 860f;
+        float outerPadX = compact ? 16f : 28f;
+        float outerPadBottom = compact ? 16f : 26f;
+        float paneGap = compact ? 14f : 20f;
         WorldHubStrings strings = state.strings();
+
+        LivingBackdropNode backdrop = LivingBackdropNode.cinematicStage()
+            .id("world-hub-backdrop");
 
         Box root = Ui.column()
             .id("world-hub-root")
-            .fillSize()
-            .background(UiTheme::surfaceBottomSheen);
+            .fillSize();
 
         boolean[] syncing = {false};
-        Runnable[] syncInspectorRef = new Runnable[1];
+        SyncSlot inspectorSyncSlot = new SyncSlot();
 
-        // --- 1. Header Controls ---
+        // --- 1. Frameless Floating Editorial Header ---
         Badge totalCountBadge = Ui.badge(strings.formatWorldCount(state.worlds().get().size()), Badge.Tone.INFO)
             .id("world-hub-count-badge")
             .icon(IconId.WORLD);
 
         TextInput searchBox = Ui.searchBox(strings.searchPlaceholder())
             .id("world-hub-search")
+            .frosted(true)
             .text(state.searchQuery().get())
             .shortcutHint("Ctrl+F")
-            .width(compact ? 176f : 244f);
+            .width(compact ? 148f : 224f);
 
         ComboBox<WorldSortMode> sortCombo = Ui.comboBox(buildSortItems(strings), state.sortMode().get())
             .id("world-hub-sort")
-            .width(compact ? 140f : 164f);
+            .width(compact ? 128f : 156f);
 
-        BevelButton refreshButton = Ui.iconButton(IconId.REFRESH, strings.refreshTooltip())
+        EditorialButton refreshButton = Ui.editorialButton(strings.refreshTooltip())
             .id("world-hub-refresh")
-            .subtle()
-            .size(34f, 34f)
+            .variant(Variant.MINIMAL_ICON)
+            .icon(IconId.REFRESH)
+            .tooltip(strings.refreshTooltip())
+            .size(38f, 38f)
+            .iconSize(17.5f)
+            .shrink(0f)
             .onClick(state::invokeRefresh);
 
-        BevelButton createButton = Ui.accentButton(strings.createNewWorldLabel())
+        EditorialButton createButton = Ui.editorialButton(strings.createNewWorldLabel())
             .id("world-hub-create")
-            .leadingIcon(IconId.ADD)
-            .fontSize(13f)
-            .height(34f)
-            .horizontalPadding(compact ? 12f : 14f)
+            .variant(Variant.MATTE_OUTLINE)
+            .icon(IconId.ADD)
+            .fontSize(compact ? 12.5f : 13.5f)
+            .iconSize(15.5f)
+            .height(38f)
+            .shrink(0f)
             .onClick(state::invokeCreateNewWorld);
 
         boolean initialDark = state.themeMode().get() == ThemeMode.DARK;
         String initialThemeTip = initialDark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-        BevelButton themeButton = Ui.iconButton(
-            initialDark ? IconId.THEME_LIGHT : IconId.THEME_DARK,
-            initialThemeTip
-        )
-            .id("world-hub-theme-toggle")
-            .subtle()
-            .size(34f, 34f)
-            .onClick(state::invokeToggleTheme);
+        EditorialButton themeButton = EditorialHeader.createThemeToggle(
+            "world-hub-theme-toggle",
+            initialDark,
+            initialThemeTip,
+            state::invokeToggleTheme
+        );
 
-        Box headerBar = Ui.row()
+        Box headerBar = EditorialHeader.builder(strings.title())
             .id("world-hub-header")
-            .widthPercent(1f)
-            .height(56f)
-            .shrink(0f)
-            .padding(16f, 0f, 16f, 0f)
-            .gap(10f)
-            .alignItems(FlexAlign.CENTER)
-            .background(UiTheme::surfaceTopSheen)
-            .children(
-                Ui.subtleButton(strings.backLabel())
-                    .id("world-hub-back")
-                    .leadingIcon(IconId.ARROW_LEFT)
-                    .height(34f)
-                    .horizontalPadding(12f)
-                    .onClick(state::invokeBack),
-                Ui.label(strings.title())
-                    .id("world-hub-title")
-                    .fontRole(FontRole.UI_BOLD)
-                    .fontSize(16.5f),
-                totalCountBadge,
-                Ui.spacer(),
-                searchBox,
-                sortCombo,
-                refreshButton,
-                createButton,
-                themeButton
-            );
+            .titleId("world-hub-title")
+            .eyebrow("SINGLEPLAYER")
+            .compact(compact)
+            .horizontalPadding(outerPadX)
+            .badge(totalCountBadge)
+            .backButton("world-hub-back", strings.backLabel(), state::invokeBack)
+            .rightContent(searchBox, sortCombo, refreshButton, createButton, themeButton)
+            .build();
 
-        // --- 2. Filter Strip ---
+        // --- 2. Floating Filter Strip ---
         int[] lastFilterCounts = computeFilterCounts(state);
         SegmentedControl<WorldFilterMode> filterControl = Ui.segmented(
             buildFilterItems(strings, lastFilterCounts),
@@ -153,22 +165,20 @@ public final class WorldHubView {
         Box filterStrip = Ui.row()
             .id("world-hub-filter-strip")
             .widthPercent(1f)
-            .height(48f)
             .shrink(0f)
-            .padding(16f, 0f, 16f, 0f)
+            .padding(outerPadX, 4f, outerPadX, 12f)
             .gap(12f)
             .alignItems(FlexAlign.CENTER)
-            .background(UiTheme::surfaceTopSheen)
             .children(filterControl, Ui.spacer(), filteredSummaryLabel);
 
-        // --- 3. Left Master Pane (World List, Loading, Error, Empty States) ---
+        // --- 3. Left Floating Acrylic Master Pane (World List, Loading, Error, Empty States) ---
         ProgressBar loadingProgress = Ui.indeterminateProgressBar()
             .id("world-hub-loading-bar")
             .width(240f);
         Box loadingPanel = Ui.column()
             .id("world-hub-loading")
             .widthPercent(1f)
-            .padding(24f, 40f)
+            .padding(24f, 44f)
             .gap(12f)
             .alignItems(FlexAlign.CENTER)
             .children(
@@ -203,13 +213,13 @@ public final class WorldHubView {
             .id("world-hub-rows")
             .widthPercent(1f)
             .shrink(0f)
-            .gap(6f);
+            .gap(8f);
 
         Box listContent = Ui.column()
             .id("world-hub-list-content")
             .widthPercent(1f)
             .shrink(0f)
-            .padding(16f, 14f, 16f, 18f)
+            .padding(12f, 12f, 12f, 14f)
             .gap(10f)
             .children(loadingPanel, errorBar, emptyNoWorlds, emptyNoMatches, rowsContainer);
 
@@ -218,18 +228,18 @@ public final class WorldHubView {
             .fillSize()
             .children(listContent);
 
-        Box masterPane = Ui.column()
+        AcrylicPane masterPane = new AcrylicPane()
             .id("world-hub-master")
             .minWidth(0f)
             .minHeight(0f)
             .children(masterScroll);
         if (stacked) {
-            masterPane.widthPercent(1f).grow(55f);
+            masterPane.widthPercent(1f).grow(50f);
         } else {
-            masterPane.heightPercent(1f).grow(58f);
+            masterPane.heightPercent(1f).grow(44f);
         }
 
-        // --- 4. Right Detail Inspector Pane ---
+        // --- 4. Right Floating Hero World Showcase Pane ---
         EmptyState inspectorEmpty = Ui.emptyState(
             IconId.WORLD,
             strings.noSelectionTitle(),
@@ -239,20 +249,22 @@ public final class WorldHubView {
 
         ImageView detailIcon = Ui.image(null)
             .id("world-detail-icon")
-            .size(72f, 72f)
+            .size(88f, 88f)
             .shrink(0f)
             .fallbackIcon(IconId.WORLD);
+
+        ThumbnailFrame detailIconFrame = new ThumbnailFrame(88f, 88f, detailIcon);
 
         Label detailName = Ui.label("")
             .id("world-detail-name")
             .fontRole(FontRole.UI_BOLD)
-            .fontSize(18f)
+            .fontSize(compact ? 21f : 24f)
             .widthPercent(1f);
 
         Label detailFolder = Ui.label("")
             .id("world-detail-folder")
             .fontRole(FontRole.UI_REGULAR)
-            .fontSize(12f)
+            .fontSize(12.5f)
             .widthPercent(1f)
             .muted();
 
@@ -267,14 +279,14 @@ public final class WorldHubView {
             .id("world-detail-header")
             .widthPercent(1f)
             .shrink(0f)
-            .gap(14f)
+            .gap(18f)
             .alignItems(FlexAlign.CENTER)
             .children(
-                detailIcon,
+                detailIconFrame,
                 Ui.column()
                     .grow(1f)
                     .minWidth(0f)
-                    .gap(4f)
+                    .gap(6f)
                     .children(detailName, detailFolder, detailBadgesRow)
             );
 
@@ -282,12 +294,15 @@ public final class WorldHubView {
             .id("world-detail-warning")
             .closable(false);
 
-        BevelButton playButton = Ui.accentButton("")
+        EditorialButton playButton = Ui.editorialButton("")
             .id("world-detail-play")
-            .leadingIcon(IconId.PLAY)
+            .variant(Variant.PRIMARY_SOLID)
+            .icon(IconId.PLAY)
+            .iconSize(17f)
+            .metaRight("ENTER")
             .widthPercent(1f)
-            .height(42f)
-            .fontSize(14.5f)
+            .height(52f)
+            .fontSize(16.5f)
             .onClick(() -> {
                 WorldEntryModel selected = state.selectedWorld();
                 if (selected != null && selected.primaryActionActive()) {
@@ -297,29 +312,39 @@ public final class WorldHubView {
 
         Label metaLastPlayedValue = Ui.label("")
             .id("world-detail-meta-last-played")
-            .fontRole(FontRole.UI_SEMIBOLD)
-            .fontSize(12.5f);
+            .fontRole(FontRole.UI_BOLD)
+            .fontSize(13.5f)
+            .widthPercent(1f);
         Label metaVersionValue = Ui.label("")
             .id("world-detail-meta-version")
-            .fontRole(FontRole.UI_SEMIBOLD)
-            .fontSize(12.5f);
+            .fontRole(FontRole.UI_BOLD)
+            .fontSize(13.5f)
+            .widthPercent(1f);
         Label metaGameModeValue = Ui.label("")
             .id("world-detail-meta-gamemode")
-            .fontRole(FontRole.UI_SEMIBOLD)
-            .fontSize(12.5f);
+            .fontRole(FontRole.UI_BOLD)
+            .fontSize(13.5f)
+            .widthPercent(1f);
 
-        SettingGroupCard metadataCard = Ui.settingGroup(strings.detailsSectionTitle())
+        Box metadataStrip = Ui.row()
             .id("world-detail-meta-card")
-            .row(
-                createMetaRow(strings.lastPlayedLabel(), metaLastPlayedValue),
-                createMetaRow(strings.versionLabel(), metaVersionValue),
-                createMetaRow(strings.gameModeLabel(), metaGameModeValue)
+            .widthPercent(1f)
+            .shrink(0f)
+            .padding(2f, 4f, 2f, 4f)
+            .gap(14f)
+            .alignItems(FlexAlign.CENTER)
+            .children(
+                createStatBlock(strings.lastPlayedLabel(), metaLastPlayedValue),
+                createVerticalHairline(),
+                createStatBlock(strings.versionLabel(), metaVersionValue),
+                createVerticalHairline(),
+                createStatBlock(strings.gameModeLabel(), metaGameModeValue)
             );
 
         BevelButton renameButton = Ui.button(strings.renameAction())
             .id("world-detail-rename")
             .leadingIcon(IconId.EDIT)
-            .height(36f)
+            .height(38f)
             .fontSize(13f)
             .onClick(() -> {
                 WorldEntryModel selected = state.selectedWorld();
@@ -332,7 +357,7 @@ public final class WorldHubView {
         BevelButton backupButton = Ui.button(strings.backupAction())
             .id("world-detail-backup")
             .leadingIcon(IconId.BACKUP)
-            .height(36f)
+            .height(38f)
             .fontSize(13f)
             .onClick(() -> {
                 WorldEntryModel selected = state.selectedWorld();
@@ -344,7 +369,7 @@ public final class WorldHubView {
         BevelButton openFolderButton = Ui.button(strings.openFolderAction())
             .id("world-detail-folder-btn")
             .leadingIcon(IconId.FOLDER_OPEN)
-            .height(36f)
+            .height(38f)
             .fontSize(13f)
             .onClick(() -> {
                 WorldEntryModel selected = state.selectedWorld();
@@ -356,7 +381,7 @@ public final class WorldHubView {
         BevelButton recreateButton = Ui.button(strings.recreateAction())
             .id("world-detail-recreate")
             .leadingIcon(IconId.COPY)
-            .height(36f)
+            .height(38f)
             .fontSize(13f)
             .onClick(() -> {
                 WorldEntryModel selected = state.selectedWorld();
@@ -369,7 +394,7 @@ public final class WorldHubView {
             .id("world-detail-actions-grid")
             .widthPercent(1f)
             .shrink(0f)
-            .gap(8f)
+            .gap(10f)
             .children(renameButton, backupButton, openFolderButton, recreateButton);
 
         BevelButton moreEditButton = Ui.subtleButton(strings.moreEditAction())
@@ -401,20 +426,23 @@ public final class WorldHubView {
                 }
             });
 
+        float detailPad = compact ? 18f : 24f;
         Box detailContent = Ui.column()
             .id("world-hub-inspector-detail")
             .widthPercent(1f)
             .shrink(0f)
-            .padding(20f, 18f, 20f, 20f)
-            .gap(14f)
+            .padding(detailPad, detailPad, detailPad, detailPad)
+            .gap(16f)
             .children(
                 detailHeader,
                 detailWarningBar,
                 playButton,
-                metadataCard,
+                createHorizontalHairline(),
+                metadataStrip,
+                createHorizontalHairline(),
                 quickActionsGrid,
                 moreEditButton,
-                Ui.divider(),
+                createHorizontalHairline(),
                 deleteButton
             );
 
@@ -429,16 +457,15 @@ public final class WorldHubView {
             .fillSize()
             .children(inspectorWrapper);
 
-        Box inspectorPane = Ui.column()
+        AcrylicPane inspectorPane = new AcrylicPane()
             .id("world-hub-inspector")
             .minWidth(0f)
             .minHeight(0f)
-            .background(UiTheme::surfaceTopSheen)
             .children(inspectorScroll);
         if (stacked) {
-            inspectorPane.widthPercent(1f).grow(45f);
+            inspectorPane.widthPercent(1f).grow(50f);
         } else {
-            inspectorPane.heightPercent(1f).grow(42f);
+            inspectorPane.heightPercent(1f).grow(56f);
         }
 
         // --- 5. Inspector & Row List Synchronization ---
@@ -519,13 +546,11 @@ public final class WorldHubView {
             moreEditButton.enabled(selected.canEdit());
             deleteButton.enabled(selected.canDelete());
         };
-        syncInspectorRef[0] = syncInspector;
+        inspectorSyncSlot.action = syncInspector;
 
         Consumer<String> selectWorldInPlace = levelId -> {
             state.selectWorld(levelId);
-            if (syncInspectorRef[0] != null) {
-                syncInspectorRef[0].run();
-            }
+            inspectorSyncSlot.run();
         };
 
         Runnable syncAll = () -> {
@@ -554,7 +579,7 @@ public final class WorldHubView {
 
                 boolean dark = state.themeMode().get() == ThemeMode.DARK;
                 String tip = dark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-                themeButton.leadingIcon(dark ? IconId.THEME_LIGHT : IconId.THEME_DARK).label(tip).tooltip(tip);
+                EditorialHeader.syncThemeToggle(themeButton, dark, tip);
 
                 loadingPanel.visible(isLoading);
                 errorBar.message(state.loadError().get());
@@ -644,25 +669,22 @@ public final class WorldHubView {
             syncAll.run();
         });
 
-        // --- 7. Compose Master-Detail Split Body ---
-        Box splitDivider = stacked
-            ? Ui.box().widthPercent(1f).height(1f).shrink(0f).background(t -> t.semantics().divider())
-            : Ui.box().width(1f).heightPercent(1f).shrink(0f).background(t -> t.semantics().divider());
-
+        // --- 7. Compose Floating Master-Detail Body ---
         Box bodyContainer = (stacked ? Ui.column() : Ui.row())
             .id("world-hub-body")
             .widthPercent(1f)
             .grow(1f)
             .minHeight(0f)
-            .children(masterPane, splitDivider, inspectorPane);
+            .padding(outerPadX, 0f, outerPadX, outerPadBottom)
+            .gap(paneGap)
+            .children(masterPane, inspectorPane);
 
         syncAll.run();
 
         return root.children(
+            backdrop,
             headerBar,
-            Ui.box().widthPercent(1f).height(1f).shrink(0f).background(t -> t.semantics().divider()),
             filterStrip,
-            Ui.box().widthPercent(1f).height(1f).shrink(0f).background(t -> t.semantics().divider()),
             bodyContainer
         );
     }
@@ -686,7 +708,7 @@ public final class WorldHubView {
             .widthPercent(1f)
             .validator(text -> text.trim().isEmpty() ? strings.renameErrorEmpty() : null);
 
-        ModalDialog[] modalRef = new ModalDialog[1];
+        ModalSlot modalSlot = new ModalSlot();
         Runnable attemptCommit = () -> {
             String trimmed = nameInput.text().trim();
             if (trimmed.isEmpty()) {
@@ -694,8 +716,8 @@ public final class WorldHubView {
                 return;
             }
             errorLabel.visible(false);
-            if (modalRef[0] != null) {
-                modalRef[0].dismiss();
+            if (modalSlot.dialog != null) {
+                modalSlot.dialog.dismiss();
             }
             state.invokeRenameWorld(world.levelId(), trimmed);
         };
@@ -721,7 +743,7 @@ public final class WorldHubView {
             .body(body)
             .secondaryAction(strings.cancelLabel(), null)
             .primaryAction(strings.renameConfirm(), attemptCommit, false);
-        modalRef[0] = modal;
+        modalSlot.dialog = modal;
 
         modal.openOn(uiRoot, RENAME_MODAL_ID, true, null);
         uiRoot.focus(nameInput);
@@ -765,22 +787,39 @@ public final class WorldHubView {
         modal.openOn(uiRoot, DELETE_MODAL_ID, true, null);
     }
 
-    private static Box createMetaRow(String label, Label valueLabel) {
-        return Ui.row()
-            .widthPercent(1f)
-            .minHeight(36f)
-            .shrink(0f)
-            .padding(14f, 6f, 14f, 6f)
-            .gap(12f)
-            .alignItems(FlexAlign.CENTER)
-            .justifyContent(Justify.SPACE_BETWEEN)
+    private static Box createStatBlock(String label, Label valueLabel) {
+        return Ui.column()
+            .grow(1f)
+            .minWidth(0f)
+            .gap(4f)
             .children(
-                Ui.label(label)
-                    .fontRole(FontRole.UI_REGULAR)
-                    .fontSize(12.5f)
+                Ui.label(label.toUpperCase(Locale.ROOT))
+                    .fontRole(FontRole.UI_SEMIBOLD)
+                    .fontSize(10.5f)
+                    .widthPercent(1f)
                     .muted(),
                 valueLabel
             );
+    }
+
+    private static Box createHorizontalHairline() {
+        return Ui.box()
+            .widthPercent(1f)
+            .height(1f)
+            .shrink(0f)
+            .background(t -> t.isHighContrast()
+                ? t.edge()
+                : ColorUtil.withAlpha(t.semantics().divider(), 0.72f));
+    }
+
+    private static Box createVerticalHairline() {
+        return Ui.box()
+            .width(1f)
+            .height(30f)
+            .shrink(0f)
+            .background(t -> t.isHighContrast()
+                ? t.edge()
+                : ColorUtil.withAlpha(t.semantics().divider(), 0.72f));
     }
 
     private static Badge buildCompatibilityBadge(WorldEntryModel world, WorldHubStrings strings) {
@@ -866,15 +905,112 @@ public final class WorldHubView {
         return sb.toString();
     }
 
+    private static final class SyncSlot {
+        private @Nullable Runnable action;
+
+        private void run() {
+            if (action != null) {
+                action.run();
+            }
+        }
+    }
+
+    private static final class ModalSlot {
+        private @Nullable ModalDialog dialog;
+    }
+
+    /**
+     * Single-surface floating Vulkan Acrylic glass pane with grounded outer shadow, crisp 1px edge,
+     * and subtle top specular highlight. Collapses cleanly to solid opaque high-contrast surface.
+     */
+    private static final class AcrylicPane extends UiNode<AcrylicPane> {
+        private AcrylicPane() {
+            column();
+        }
+
+        @Override
+        protected void render(SceneCanvas canvas, UiContext ctx) {
+            UiTheme theme = ctx.theme();
+            Rect r = bounds();
+            if (r.isEmpty()) {
+                return;
+            }
+            if (theme.isHighContrast()) {
+                canvas.surface(r, 0f, theme.surface(), theme.surface(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
+                return;
+            }
+            float radius = theme.cornerRadius();
+            if (theme.acrylicBlurRadius() > 0f) {
+                canvas.shadow(r, radius, 14f, 0f, 0f, 5f, ColorUtil.withAlpha(theme.shadow(), 0.45f), false, false);
+                int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.78f : 0.72f);
+                canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
+                int border = ColorUtil.withAlpha(theme.edge(), 0.75f);
+                canvas.surface(r, radius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            } else {
+                int bg = ColorUtil.withAlpha(theme.surface(), 0.88f);
+                int border = ColorUtil.withAlpha(theme.edge(), 0.72f);
+                canvas.surface(r, radius, bg, bg, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            }
+            if (r.width() > 2f && r.height() > 2f) {
+                int topSpecular = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.70f : 0.32f);
+                canvas.surface(
+                    new Rect(r.x() + 1f, r.y() + 1f, r.width() - 2f, 1f),
+                    0f,
+                    topSpecular,
+                    topSpecular,
+                    0f,
+                    0,
+                    BevelStyle.FLAT,
+                    0,
+                    0,
+                    0
+                );
+            }
+        }
+    }
+
+    /**
+     * Subtle contact-shadow frame elevating hero world thumbnails inside the frosted showcase card.
+     */
+    private static final class ThumbnailFrame extends UiNode<ThumbnailFrame> {
+        private ThumbnailFrame(float w, float h, ImageView imageView) {
+            size(w, h);
+            shrink(0f);
+            add(imageView);
+        }
+
+        @Override
+        protected void render(SceneCanvas canvas, UiContext ctx) {
+            UiTheme theme = ctx.theme();
+            Rect r = bounds();
+            if (theme.isHighContrast() || r.isEmpty()) {
+                return;
+            }
+            canvas.shadow(
+                r,
+                theme.cornerRadius(),
+                10f,
+                0f,
+                0f,
+                3f,
+                ColorUtil.withAlpha(theme.shadow(), 0.50f),
+                false,
+                false
+            );
+        }
+    }
+
     /**
      * Interactive saved-world row implementing strict Fluent Selection Indicator discipline:
-     * the 3px vertical left pill renders strictly on the active {@code selected == true} row,
-     * single-click selects without tearing down the row, and double-click launches immediately.
+     * lightweight translucent hover wash inside the frosted pane, subtle +3px horizontal visual
+     * micro-glide on the inner content (keeping the outer hitbox stationary), 3px vertical left
+     * pill strictly on {@code selected == true}, and double-click launch.
      */
     private static final class WorldRowNode extends UiNode<WorldRowNode> {
         private final WorldEntryModel model;
         private final WorldHubState state;
         private final Consumer<String> onSelect;
+        private final Box contentGroup;
         private final SpringMotion hoverAnim = new SpringMotion(0f, SpringSpec.STIFF);
 
         private WorldRowNode(
@@ -889,14 +1025,13 @@ public final class WorldHubView {
 
             row();
             widthPercent(1f);
-            minHeight(72f);
+            minHeight(76f);
             shrink(0f);
             padding(14f, 10f, 14f, 10f);
-            gap(12f);
             alignItems(FlexAlign.CENTER);
 
             ImageView icon = Ui.image(model.iconHandle())
-                .size(48f, 48f)
+                .size(56f, 56f)
                 .shrink(0f)
                 .fallbackIcon(IconId.WORLD);
 
@@ -908,9 +1043,10 @@ public final class WorldHubView {
                 .children(
                     Ui.label(model.levelName())
                         .fontRole(FontRole.UI_BOLD)
-                        .fontSize(14.5f)
+                        .fontSize(15.5f)
                         .shrink(1f)
-                        .minWidth(0f),
+                        .minWidth(0f)
+                        .color(t -> isSelected() && t.isHighContrast() ? t.selectionInk() : t.ink()),
                     Ui.badge(model.gameModeLabel(), toneForGameMode(model))
                 );
 
@@ -942,16 +1078,22 @@ public final class WorldHubView {
                 .fontRole(FontRole.UI_REGULAR)
                 .fontSize(12f)
                 .widthPercent(1f)
-                .muted();
+                .color(t -> isSelected() && t.isHighContrast() ? t.selectionInk() : t.muted());
 
             Box textColumn = Ui.column()
                 .grow(1f)
                 .minWidth(0f)
-                .gap(4f)
+                .gap(5f)
                 .children(titleLine, metaLabel);
 
-            add(icon);
-            add(textColumn);
+            this.contentGroup = Ui.row()
+                .grow(1f)
+                .minWidth(0f)
+                .gap(14f)
+                .alignItems(FlexAlign.CENTER)
+                .children(icon, textColumn);
+
+            add(contentGroup);
         }
 
         private WorldEntryModel model() {
@@ -981,6 +1123,7 @@ public final class WorldHubView {
         public void tick(float deltaSeconds, boolean instant) {
             hoverAnim.setTarget(isHovered() ? 1f : 0f);
             hoverAnim.advance(deltaSeconds, instant);
+            contentGroup.visual().offsetX(instant ? 0f : hoverAnim.value() * 3f);
             super.tick(deltaSeconds, instant);
         }
 
@@ -1022,6 +1165,7 @@ public final class WorldHubView {
         protected void render(SceneCanvas canvas, UiContext ctx) {
             UiTheme theme = ctx.theme();
             boolean selected = isSelected();
+            boolean light = theme.isLight();
             float hT = hoverAnim.value();
             Rect r = bounds();
             float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
@@ -1033,25 +1177,25 @@ public final class WorldHubView {
                 border = selected ? theme.focus() : theme.edge();
             } else if (selected) {
                 fill = ColorUtil.lerp(
-                    ColorUtil.withAlpha(theme.selectionSurface(), 0.62f),
-                    ColorUtil.withAlpha(theme.surfaceHover(), 0.80f),
+                    ColorUtil.withAlpha(theme.selectionSurface(), light ? 0.72f : 0.56f),
+                    ColorUtil.withAlpha(theme.surfaceHover(), light ? 0.82f : 0.72f),
                     hT
                 );
-                border = ColorUtil.withAlpha(theme.primary(), 0.55f);
+                border = ColorUtil.withAlpha(theme.primary(), 0.62f);
             } else {
                 fill = ColorUtil.lerp(
-                    ColorUtil.withAlpha(theme.surface(), 0.86f),
-                    ColorUtil.withAlpha(theme.surfaceHover(), 0.76f),
+                    ColorUtil.withAlpha(theme.surface(), light ? 0.24f : 0.20f),
+                    ColorUtil.withAlpha(theme.surfaceHover(), light ? 0.62f : 0.50f),
                     hT
                 );
                 border = ColorUtil.lerp(
-                    ColorUtil.withAlpha(theme.edge(), 0.65f),
-                    theme.edge(),
+                    ColorUtil.withAlpha(theme.edge(), 0.28f),
+                    ColorUtil.withAlpha(theme.edge(), 0.72f),
                     hT
                 );
             }
 
-            canvas.surface(r, radius, fill, fill, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            canvas.surface(r, radius, fill, fill, theme.isHighContrast() ? 1.5f : 1f, border, BevelStyle.FLAT, 0, 0, 0);
 
             // Strict Fluent Selection Indicator: 3px vertical left pill ONLY on selected == true.
             if (selected) {

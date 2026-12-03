@@ -1,0 +1,195 @@
+package io.github.richasy.rodel.ui.screens.common;
+
+import io.github.richasy.rodel.ui.core.layout.UiRoot;
+import io.github.richasy.rodel.ui.core.scene.DrawCommand;
+import io.github.richasy.rodel.ui.core.scene.IconId;
+import io.github.richasy.rodel.ui.core.scene.RecordingCanvas;
+import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
+import io.github.richasy.rodel.ui.core.theme.RodelThemes;
+import io.github.richasy.rodel.ui.core.widget.Badge;
+import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton;
+import io.github.richasy.rodel.ui.core.widget.TextInput;
+import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.title.ProgressiveAtmosphereNode;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+final class CommonStageTest {
+
+    @Test
+    void livingBackdropEmitsCalibratedPayloadsAndHonorsHighContrastAndReducedMotion() {
+        for (LivingBackdropNode.Style style : LivingBackdropNode.Style.values()) {
+            LivingBackdropNode backdrop = new LivingBackdropNode(style).id("stage-bg");
+            UiRoot ui = new UiRoot(Ui.box().fillSize().children(backdrop));
+            ui.setTheme(RodelThemes.DARK);
+            ui.pointerMoved(1100f, 600f);
+
+            RecordingCanvas canvas = new RecordingCanvas();
+            ui.render(canvas, 1280f, 720f, 0.05f, TextMeasurer.MONOSPACE_TEST);
+            ui.render(canvas, 1280f, 720f, 0.05f, TextMeasurer.MONOSPACE_TEST);
+
+            DrawCommand.Custom custom = canvas.commands().stream()
+                .filter(DrawCommand.Custom.class::isInstance)
+                .map(DrawCommand.Custom.class::cast)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Missing custom atmosphere command for " + style));
+            assertEquals(ProgressiveAtmosphereNode.EFFECT_ID, custom.effectId());
+            ProgressiveAtmosphereNode.Payload payload = assertInstanceOf(ProgressiveAtmosphereNode.Payload.class, custom.payload());
+            assertFalse(payload.lightTheme());
+            assertEquals(style == LivingBackdropNode.Style.LEFT_RAIL ? 1f : 2f, payload.styleMode());
+            assertTrue(payload.timeSeconds() > 0f);
+
+            // Light theme switches payload cleanly.
+            ui.setTheme(RodelThemes.LIGHT);
+            canvas.clear();
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            ProgressiveAtmosphereNode.Payload lightPayload = canvas.commands().stream()
+                .filter(DrawCommand.Custom.class::isInstance)
+                .map(c -> (ProgressiveAtmosphereNode.Payload) ((DrawCommand.Custom) c).payload())
+                .findFirst()
+                .orElseThrow();
+            assertTrue(lightPayload.lightTheme());
+
+            // Reduced motion: zero parallax and zero breathing clock advance.
+            LivingBackdropNode reducedBackdrop = new LivingBackdropNode(style);
+            UiRoot reducedUi = new UiRoot(Ui.box().fillSize().children(reducedBackdrop));
+            reducedUi.motion().setReducedMotion(true);
+            reducedUi.setTheme(RodelThemes.DARK);
+            reducedUi.pointerMoved(1200f, 680f);
+            RecordingCanvas reducedCanvas = new RecordingCanvas();
+            reducedUi.render(reducedCanvas, 1280f, 720f, 0.05f, TextMeasurer.MONOSPACE_TEST);
+            reducedUi.render(reducedCanvas, 1280f, 720f, 0.05f, TextMeasurer.MONOSPACE_TEST);
+            ProgressiveAtmosphereNode.Payload reducedPayload = reducedCanvas.commands().stream()
+                .filter(DrawCommand.Custom.class::isInstance)
+                .map(c -> (ProgressiveAtmosphereNode.Payload) ((DrawCommand.Custom) c).payload())
+                .findFirst()
+                .orElseThrow();
+            assertEquals(0f, reducedPayload.timeSeconds(), 1e-5f);
+            assertEquals(0f, reducedPayload.parallaxX(), 1e-5f);
+            assertEquals(0f, reducedPayload.parallaxY(), 1e-5f);
+
+            // High Contrast: solid theme.surface() with ZERO custom effect commands.
+            ui.setTheme(RodelThemes.HIGH_CONTRAST);
+            canvas.clear();
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Custom.class::isInstance));
+            assertTrue(canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.ShadeGradient g
+                    && g.startColor() == RodelThemes.HIGH_CONTRAST.surface()
+                    && g.endColor() == RodelThemes.HIGH_CONTRAST.surface()
+            ));
+        }
+    }
+
+    @Test
+    void screenMotionPlayWorkbenchEntranceChoreographsThreeLayersAndSnapsWhenInstant() {
+        Box header = Ui.box().height(68f);
+        Box leftPane = Ui.box().width(220f);
+        Box mainStage = Ui.box().grow(1f);
+        UiRoot ui = new UiRoot(Ui.column().fillSize().children(header, Ui.row().grow(1f).children(leftPane, mainStage)));
+
+        ScreenMotion.playWorkbenchEntrance(ui.motion(), header, leftPane, mainStage, false);
+        assertEquals(0f, header.visual().offsetX(), 1e-4f);
+        assertEquals(-8f, header.visual().offsetY(), 1e-4f);
+        assertEquals(0f, header.visual().opacity(), 1e-4f);
+
+        assertEquals(-14f, leftPane.visual().offsetX(), 1e-4f);
+        assertEquals(0f, leftPane.visual().offsetY(), 1e-4f);
+        assertEquals(0f, leftPane.visual().opacity(), 1e-4f);
+
+        assertEquals(0f, mainStage.visual().offsetX(), 1e-4f);
+        assertEquals(12f, mainStage.visual().offsetY(), 1e-4f);
+        assertEquals(0f, mainStage.visual().opacity(), 1e-4f);
+
+        RecordingCanvas canvas = new RecordingCanvas();
+        for (int i = 0; i < 40; i++) {
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        }
+        assertFalse(ui.motion().isAnimating());
+        assertEquals(0f, header.visual().offsetY(), 1e-3f);
+        assertEquals(0f, leftPane.visual().offsetX(), 1e-3f);
+        assertEquals(0f, mainStage.visual().offsetY(), 1e-3f);
+        assertEquals(1f, mainStage.visual().opacity(), 1e-3f);
+
+        // Instant mode snaps everything immediately to identity.
+        ScreenMotion.playWorkbenchEntrance(ui.motion(), header, leftPane, mainStage, true);
+        assertFalse(ui.motion().isAnimating());
+        assertEquals(0f, header.visual().offsetY(), 1e-5f);
+        assertEquals(0f, leftPane.visual().offsetX(), 1e-5f);
+        assertEquals(0f, mainStage.visual().offsetY(), 1e-5f);
+        assertEquals(1f, header.visual().opacity(), 1e-5f);
+    }
+
+    @Test
+    void editorialHeaderBuildsFramelessFloatingHeaderInWideAndCompactModes() {
+        AtomicInteger backClicks = new AtomicInteger();
+        AtomicInteger themeClicks = new AtomicInteger();
+
+        for (boolean compact : List.of(false, true)) {
+            TextInput search = Ui.searchBox("Filter...").frosted(true).width(220f);
+            Box header = EditorialHeader.builder("Settings")
+                .id("test-header")
+                .compact(compact)
+                .eyebrow("Minecraft · Preferences")
+                .badge(Ui.badge("Vulkan", Badge.Tone.ACCENT))
+                .backButton("hdr-back", "Back", backClicks::incrementAndGet)
+                .rightAction(search)
+                .themeToggle("hdr-theme", true, "Light theme", themeClicks::incrementAndGet)
+                .bottomHairline(true)
+                .build();
+
+            UiRoot ui = new UiRoot(Ui.column().fillSize().children(header));
+            ui.setTheme(RodelThemes.DARK);
+            RecordingCanvas canvas = new RecordingCanvas();
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+            float expectedHeight = (compact ? EditorialHeader.COMPACT_HEIGHT : EditorialHeader.WIDE_HEIGHT) + 1f;
+            assertEquals(expectedHeight, header.bounds().height(), 0.5f);
+
+            // Header wrapper must remain transparent (no solid opaque top bar slab covering header bounds).
+            assertTrue(canvas.commands().stream().noneMatch(
+                cmd -> cmd instanceof DrawCommand.Surface s && s.bounds().equals(header.bounds())
+            ), "EditorialHeader must float transparently without an opaque background slab");
+
+            // Uppercase eyebrow in full theme.muted() color + bold headline.
+            assertTrue(canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Text t
+                    && "MINECRAFT · PREFERENCES".equals(t.text())
+                    && t.color() == RodelThemes.DARK.muted()
+            ));
+            assertTrue(canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Text t && "Settings".equals(t.text())
+            ));
+
+            // Frosted SearchBox emits Acrylic.
+            assertTrue(canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Acrylic ac && ac.bounds().equals(search.bounds())
+            ));
+
+            // Back button and theme toggle are 38x38 lifting MINIMAL_ICON EditorialButtons.
+            EditorialButton backBtn = assertInstanceOf(EditorialButton.class, ui.findById("hdr-back"));
+            EditorialButton themeBtn = assertInstanceOf(EditorialButton.class, ui.findById("hdr-theme"));
+            assertEquals(38f, backBtn.bounds().width(), 0.5f);
+            assertEquals(38f, backBtn.bounds().height(), 0.5f);
+            assertEquals(38f, themeBtn.bounds().width(), 0.5f);
+            assertEquals(38f, themeBtn.bounds().height(), 0.5f);
+
+            backBtn.triggerClick();
+            themeBtn.triggerClick();
+            EditorialHeader.syncThemeToggle(themeBtn, false, "Dark theme");
+            canvas.clear();
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertTrue(canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Icon ic && ic.icon() == IconId.THEME_DARK
+            ));
+        }
+
+        assertEquals(2, backClicks.get());
+        assertEquals(2, themeClicks.get());
+    }
+}

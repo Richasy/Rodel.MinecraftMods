@@ -61,7 +61,7 @@ public abstract class RodelScreen extends Screen {
         float w = Math.max(1f, width / RodelScreenHost.DESIGN_SCALE);
         float h = Math.max(1f, height / RodelScreenHost.DESIGN_SCALE);
         Box tree = compose(w, h);
-        host.attachTree(tree, host.resolveTheme(minecraft, themeMode()));
+        host.attachTree(tree, host.resolveTheme(minecraft, themeMode()), w, h);
         onTreeBuilt(tree, true);
     }
 

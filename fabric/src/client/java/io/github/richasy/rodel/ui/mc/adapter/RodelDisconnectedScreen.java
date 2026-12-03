@@ -2,8 +2,6 @@ package io.github.richasy.rodel.ui.mc.adapter;
 
 import com.mojang.blaze3d.Blaze3D;
 import io.github.richasy.rodel.ui.core.widget.Box;
-import io.github.richasy.rodel.ui.mc.api.RodelScreen;
-import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.screens.system.DisconnectedState;
 import io.github.richasy.rodel.ui.screens.system.DisconnectedView;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
@@ -23,7 +21,7 @@ import java.nio.file.Path;
  * (reason, optional report directory button, optional bug report link button, and clipboard copy)
  * while matching vanilla {@code DisconnectedScreen} navigation rules.
  */
-public final class RodelDisconnectedScreen extends RodelScreen {
+public final class RodelDisconnectedScreen extends RodelBackdropScreen {
     private static final Component TO_SERVER_LIST = Component.translatable("gui.toMenu");
     private static final Component TO_TITLE = Component.translatable("gui.toTitle");
     private static final Component REPORT_TO_SERVER_TITLE = Component.translatable("gui.report_to_server");
@@ -34,7 +32,6 @@ public final class RodelDisconnectedScreen extends RodelScreen {
     private final Component buttonText;
 
     private DisconnectedState state;
-    private boolean playedEntrance;
 
     public RodelDisconnectedScreen(Screen parent, Component title, Component reason) {
         this(parent, title, new DisconnectionDetails(reason), TO_SERVER_LIST);
@@ -85,11 +82,8 @@ public final class RodelDisconnectedScreen extends RodelScreen {
     }
 
     @Override
-    protected void onTreeBuilt(Box root, boolean firstInit) {
-        if (!playedEntrance) {
-            DisconnectedView.playEntrance(root, uiRoot().motion(), RodelScreenHost.isHighContrast(minecraft));
-            playedEntrance = true;
-        }
+    protected void playEntranceOnce(Box root) {
+        DisconnectedView.playEntrance(root, uiRoot().motion(), isHighContrast());
     }
 
     private DisconnectedState buildState() {

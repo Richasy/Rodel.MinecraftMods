@@ -16,8 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Clean titled architectural section card displaying a header (title, optional subtitle,
- * optional trailing action) and a vertical stack of rows separated by subtle 1px hairlines.
+ * Frosted architectural section card displaying an airy editorial header (title, optional subtitle,
+ * optional trailing action) and a vertical stack of rows separated by delicate 1px hairlines.
  */
 public final class SettingGroupCard extends UiNode<SettingGroupCard> {
     private final Label titleLabel;
@@ -26,6 +26,7 @@ public final class SettingGroupCard extends UiNode<SettingGroupCard> {
     private final Box headerRow;
     private final Box rowsContainer;
     private final List<UiNode<?>> items = new ArrayList<>();
+    private boolean acrylic = true;
 
     public SettingGroupCard(String title) {
         column();
@@ -34,21 +35,21 @@ public final class SettingGroupCard extends UiNode<SettingGroupCard> {
 
         this.titleLabel = new Label(title != null ? title : "")
             .fontRole(FontRole.UI_BOLD)
-            .fontSize(14.5f);
+            .fontSize(15.5f);
         this.subtitleLabel = new Label("")
             .fontRole(FontRole.UI_REGULAR)
             .fontSize(12f)
             .muted();
         this.subtitleLabel.visible(false);
 
-        Box headerText = new Box().column().grow(1f).gap(2f).children(titleLabel, subtitleLabel);
+        Box headerText = new Box().column().grow(1f).minWidth(0f).gap(3f).children(titleLabel, subtitleLabel);
         this.headerActionSlot = new Box().row().alignItems(FlexAlign.CENTER).shrink(0f);
         this.headerActionSlot.visible(false);
 
         this.headerRow = new Box()
             .row()
             .widthPercent(1f)
-            .padding(16f, 12f, 16f, 12f)
+            .padding(18f, 15f, 18f, 13f)
             .gap(12f)
             .alignItems(FlexAlign.CENTER)
             .justifyContent(Justify.SPACE_BETWEEN)
@@ -61,6 +62,15 @@ public final class SettingGroupCard extends UiNode<SettingGroupCard> {
         add(headerRow);
         add(new CardDivider());
         add(rowsContainer);
+    }
+
+    public boolean isAcrylic() {
+        return acrylic;
+    }
+
+    public SettingGroupCard acrylic(boolean acrylic) {
+        this.acrylic = acrylic;
+        return this;
     }
 
     public SettingGroupCard title(@Nullable String title) {
@@ -123,10 +133,38 @@ public final class SettingGroupCard extends UiNode<SettingGroupCard> {
     @Override
     protected void render(SceneCanvas canvas, UiContext ctx) {
         UiTheme theme = ctx.theme();
+        Rect r = bounds();
         float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
-        int bg = theme.isHighContrast() ? theme.surface() : ColorUtil.withAlpha(theme.surface(), 0.88f);
-        int border = theme.isHighContrast() ? theme.edge() : ColorUtil.withAlpha(theme.edge(), 0.72f);
-        canvas.surface(bounds(), radius, bg, bg, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+        if (theme.isHighContrast()) {
+            canvas.surface(r, 0f, theme.surface(), theme.surface(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
+            return;
+        }
+        if (acrylic && theme.acrylicBlurRadius() > 0f) {
+            canvas.shadow(r, radius, 12f, 0f, 0f, 4f, ColorUtil.withAlpha(theme.shadow(), 0.45f), false, false);
+            int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.78f : 0.72f);
+            canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
+            int border = ColorUtil.withAlpha(theme.edge(), 0.75f);
+            canvas.surface(r, radius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+        } else {
+            int bg = ColorUtil.withAlpha(theme.surface(), 0.88f);
+            int border = ColorUtil.withAlpha(theme.edge(), 0.72f);
+            canvas.surface(r, radius, bg, bg, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+        }
+        if (r.width() > 2f && r.height() > 2f) {
+            int topSpecular = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.7f : 0.32f);
+            canvas.surface(
+                new Rect(r.x() + 1f, r.y() + 1f, r.width() - 2f, 1f),
+                0f,
+                topSpecular,
+                topSpecular,
+                0f,
+                0,
+                BevelStyle.FLAT,
+                0,
+                0,
+                0
+            );
+        }
     }
 
     @Override
@@ -140,18 +178,22 @@ public final class SettingGroupCard extends UiNode<SettingGroupCard> {
             }
             if (seenVisible) {
                 Rect b = row.bounds();
-                canvas.surface(
-                    new Rect(b.x(), b.y(), b.width(), 1f),
-                    0f,
-                    divCol,
-                    divCol,
-                    0f,
-                    0,
-                    BevelStyle.FLAT,
-                    0,
-                    0,
-                    0
-                );
+                float inset = theme.isHighContrast() ? 0f : 16f;
+                float lineW = Math.max(0f, b.width() - inset * 2f);
+                if (lineW > 0f) {
+                    canvas.surface(
+                        new Rect(b.x() + inset, b.y(), lineW, 1f),
+                        0f,
+                        divCol,
+                        divCol,
+                        0f,
+                        0,
+                        BevelStyle.FLAT,
+                        0,
+                        0,
+                        0
+                    );
+                }
             }
             seenVisible = true;
         }
@@ -166,8 +208,13 @@ public final class SettingGroupCard extends UiNode<SettingGroupCard> {
         @Override
         protected void render(SceneCanvas canvas, UiContext ctx) {
             UiTheme theme = ctx.theme();
-            int color = theme.isHighContrast() ? theme.edge() : theme.semantics().divider();
-            canvas.surface(bounds(), 0f, color, color, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            Rect r = bounds();
+            int color = theme.isHighContrast() ? theme.edge() : ColorUtil.withAlpha(theme.semantics().divider(), 0.85f);
+            float inset = theme.isHighContrast() ? 0f : 18f;
+            float lineW = Math.max(0f, r.width() - inset * 2f);
+            if (lineW > 0f) {
+                canvas.surface(new Rect(r.x() + inset, r.y(), lineW, r.height()), 0f, color, color, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            }
         }
     }
 }

@@ -12,11 +12,14 @@ import io.github.richasy.rodel.ui.core.scene.RecordingCanvas;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.scene.TextureHandle;
+import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.RodelThemes;
+import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Checkbox;
 import io.github.richasy.rodel.ui.core.widget.ComboBox;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.EmptyState;
 import io.github.richasy.rodel.ui.core.widget.Flyout;
 import io.github.richasy.rodel.ui.core.widget.ImageView;
@@ -535,6 +538,212 @@ final class DesktopWidgetsTest {
         assertNotNull(detailsBtn);
         detailsBtn.triggerClick();
         assertTrue(infoAction.get());
+    }
+
+    @Test
+    void glassWidgetsEmitAcrylicInDarkAndLightAndSolidSurfaceInHighContrast() {
+        for (UiTheme theme : List.of(RodelThemes.DARK, RodelThemes.LIGHT, RodelThemes.HIGH_CONTRAST)) {
+            boolean expectAcrylic = !theme.isHighContrast();
+
+            // SettingGroupCard (default acrylic=true) and TextInput.frosted(true)
+            SettingGroupCard glassCard = Ui.settingGroup("Display")
+                .subtitle("Graphics & Performance")
+                .row(Ui.settingRow("VSync").control(Ui.toggle(true)));
+            SettingGroupCard flatCard = Ui.settingGroup("Nested")
+                .acrylic(false)
+                .row(Ui.settingRow("Inner").control(Ui.toggle(false)));
+            TextInput frostedSearch = Ui.searchBox("Search settings...").frosted(true).width(240f);
+            ComboBox<String> combo = Ui.comboBox(
+                List.of(ComboBox.Item.of("a", "Alpha"), ComboBox.Item.of("b", "Beta")),
+                "a"
+            ).id("glass-combo").width(180f);
+
+            UiRoot ui = new UiRoot(Ui.column().fillSize().padding(16f).gap(12f).children(
+                glassCard, flatCard, frostedSearch, combo
+            ));
+            ui.setTheme(theme);
+            RecordingCanvas canvas = new RecordingCanvas();
+            ui.render(canvas, 700f, 600f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+            boolean cardAcrylic = canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Acrylic ac && ac.bounds().equals(glassCard.bounds())
+            );
+            boolean flatCardAcrylic = canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Acrylic ac && ac.bounds().equals(flatCard.bounds())
+            );
+            boolean inputAcrylic = canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Acrylic ac && ac.bounds().equals(frostedSearch.bounds())
+            );
+            assertEquals(expectAcrylic, cardAcrylic, "SettingGroupCard acrylic mismatch in " + theme.mode());
+            assertFalse(flatCardAcrylic, "SettingGroupCard.acrylic(false) must never emit Acrylic");
+            assertEquals(expectAcrylic, inputAcrylic, "TextInput.frosted(true) acrylic mismatch in " + theme.mode());
+
+            if (theme.isHighContrast()) {
+                assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Acrylic.class::isInstance));
+                assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Shadow.class::isInstance));
+                assertTrue(canvas.commands().stream().anyMatch(
+                    cmd -> cmd instanceof DrawCommand.Surface s
+                        && s.bounds().equals(glassCard.bounds())
+                        && s.fillTop() == theme.surface()
+                ));
+                assertTrue(canvas.commands().stream().anyMatch(
+                    cmd -> cmd instanceof DrawCommand.Surface s
+                        && s.bounds().equals(frostedSearch.bounds())
+                        && s.fillTop() == theme.semantics().inputSurface()
+                ));
+            }
+
+            // ComboBox popup
+            combo.openPopup();
+            canvas.clear();
+            ui.render(canvas, 700f, 600f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            long popupAcrylicCount = canvas.commands().stream()
+                .filter(DrawCommand.Acrylic.class::isInstance)
+                .count();
+            if (expectAcrylic) {
+                // glassCard + frostedSearch + ComboBox popup = 3 Acrylic surfaces
+                assertEquals(3L, popupAcrylicCount, "ComboBox popup must emit Acrylic in " + theme.mode());
+            } else {
+                assertEquals(0L, popupAcrylicCount, "ComboBox popup must emit 0 Acrylic in High Contrast");
+                assertTrue(canvas.commands().stream().anyMatch(
+                    cmd -> cmd instanceof DrawCommand.Surface s
+                        && s.fillTop() == theme.semantics().popoverSurface()
+                ));
+            }
+            combo.closePopup();
+
+            // Flyout
+            Flyout flyout = Ui.flyout().title("Tip").body(Ui.label("Glass flyout"));
+            flyout.showAnchored(ui, "glass-flyout", new Rect(40f, 40f, 120f, 32f), false, null);
+            canvas.clear();
+            ui.render(canvas, 700f, 600f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            boolean flyoutAcrylic = canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Acrylic ac && ac.bounds().equals(flyout.bounds())
+            );
+            assertEquals(expectAcrylic, flyoutAcrylic, "Flyout acrylic mismatch in " + theme.mode());
+            if (theme.isHighContrast()) {
+                assertTrue(canvas.commands().stream().anyMatch(
+                    cmd -> cmd instanceof DrawCommand.Surface s
+                        && s.bounds().equals(flyout.bounds())
+                        && s.fillTop() == theme.semantics().popoverSurface()
+                ));
+            }
+            ui.overlays().dismiss("glass-flyout");
+
+            // ModalDialog
+            ModalDialog dialog = Ui.modalDialog("Confirm")
+                .body(Ui.label("Glass modal"))
+                .primaryAction("OK", null);
+            dialog.openOn(ui, "glass-modal", true, null);
+            canvas.clear();
+            ui.render(canvas, 700f, 600f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            boolean modalAcrylic = canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Acrylic ac && ac.bounds().equals(dialog.bounds())
+            );
+            assertEquals(expectAcrylic, modalAcrylic, "ModalDialog acrylic mismatch in " + theme.mode());
+            if (theme.isHighContrast()) {
+                assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Acrylic.class::isInstance));
+                assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Shadow.class::isInstance));
+                assertTrue(canvas.commands().stream().anyMatch(
+                    cmd -> cmd instanceof DrawCommand.Surface s
+                        && s.bounds().equals(dialog.bounds())
+                        && s.fillTop() == theme.semantics().popoverSurface()
+                ));
+            }
+        }
+    }
+
+    @Test
+    void framelessNavRailRendersNoSidebarSlabGlidesVisuallyAndKeepsStrictSelectionIndicator() {
+        NavRail<String> nav = Ui.navRail(
+            List.of(
+                NavRail.Item.of("video", "Video", IconId.DISPLAY),
+                NavRail.Item.of("audio", "Audio", IconId.VOLUME),
+                NavRail.Item.of("controls", "Controls", IconId.KEYBOARD)
+            ),
+            "video"
+        ).frameless(true);
+
+        UiRoot ui = new UiRoot(Ui.row().fillSize().padding(16f).children(nav));
+        ui.setTheme(RodelThemes.DARK);
+        RecordingCanvas restCanvas = new RecordingCanvas();
+        ui.render(restCanvas, 600f, 400f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        assertTrue(nav.isFrameless());
+        UiNode<?> audioItem = nav.children().get(1);
+        Rect audioBoundsBefore = audioItem.bounds();
+        assertEquals(42f, audioBoundsBefore.height(), 0.5f, "Frameless NavRail items should default to 42px height");
+
+        // Zero opaque sidebar background slab covering the NavRail container itself.
+        assertTrue(restCanvas.commands().stream().noneMatch(
+            cmd -> cmd instanceof DrawCommand.Surface s && s.bounds().equals(nav.bounds())
+        ), "Frameless NavRail must not render a container background slab");
+
+        float restAudioIconX = restCanvas.commands().stream()
+            .filter(cmd -> cmd instanceof DrawCommand.Icon ic && ic.icon() == IconId.VOLUME)
+            .map(cmd -> ((DrawCommand.Icon) cmd).x())
+            .findFirst()
+            .orElseThrow();
+
+        // Hover unselected "Audio" item and advance hover spring.
+        ui.pointerMoved(audioBoundsBefore.x() + 24f, audioBoundsBefore.y() + 20f);
+        RecordingCanvas hoverCanvas = new RecordingCanvas();
+        for (int i = 0; i < 15; i++) {
+            hoverCanvas.clear();
+            ui.render(hoverCanvas, 600f, 400f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        }
+
+        // Hitbox stays 100% stationary while visual icon smoothly micro-glides right (~+3.5px).
+        assertEquals(audioBoundsBefore, audioItem.bounds(), "Hover micro-glide must not move item hitbox");
+        float hoverAudioIconX = hoverCanvas.commands().stream()
+            .filter(cmd -> cmd instanceof DrawCommand.Icon ic && ic.icon() == IconId.VOLUME)
+            .map(cmd -> ((DrawCommand.Icon) cmd).x())
+            .findFirst()
+            .orElseThrow();
+        assertTrue(hoverAudioIconX > restAudioIconX + 2.5f && hoverAudioIconX <= restAudioIconX + 3.6f,
+            "Expected ~+3.5px hover icon glide, got delta=" + (hoverAudioIconX - restAudioIconX));
+
+        // Strictly one 3px left Selection Indicator pill — on selected "video" ONLY!
+        long pillCount = hoverCanvas.commands().stream()
+            .filter(cmd -> cmd instanceof DrawCommand.Surface s
+                && Math.abs(s.bounds().width() - 3f) < 0.01f
+                && s.fillTop() == RodelThemes.DARK.primary())
+            .count();
+        assertEquals(1L, pillCount, "Frameless NavRail must render 3px left Selection Indicator on selected item only");
+    }
+
+    @Test
+    void disabledEditorialPrimarySolidRendersMutedWithoutSheenShadowOrGlint() {
+        EditorialButton cta = Ui.editorialButton("Play World")
+            .variant(EditorialButton.Variant.PRIMARY_SOLID)
+            .icon(IconId.PLAY)
+            .metaRight("ENTER")
+            .enabled(false)
+            .size(240f, 48f);
+
+        UiRoot ui = new UiRoot(Ui.box().fillSize().padding(20f).children(cta));
+        ui.setTheme(RodelThemes.DARK);
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 400f, 200f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        // Hover over disabled CTA and tick multiple frames.
+        ui.pointerMoved(cta.bounds().x() + 40f, cta.bounds().y() + 20f);
+        for (int i = 0; i < 10; i++) {
+            canvas.clear();
+            ui.render(canvas, 400f, 200f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        }
+
+        assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Shadow.class::isInstance),
+            "Disabled PRIMARY_SOLID must not emit drop shadow");
+        assertTrue(canvas.commands().stream().noneMatch(DrawCommand.ShadeGradient.class::isInstance),
+            "Disabled PRIMARY_SOLID must not emit hover sheen sweep");
+        // Only the single flat background surface — zero bevel/glint sub-rects!
+        long surfaceCount = canvas.commands().stream().filter(DrawCommand.Surface.class::isInstance).count();
+        assertEquals(1L, surfaceCount, "Disabled PRIMARY_SOLID must omit raised bevel & glint surfaces");
+        int expectedInk = ColorUtil.withAlpha(RodelThemes.DARK.ink(), 0.45f);
+        assertTrue(canvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Text t && "Play World".equals(t.text()) && t.color() == expectedInk
+        ), "Disabled PRIMARY_SOLID must use crisp 45% ink");
     }
 
     private static @Nullable BevelButton findButtonByLabel(UiNode<?> node, String label) {

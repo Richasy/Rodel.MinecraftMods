@@ -114,11 +114,13 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
     @Override
     public void tick(float deltaSeconds, boolean instant) {
         boolean activeHover = enabled && (isHovered() || isFocused());
-        if (activeHover && !wasHovered && !instant) {
+        if (!enabled) {
+            sheenProgress = 1f;
+        } else if (activeHover && !wasHovered && !instant) {
             sheenProgress = 0f;
         }
         wasHovered = activeHover;
-        if (!instant && sheenProgress < 1f) {
+        if (!instant && enabled && sheenProgress < 1f) {
             sheenProgress = Math.min(1f, sheenProgress + Math.max(0.001f, deltaSeconds) * 2.6f);
         } else if (instant) {
             sheenProgress = 1f;
@@ -141,19 +143,18 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
 
         if (theme.isHighContrast()) {
             renderHighContrast(canvas, ctx, r, theme);
-            return;
-        }
-
-        switch (variant) {
-            case PRIMARY_SOLID -> renderPrimarySolid(canvas, ctx, r, hT, pT, theme);
-            case MATTE_OUTLINE -> renderMatteOutline(canvas, ctx, r, hT, pT, theme);
-            case TYPO_HORIZONTAL -> renderTypoHorizontal(canvas, ctx, r, hT, theme);
-            case TYPO_VERTICAL -> renderTypoVertical(canvas, ctx, r, hT, pT, theme);
-            case MINIMAL_ICON -> renderMinimalIcon(canvas, r, hT, pT, theme);
+        } else {
+            switch (variant) {
+                case PRIMARY_SOLID -> renderPrimarySolid(canvas, ctx, r, hT, pT, theme);
+                case MATTE_OUTLINE -> renderMatteOutline(canvas, ctx, r, hT, pT, theme);
+                case TYPO_HORIZONTAL -> renderTypoHorizontal(canvas, ctx, r, hT, theme);
+                case TYPO_VERTICAL -> renderTypoVertical(canvas, ctx, r, hT, pT, theme);
+                case MINIMAL_ICON -> renderMinimalIcon(canvas, r, hT, pT, theme);
+            }
         }
 
         if (isFocused() && ctx.focusVisible()) {
-            canvas.focusRing(r, theme.focus(), 1.5f, 3f);
+            canvas.focusRing(r, theme.focus(), theme.isHighContrast() ? 2f : 1.5f, 3f);
         }
 
         boolean showTip = isHovered() || (isFocused() && ctx.focusVisible());
@@ -164,8 +165,34 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
 
     private void renderPrimarySolid(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, UiTheme theme) {
         EditorialCtaPalette cta = theme.editorialCta();
-        boolean pressed = pT > 0.35f;
         float radius = theme.cornerRadius();
+
+        if (!enabled) {
+            int disabledFill = ColorUtil.withAlpha(theme.surfaceDisabled(), theme.isLight() ? 0.85f : 0.78f);
+            int disabledBorder = ColorUtil.withAlpha(theme.buttonEdge(), 0.55f);
+            canvas.surface(r, radius, disabledFill, disabledFill, 1f, disabledBorder, BevelStyle.FLAT, 0, 0, 0);
+
+            int ink = ColorUtil.withAlpha(theme.ink(), 0.45f);
+            int metaInk = ColorUtil.withAlpha(theme.muted(), 0.45f);
+            float cy = r.y() + r.height() * 0.5f;
+            float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, fontSize);
+            if (!metaRight.isEmpty()) {
+                float cx = r.x() + 20f;
+                if (icon != null) {
+                    canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, ink);
+                    cx += iconSize + 10f;
+                }
+                canvas.text(label, cx, cy - lineH * 0.5f, r.width() - 124f, FontRole.UI_BOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
+                float metaH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, 10.5f);
+                float metaW = ctx.textMeasurer().measureWidth(metaRight, FontRole.UI_SEMIBOLD, 10.5f);
+                canvas.text(metaRight, r.right() - 20f - metaW, cy - metaH * 0.5f, metaW + 4f, FontRole.UI_SEMIBOLD, 10.5f, metaInk, DrawCommand.TextAlign.LEFT, false);
+            } else {
+                drawCenteredIconAndText(canvas, ctx, r, cy, FontRole.UI_BOLD, ink, ink);
+            }
+            return;
+        }
+
+        boolean pressed = pT > 0.35f;
 
         canvas.shadow(r, radius, pressed ? 3f : 8f, 0f, 0f, pressed ? 1f : 2.5f, cta.shadow(), false, false);
 
@@ -195,7 +222,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
             canvas.popClip();
         }
 
-        int ink = enabled ? cta.ink() : ColorUtil.withAlpha(cta.ink(), 0.45f);
+        int ink = cta.ink();
         int metaInk = ColorUtil.lerp(cta.metaInk(), cta.metaInkHover(), hT);
         float cy = r.y() + r.height() * 0.5f + (pressed ? 1.0f : -0.5f);
         float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, fontSize);
@@ -317,16 +344,18 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
 
     private void renderMinimalIcon(SceneCanvas canvas, Rect r, float hT, float pT, UiTheme theme) {
         SemanticPalette sem = theme.semantics();
-        float liftY = -hT * 1.0f + pT * 1.5f;
+        float liftY = enabled ? (-hT * 1.0f + pT * 1.5f) : 0f;
         Rect shifted = new Rect(r.x(), r.y() + liftY, r.width(), r.height());
-        if (hT > 0.02f) {
+        if (enabled && hT > 0.02f) {
             int wash = ColorUtil.withAlpha(sem.editorialWash(), hT * (0.14f + pT * 0.06f));
             int border = ColorUtil.withAlpha(sem.editorialBorder(), hT * 0.34f);
             canvas.surface(shifted, 6f, wash, wash, 1f, border, BevelStyle.FLAT, 0, 0, 0);
         }
         if (icon != null) {
-            int icCol = ColorUtil.lerp(sem.editorialInk(), sem.editorialInkActive(), hT);
-            float s = Math.min(iconSize + hT * 1.0f, shifted.width() - 12f);
+            int icCol = enabled
+                ? ColorUtil.lerp(sem.editorialInk(), sem.editorialInkActive(), hT)
+                : ColorUtil.withAlpha(sem.editorialInk(), 0.42f);
+            float s = Math.min(iconSize + (enabled ? hT * 1.0f : 0f), shifted.width() - 12f);
             canvas.icon(icon, shifted.x() + (shifted.width() - s) * 0.5f, shifted.y() + (shifted.height() - s) * 0.5f, s, icCol);
         }
     }
@@ -388,9 +417,14 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
 
     private void renderHighContrast(SceneCanvas canvas, UiContext ctx, Rect r, UiTheme theme) {
         boolean primary = variant == Variant.PRIMARY_SOLID;
-        int fill = primary ? theme.primary() : (isHovered() ? theme.surfaceHover() : theme.surface());
-        int ink = primary ? theme.primaryInk() : theme.ink();
-        canvas.surface(r, 0f, fill, fill, 1.5f, isHovered() ? theme.focus() : theme.edge(), BevelStyle.FLAT, 0, 0, 0);
+        int fill = !enabled
+            ? theme.surfaceDisabled()
+            : (primary ? theme.primary() : (isHovered() ? theme.surfaceHover() : theme.surface()));
+        int ink = !enabled
+            ? theme.quiet()
+            : (primary ? theme.primaryInk() : theme.ink());
+        int border = (enabled && isHovered()) ? theme.focus() : theme.edge();
+        canvas.surface(r, 0f, fill, fill, 1.5f, border, BevelStyle.FLAT, 0, 0, 0);
         if (variant == Variant.MINIMAL_ICON && icon != null) {
             float s = Math.min(iconSize, r.width() - 12f);
             canvas.icon(icon, r.x() + (r.width() - s) * 0.5f, r.y() + (r.height() - s) * 0.5f, s, ink);

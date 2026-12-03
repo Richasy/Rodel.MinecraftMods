@@ -2,8 +2,6 @@ package io.github.richasy.rodel.ui.mc.adapter;
 
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.widget.Box;
-import io.github.richasy.rodel.ui.mc.api.RodelScreen;
-import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.screens.system.ConfirmDialogState;
 import io.github.richasy.rodel.ui.screens.system.ConfirmDialogView;
 import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
@@ -17,7 +15,7 @@ import net.minecraft.sounds.SoundEvents;
  * (matching vanilla {@code ConfirmScreen} semantics including optional delay countdowns,
  * {@code Esc} = cancel, and {@code Enter} = confirm).
  */
-public final class RodelConfirmScreen extends RodelScreen {
+public final class RodelConfirmScreen extends RodelBackdropScreen {
     private final BooleanConsumer callback;
     private final Component message;
     private final Component confirmLabel;
@@ -30,7 +28,6 @@ public final class RodelConfirmScreen extends RodelScreen {
     private ConfirmDialogState state;
     private int pendingDelayTicks;
     private boolean shortcutsRegistered;
-    private boolean playedEntrance;
 
     public RodelConfirmScreen(BooleanConsumer callback, Component title, Component message) {
         this(
@@ -121,10 +118,11 @@ public final class RodelConfirmScreen extends RodelScreen {
             shortcutsRegistered = true;
             ConfirmDialogView.registerShortcuts(uiRoot(), state);
         }
-        if (!playedEntrance) {
-            ConfirmDialogView.playEntrance(root, uiRoot().motion(), RodelScreenHost.isHighContrast(minecraft));
-            playedEntrance = true;
-        }
+    }
+
+    @Override
+    protected void playEntranceOnce(Box root) {
+        ConfirmDialogView.playEntrance(root, uiRoot().motion(), isHighContrast());
     }
 
     @Override

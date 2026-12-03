@@ -160,10 +160,12 @@ public final class RodelScreenHost {
         return overrides.applyTo(base);
     }
 
-    public void attachTree(Box root, UiTheme initialTheme) {
+    public void attachTree(Box root, UiTheme initialTheme, float initialLogicalWidth, float initialLogicalHeight) {
         if (initialTheme != null) {
             uiRoot.setTheme(initialTheme);
         }
+        this.logicalWidth = Math.max(1f, initialLogicalWidth);
+        this.logicalHeight = Math.max(1f, initialLogicalHeight);
         uiRoot.setRoot(root);
     }
 

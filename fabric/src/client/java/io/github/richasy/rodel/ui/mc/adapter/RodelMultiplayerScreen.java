@@ -6,7 +6,6 @@ import io.github.richasy.rodel.ui.core.scene.TextureHandle;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
-import io.github.richasy.rodel.ui.mc.api.RodelScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.TextureRegistry;
 import io.github.richasy.rodel.ui.screens.multiplayer.MultiplayerHubState;
@@ -50,7 +49,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Manages real {@link ServerList}, {@link ServerStatusPinger}, {@link LanServerDetection},
  * {@link ConnectScreen}, and deterministic {@link FaviconTexture} GPU lifecycle cleanup.
  */
-public final class RodelMultiplayerScreen extends RodelScreen {
+public final class RodelMultiplayerScreen extends RodelBackdropScreen {
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI");
     private static final AtomicInteger PING_THREAD_ID = new AtomicInteger();
 
@@ -143,6 +142,11 @@ public final class RodelMultiplayerScreen extends RodelScreen {
             syncServerModelsToState(false);
         }
         return MultiplayerHubView.compose(state, logicalWidth, logicalHeight);
+    }
+
+    @Override
+    protected void playEntranceOnce(Box root) {
+        MultiplayerHubView.playEntrance(root, uiRoot().motion(), isHighContrast());
     }
 
     @Override

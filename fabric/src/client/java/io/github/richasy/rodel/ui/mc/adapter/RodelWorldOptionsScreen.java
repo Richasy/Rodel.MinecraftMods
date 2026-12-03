@@ -2,7 +2,6 @@ package io.github.richasy.rodel.ui.mc.adapter;
 
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.widget.Box;
-import io.github.richasy.rodel.ui.mc.api.RodelScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.screens.pause.WorldOptionsState;
 import io.github.richasy.rodel.ui.screens.pause.WorldOptionsState.DifficultyOption;
@@ -41,7 +40,7 @@ import java.util.EnumMap;
  * {@link InWorldGameRulesScreen}, {@link RestrictionsScreen}, and LAN publishing semantics
  * while implementing {@link HasGamemasterPermissionReaction} and {@link HasDifficultyReaction}.
  */
-public final class RodelWorldOptionsScreen extends RodelScreen
+public final class RodelWorldOptionsScreen extends RodelBackdropScreen
     implements HasGamemasterPermissionReaction, HasDifficultyReaction {
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI");
 
@@ -91,6 +90,11 @@ public final class RodelWorldOptionsScreen extends RodelScreen
             state = buildState(RodelUiConfig.get().preferredThemeMode());
         }
         return WorldOptionsView.compose(state, logicalWidth, logicalHeight);
+    }
+
+    @Override
+    protected void playEntranceOnce(Box root) {
+        WorldOptionsView.playEntrance(root, uiRoot().motion(), isHighContrast());
     }
 
     @Override

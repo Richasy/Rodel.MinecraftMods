@@ -1,10 +1,13 @@
 package io.github.richasy.rodel.ui.mc.adapter;
 
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
+import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
+import io.github.richasy.rodel.ui.mc.render.StylizedBackdropRenderer;
+import io.github.richasy.rodel.ui.mc.render.TitleEffectsRegistrar;
 import io.github.richasy.rodel.ui.screens.worlds.CreateWorldState;
 import io.github.richasy.rodel.ui.screens.worlds.CreateWorldStrings;
 import io.github.richasy.rodel.ui.screens.worlds.CreateWorldView;
@@ -51,6 +54,7 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
 
     private CreateWorldState state;
     private boolean syncingFromUiState;
+    private boolean playedEntrance;
 
     private RodelCreateWorldScreen(
         Minecraft minecraft,
@@ -147,8 +151,13 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
         return state != null ? state.themeMode().get() : RodelUiConfig.get().preferredThemeMode();
     }
 
+    private boolean isHighContrast() {
+        return RodelScreenHost.isHighContrast(minecraft);
+    }
+
     @Override
     protected void init() {
+        TitleEffectsRegistrar.ensureRegistered();
         host.bindMinecraft(minecraft);
         ThemeMode currentTheme = preferredThemeMode();
         if (state == null) {
@@ -159,7 +168,11 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
         float w = Math.max(1f, width / RodelScreenHost.DESIGN_SCALE);
         float h = Math.max(1f, height / RodelScreenHost.DESIGN_SCALE);
         Box tree = CreateWorldView.compose(state, w, h);
-        host.attachTree(tree, host.resolveTheme(minecraft, currentTheme));
+        host.attachTree(tree, host.resolveTheme(minecraft, currentTheme), w, h);
+        if (!playedEntrance) {
+            playedEntrance = true;
+            CreateWorldView.playEntrance(tree, host.uiRoot().motion(), isHighContrast());
+        }
     }
 
     @Override
@@ -169,7 +182,24 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
 
     @Override
     protected void extractMenuBackground(GuiGraphicsExtractor graphics) {
-        extractMenuBackground(graphics, 0, 0, width, height);
+        if (isHighContrast()) {
+            graphics.fill(0, 0, width, height, RodelThemes.HIGH_CONTRAST.surface());
+        }
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        if (isHighContrast()) {
+            graphics.fill(0, 0, width, height, RodelThemes.HIGH_CONTRAST.surface());
+            return;
+        }
+        if (minecraft != null && minecraft.level == null) {
+            if (RodelUiConfig.get().useStylizedBackdrop() && StylizedBackdropRenderer.isAvailable()) {
+                RodelBackdropScreen.requestLivingStylizedBackdrop(host, preferredThemeMode() == ThemeMode.LIGHT);
+            } else {
+                extractPanorama(graphics, partialTick);
+            }
+        }
     }
 
     @Override

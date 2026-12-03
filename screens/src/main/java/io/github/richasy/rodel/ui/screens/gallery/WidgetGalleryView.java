@@ -2,15 +2,15 @@ package io.github.richasy.rodel.ui.screens.gallery;
 
 import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
-import io.github.richasy.rodel.ui.core.scene.FontRole;
+import io.github.richasy.rodel.ui.core.motion.MotionController;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
-import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.Checkbox;
 import io.github.richasy.rodel.ui.core.widget.ComboBox;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.EmptyState;
 import io.github.richasy.rodel.ui.core.widget.Flyout;
 import io.github.richasy.rodel.ui.core.widget.ImageView;
@@ -28,6 +28,9 @@ import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
+import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 import io.github.richasy.rodel.ui.screens.gallery.WidgetGalleryState.Section;
 
 import java.util.ArrayList;
@@ -43,11 +46,14 @@ public final class WidgetGalleryView {
 
     public static Box compose(WidgetGalleryState state, float logicalWidth, float logicalHeight) {
         boolean compact = logicalWidth < 920f;
+        float outerH = compact ? 16f : 28f;
 
-        Box root = Ui.column()
+        Box root = Ui.box()
             .id("gallery-root")
-            .fillSize()
-            .background(UiTheme::surfaceBottomSheen);
+            .fillSize();
+
+        LivingBackdropNode backdrop = LivingBackdropNode.leftRail()
+            .id("gallery-backdrop");
 
         List<IndexedRow> searchableRows = new ArrayList<>();
 
@@ -379,7 +385,7 @@ public final class WidgetGalleryView {
             .id("gallery-cards-container")
             .widthPercent(1f)
             .shrink(0f)
-            .gap(16f)
+            .gap(18f)
             .children(inputsCard, selectionCard, feedbackCard, overlaysCard);
 
         Runnable[] syncVisibilityRef = new Runnable[1];
@@ -457,9 +463,10 @@ public final class WidgetGalleryView {
 
         TextInput globalSearch = Ui.searchBox("Search widgets…")
             .id("gallery-search")
+            .frosted(true)
             .text(state.filterQuery().get())
             .shortcutHint("Ctrl+F")
-            .width(compact ? 180f : 240f)
+            .width(compact ? 210f : 280f)
             .onChange(q -> {
                 state.filterQuery().set(q);
                 syncVisibility.run();
@@ -495,7 +502,9 @@ public final class WidgetGalleryView {
             state.activeSection().get()
         )
             .id("gallery-nav")
-            .width(compact ? 184f : 216f)
+            .frameless(true)
+            .width(compact ? 196f : 232f)
+            .padding(4f, 12f, 4f, 16f)
             .heightPercent(1f)
             .onSelect(sec -> {
                 state.activeSection().set(sec);
@@ -504,76 +513,74 @@ public final class WidgetGalleryView {
                 syncVisibility.run();
             });
 
-        // --- Header Bar ---
+        // --- Frameless Floating Editorial Header ---
         boolean dark = state.themeMode().get() == ThemeMode.DARK;
-        BevelButton themeButton = Ui.iconButton(
-            dark ? IconId.THEME_LIGHT : IconId.THEME_DARK,
-            dark ? "Switch to Light theme" : "Switch to Dark theme"
-        )
-            .id("gallery-theme-toggle")
-            .subtle()
-            .size(34f, 34f)
-            .onClick(state::invokeToggleTheme);
+        EditorialButton themeButton = EditorialHeader.createThemeToggle(
+            "gallery-theme-toggle",
+            dark,
+            dark ? "Switch to Light theme" : "Switch to Dark theme",
+            state::invokeToggleTheme
+        );
 
-        Box headerBar = Ui.row()
+        Box headerBar = EditorialHeader.builder("Desktop Widget Gallery")
             .id("gallery-header")
-            .widthPercent(1f)
-            .height(54f)
-            .shrink(0f)
-            .padding(16f, 0f, 16f, 0f)
-            .gap(12f)
-            .alignItems(FlexAlign.CENTER)
-            .background(UiTheme::surfaceTopSheen)
-            .children(
-                Ui.subtleButton("Back")
-                    .id("gallery-back")
-                    .leadingIcon(IconId.ARROW_LEFT)
-                    .height(34f)
-                    .horizontalPadding(12f)
-                    .onClick(state::invokeBack),
-                Ui.label("Desktop Widget Gallery")
-                    .fontRole(FontRole.UI_BOLD)
-                    .fontSize(16f),
-                Ui.badge("v0.2 SDK", Badge.Tone.ACCENT),
-                Ui.spacer(),
-                globalSearch,
-                themeButton
-            );
-
-        Box leftSidebar = Ui.row()
-            .heightPercent(1f)
-            .shrink(0f)
-            .background(UiTheme::surfaceTopSheen)
-            .children(
-                navRail,
-                Ui.box().width(1f).heightPercent(1f).background(t -> t.semantics().divider())
-            );
+            .eyebrow("RODEL UI · DESIGN SYSTEM")
+            .badge(Ui.badge("v0.2 SDK", Badge.Tone.ACCENT))
+            .compact(compact)
+            .horizontalPadding(0f)
+            .backButton("gallery-back", "Back", state::invokeBack)
+            .rightContent(globalSearch, themeButton)
+            .build();
 
         Box scrollContent = Ui.column()
             .widthPercent(1f)
+            .maxWidth(960f)
             .shrink(0f)
-            .padding(compact ? 16f : 24f, 20f)
-            .gap(16f)
+            .gap(18f)
             .children(infoBar, tabStrip, cardsContainer, tabEmptyPreview, searchEmpty);
+
+        Box scrollWrapper = Ui.column()
+            .widthPercent(1f)
+            .shrink(0f)
+            .alignItems(FlexAlign.CENTER)
+            .padding(0f, 12f, compact ? 4f : 12f, 28f)
+            .children(scrollContent);
 
         ScrollArea contentScroll = Ui.scrollArea()
             .id("gallery-scroll")
             .grow(1f)
+            .minWidth(0f)
             .heightPercent(1f)
-            .children(scrollContent);
+            .children(scrollWrapper);
 
         Box bodyRow = Ui.row()
+            .id("gallery-body")
             .widthPercent(1f)
             .grow(1f)
             .minHeight(0f)
-            .children(leftSidebar, contentScroll);
+            .gap(compact ? 16f : 28f)
+            .children(navRail, contentScroll);
+
+        Box layout = Ui.column()
+            .id("gallery-layout")
+            .fillSize()
+            .padding(outerH, 6f, outerH, 0f)
+            .children(headerBar, bodyRow);
 
         syncVisibility.run();
 
-        return root.children(
-            headerBar,
-            Ui.box().widthPercent(1f).height(1f).background(t -> t.semantics().divider()),
-            bodyRow
+        return root.children(backdrop, layout);
+    }
+
+    public static void playEntrance(Box root, MotionController motion, boolean instant) {
+        boolean snap = instant || motion.isReducedMotion();
+        ScreenMotion.playBackdropCurtain(root.findById("gallery-backdrop"), snap);
+        ScreenMotion.playWorkbenchEntrance(
+            motion,
+            root.findById("gallery-header"),
+            root.findById("gallery-nav"),
+            root.findById("gallery-scroll"),
+            snap
         );
     }
 

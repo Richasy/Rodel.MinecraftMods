@@ -11,6 +11,7 @@ import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.core.widget.AbstractButtonNode;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.ComboBox;
@@ -235,6 +236,7 @@ final class SettingsWorkbenchTest {
                     Box root = SettingsWorkbenchView.compose(state, viewport[0], viewport[1]);
                     UiRoot ui = new UiRoot(root);
                     ui.setTheme(theme);
+                    SettingsWorkbenchView.playEntrance(root, ui.motion(), true);
 
                     RecordingCanvas canvas = new RecordingCanvas();
                     ui.render(canvas, viewport[0], viewport[1], 0.016f, TextMeasurer.MONOSPACE_TEST);
@@ -428,7 +430,7 @@ final class SettingsWorkbenchTest {
         assertTrue(ui.findById("settings-restart-banner").isVisible());
 
         // Back button fires callback cleanly.
-        BevelButton backBtn = assertInstanceOf(BevelButton.class, ui.findById("settings-back"));
+        AbstractButtonNode<?> backBtn = assertInstanceOf(AbstractButtonNode.class, ui.findById("settings-back"));
         backBtn.triggerClick();
         assertEquals(1, fixture.backClicks.get());
     }

@@ -131,7 +131,7 @@ public final class RodelPauseScreen extends PauseScreen {
         state = buildState(theme);
         builtDensity = PauseScreenView.classifyDensity(w, h);
         Box tree = PauseScreenView.compose(state, w, h);
-        host.attachTree(tree, first ? host.resolveTheme(minecraft, theme) : null);
+        host.attachTree(tree, first ? host.resolveTheme(minecraft, theme) : null, w, h);
 
         if (!playedEntrance) {
             PauseScreenView.playEntrance(tree, host.uiRoot().motion(), RodelScreenHost.isHighContrast(minecraft));

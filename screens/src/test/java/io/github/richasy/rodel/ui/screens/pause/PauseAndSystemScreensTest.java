@@ -13,6 +13,7 @@ import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.core.widget.AbstractButtonNode;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
@@ -246,10 +247,11 @@ final class PauseAndSystemScreensTest {
         Box root = WorldOptionsView.compose(state, 1280f, 720f);
         UiRoot ui = new UiRoot(root);
         ui.setTheme(RodelThemes.DARK);
+        WorldOptionsView.playEntrance(root, ui.motion(), true);
         RecordingCanvas canvas = new RecordingCanvas();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
 
-        BevelButton applyBtn = (BevelButton) ui.findById("world-options-apply");
+        AbstractButtonNode<?> applyBtn = assertInstanceOf(AbstractButtonNode.class, ui.findById("world-options-apply"));
         TextInput portInput = (TextInput) ui.findById("world-options-port");
         ToggleSwitch guestCmds = (ToggleSwitch) ui.findById("world-options-guest-commands");
         @SuppressWarnings("unchecked")
@@ -353,7 +355,7 @@ final class PauseAndSystemScreensTest {
         RecordingCanvas canvas = new RecordingCanvas();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
 
-        BevelButton acceptBtn = (BevelButton) ui.findById("confirm-accept");
+        AbstractButtonNode<?> acceptBtn = assertInstanceOf(AbstractButtonNode.class, ui.findById("confirm-accept"));
         BevelButton cancelBtn = (BevelButton) ui.findById("confirm-cancel");
         assertNotNull(acceptBtn);
         assertNotNull(cancelBtn);

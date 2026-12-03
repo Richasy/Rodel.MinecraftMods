@@ -8,7 +8,6 @@ import io.github.richasy.rodel.ui.core.scene.TextureHandle;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
-import io.github.richasy.rodel.ui.mc.api.RodelScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.TextureRegistry;
 import io.github.richasy.rodel.ui.screens.worlds.WorldEntryModel;
@@ -69,7 +68,7 @@ import java.util.concurrent.CompletableFuture;
  * reload and {@link #removed()} to guarantee zero Vulkan leaks, and bridges all world
  * lifecycle operations directly to Minecraft's native storage and open flows.
  */
-public final class RodelSelectWorldScreen extends RodelScreen {
+public final class RodelSelectWorldScreen extends RodelBackdropScreen {
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI");
 
     private record LoadedIcon(String registryId, FaviconTexture texture) {}
@@ -147,6 +146,11 @@ public final class RodelSelectWorldScreen extends RodelScreen {
             state = buildState("", RodelUiConfig.get().preferredThemeMode());
         }
         return WorldHubView.compose(state, logicalWidth, logicalHeight);
+    }
+
+    @Override
+    protected void playEntranceOnce(Box root) {
+        WorldHubView.playEntrance(root, uiRoot().motion(), isHighContrast());
     }
 
     @Override

@@ -14,6 +14,7 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.screens.packs.PackEntryModel;
@@ -178,15 +179,21 @@ final class MultiplayerAndPacksScreensTest {
                 Box root = MultiplayerHubView.compose(state, vp[0], vp[1]);
                 UiRoot ui = new UiRoot(root);
                 ui.setTheme(theme);
+                MultiplayerHubView.playEntrance(root, ui.motion(), theme.isHighContrast());
 
                 RecordingCanvas canvas = new RecordingCanvas();
-                ui.render(canvas, vp[0], vp[1], 0.016f, TextMeasurer.MONOSPACE_TEST);
+                for (int frame = 0; frame < 30; frame++) {
+                    canvas.clear();
+                    ui.render(canvas, vp[0], vp[1], 0.016f, TextMeasurer.MONOSPACE_TEST);
+                }
+                assertFalse(ui.motion().isAnimating());
 
                 assertFalse(canvas.commands().isEmpty());
+                assertNotNull(ui.findById("mp-backdrop"));
                 assertNotNull(ui.findById("mp-header"));
                 assertNotNull(ui.findById("mp-search"));
                 assertNotNull(ui.findById("mp-filter-control"));
-                assertNotNull(ui.findById("mp-inspector-join"));
+                assertInstanceOf(EditorialButton.class, ui.findById("mp-inspector-join"));
                 assertTrue(ui.findById("mp-lan-scanning").isVisible());
 
                 if (theme.isHighContrast()) {
@@ -392,7 +399,7 @@ final class MultiplayerAndPacksScreensTest {
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
 
         // 1. Direct Connect modal with Enter-to-connect
-        BevelButton directBtn = assertInstanceOf(BevelButton.class, ui.findById("mp-direct-connect"));
+        EditorialButton directBtn = assertInstanceOf(EditorialButton.class, ui.findById("mp-direct-connect"));
         directBtn.triggerClick();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
         assertTrue(ui.overlays().isOpen("mp-modal-direct-connect"));
@@ -416,7 +423,7 @@ final class MultiplayerAndPacksScreensTest {
         assertEquals("play.new.net:25565", state.lastDirectIp().get());
 
         // 2. Add Server modal with Name + IP + Resource Pack Policy
-        BevelButton addBtn = assertInstanceOf(BevelButton.class, ui.findById("mp-add-server"));
+        EditorialButton addBtn = assertInstanceOf(EditorialButton.class, ui.findById("mp-add-server"));
         addBtn.triggerClick();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
         assertTrue(ui.overlays().isOpen("mp-modal-add-server"));
@@ -596,12 +603,19 @@ final class MultiplayerAndPacksScreensTest {
             Box root = PackManagerView.compose(state, 1280f, 720f);
             UiRoot ui = new UiRoot(root);
             ui.setTheme(theme);
+            PackManagerView.playEntrance(root, ui.motion(), theme.isHighContrast());
             RecordingCanvas canvas = new RecordingCanvas();
-            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            for (int frame = 0; frame < 30; frame++) {
+                canvas.clear();
+                ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            }
+            assertFalse(ui.motion().isAnimating());
             assertFalse(canvas.commands().isEmpty());
+            assertNotNull(ui.findById("packs-backdrop"));
             assertNotNull(ui.findById("packs-drop-hint"));
             if (theme.isHighContrast()) {
                 assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Shadow.class::isInstance));
+                assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Acrylic.class::isInstance));
             }
         }
 
@@ -673,11 +687,11 @@ final class MultiplayerAndPacksScreensTest {
         assertNull(ui.findById("pack-row-selected-vanilla"));
 
         // Apply, Open Folder, and Back buttons fire cleanly.
-        assertInstanceOf(BevelButton.class, ui.findById("packs-open-folder")).triggerClick();
+        assertInstanceOf(EditorialButton.class, ui.findById("packs-open-folder")).triggerClick();
         assertEquals(1, folderClicks.get());
-        assertInstanceOf(BevelButton.class, ui.findById("packs-apply")).triggerClick();
+        assertInstanceOf(EditorialButton.class, ui.findById("packs-apply")).triggerClick();
         assertEquals(1, applyClicks.get());
-        assertInstanceOf(BevelButton.class, ui.findById("packs-back")).triggerClick();
+        assertInstanceOf(EditorialButton.class, ui.findById("packs-back")).triggerClick();
         assertEquals(1, backClicks.get());
     }
 

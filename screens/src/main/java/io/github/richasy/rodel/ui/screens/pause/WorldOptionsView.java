@@ -6,16 +6,22 @@ import io.github.richasy.rodel.ui.core.layout.LayoutConstraint;
 import io.github.richasy.rodel.ui.core.layout.Size2f;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
+import io.github.richasy.rodel.ui.core.motion.MotionController;
+import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
+import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
+import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton.Variant;
 import io.github.richasy.rodel.ui.core.widget.InfoBar;
 import io.github.richasy.rodel.ui.core.widget.Label;
 import io.github.richasy.rodel.ui.core.widget.ModalDialog;
@@ -26,6 +32,9 @@ import io.github.richasy.rodel.ui.core.widget.SettingRow;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
+import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 import io.github.richasy.rodel.ui.screens.pause.WorldOptionsState.DifficultyOption;
 import io.github.richasy.rodel.ui.screens.pause.WorldOptionsState.GameModeOption;
 import io.github.richasy.rodel.ui.screens.pause.WorldOptionsState.MultiplayerScopeOption;
@@ -34,9 +43,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Declarative desktop World Options view matching {@code SettingsWorkbenchView}'s architectural
- * language (56px header, centered 860px scrollable setting cards, bottom dirty-aware Apply bar,
- * and an inline confirmation {@link ModalDialog} for irreversible difficulty locking).
+ * Declarative Living Game UI World Options view floating frosted Vulkan Acrylic setting cards
+ * over the live 3D Minecraft world with a frameless {@link EditorialHeader}, a floating frosted
+ * bottom action strip with a sculpted primary Apply CTA, and an inline confirmation
+ * {@link ModalDialog} for irreversible difficulty locking.
  */
 public final class WorldOptionsView {
     private static final String LOCK_DIALOG_ID = "world-options-lock-dialog";
@@ -45,65 +55,45 @@ public final class WorldOptionsView {
 
     public static Box compose(WorldOptionsState state, float logicalWidth, float logicalHeight) {
         boolean compact = logicalWidth < 920f;
+        float horizPad = compact ? 18f : 28f;
         WorldOptionsStrings strings = state.strings();
         boolean[] syncing = {false};
 
-        Box root = Ui.column()
+        Box root = Ui.box()
             .id("world-options-root")
-            .fillSize()
-            .background(UiTheme::surfaceBottomSheen);
+            .fillSize();
 
-        // --- 1. Header Bar (56px, matching SettingsWorkbenchView) ---
+        LivingBackdropNode backdrop = LivingBackdropNode.cinematicStage()
+            .id("world-options-backdrop");
+
+        // --- 1. Frameless Floating Editorial Header ---
         boolean initialDark = state.themeMode().get() == ThemeMode.DARK;
         String initialThemeTip = initialDark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-        BevelButton themeButton = Ui.iconButton(
-            initialDark ? IconId.THEME_LIGHT : IconId.THEME_DARK,
-            initialThemeTip
-        )
-            .id("world-options-theme-toggle")
-            .subtle()
-            .size(34f, 34f)
-            .onClick(state::invokeToggleTheme);
-
-        Box headerBar = Ui.row()
-            .id("world-options-header")
-            .widthPercent(1f)
-            .height(56f)
-            .shrink(0f)
-            .padding(16f, 0f, 16f, 0f)
-            .gap(12f)
-            .alignItems(FlexAlign.CENTER)
-            .background(UiTheme::surfaceTopSheen)
-            .children(
-                Ui.subtleButton(strings.backLabel())
-                    .id("world-options-back")
-                    .leadingIcon(IconId.ARROW_LEFT)
-                    .height(34f)
-                    .horizontalPadding(12f)
-                    .onClick(state::invokeBack),
-                Ui.label(strings.title())
-                    .id("world-options-title")
-                    .fontRole(FontRole.UI_BOLD)
-                    .fontSize(16.5f)
-            );
+        EditorialButton themeButton = EditorialHeader.createThemeToggle(
+            "world-options-theme-toggle",
+            initialDark,
+            initialThemeTip,
+            state::invokeToggleTheme
+        );
 
         String worldName = state.worldName();
-        if (worldName != null && !worldName.isBlank()) {
-            headerBar.add(
-                Ui.badge(worldName, Badge.Tone.NEUTRAL)
-                    .id("world-options-world-badge")
-                    .icon(IconId.WORLD)
-            );
-        }
-        if (state.isHardcore()) {
-            headerBar.add(
-                Ui.badge(strings.hardcoreBadge(), Badge.Tone.CRITICAL)
-                    .id("world-options-hardcore-badge")
-                    .icon(IconId.SHIELD)
-            );
-        }
-        headerBar.add(Ui.spacer());
-        headerBar.add(themeButton);
+        Badge hardcoreBadge = state.isHardcore()
+            ? Ui.badge(strings.hardcoreBadge(), Badge.Tone.CRITICAL)
+                .id("world-options-hardcore-badge")
+                .icon(IconId.SHIELD)
+            : null;
+
+        Box headerBar = EditorialHeader.builder(strings.title())
+            .id("world-options-header")
+            .eyebrow(worldName != null && !worldName.isBlank() ? worldName : null)
+            .eyebrowId("world-options-world-badge")
+            .titleId("world-options-title")
+            .badge(hardcoreBadge)
+            .compact(compact)
+            .horizontalPadding(horizPad)
+            .backButton("world-options-back", strings.backLabel(), state::invokeBack)
+            .rightAction(themeButton)
+            .build();
 
         // --- 2. General World Card ---
         List<SegmentedControl.Item<DifficultyOption>> difficultyItems = new ArrayList<>();
@@ -383,14 +373,14 @@ public final class WorldOptionsView {
             .widthPercent(1f)
             .maxWidth(860f)
             .shrink(0f)
-            .gap(16f)
+            .gap(18f)
             .children(generalCard, multiplayerCard);
 
         Box scrollWrapper = Ui.column()
             .widthPercent(1f)
             .shrink(0f)
             .alignItems(FlexAlign.CENTER)
-            .padding(20f, compact ? 16f : 28f)
+            .padding(horizPad, 12f, horizPad, 24f)
             .children(contentColumn);
 
         ScrollArea scrollArea = Ui.scrollArea()
@@ -400,7 +390,7 @@ public final class WorldOptionsView {
             .minHeight(0f)
             .children(scrollWrapper);
 
-        // --- 5. Bottom Action Bar (Dirty Status + Cancel + Apply Changes Accent CTA) ---
+        // --- 5. Floating Frosted Bottom Action Strip (Dirty Status + Cancel + Sculpted Primary Apply CTA) ---
         Label statusLabel = Ui.label(strings.noChangesStatus())
             .id("world-options-status")
             .fontRole(FontRole.UI_REGULAR)
@@ -411,28 +401,38 @@ public final class WorldOptionsView {
 
         BevelButton cancelButton = Ui.button(strings.cancelLabel())
             .id("world-options-cancel")
-            .height(36f)
+            .height(38f)
             .horizontalPadding(18f)
             .onClick(state::invokeBack);
 
-        BevelButton applyButton = Ui.accentButton(strings.applyChangesLabel())
+        EditorialButton applyButton = Ui.editorialButton(strings.applyChangesLabel())
             .id("world-options-apply")
-            .leadingIcon(IconId.CHECK)
-            .height(36f)
-            .horizontalPadding(18f)
+            .variant(Variant.PRIMARY_SOLID)
+            .icon(IconId.CHECK)
+            .fontSize(13.5f)
+            .iconSize(15.5f)
+            .height(38f)
+            .minWidth(compact ? 132f : 156f)
+            .shrink(0f)
             .enabled(state.canApply())
             .onClick(state::invokeApply);
 
-        Box footerBar = Ui.row()
+        FrostedActionBar footerBar = new FrostedActionBar()
             .id("world-options-footer")
             .widthPercent(1f)
-            .height(60f)
+            .maxWidth(860f)
             .shrink(0f)
-            .padding(20f, 0f, 20f, 0f)
-            .gap(10f)
+            .padding(20f, 12f, 18f, 12f)
+            .gap(12f)
             .alignItems(FlexAlign.CENTER)
-            .background(UiTheme::surfaceTopSheen)
             .children(statusLabel, Ui.spacer(), cancelButton, applyButton);
+
+        Box footerSlot = Ui.column()
+            .widthPercent(1f)
+            .shrink(0f)
+            .alignItems(FlexAlign.CENTER)
+            .padding(horizPad, 6f, horizPad, compact ? 14f : 20f)
+            .children(footerBar);
 
         // --- 6. Reactive State Synchronization ---
         Runnable syncControls = () -> {
@@ -443,10 +443,7 @@ public final class WorldOptionsView {
             try {
                 boolean dark = state.themeMode().get() == ThemeMode.DARK;
                 String tip = dark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-                themeButton
-                    .leadingIcon(dark ? IconId.THEME_LIGHT : IconId.THEME_DARK)
-                    .label(tip)
-                    .tooltip(tip);
+                EditorialHeader.syncThemeToggle(themeButton, dark, tip);
 
                 // Difficulty & lock button
                 boolean diffEditable = state.canEditDifficulty();
@@ -537,13 +534,33 @@ public final class WorldOptionsView {
         state.setViewSyncCallback(syncControls);
         syncControls.run();
 
-        return root.children(
-            headerBar,
-            hairline(),
-            scrollArea,
-            hairline(),
-            footerBar
+        Box layout = Ui.column()
+            .id("world-options-layout")
+            .fillSize()
+            .padding(0f, 6f, 0f, 0f)
+            .children(headerBar, scrollArea, footerSlot);
+
+        return root.children(backdrop, layout);
+    }
+
+    public static void playEntrance(Box root, MotionController motion, boolean instant) {
+        boolean snap = instant || motion.isReducedMotion();
+        ScreenMotion.playBackdropCurtain(root.findById("world-options-backdrop"), snap);
+        ScreenMotion.playWorkbenchEntrance(
+            motion,
+            root.findById("world-options-header"),
+            null,
+            root.findById("world-options-scroll"),
+            snap
         );
+        UiNode<?> footer = root.findById("world-options-footer");
+        if (footer != null) {
+            if (snap) {
+                footer.visual().offsetX(0f).offsetY(0f).opacity(1f);
+            } else {
+                motion.animateEntrance(footer, 0f, 10f, 0.28f, 0.09f);
+            }
+        }
     }
 
     private static void openLockConfirmationModal(Box root, WorldOptionsState state) {
@@ -576,12 +593,50 @@ public final class WorldOptionsView {
         dialog.openOn(uiRoot, LOCK_DIALOG_ID, true, null);
     }
 
-    private static Box hairline() {
-        return Ui.box()
-            .widthPercent(1f)
-            .height(1f)
-            .shrink(0f)
-            .background(t -> t.semantics().divider());
+    private static final class FrostedActionBar extends UiNode<FrostedActionBar> {
+        private FrostedActionBar() {
+            row();
+        }
+
+        @Override
+        protected void render(SceneCanvas canvas, UiContext ctx) {
+            UiTheme theme = ctx.theme();
+            Rect r = bounds();
+            if (r.isEmpty()) {
+                return;
+            }
+            float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
+            if (theme.isHighContrast()) {
+                canvas.surface(r, 0f, theme.surface(), theme.surface(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
+                return;
+            }
+            if (theme.acrylicBlurRadius() > 0f) {
+                canvas.shadow(r, radius, 14f, 0f, 0f, 5f, ColorUtil.withAlpha(theme.shadow(), 0.45f), false, false);
+                int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.84f : 0.78f);
+                canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
+                int border = ColorUtil.withAlpha(theme.edge(), 0.78f);
+                canvas.surface(r, radius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            } else {
+                int bg = ColorUtil.withAlpha(theme.surface(), 0.90f);
+                int border = ColorUtil.withAlpha(theme.edge(), 0.78f);
+                canvas.surface(r, radius, bg, bg, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            }
+            if (r.width() > 2f && r.height() > 2f) {
+                int topSpecular = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.72f : 0.34f);
+                canvas.surface(
+                    new Rect(r.x() + 1f, r.y() + 1f, r.width() - 2f, 1f),
+                    0f,
+                    topSpecular,
+                    topSpecular,
+                    0f,
+                    0,
+                    BevelStyle.FLAT,
+                    0,
+                    0,
+                    0
+                );
+            }
+        }
     }
 
     private static final class WrappedDialogText extends UiNode<WrappedDialogText> {

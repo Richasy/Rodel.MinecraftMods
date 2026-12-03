@@ -5,6 +5,7 @@ import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
+import io.github.richasy.rodel.ui.core.motion.MotionController;
 import io.github.richasy.rodel.ui.core.motion.SpringMotion;
 import io.github.richasy.rodel.ui.core.motion.SpringSpec;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
@@ -20,6 +21,7 @@ import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.ComboBox;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.EmptyState;
 import io.github.richasy.rodel.ui.core.widget.IconView;
 import io.github.richasy.rodel.ui.core.widget.InfoBar;
@@ -35,6 +37,9 @@ import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
+import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -54,12 +59,15 @@ public final class SettingsWorkbenchView {
 
     public static Box compose(SettingsWorkbenchState state, float logicalWidth, float logicalHeight) {
         boolean compact = logicalWidth < 960f;
+        float outerH = compact ? 16f : 28f;
         SettingsStrings strings = state.strings();
 
-        Box root = Ui.column()
+        Box root = Ui.box()
             .id("settings-root")
-            .fillSize()
-            .background(UiTheme::surfaceBottomSheen);
+            .fillSize();
+
+        LivingBackdropNode backdrop = LivingBackdropNode.leftRail()
+            .id("settings-backdrop");
 
         List<Runnable> controlSyncers = new ArrayList<>();
         boolean[] syncing = {false};
@@ -76,7 +84,7 @@ public final class SettingsWorkbenchView {
             .id("settings-items-container")
             .widthPercent(1f)
             .shrink(0f)
-            .gap(16f);
+            .gap(18f);
 
         for (Map.Entry<GroupKey, List<SettingItemModel>> entry : groupedModels.entrySet()) {
             GroupKey key = entry.getKey();
@@ -173,7 +181,7 @@ public final class SettingsWorkbenchView {
             .id("settings-keybinds-container")
             .widthPercent(1f)
             .shrink(0f)
-            .gap(16f)
+            .gap(18f)
             .children(keybindConflictBar, keybindToolbar);
 
         for (Map.Entry<String, List<KeybindEntryModel>> entry : groupedKeybinds.entrySet()) {
@@ -253,7 +261,7 @@ public final class SettingsWorkbenchView {
             languageRows.add(new IndexedLanguageRow(lang, rowNode));
         }
 
-        // --- 4. Top-of-content Category Header, Restart InfoBar, Controls TabStrip, EmptyState ---
+        // --- 4. Top-of-content Editorial Category Header, Restart InfoBar, Controls TabStrip, EmptyState ---
         IconView sectionHeaderIcon = Ui.icon(state.activeCategory().get().icon())
             .id("settings-section-icon")
             .iconSize(22f)
@@ -262,23 +270,24 @@ public final class SettingsWorkbenchView {
         Label sectionHeaderTitle = Ui.label(strings.categoryLabel(state.activeCategory().get()))
             .id("settings-section-title")
             .fontRole(FontRole.UI_BOLD)
-            .fontSize(20f)
+            .fontSize(22f)
             .widthPercent(1f);
         Label sectionHeaderSubtitle = Ui.label(strings.categorySubtitle(state.activeCategory().get()))
             .id("settings-section-subtitle")
             .fontRole(FontRole.UI_REGULAR)
-            .fontSize(12.5f)
+            .fontSize(13f)
             .widthPercent(1f)
             .muted();
         Box sectionHeader = Ui.row()
             .id("settings-section-header")
             .widthPercent(1f)
             .shrink(0f)
+            .padding(2f, 2f, 2f, 4f)
             .gap(12f)
             .alignItems(FlexAlign.CENTER)
             .children(
                 sectionHeaderIcon,
-                Ui.column().grow(1f).minWidth(0f).gap(2f).children(sectionHeaderTitle, sectionHeaderSubtitle)
+                Ui.column().grow(1f).minWidth(0f).gap(3f).children(sectionHeaderTitle, sectionHeaderSubtitle)
             );
 
         InfoBar restartBanner = Ui.infoBar(
@@ -309,14 +318,16 @@ public final class SettingsWorkbenchView {
         ).id("settings-search-empty");
         searchEmpty.visible(false);
 
-        // --- 5. Navigation Rail + ScrollArea ---
+        // --- 5. Frameless Gliding Navigation Rail + Breathing ScrollArea ---
         int[] lastConflictCount = {state.conflictCount()};
         NavRail<SettingsCategory> navRail = Ui.navRail(
             buildNavItems(strings, lastConflictCount[0]),
             state.activeCategory().get()
         )
             .id("settings-nav")
-            .width(compact ? 192f : 224f)
+            .frameless(true)
+            .width(compact ? 196f : 236f)
+            .padding(4f, 12f, 4f, 16f)
             .heightPercent(1f);
 
         Box contentColumn = Ui.column()
@@ -324,7 +335,7 @@ public final class SettingsWorkbenchView {
             .widthPercent(1f)
             .maxWidth(960f)
             .shrink(0f)
-            .gap(16f)
+            .gap(18f)
             .children(
                 sectionHeader,
                 restartBanner,
@@ -340,21 +351,70 @@ public final class SettingsWorkbenchView {
             .widthPercent(1f)
             .shrink(0f)
             .alignItems(FlexAlign.CENTER)
-            .padding(20f, compact ? 16f : 28f)
+            .padding(0f, 12f, compact ? 4f : 12f, 28f)
             .children(contentColumn);
 
         ScrollArea contentScroll = Ui.scrollArea()
             .id("settings-scroll")
             .grow(1f)
+            .minWidth(0f)
             .heightPercent(1f)
             .children(scrollWrapper);
 
-        // --- 6. Visibility, Search, and Live Control Sync Coordinator ---
+        // --- 6. Frameless Floating Editorial Header Controls ---
+        TextInput globalSearch = Ui.searchBox(strings.searchPlaceholder())
+            .id("settings-search")
+            .frosted(true)
+            .text(state.searchQuery().get())
+            .shortcutHint("Ctrl+F")
+            .width(compact ? 220f : 310f)
+            .onChange(q -> {
+                state.searchQuery().set(q);
+                contentScroll.setScrollY(0f);
+                if (syncVisibilityRef[0] != null) {
+                    syncVisibilityRef[0].run();
+                }
+            });
+
+        boolean initialDark = state.themeMode().get() == ThemeMode.DARK;
+        String initialThemeTip = initialDark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
+        EditorialButton themeButton = EditorialHeader.createThemeToggle(
+            "settings-theme-toggle",
+            initialDark,
+            initialThemeTip,
+            state::invokeToggleTheme
+        );
+
+        Box headerBar = EditorialHeader.builder(strings.title())
+            .id("settings-header")
+            .eyebrow(strings.categoryLabel(state.activeCategory().get()))
+            .eyebrowId("settings-eyebrow")
+            .titleId("settings-title")
+            .badge(
+                Ui.badge(state.activeGraphicsBackend().get(), Badge.Tone.INFO)
+                    .id("settings-backend-badge")
+                    .icon(IconId.DISPLAY)
+            )
+            .compact(compact)
+            .horizontalPadding(0f)
+            .backButton("settings-back", strings.backLabel(), state::invokeBack)
+            .rightContent(globalSearch, themeButton)
+            .build();
+        Label headerEyebrow = headerBar.findById("settings-eyebrow") instanceof Label l ? l : null;
+
+        // --- 7. Visibility, Search, and Live Control Sync Coordinator ---
         Runnable syncVisibility = () -> {
             String rawQuery = state.searchQuery().get().trim();
             String query = rawQuery.toLowerCase(Locale.ROOT);
             boolean searching = !query.isEmpty();
             SettingsCategory activeCat = state.activeCategory().get();
+
+            if (headerEyebrow != null) {
+                headerEyebrow.text(
+                    (searching ? strings.searchResultsTitle() : strings.categoryLabel(activeCat))
+                        .toUpperCase(Locale.ROOT)
+                );
+            }
 
             // Restart banner state
             restartBanner.message(state.restartBannerText().get());
@@ -510,18 +570,7 @@ public final class SettingsWorkbenchView {
         };
         syncVisibilityRef[0] = syncVisibility;
 
-        // --- 7. Header Controls (SearchBox + Theme Toggle + Back + Backend Badge) ---
-        TextInput globalSearch = Ui.searchBox(strings.searchPlaceholder())
-            .id("settings-search")
-            .text(state.searchQuery().get())
-            .shortcutHint("Ctrl+F")
-            .width(compact ? 200f : 280f)
-            .onChange(q -> {
-                state.searchQuery().set(q);
-                contentScroll.setScrollY(0f);
-                syncVisibility.run();
-            });
-
+        // --- 8. Wire Search Clear, NavRail Selection, Live Sync, and Floating Split Stage ---
         searchEmpty.action(strings.clearSearchLabel(), () -> {
             globalSearch.clear();
             state.searchQuery().set("");
@@ -539,17 +588,6 @@ public final class SettingsWorkbenchView {
             syncVisibility.run();
         });
 
-        boolean initialDark = state.themeMode().get() == ThemeMode.DARK;
-        String initialThemeTip = initialDark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-        BevelButton themeButton = Ui.iconButton(
-            initialDark ? IconId.THEME_LIGHT : IconId.THEME_DARK,
-            initialThemeTip
-        )
-            .id("settings-theme-toggle")
-            .subtle()
-            .size(34f, 34f)
-            .onClick(state::invokeToggleTheme);
-
         // Register full live synchronization hook on state so dependent controls update in-place.
         Runnable syncAllControls = () -> {
             if (syncing[0]) {
@@ -562,7 +600,7 @@ public final class SettingsWorkbenchView {
                 }
                 boolean dark = state.themeMode().get() == ThemeMode.DARK;
                 String tip = dark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-                themeButton.leadingIcon(dark ? IconId.THEME_LIGHT : IconId.THEME_DARK).label(tip).tooltip(tip);
+                EditorialHeader.syncThemeToggle(themeButton, dark, tip);
                 syncVisibility.run();
             } finally {
                 syncing[0] = false;
@@ -570,57 +608,34 @@ public final class SettingsWorkbenchView {
         };
         state.setViewSyncCallback(syncAllControls);
 
-        Box headerBar = Ui.row()
-            .id("settings-header")
-            .widthPercent(1f)
-            .height(56f)
-            .shrink(0f)
-            .padding(16f, 0f, 16f, 0f)
-            .gap(12f)
-            .alignItems(FlexAlign.CENTER)
-            .background(UiTheme::surfaceTopSheen)
-            .children(
-                Ui.subtleButton(strings.backLabel())
-                    .id("settings-back")
-                    .leadingIcon(IconId.ARROW_LEFT)
-                    .height(34f)
-                    .horizontalPadding(12f)
-                    .onClick(state::invokeBack),
-                Ui.label(strings.title())
-                    .id("settings-title")
-                    .fontRole(FontRole.UI_BOLD)
-                    .fontSize(16.5f),
-                Ui.badge(state.activeGraphicsBackend().get(), Badge.Tone.INFO)
-                    .id("settings-backend-badge")
-                    .icon(IconId.DISPLAY),
-                Ui.spacer(),
-                globalSearch,
-                themeButton
-            );
-
-        Box leftSidebar = Ui.row()
-            .id("settings-sidebar")
-            .heightPercent(1f)
-            .shrink(0f)
-            .background(UiTheme::surfaceTopSheen)
-            .children(
-                navRail,
-                Ui.box().width(1f).heightPercent(1f).background(t -> t.semantics().divider())
-            );
-
         Box bodyRow = Ui.row()
             .id("settings-body")
             .widthPercent(1f)
             .grow(1f)
             .minHeight(0f)
-            .children(leftSidebar, contentScroll);
+            .gap(compact ? 16f : 28f)
+            .children(navRail, contentScroll);
+
+        Box layout = Ui.column()
+            .id("settings-layout")
+            .fillSize()
+            .padding(outerH, 6f, outerH, 0f)
+            .children(headerBar, bodyRow);
 
         syncAllControls.run();
 
-        return root.children(
-            headerBar,
-            Ui.box().widthPercent(1f).height(1f).background(t -> t.semantics().divider()),
-            bodyRow
+        return root.children(backdrop, layout);
+    }
+
+    public static void playEntrance(Box root, MotionController motion, boolean instant) {
+        boolean snap = instant || motion.isReducedMotion();
+        ScreenMotion.playBackdropCurtain(root.findById("settings-backdrop"), snap);
+        ScreenMotion.playWorkbenchEntrance(
+            motion,
+            root.findById("settings-header"),
+            root.findById("settings-nav"),
+            root.findById("settings-scroll"),
+            snap
         );
     }
 

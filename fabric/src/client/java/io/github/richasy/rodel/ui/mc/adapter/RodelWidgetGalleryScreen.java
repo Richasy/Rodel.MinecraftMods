@@ -1,13 +1,12 @@
 package io.github.richasy.rodel.ui.mc.adapter;
 
 import io.github.richasy.rodel.ui.core.input.KeyCode;
-import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
-import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
-import io.github.richasy.rodel.ui.mc.api.RodelScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
+import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
 import io.github.richasy.rodel.ui.screens.gallery.WidgetGalleryState;
 import io.github.richasy.rodel.ui.screens.gallery.WidgetGalleryView;
 import net.minecraft.client.gui.screens.Screen;
@@ -17,7 +16,7 @@ import net.minecraft.network.chat.Component;
  * Interactive developer &amp; SDK showcase screen presenting the complete Rodel UI v0.2
  * desktop widget library live inside Minecraft 26.3. Opened via {@code Shift+F9} from the Title Screen.
  */
-public final class RodelWidgetGalleryScreen extends RodelScreen {
+public final class RodelWidgetGalleryScreen extends RodelBackdropScreen {
     private final WidgetGalleryState state;
 
     public RodelWidgetGalleryScreen(Screen parent) {
@@ -50,8 +49,8 @@ public final class RodelWidgetGalleryScreen extends RodelScreen {
     private void syncThemeButton() {
         boolean dark = state.themeMode().get() == ThemeMode.DARK;
         String tip = dark ? "Switch to Light theme" : "Switch to Dark theme";
-        if (uiRoot().findById("gallery-theme-toggle") instanceof BevelButton btn) {
-            btn.leadingIcon(dark ? IconId.THEME_LIGHT : IconId.THEME_DARK).label(tip).tooltip(tip);
+        if (uiRoot().findById("gallery-theme-toggle") instanceof EditorialButton btn) {
+            EditorialHeader.syncThemeToggle(btn, dark, tip);
         }
     }
 
@@ -63,6 +62,11 @@ public final class RodelWidgetGalleryScreen extends RodelScreen {
     @Override
     protected Box compose(float logicalWidth, float logicalHeight) {
         return WidgetGalleryView.compose(state, logicalWidth, logicalHeight);
+    }
+
+    @Override
+    protected void playEntranceOnce(Box root) {
+        WidgetGalleryView.playEntrance(root, uiRoot().motion(), isHighContrast());
     }
 
     @Override
