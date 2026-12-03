@@ -9,7 +9,6 @@ import io.github.richasy.rodel.ui.core.widget.AtmosphereNode;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.EditorialButton.Variant;
-import io.github.richasy.rodel.ui.core.widget.EditorialNavGroup;
 import io.github.richasy.rodel.ui.core.widget.PosterTitleNode;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 
@@ -73,7 +72,10 @@ public final class TitleScreenView {
         UiNode<?> primary = root.findById("title-primary-surface");
         UiNode<?> meta = root.findById("title-meta-badge");
         UiNode<?> util = root.findById("title-utility-bar");
-        UiNode<?> sideNav = root.findById("title-side-actions");
+        UiNode<?> sideNav = root.findById("title-sidebar-nav");
+        if (sideNav == null) {
+            sideNav = root.findById("title-side-actions");
+        }
         UiNode<?> sp = root.findById("singleplayer");
 
         if (instant) {
@@ -91,25 +93,27 @@ public final class TitleScreenView {
             return;
         }
 
-        // Rich staggered architectural entrance choreography!
-        if (sideNav instanceof EditorialNavGroup) {
-            // Sidebar cascade: top 3D stone logo -> meta/tagline -> CTA -> staggered nav rows -> utility bar.
-            motion.animateEntrance(titleStage, -18f, -6f, 0.48f, 0.0f);
-            motion.animateEntrance(meta, -14f, 0f, 0.36f, 0.05f);
-            motion.animateEntrance(sp, -24f, 0f, 0.42f, 0.10f);
-            float delay = 0.15f;
-            for (UiNode<?> child : sideNav.children()) {
-                motion.animateEntrance(child, -20f, 0f, 0.38f, delay);
-                delay += 0.055f;
+        // Crisp, fast architectural entrance choreography!
+        if (sideNav != null && root.findById("title-primary-surface") != null && sideNav.children().size() > 0
+            && sideNav.children().getFirst() instanceof EditorialButton) {
+            if ("title-sidebar-nav".equals(sideNav.id())) {
+                motion.animateEntrance(titleStage, -14f, -4f, 0.34f, 0.0f);
+                motion.animateEntrance(meta, -10f, 0f, 0.28f, 0.03f);
+                motion.animateEntrance(sp, -16f, 0f, 0.30f, 0.06f);
+                float delay = 0.09f;
+                for (UiNode<?> child : sideNav.children()) {
+                    motion.animateEntrance(child, -14f, 0f, 0.26f, delay);
+                    delay += 0.035f;
+                }
+                motion.animateEntrance(util, 0f, 8f, 0.24f, delay);
+                return;
             }
-            motion.animateEntrance(util, 0f, 10f, 0.34f, delay + 0.02f);
-        } else {
-            motion.animateEntrance(titleStage, 0f, -16f, 0.48f, 0.0f);
-            motion.animateEntrance(tagline, 0f, 10f, 0.36f, 0.16f);
-            motion.animateEntrance(primary, 0f, 18f, 0.38f, 0.08f);
-            motion.animateEntrance(util, 0f, 10f, 0.30f, 0.16f);
-            motion.animateEntrance(meta, 0f, 10f, 0.30f, 0.16f);
         }
+        motion.animateEntrance(titleStage, 0f, -14f, 0.36f, 0.0f);
+        motion.animateEntrance(tagline, 0f, 8f, 0.28f, 0.12f);
+        motion.animateEntrance(primary, 0f, 14f, 0.30f, 0.06f);
+        motion.animateEntrance(util, 0f, 8f, 0.24f, 0.12f);
+        motion.animateEntrance(meta, 0f, 8f, 0.24f, 0.12f);
     }
 
     private static void resetVisual(UiNode<?> node) {
@@ -180,13 +184,12 @@ public final class TitleScreenView {
         }
         rest.addAll(state.sideActions());
 
-        // Shared magnetic gliding spring rail + frosted slab behind the vertical Swiss navigation stack!
-        EditorialNavGroup navStack = Ui.editorialNavGroup().id("title-side-actions").widthPercent(1f).gap(compact ? 3f : 5f);
+        // Direct zero-latency vertical navigation stack: every row locks instantly under the pointer!
+        Box navStack = Ui.column().id("title-sidebar-nav").widthPercent(1f).gap(compact ? 3f : 5f);
         for (TitleAction spec : rest) {
             navStack.add(Ui.editorialButton(spec.label())
                 .id(spec.id())
                 .variant(Variant.TYPO_VERTICAL)
-                .managedRail(true)
                 .icon(spec.icon())
                 .metaRight(editorialHint(spec.id()))
                 .enabled(spec.enabled())

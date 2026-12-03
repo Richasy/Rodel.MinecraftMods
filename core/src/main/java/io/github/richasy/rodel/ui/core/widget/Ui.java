@@ -65,10 +65,6 @@ public final class Ui {
         return new EditorialButton(label);
     }
 
-    public static EditorialNavGroup editorialNavGroup() {
-        return new EditorialNavGroup();
-    }
-
     public static BevelButton iconButton(IconId icon, String tooltip) {
         return new BevelButton(tooltip).leadingIcon(icon).iconOnly(true).tooltip(tooltip);
     }

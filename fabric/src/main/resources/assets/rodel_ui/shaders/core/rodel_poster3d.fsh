@@ -16,16 +16,23 @@ layout(location = 3) in vec2 matInfo; // x = materialId (0=stoneFront, 1=stoneBe
 
 layout(location = 0) out vec4 fragColor;
 
-float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
+// Exact integer modulo & deterministic integer PCG hash (zero float-reciprocal mod() cliff, zero TV-snow flicker!).
+int imod(int a, int m) {
+    int r = a % m;
+    return r < 0 ? r + m : r;
 }
 
-// Subtle 4-level noble Minecraft limestone variation (sculptural carved rock, never busy camouflage!).
-float stoneStep(vec2 cell) {
-    float n1 = hash21(cell);
-    float n2 = hash21(floor(cell * 0.5) + 19.3);
+float ihash21(ivec2 p) {
+    uint x = uint(p.x) * 374761393u + uint(p.y) * 668265263u + 1442695041u;
+    x = (x ^ (x >> 13u)) * 1274126177u;
+    x = x ^ (x >> 16u);
+    return float(x & 0x00FFFFFFu) * (1.0 / 16777216.0);
+}
+
+// Noble 4-level carved Minecraft limestone block variation (100% integer-indexed, rock-solid static).
+float stoneStep(ivec2 cell) {
+    float n1 = ihash21(cell);
+    float n2 = ihash21(ivec2(cell.x >> 1, cell.y >> 1) + ivec2(19, 31));
     float v = n1 * 0.35 + n2 * 0.65;
     if (v < 0.22) return -0.055;
     if (v < 0.48) return -0.018;
@@ -33,33 +40,38 @@ float stoneStep(vec2 cell) {
     return 0.055;
 }
 
-// Bold chiseled Minecraft stone-brick cracks: wide readable fissures with bright sunlit stone lips!
-vec2 boldStoneCracks(vec2 cell, float seed) {
-    float courseH = 5.0;
-    float rowIdx = floor(cell.y / courseH);
-    float jitterY = floor((hash21(vec2(floor(cell.x * 0.3), rowIdx + seed * 0.1)) - 0.5) * 1.4);
-    float localY = mod(cell.y + jitterY, courseH);
+// Bold chiseled Minecraft stone-brick cracks using 100% exact integer math (zero floating-point noise!).
+vec2 boldStoneCracks(ivec2 cell, int seed) {
+    int courseH = 5;
+    int rowIdx = int(floor(float(cell.y) / float(courseH)));
+    int segX = int(floor(float(cell.x) / 3.0));
+    int jitterY = ihash21(ivec2(segX, rowIdx + seed * 7)) > 0.62 ? 1 : 0;
+    int localY = imod(cell.y + jitterY, courseH);
 
-    float slabW = 8.0 + floor(hash21(vec2(rowIdx, 7.1)) * 4.0);
-    float offsetX = floor(hash21(vec2(rowIdx, 3.7)) * slabW);
-    float colIdx = floor((cell.x + offsetX) / slabW);
-    float jitterX = floor((hash21(vec2(colIdx, floor(cell.y * 0.4))) - 0.5) * 1.2);
-    float localX = mod(cell.x + offsetX + jitterX, slabW);
+    int slabW = 8 + int(ihash21(ivec2(rowIdx, 71)) * 4.0);
+    int offsetX = int(ihash21(ivec2(rowIdx, 37)) * float(slabW));
+    int shiftedX = cell.x + offsetX;
+    int colIdx = int(floor(float(shiftedX) / float(slabW)));
+    int segY = int(floor(float(cell.y) / 3.0));
+    int jitterX = ihash21(ivec2(colIdx, segY + 13)) > 0.65 ? 1 : 0;
+    int localX = imod(shiftedX + jitterX, slabW);
 
-    // Restrained placement (~48% of joints) so bold cracks read like deliberate chiseling, not noise.
-    float hOn = step(0.46, hash21(vec2(colIdx * 1.7 + seed, rowIdx * 2.9)));
-    float vOn = step(0.48, hash21(vec2(colIdx * 3.3, rowIdx * 1.9 + seed)));
+    bool hOn = ihash21(ivec2(colIdx * 3 + seed, rowIdx * 5 + 11)) > 0.46;
+    bool vOn = ihash21(ivec2(colIdx * 7 + 19, rowIdx * 3 + seed)) > 0.48;
 
-    float hDark = hOn * (1.0 - step(0.95, localY));
-    float hLip  = hOn * step(0.95, localY) * (1.0 - step(1.95, localY));
-    float vDark = vOn * (1.0 - step(0.95, localX));
-    float vLip  = vOn * step(0.95, localX) * (1.0 - step(1.95, localX));
+    float hDark = (hOn && localY == 0) ? 1.0 : 0.0;
+    float hLip  = (hOn && localY == 1) ? 1.0 : 0.0;
+    float vDark = (vOn && localX == 0) ? 1.0 : 0.0;
+    float vLip  = (vOn && localX == 1) ? 1.0 : 0.0;
 
-    // Sparse bold weathered fracture chips along major stone courses.
-    float diagBand = mod(cell.x + cell.y + floor(seed * 3.0), 26.0);
-    float diagMask = step(0.76, hash21(vec2(floor((cell.x + cell.y) / 26.0), floor((cell.x - cell.y) / 6.0))));
-    float dDark = diagMask * (1.0 - step(0.95, diagBand));
-    float dLip  = diagMask * step(0.95, diagBand) * (1.0 - step(1.95, diagBand));
+    // Sparse bold weathered fracture chips along stone blocks.
+    int diagSum = cell.x + cell.y + seed * 3;
+    int diagBand = imod(diagSum, 26);
+    int diagCellA = int(floor(float(diagSum) / 26.0));
+    int diagCellB = int(floor(float(cell.x - cell.y) / 6.0));
+    bool diagOn = ihash21(ivec2(diagCellA, diagCellB + 97)) > 0.78;
+    float dDark = (diagOn && diagBand == 0) ? 1.0 : 0.0;
+    float dLip  = (diagOn && diagBand == 1) ? 1.0 : 0.0;
 
     float dark = clamp(hDark + vDark + dDark, 0.0, 1.0);
     float lip = clamp((hLip + vLip + dLip) * (1.0 - dark), 0.0, 1.0);
@@ -80,7 +92,7 @@ void main() {
     vec3 H = normalize(L + V);
 
     float matId = matInfo.x;
-    float seed = matInfo.y;
+    int seed = int(floor(matInfo.y + 0.5));
     if (matId > 2.5 && matId < 3.5) {
         // Deep recessed Creeper face cutout inside 'A'.
         fragColor = vec4(vec3(0.045, 0.048, 0.055), 1.0);
@@ -91,9 +103,9 @@ void main() {
     float texel = 0.40;
 
     if (matId < 0.5) {
-        // Authentic chunky Minecraft pixel-block cracked stone front face!
-        vec2 cell = floor(worldPos.xy / texel);
-        float vertBand = clamp((cell.y + 3.0) / 17.0, 0.0, 1.0);
+        // Authentic chunky Minecraft pixel-block cracked stone front face (100% integer-indexed, zero flicker!).
+        ivec2 cell = ivec2(floor(worldPos.xy / texel));
+        float vertBand = clamp((float(cell.y) + 3.0) / 17.0, 0.0, 1.0);
         albedo *= mix(0.88, 1.12, vertBand);
         albedo += vec3(stoneStep(cell));
 
@@ -102,29 +114,34 @@ void main() {
         albedo = mix(albedo, min(vec3(1.0), albedo * 1.24), cracks.y * 0.72);
     } else if (matId < 1.5) {
         // Sculpted pixel-textured left/right 3D stone walls with stepped strata & depth AO!
-        vec2 wallCell = floor(vec2(worldPos.z, worldPos.y) / texel);
+        ivec2 wallCell = ivec2(floor(vec2(worldPos.z, worldPos.y) / texel));
         albedo += vec3(stoneStep(wallCell) * 0.85);
-        float strataCrack = (1.0 - step(0.95, mod(wallCell.y + floor(hash21(vec2(floor(wallCell.x * 0.5), 4.0)) * 2.0), 6.0)))
-            * step(0.45, hash21(vec2(floor(wallCell.x * 0.35), floor(wallCell.y / 6.0))));
-        albedo = mix(albedo, albedo * 0.42, strataCrack * 0.80);
+        int wyOff = ihash21(ivec2(wallCell.x >> 1, 41)) > 0.5 ? 1 : 0;
+        bool strataOn = imod(wallCell.y + wyOff, 6) == 0
+            && ihash21(ivec2(int(floor(float(wallCell.x) / 3.0)), int(floor(float(wallCell.y) / 6.0)) + 7)) > 0.45;
+        if (strataOn) {
+            albedo *= 0.52;
+        }
         float depthAO = clamp(1.0 + worldPos.z * 0.068, 0.40, 1.0);
         albedo *= depthAO;
     } else if (matId < 2.5) {
         // Monumental dark-basalt 3D underside extrusion with authentic blocky stone texture & physical contact AO!
-        vec2 botCell = floor(vec2(worldPos.x, worldPos.z) / texel);
+        ivec2 botCell = ivec2(floor(vec2(worldPos.x, worldPos.z) / texel));
         albedo += vec3(stoneStep(botCell) * 0.55);
-        float ribCrack = (1.0 - step(0.95, mod(botCell.x, 7.0))) * step(0.42, hash21(vec2(floor(botCell.x / 7.0), floor(botCell.y * 0.25))));
-        albedo = mix(albedo, albedo * 0.46, ribCrack * 0.75);
-        // Physical contact crease right under the overhanging front rim + smooth rear depth fade.
+        bool ribOn = imod(botCell.x, 7) == 0
+            && ihash21(ivec2(int(floor(float(botCell.x) / 7.0)), int(floor(float(botCell.y) / 4.0)) + 23)) > 0.44;
+        if (ribOn) {
+            albedo *= 0.56;
+        }
         float overhangCrease = mix(0.62, 1.0, smoothstep(0.0, -1.6, worldPos.z));
         float depthFade = clamp(1.0 + worldPos.z * 0.075, 0.34, 1.0);
         albedo *= overhangCrease * depthFade;
     } else if (matId < 4.5) {
-        // Floating 3D carved stone JAVA EDITION letters with matching chunky stone grain & bold relief!
-        vec2 subCell = floor(worldPos.xy / (texel * 0.68));
+        // Floating 3D carved stone JAVA EDITION letters with matching chunky stone grain!
+        ivec2 subCell = ivec2(floor(worldPos.xy / (texel * 0.68)));
         float subGrad = clamp((worldPos.y + 4.8) / 2.6, 0.0, 1.0);
         albedo *= mix(0.86, 1.12, subGrad);
-        albedo += vec3(stoneStep(subCell) * 0.65);
+        albedo += vec3(stoneStep(subCell) * 0.60);
     } else {
         // Material 5: Crisp 45-degree sculpted bevels: sunlit pale limestone on top/left, bold dark carved border on bottom/right!
         float bevelLight = dot(N, normalize(vec3(-0.32, 0.88, 0.35)));

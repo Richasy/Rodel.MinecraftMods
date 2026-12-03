@@ -110,15 +110,14 @@ public final class PosterTitle3DRenderer {
         // RenderPearl normalizes RenderPass NDC to Y-up (V=1 top, V=0 bottom) on both Vulkan and OpenGL.
         Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(30.0), aspect, 1.0f, 180.0f, zZeroToOne);
 
-        float floatY = reqHighContrast ? 0f : (float) Math.sin(reqTime * 0.85f) * 0.08f;
-        float yaw = reqHighContrast ? 0f : reqParallaxX * 0.075f;
-        // Smooth spatial entrance settles pitch from -0.44 -> -0.25 and pulls the monumental wordmark into hero framing!
+        // Rock-steady monumental stone posture (zero idle bobbing!); responds gently to pointer tilt only.
+        float yaw = reqHighContrast ? 0f : reqParallaxX * 0.055f;
         float enterPitchOffset = reqHighContrast ? 0f : (1f - reqEntrance) * -0.19f;
         float enterZOffset = reqHighContrast ? 0f : (1f - reqEntrance) * -4.2f;
-        float pitch = reqHighContrast ? -0.22f : (-0.25f + enterPitchOffset + reqParallaxY * 0.04f);
+        float pitch = reqHighContrast ? -0.22f : (-0.25f + enterPitchOffset + reqParallaxY * 0.03f);
 
         Matrix4f modelView = new Matrix4f()
-            .translate(0f, 0.72f + floatY, -30.2f + enterZOffset)
+            .translate(0f, 0.72f, -30.2f + enterZOffset)
             .rotateX(pitch)
             .rotateY(yaw);
 

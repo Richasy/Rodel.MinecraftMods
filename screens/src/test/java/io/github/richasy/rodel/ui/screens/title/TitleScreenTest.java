@@ -87,7 +87,7 @@ final class TitleScreenTest {
     }
 
     @Test
-    void swissEditorialGlidingRailTracksHoverTransitionsSmoothly() {
+    void sidebarHoverRespondsImmediatelyWithoutPointerLag() {
         TitleScreenState state = sampleState(TitleLayoutVariant.SIDEBAR, new AtomicInteger());
         Box root = TitleScreenView.compose(state, 1280f, 720f);
         UiRoot ui = new UiRoot(root);
@@ -101,20 +101,15 @@ final class TitleScreenTest {
         Rect opt = ui.findById("options").bounds();
         assertTrue(opt.y() > mp.y() + 40f);
 
-        // Hover Multiplayer first, then sweep to Options and verify rail smoothly glides across space.
+        // Moving directly from Multiplayer to Options switches active hovered state on the very first frame (0ms lag).
         ui.pointerMoved(mp.x() + 20f, mp.y() + mp.height() * 0.5f);
-        for (int i = 0; i < 15; i++) {
-            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
-        }
-        ui.pointerMoved(opt.x() + 20f, opt.y() + opt.height() * 0.5f);
-        canvas.clear();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
-        var navGroup = (io.github.richasy.rodel.ui.core.widget.EditorialNavGroup) ui.findById("title-side-actions");
-        assertTrue(navGroup.isRailAnimating(), "Magnetic nav rail should animate smoothly when sweeping rows");
-        for (int i = 0; i < 60; i++) {
-            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
-        }
-        assertFalse(navGroup.isRailAnimating(), "Magnetic nav rail should settle cleanly on target row");
+        assertTrue(ui.findById("multiplayer").isHovered());
+
+        ui.pointerMoved(opt.x() + 20f, opt.y() + opt.height() * 0.5f);
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertFalse(ui.findById("multiplayer").isHovered());
+        assertTrue(ui.findById("options").isHovered());
     }
 
     @Test
