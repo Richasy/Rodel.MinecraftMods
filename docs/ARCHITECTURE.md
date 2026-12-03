@@ -1,41 +1,67 @@
-# Architecture — Rodel Minecraft UI
+# Architecture — Rodel.MinecraftUI
 
-## Layered Dependency Rules (Enforced at Compile Time)
+## 1. Architectural Style (Strategic Boundaries, No Tactical DDD)
+
+`Rodel.MinecraftUI` is a **60–240 FPS retained-mode GPU UI engine**, not an enterprise CRUD backend.
+
+- **Adopt strategic boundaries & Anti-Corruption Layers (ACL)**:
+  - Separate the reusable UI engine (`:core`), the RenderPearl/Fabric runtime SDK, pure-Java screen ViewModels/Views, and opinionated vanilla-screen overhauls.
+  - Project Minecraft's real domain state (permissions, `OptionInstance`, `WorldList`, `AbstractContainerMenu`, `Slot`) through thin client adapters rather than cloning Minecraft's business models.
+  - Wrap third-party libraries (`dev.vfyjxf:taffy`) behind framework-owned types so internals can be swapped without breaking consumers.
+- **Reject tactical DDD**: Do **not** add Aggregates, Repositories, Domain Services, or Domain Event buses to scene graph traversal, spring physics, or vertex generation.
+- **Canonical pattern**: **Layered Hexagonal Ports & Adapters + Retained Scene Graph + Immutable Display List (`DrawCommand`) + Unidirectional Presentation Model (`*State` → `*View`)**.
+
+## 2. Current vs. Target 4-Module SDK Architecture
+
+### Current Implemented Layout (v0.7.4)
 
 ```
-:fabric  ──▶  :screens  ──▶  :core  ──▶  dev.vfyjxf:taffy (pure Java Flexbox/Grid)
+:fabric (32 Java + 19 GLSL, 6 Mixins) ──▶ :screens (5 Java) ──▶ :core (43 Java) ──▶ taffy-java
 ```
 
-1. **`:core` (`io.github.richasy.rodel.ui.core.*`)**
-   - **Never imports Minecraft, Fabric, LWJGL, or screen-specific types.**
-   - Separates five orthogonal subsystems:
-     - **Geometry & Layout (`layout`)**: `TaffyLayoutEngine` computes Flexbox/Grid rectangles only when `layoutDirty` or viewport dimensions change. Steady-state rendering performs zero layout work.
-     - **Motion & Choreography (`motion`)**: `SpringMotion` (fixed-substep damped harmonic oscillator), `TweenMotion`, `ThemeTransition`, and `MotionController` drive compositor-only `VisualStyle` (`offsetX`, `offsetY`, `opacity`) and theme color interpolation without ever dirtying layout.
-     - **Display List (`scene`)**: Widgets emit immutable `DrawCommand` values to `SceneCanvas`. Headless unit tests inspect `RecordingCanvas` commands directly without a GPU.
-     - **Theme Tokens (`theme`)**: Immutable `UiTheme` records (`LIGHT`, `DARK`, `HIGH_CONTRAST`) support `.withAccent(...)` / `.withCornerRadius(...)` overrides for sibling mods and `UiTheme.lerp(...)` for smooth theme transitions.
-     - **Reusable Widgets (`widget`)**: Pure self-contained controls composed via the `Ui` fluent DSL.
+### Target Production SDK Layout (Post-Foundation Refactor)
 
-2. **`:screens` (`io.github.richasy.rodel.ui.screens.*`)**
-   - **Never imports Minecraft or Fabric.**
-   - Splits each screen into:
-     - `*State` (ViewModel holding screen data, reactive `Signal`s, and action descriptors), and
-     - `*View` (pure declarative composition across responsive density breakpoints + entrance choreography).
-   - Every screen layout invariant (zero overlap, panel containment, responsive breakpoints, entrance settling) is verified in milliseconds via JUnit before launching Minecraft.
+Split `:fabric` into an embeddable, zero-intrusion **SDK Runtime** vs. the optional **Vanilla Overhaul** mod so external MC 26.3 mods (such as `HearthAndHarvest`) can adopt the framework cleanly without inheriting Title Screen or Panorama Mixins:
 
-3. **`:fabric` (`io.github.richasy.rodel.ui.mc.*`)**
-   - **L0 Vulkan Renderer (`render`)**:
-     - `SurfaceSdfPipeline` (`rodel_surface.{vsh,fsh}`): single-quad SDF rounded/sharp surface with vertical material sheen, crisp border, RMCL 4-edge shallow micro-bevel, and top-left architectural glint. All shape attributes travel in vertex attributes so `GuiRenderer` automatically batches every surface on screen into one Vulkan draw call.
-     - `ShadowSdfPipeline` (`rodel_shadow.{vsh,fsh}`): Evan Wallace analytical Gaussian outer/inset box shadow with cutout interior and zero extra FBOs.
-     - `GradientRenderState`: horizontal/vertical 4-corner backdrop readability gradients on vanilla `RenderPipelines.GUI`.
-     - `RenderPearlCanvas`: translates `DrawCommand`s (including nested `PushTransform` offset/opacity stacks and scissor clipping) into `GuiElementRenderState` submissions, with automatic vanilla-quad fallback if shader compilation fails.
-   - **Thin Vanilla Adapters (`adapter` + `mixin`)**:
-     - Kept to the bare minimum (currently 4 Mixins total).
-     - Preserves original Minecraft `Button` callbacks, enabled states, tooltips, and permissions; falls back cleanly to vanilla screens whenever third-party mods inject incompatible non-button widgets or custom renderables.
+```
+:rodel-ui-core            (Pure Java 25; `implementation` taffy — ZERO Taffy types in public API!)
+    ▲
+    ├── :rodel-ui-fabric-runtime   (`api :rodel-ui-core`; RenderPearl Vulkan/OpenGL, FreeType + Fluent TTF,
+    │                               SDL 3.4 InputMapper, `RodelScreen`, `RodelContainerScreen<T>`,
+    │                               CustomEffectRegistry, GpuResourceRegistry; ZERO vanilla screen Mixins)
+    │
+    └── :rodel-ui-screens          (Pure Java 25; vanilla screen `*State` + `*View` + headless JUnit tests)
+            ▲
+            └── :rodel-ui-overhaul (Optional Fabric mod; depends on runtime + screens; owns RodelTitleScreen,
+                                    3D Poster Title effect, 4K Vista backdrop, GuiMixin & PanoramaMixin)
+```
 
-## Extending to New Screens & Sibling Mods
+## 3. Public API vs. Internal Package Discipline
 
-- **Adding a new vanilla screen overhaul** (e.g., Settings, Worlds, Workstations):
-  1. Add a pure-Java `*State` + `*View` + JUnit layout tests under `:screens`.
-  2. Add a thin `*Adapter` under `:fabric/adapter` that binds real Minecraft data (`OptionInstance<?>`, `WorldList`, `AbstractContainerMenu` + real `Slot` coordinates) to `*State`.
-- **Reusing the framework from another mod** (e.g., `HearthAndHarvest`, `Rodel AI`, `BetterTools`):
-  - Depend on `:core` and `RenderPearlCanvas` without enabling vanilla screen adapters, optionally deriving a custom `UiTheme` via `RodelThemes.DARK.withAccent(...)`.
+- **`io.github.richasy.rodel.ui.api.*`** (`layout`, `theme`, `motion`, `scene`, `widget`, `state`): Stable public SDK surface (`FlexAlign`, `Justify`, `TrackSize`, `Size2f`, structured `UiTheme` token records + builder, unified token-driven `Button` styles, extensible `DrawCommand.Custom(EffectId, Object payload)`).
+- **`io.github.richasy.rodel.ui.internal.*`**: Non-exported internals (`TaffyLayoutEngine`, `TaffyStyleMapper`, hit-testing internals). Enforced via ArchUnit.
+- **`io.github.richasy.rodel.ui.fabric.api.*`**: Public client hosts (`RodelScreen`, `RodelContainerScreen<T>`, `CustomEffectHandler`, `RodelUiApi`).
+- **`io.github.richasy.rodel.ui.fabric.internal.*`**: `GpuResourceRegistry`, RenderPearl SPIR-V pipelines, paged FreeType atlas, minimal `GuiRendererMixin`.
+
+## 4. Dual-Reviewer Foundation Refactoring Backlog
+
+Derived from independent architecture audits by `gemini-4-neon` and `gpt-6.2-astra` against v0.7.4:
+
+### P0 — Close ABI Leaks, Resource Lifetimes & Correctness Bugs
+1. **Encapsulate Taffy**: Replace `api "dev.vfyjxf:taffy"` with `implementation`, introduce framework-owned layout enums/value types, remove mutable `UiNode.style()` escape hatch.
+2. **Decouple Title VFX from `:core` & reusable canvas**: Replace `DrawCommand.PosterTitle3D` & `Atmosphere` with extensible `DrawCommand.Custom(EffectId, payload)` + `CustomEffectRegistry`; keep ordinary screens independent of title-screen shaders.
+3. **Fix FreeType atlas rollover & native cleanup**: Page-own `1024x1024 R8_UNORM` atlas textures so mid-frame rollover never closes an `atlasView` referenced by already-queued quads; release `FT_Face`, `FT_Library`, and `MemoryUtil` buffers cleanly on shutdown; add cross-platform font fallbacks beyond `WINDIR`.
+4. **Unify paint & hit-testing geometry**: Apply `VisualStyle` transforms and clip bounds consistently across painting, hover, press, and pointer release without triggering layout.
+5. **Project real Minecraft permissions & callbacks**: Reflect actual multiplayer/Realms enabled state and restriction tooltips in `RodelTitleScreen` rather than hardcoded `enabled = true`.
+
+### P1 — Unify Theme/Widgets, Eliminate Static Singletons & Split SDK Runtime
+1. **Structured `UiTheme` + Unified Token-Driven Button**: Split the 34-field flat `UiTheme` into semantic sub-records (`Palette`, `SurfaceTokens`, `SemanticTokens` including `critical`, `Metrics`) with a builder; unify `BevelButton` + `EditorialButton` interaction state machine and eliminate all hardcoded hex ARGB colors in widgets and `UiRoot` tooltips.
+2. **Replace 5 static GPU singletons** (`RodelFontEngine`, `AcrylicBlurEngine`, `StylizedBackdropRenderer`, `PosterTitle3DRenderer`, `RodelPipelines`) with an instance-owned `GpuResourceRegistry` tied directly to `GuiRenderer` lifecycle.
+3. **Extract `RodelScreen` & `RodelContainerScreen<T>` hosts** and split `:fabric` into `:rodel-ui-fabric-runtime` (embeddable SDK) + `:rodel-ui-overhaul` (optional vanilla overhaul).
+
+### P2 — Automated Quality & Architecture Gates (Java 25 + Gradle 9 + Loom)
+1. Promote compiler warnings (`-Xlint:all,-processing,-serial -Werror`).
+2. Add **JSpecify (`@NullMarked`) + Error Prone + NullAway** on pure-Java modules and annotated SDK packages.
+3. Add **ArchUnit** structural tests in JUnit enforcing zero Taffy leakage, zero MC imports in pure modules, zero `internal` leakage, and zero runtime-to-overhaul dependencies.
+4. Add **Spotless** for deterministic formatting and `maven-publish` for external mod consumption.
+

@@ -1,15 +1,46 @@
 # AGENTS.md — Rodel.MinecraftUI
 
-## Core Architectural Invariants
+> **Rodel.MinecraftUI** is a long-term maintained, RenderPearl-native (Vulkan 1.4 & OpenGL 3.3), declarative Java 25 UI framework and vanilla interface overhaul for **Minecraft 26.3+ / Fabric**.
 
-1. **Vulkan-only rendering baseline**: Target Minecraft 26.3+ `com.mojang.renderpearl` exclusively. Never introduce OpenGL (`GL11`/`GL30`, NanoVG, `GlTexture`) or heavy native UI binaries (Skia/CEF). All custom GUI shaders must be GLSL `#version 330` with `GL_ARB_separate_shader_objects` and explicit `layout(location = N)` compiled via RenderPearl's ShaderC SPIR-V pipeline.
+Read this file first at the start of every session. Detailed operating commands live in the single canonical runbook [`docs/RUNBOOK.md`](docs/RUNBOOK.md); architecture contracts live in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); visual & interaction craft rules live in [`docs/DESIGN_PRINCIPLES.md`](docs/DESIGN_PRINCIPLES.md); hard-won MC 26.3 / RenderPearl / SDL 3.4 pitfalls live in [`.github/instructions/pitfalls.instructions.md`](.github/instructions/pitfalls.instructions.md).
+
+## Architectural Paradigm (Settled — Do Not Re-litigate)
+
+- **Strategic boundaries yes; tactical DDD no**: Use **Layered Hexagonal Ports & Adapters + Retained Scene Graph + Immutable Display List (`DrawCommand`) + Unidirectional Presentation Model (`*State` → `*View`)**. Do NOT introduce DDD aggregates, repositories, domain services, or event buses into the 60–240 FPS UI render loop.
+- **Anti-Corruption Ownership**:
+  - Minecraft owns world saves, permissions, multiplayer policy, `OptionInstance`, `AbstractContainerMenu`, and `Slot`s; thin client adapters project real enabled states, tooltips, and callbacks into pure-Java `*State` ViewModels.
+  - Third-party layout libraries (`dev.vfyjxf:taffy`) are **internal implementation details** of `:core` layout solving; never leak third-party types into public framework APIs.
+  - Reusable framework runtime (`:core` + `:fabric-runtime` target) must remain completely decoupled from opinionated vanilla-screen overhauls (Title Screen, 3D Poster Logo, Panorama replacement, vanilla screen Mixins).
+
+## Hard Engineering Invariants
+
+1. **RenderPearl-only GPU baseline**: Target Minecraft 26.3+ `com.mojang.renderpearl` exclusively (all GLSL `#version 330` shaders with `GL_ARB_separate_shader_objects` and explicit `layout(location = N)` compiled through Mojang's ShaderC SPIR-V pipeline). Never introduce raw `GL11`/`GL30`, NanoVG, Skia, or CEF binaries. Every shader and offscreen pass must work identically across **both Vulkan and OpenGL RenderPearl backends**.
 2. **Strict compile-time layering**:
-   - `:core` must remain 100% pure Java with zero Minecraft/Fabric/screen-specific imports.
-   - `:screens` must remain 100% pure Java with zero Minecraft/Fabric imports; keep business ViewModels (`*State`) separate from declarative composition (`*View`).
-   - `:fabric` owns only the RenderPearl Vulkan backend (`render`), font/config bridges, and thin Vanilla Screen adapters (`adapter`, minimal Mixins).
-3. **Motion discipline**: Never trigger Taffy layout recomputation during per-frame animations. Drive entrances, micro-interactions, and theme cross-fades through `core.motion` (`SpringMotion`, `TweenMotion`, `ThemeTransition`, `VisualStyle` compositor transforms). Always snap instantly in High-Contrast or reduced-motion mode.
-4. **Vanilla compatibility**: Never duplicate Minecraft's business models (`OptionInstance`, `WorldList`, `AbstractContainerMenu`, `Slot`). Project real vanilla data/callbacks into `:screens` ViewModels and gracefully fall back to vanilla rendering when third-party mods attach unsupported controls.
-5. **Verification gates**:
-   - Offline fast gate: `.\gradlew.bat :core:test :screens:test :fabric:jar` (0 warnings, 0 errors).
-   - Real Vulkan E2E gate: `.\gradlew.bat :fabric:runClientGameTest` (runs with `--graphicsBackend vulkan --vulkanValidation`, verifies SPIR-V pipelines, layout containment, real callbacks, and captures visual screenshots).
-6. **Language**: Keep all repository source code, comments, commit messages, and documentation in English.
+   - `:core`: 100% pure Java 25; zero Minecraft, Fabric, LWJGL, or screen-specific imports.
+   - `:screens`: 100% pure Java 25; zero Minecraft or Fabric imports; separate `*State` (ViewModel) from `*View` (declarative composition).
+   - `:fabric`: RenderPearl GPU pipelines, FreeType 2 + Fluent icon atlas, SDL 3.4 `InputMapper`, atomic config, and minimal Mixins (target split: `:fabric-runtime` reusable SDK vs. `:fabric` vanilla overhaul).
+3. **Zero-recompute motion & unified geometry**:
+   - Never trigger Taffy layout recomputation during per-frame animations; drive motion via `core.motion` (`SpringMotion`, `TweenMotion`, `ThemeTransition`, `VisualStyle`).
+   - Paint and pointer hit-testing must agree on transformed bounds and clipping.
+   - Always snap animations instantaneously in High-Contrast or reduced-motion mode.
+4. **Theme-token purity**:
+   - Never hardcode literal ARGB hex colors inside reusable widgets (`:core/widget`) or `UiRoot` tooltips; all visual colors, surfaces, borders, semantic accents (`critical`/`danger`), and corner radii must resolve from `UiTheme` so `.withAccent(...)`, Light/Dark transitions, High-Contrast, and `config/rodel-ui-tokens.json` hot-reload work universally.
+5. **GPU & native resource hygiene**:
+   - Every allocated `GpuTexture`, `GpuTextureView`, `GpuBuffer`, FreeType `FT_Face`/`FT_Library`, and `MemoryUtil` direct buffer must have an explicit owner and deterministic release on shutdown (`--vulkanValidation` must report **0 leaks**).
+   - Never close or recreate an atlas texture/view mid-frame while queued `GuiElementRenderState` draws in the same frame still reference it.
+6. **Input fidelity**:
+   - Never assume GLFW constants in MC 26.3; all mouse buttons and keyboard scancodes must pass through `InputMapper` (MC 26.3 uses **SDL 3.4**: `MOUSE_BUTTON_LEFT = 1`, USB HID scancodes `KEY_F7 = 64`, `KEY_F8 = 65`, `KEY_F9 = 66`, `MOD_SHIFT = 3`).
+7. **Design fidelity**:
+   - Follow [`docs/DESIGN_PRINCIPLES.md`](docs/DESIGN_PRINCIPLES.md) strictly: typography-driven hierarchy, zero tacky neon/particles, RMCL connected 90° bevels + top-left `┌` specular glint on solid CTAs, Fluent System Icons TTF with 0.0 px optical centering, Selection Indicator pills reserved strictly for `selected == true` items, and zero-latency per-item hover animations (never cross-item rolling bars).
+
+## Workflow, Verification & Branch Rules
+
+- **Offline fast gate (run after every `:core` / `:screens` change)**:
+  `.\gradlew.bat :core:test :screens:test :fabric:jar` (JDK 25; 0 errors, 0 new warnings).
+- **Real Vulkan E2E gate (run before pushing or installing a trial JAR)**:
+  `.\gradlew.bat :fabric:runClientGameTest` (runs with `--graphicsBackend vulkan --vulkanValidation`, verifies all SPIR-V pipelines, real SDL 3.4 input, and **0 Vulkan shutdown leaks**).
+- **Visual inspection gate**: Any rendering, shader, font, icon, or layout change must be visually inspected via real rendered screenshots and zoomed pixel crops before sign-off.
+- **Integration gate**: Never merge directly into `main` without explicit user behavior review and approval. Work on feature branches and keep commits clean and atomic.
+- **Continuous improvement**: Whenever a real run reveals a non-obvious MC 26.3, RenderPearl, GLSL, FreeType, or SDL 3.4 failure mode, fix the root cause, add a focused regression test, and append a concise DO/DON'T rule to `.github/instructions/pitfalls.instructions.md`.
+- **Language**: Write all repository source code, comments, commit messages, and repository documentation in **English**; communicate with the user and author user-facing review HTML reports in **Chinese**.
+
