@@ -148,11 +148,11 @@ public final class TitleScreenView {
             );
 
         Box metaHeader = Ui.column().id("title-meta-badge").gap(8f).widthPercent(1f).alignItems(FlexAlign.CENTER).children(
-            Ui.box().widthPercent(1f).height(1f).background(t -> t.isLight() ? 0x2E141B22 : 0x36FFFFFF),
+            Ui.box().widthPercent(1f).height(1f).background(t -> t.semantics().divider()),
             Ui.label(state.versionLine().toUpperCase())
                 .fontRole(FontRole.UI_SEMIBOLD)
                 .fontSize(11f)
-                .color(t -> t.isLight() ? 0xA8161E26 : 0xB8EBE8E0)
+                .color(t -> t.semantics().editorialInk())
         );
 
         TitleAction primary = state.heroActions().getFirst();
@@ -206,7 +206,7 @@ public final class TitleScreenView {
                 metaHeader,
                 Ui.spacer(),
                 primaryBar,
-                Ui.box().widthPercent(1f).height(1f).background(t -> t.isLight() ? 0x22141B22 : 0x26FFFFFF),
+                Ui.box().widthPercent(1f).height(1f).background(t -> t.semantics().divider()),
                 navStack,
                 Ui.spacer(),
                 Ui.row().widthPercent(1f).alignItems(FlexAlign.CENTER).justifyContent(Justify.SPACE_BETWEEN).children(
@@ -214,7 +214,7 @@ public final class TitleScreenView {
                     Ui.label("F7 · F8")
                         .fontRole(FontRole.UI_REGULAR)
                         .fontSize(10.5f)
-                        .color(t -> t.isLight() ? 0x77161E26 : 0x77E8E5DD)
+                        .color(t -> t.semantics().editorialMeta())
                 )
             );
 
@@ -268,7 +268,7 @@ public final class TitleScreenView {
         for (int i = 0; i < state.sideActions().size(); i++) {
             TitleAction spec = state.sideActions().get(i);
             if (i > 0) {
-                secondaryRow.add(Ui.box().width(1f).height(14f).background(t -> t.isLight() ? 0x33141B22 : 0x38FFFFFF));
+                secondaryRow.add(Ui.box().width(1f).height(14f).background(t -> t.semantics().divider()));
             }
             secondaryRow.add(Ui.editorialButton(spec.label())
                 .id(spec.id())
@@ -310,7 +310,7 @@ public final class TitleScreenView {
                 Ui.label(state.versionLine().toUpperCase())
                     .fontRole(FontRole.UI_SEMIBOLD)
                     .fontSize(11f)
-                    .color(t -> t.isLight() ? 0xAA182028 : 0xB0E5E3DD)
+                    .color(t -> t.semantics().editorialInk())
             );
 
         Box util = buildMinimalUtilityRow(state.utilityActions())

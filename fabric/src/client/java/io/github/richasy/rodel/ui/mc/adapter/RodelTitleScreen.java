@@ -4,20 +4,17 @@ import com.mojang.realmsclient.RealmsMainScreen;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
 import io.github.richasy.rodel.ui.core.scene.IconId;
-import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
-import io.github.richasy.rodel.ui.core.theme.TokenOverrides;
-import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.EditorialButton;
+import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
-import io.github.richasy.rodel.ui.mc.config.TokenHotReloader;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
-import io.github.richasy.rodel.ui.mc.render.RenderPearlCanvas;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.StylizedBackdropRenderer;
 import io.github.richasy.rodel.ui.mc.render.TitleEffectsRegistrar;
+import io.github.richasy.rodel.ui.mc.render.TitlePipelines;
 import io.github.richasy.rodel.ui.screens.title.TitleAction;
 import io.github.richasy.rodel.ui.screens.title.TitleLayoutVariant;
 import io.github.richasy.rodel.ui.screens.title.TitleScreenState;
@@ -48,26 +45,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * First-class replacement Title Screen completely superseding vanilla {@code TitleScreen}
- * (zero vanilla widgets, zero vanilla logo, zero overlay bleed-through) while natively
- * dispatching Minecraft 26.3 screens, ModMenu, Iris loading hooks, and SDL 3.4 input.
+ * Thin standalone replacement Title Screen extending {@link TitleScreen} for mod compatibility
+ * without ever executing vanilla layout/rendering. Delegates all UI lifecycle, scaling, theme
+ * synchronization, SDL 3.4 input, and rendering to the reusable {@link RodelScreenHost}.
  */
 public final class RodelTitleScreen extends TitleScreen {
-    public static final float DESIGN_SCALE = 0.5f;
-    private static final float THEME_TRANSITION_SECONDS = 0.22f;
+    public static final float DESIGN_SCALE = RodelScreenHost.DESIGN_SCALE;
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI");
     private static boolean irisLoadHookInvoked;
 
-    private final UiRoot uiRoot = new UiRoot(null);
+    private final RodelScreenHost host = new RodelScreenHost();
     private TitleScreenState state;
-    private float logicalWidth;
-    private float logicalHeight;
     private TitleScreenView.Density builtDensity;
     private boolean playedEntrance;
-    private long lastFrameNanos = System.nanoTime();
-    private float backdropElapsedSeconds;
-    private float smoothBackdropParallaxX;
-    private float smoothBackdropParallaxY;
 
     public RodelTitleScreen() {
         super(false);
@@ -79,7 +69,7 @@ public final class RodelTitleScreen extends TitleScreen {
     }
 
     public UiRoot uiRoot() {
-        return uiRoot;
+        return host.uiRoot();
     }
 
     public ThemeMode preferredMode() {
@@ -91,7 +81,7 @@ public final class RodelTitleScreen extends TitleScreen {
     }
 
     public boolean isHighContrast() {
-        return minecraft != null && minecraft.options.highContrast().get();
+        return RodelScreenHost.isHighContrast(minecraft);
     }
 
     public boolean usesStylizedBackdrop() {
@@ -114,19 +104,22 @@ public final class RodelTitleScreen extends TitleScreen {
     protected void init() {
         TitleEffectsRegistrar.ensureRegistered();
         invokeIrisLoadingCompleteOnce();
-        logicalWidth = Math.max(1f, width / DESIGN_SCALE);
-        logicalHeight = Math.max(1f, height / DESIGN_SCALE);
-        if (state == null) {
-            state = buildState(RodelUiConfig.get().preferredThemeMode());
-            uiRoot.setTheme(resolveTheme());
-        } else {
-            // Refresh translated labels cleanly if the user changed language and returned!
-            TitleLayoutVariant currentVariant = state.layoutVariant().get();
-            ThemeMode currentTheme = state.themeMode().get();
-            state = buildState(currentTheme);
+        float w = Math.max(1f, width / DESIGN_SCALE);
+        float h = Math.max(1f, height / DESIGN_SCALE);
+        boolean first = state == null;
+        TitleLayoutVariant currentVariant = first ? null : state.layoutVariant().get();
+        ThemeMode currentTheme = first ? RodelUiConfig.get().preferredThemeMode() : state.themeMode().get();
+        state = buildState(currentTheme);
+        if (currentVariant != null) {
             state.layoutVariant().set(currentVariant);
         }
-        rebuildView(!playedEntrance);
+        builtDensity = TitleScreenView.classifyDensity(w, h);
+        Box tree = TitleScreenView.compose(state, w, h);
+        host.attachTree(tree, first ? host.resolveTheme(minecraft, currentTheme) : null);
+        if (!playedEntrance) {
+            TitleScreenView.playEntrance(tree, host.uiRoot().motion(), isHighContrast());
+            playedEntrance = true;
+        }
     }
 
     private static void invokeIrisLoadingCompleteOnce() {
@@ -138,23 +131,10 @@ public final class RodelTitleScreen extends TitleScreen {
             return;
         }
         try {
-            Class<?> irisCls = Class.forName("net.irisshaders.iris.Iris");
-            irisCls.getMethod("onLoadingComplete").invoke(null);
+            Class.forName("net.irisshaders.iris.Iris").getMethod("onLoadingComplete").invoke(null);
         } catch (Throwable ignored) {
             // Optional compatibility hook when Iris is installed.
         }
-    }
-
-    private UiTheme resolveTheme() {
-        if (isHighContrast()) {
-            return RodelThemes.HIGH_CONTRAST;
-        }
-        UiTheme base = RodelThemes.of(preferredMode());
-        TokenOverrides overrides = TokenHotReloader.poll();
-        if (overrides.reducedMotion() != null) {
-            uiRoot.motion().setReducedMotion(overrides.reducedMotion());
-        }
-        return overrides.applyTo(base);
     }
 
     public void setLayoutVariant(TitleLayoutVariant variant, boolean persist) {
@@ -165,7 +145,7 @@ public final class RodelTitleScreen extends TitleScreen {
         cfg.setLayoutVariant(variant.name());
         state.layoutVariant().set(variant);
         playedEntrance = false;
-        rebuildView(true);
+        rebuildView(Math.max(1f, width / DESIGN_SCALE), Math.max(1f, height / DESIGN_SCALE), true);
         if (persist) {
             saveConfigQuietly(cfg);
         }
@@ -178,7 +158,7 @@ public final class RodelTitleScreen extends TitleScreen {
         RodelUiConfig cfg = RodelUiConfig.get();
         cfg.setThemeMode(mode);
         state.themeMode().set(mode);
-        uiRoot.transitionTheme(resolveTheme(), THEME_TRANSITION_SECONDS);
+        host.transitionTheme(host.resolveTheme(minecraft, mode));
         updateThemeButtonPresentation();
         if (persist) {
             saveConfigQuietly(cfg);
@@ -209,15 +189,11 @@ public final class RodelTitleScreen extends TitleScreen {
         boolean dark = preferredMode() == ThemeMode.DARK;
         String label = Component.translatable(dark ? "rodel_ui.theme.light" : "rodel_ui.theme.dark").getString();
         IconId icon = dark ? IconId.THEME_LIGHT : IconId.THEME_DARK;
-        var node = uiRoot.findById("theme");
+        var node = uiRoot().findById("theme");
         if (node instanceof EditorialButton editorialBtn) {
-            editorialBtn.icon(icon);
-            editorialBtn.label(label);
-            editorialBtn.tooltip(label);
+            editorialBtn.icon(icon).label(label).tooltip(label);
         } else if (node instanceof BevelButton themeBtn) {
-            themeBtn.leadingIcon(icon);
-            themeBtn.label(label);
-            themeBtn.tooltip(label);
+            themeBtn.leadingIcon(icon).label(label).tooltip(label);
         }
     }
 
@@ -245,90 +221,30 @@ public final class RodelTitleScreen extends TitleScreen {
         boolean realmsAllowed = mpAllowed && (minecraft == null || minecraft.allowsRealms());
 
         List<TitleAction> hero = List.of(
-            new TitleAction(
-                "singleplayer",
-                cleanCaption(Component.translatable("menu.singleplayer").getString()),
-                IconId.PLAY,
-                true,
-                true,
-                null,
-                () -> openScreen(new SelectWorldScreen(this))
-            ),
-            new TitleAction(
-                "multiplayer",
-                cleanCaption(Component.translatable("menu.multiplayer").getString()),
-                IconId.SERVER,
-                false,
-                mpAllowed,
-                mpDisabledReason,
-                () -> openScreen(minecraft.options.skipMultiplayerWarning
-                    ? new JoinMultiplayerScreen(this)
-                    : new SafetyScreen(this))
-            )
+            new TitleAction("singleplayer", cleanCaption(Component.translatable("menu.singleplayer").getString()),
+                IconId.PLAY, true, true, null, () -> openScreen(new SelectWorldScreen(this))),
+            new TitleAction("multiplayer", cleanCaption(Component.translatable("menu.multiplayer").getString()),
+                IconId.SERVER, false, mpAllowed, mpDisabledReason,
+                () -> openScreen(minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this)))
         );
 
         List<TitleAction> side = new ArrayList<>();
-        side.add(new TitleAction(
-            "realms",
-            cleanCaption(Component.translatable("menu.online").getString()),
-            IconId.WORLD,
-            false,
-            realmsAllowed,
-            realmsAllowed ? null : mpDisabledReason,
-            () -> openScreen(new RealmsMainScreen(this))
-        ));
-
+        side.add(new TitleAction("realms", cleanCaption(Component.translatable("menu.online").getString()),
+            IconId.WORLD, false, realmsAllowed, realmsAllowed ? null : mpDisabledReason,
+            () -> openScreen(new RealmsMainScreen(this))));
         if (FabricLoader.getInstance().isModLoaded("modmenu")) {
-            side.add(new TitleAction(
-                "mods",
-                cleanCaption(Component.translatable("modmenu.title").getString()),
-                IconId.PACK,
-                false,
-                true,
-                null,
-                this::openModMenuScreen
-            ));
+            side.add(new TitleAction("mods", cleanCaption(Component.translatable("modmenu.title").getString()),
+                IconId.PACK, false, true, null, this::openModMenuScreen));
         }
-
-        side.add(new TitleAction(
-            "friends",
-            cleanCaption(Component.translatable("gui.friends.open").getString()),
-            IconId.PEOPLE,
-            false,
-            true,
-            null,
-            () -> {
+        side.add(new TitleAction("friends", cleanCaption(Component.translatable("gui.friends.open").getString()),
+            IconId.PEOPLE, false, true, null, () -> {
                 playClickSound();
-                OnlineOptionsScreen.confirmFriendsListEnabled(
-                    minecraft,
-                    () -> minecraft.gui.setScreen(new FriendsOverlayScreen(this)),
-                    this
-                );
-            }
-        ));
-
-        side.add(new TitleAction(
-            "options",
-            cleanCaption(Component.translatable("menu.options").getString()),
-            IconId.SETTINGS,
-            false,
-            true,
-            null,
-            () -> openScreen(new OptionsScreen(this, minecraft.options))
-        ));
-
-        side.add(new TitleAction(
-            "quit",
-            cleanCaption(Component.translatable("menu.quit").getString()),
-            IconId.EXIT,
-            false,
-            true,
-            null,
-            () -> {
-                playClickSound();
-                minecraft.stop();
-            }
-        ));
+                OnlineOptionsScreen.confirmFriendsListEnabled(minecraft, () -> minecraft.gui.setScreen(new FriendsOverlayScreen(this)), this);
+            }));
+        side.add(new TitleAction("options", cleanCaption(Component.translatable("menu.options").getString()),
+            IconId.SETTINGS, false, true, null, () -> openScreen(new OptionsScreen(this, minecraft.options))));
+        side.add(new TitleAction("quit", cleanCaption(Component.translatable("menu.quit").getString()),
+            IconId.EXIT, false, true, null, () -> { playClickSound(); minecraft.stop(); }));
 
         boolean dark = initialTheme == ThemeMode.DARK;
         String themeTip = Component.translatable(dark ? "rodel_ui.theme.light" : "rodel_ui.theme.dark").getString();
@@ -337,69 +253,19 @@ public final class RodelTitleScreen extends TitleScreen {
         String layoutTip = Component.translatable("rodel_ui.layout.toggle").getString();
 
         List<TitleAction> utilities = List.of(
-            new TitleAction(
-                "language",
-                langLabel,
-                IconId.LANGUAGE,
-                false,
-                true,
-                langLabel,
-                () -> openScreen(new LanguageSelectScreen(this, minecraft.options, minecraft.getLanguageManager()))
-            ),
-            new TitleAction(
-                "accessibility",
-                accLabel,
-                IconId.ACCESSIBILITY,
-                false,
-                true,
-                accLabel,
-                () -> openScreen(new AccessibilityOptionsScreen(this, minecraft.options))
-            ),
-            new TitleAction(
-                "theme",
-                themeTip,
-                dark ? IconId.THEME_LIGHT : IconId.THEME_DARK,
-                false,
-                true,
-                themeTip,
-                () -> {
-                    playClickSound();
-                    toggleTheme();
-                }
-            ),
-            new TitleAction(
-                "layout-toggle",
-                layoutTip,
-                IconId.LAYOUT,
-                false,
-                true,
-                layoutTip,
-                () -> {
-                    playClickSound();
-                    setLayoutVariant(layoutVariant().next(), true);
-                }
-            )
+            new TitleAction("language", langLabel, IconId.LANGUAGE, false, true, langLabel,
+                () -> openScreen(new LanguageSelectScreen(this, minecraft.options, minecraft.getLanguageManager()))),
+            new TitleAction("accessibility", accLabel, IconId.ACCESSIBILITY, false, true, accLabel,
+                () -> openScreen(new AccessibilityOptionsScreen(this, minecraft.options))),
+            new TitleAction("theme", themeTip, dark ? IconId.THEME_LIGHT : IconId.THEME_DARK, false, true, themeTip,
+                () -> { playClickSound(); toggleTheme(); }),
+            new TitleAction("layout-toggle", layoutTip, IconId.LAYOUT, false, true, layoutTip,
+                () -> { playClickSound(); setLayoutVariant(layoutVariant().next(), true); })
         );
 
         String versionLine = SharedConstants.getCurrentVersion().name() + "  ·  Fabric  ·  " + detectBackendLabel();
-        TitleLayoutVariant initialVariant = TitleLayoutVariant.parseOrDefault(
-            RodelUiConfig.get().layoutVariant(),
-            TitleLayoutVariant.SIDEBAR
-        );
-
-        return new TitleScreenState(
-            "JAVA EDITION",
-            "Minecraft",
-            "",
-            versionLine,
-            "",
-            hero,
-            side,
-            utilities,
-            initialTheme,
-            isHighContrast(),
-            initialVariant
-        );
+        TitleLayoutVariant initialVariant = TitleLayoutVariant.parseOrDefault(RodelUiConfig.get().layoutVariant(), TitleLayoutVariant.SIDEBAR);
+        return new TitleScreenState("JAVA EDITION", "Minecraft", "", versionLine, "", hero, side, utilities, initialTheme, isHighContrast(), initialVariant);
     }
 
     private void openScreen(Screen target) {
@@ -411,8 +277,7 @@ public final class RodelTitleScreen extends TitleScreen {
         playClickSound();
         try {
             Class<?> cls = Class.forName("com.terraformersmc.modmenu.gui.ModsScreen");
-            Screen modsScreen = (Screen) cls.getConstructor(Screen.class).newInstance(this);
-            minecraft.gui.setScreen(modsScreen);
+            minecraft.gui.setScreen((Screen) cls.getConstructor(Screen.class).newInstance(this));
         } catch (Throwable t) {
             LOGGER.warn("Failed to open ModMenu ModsScreen", t);
         }
@@ -424,20 +289,19 @@ public final class RodelTitleScreen extends TitleScreen {
         }
     }
 
-    private void rebuildView(boolean animateEntrance) {
-        builtDensity = TitleScreenView.classifyDensity(logicalWidth, logicalHeight);
-        Box tree = TitleScreenView.compose(state, logicalWidth, logicalHeight);
-        uiRoot.setRoot(tree);
+    private Box rebuildView(float logicalW, float logicalH, boolean animateEntrance) {
+        builtDensity = TitleScreenView.classifyDensity(logicalW, logicalH);
+        Box tree = TitleScreenView.compose(state, logicalW, logicalH);
+        host.setTree(tree);
         if (animateEntrance && !playedEntrance) {
-            TitleScreenView.playEntrance(tree, uiRoot.motion(), isHighContrast());
+            TitleScreenView.playEntrance(tree, host.uiRoot().motion(), isHighContrast());
             playedEntrance = true;
         }
+        return tree;
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        // Rendered cleanly via StylizedBackdropRenderer or extractPanorama inside extractRenderState.
-    }
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {}
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
@@ -448,89 +312,62 @@ public final class RodelTitleScreen extends TitleScreen {
             extractPanorama(graphics, partialTick);
         }
 
-        float nextW = Math.max(1f, width / DESIGN_SCALE);
-        float nextH = Math.max(1f, height / DESIGN_SCALE);
-        TitleScreenView.Density nextDensity = TitleScreenView.classifyDensity(nextW, nextH);
-        if (nextDensity != builtDensity || Math.abs(nextW - logicalWidth) > 1f || Math.abs(nextH - logicalHeight) > 1f) {
-            logicalWidth = nextW;
-            logicalHeight = nextH;
-            if (nextDensity != builtDensity) {
-                rebuildView(false);
-            }
-        }
-
-        UiTheme desired = resolveTheme();
-        if (!desired.equals(uiRoot.targetTheme())) {
-            uiRoot.transitionTheme(desired, THEME_TRANSITION_SECONDS);
-        }
-
-        if (uiRoot.inspector().isEnabled()) {
-            uiRoot.inspector().setExtraTelemetry(String.format(
+        host.render(
+            minecraft,
+            font,
+            graphics,
+            width,
+            height,
+            mouseX,
+            mouseY,
+            preferredMode(),
+            () -> String.format(
                 "Backend: %s · Style: %s (F8) · Backdrop: %s (F7) · Glyphs: %d · Blur: %s · Poster3D: %s",
                 detectBackendLabel(),
                 layoutVariant().name(),
                 usesStylizedBackdrop() ? "4K-Vista" : "Panorama",
                 RodelFontEngine.get().cachedGlyphCount(),
                 RodelPipelines.progressiveBlurAvailable() ? "Progressive4L" : "Fallback",
-                RodelPipelines.posterResolveAvailable() ? "16xSSAA" : "Off"
-            ));
-        }
-
-        uiRoot.pointerMoved(mouseX / DESIGN_SCALE, mouseY / DESIGN_SCALE);
-
-        long now = System.nanoTime();
-        float dt = Math.max(0.001f, Math.min(0.1f, (now - lastFrameNanos) / 1_000_000_000f));
-        lastFrameNanos = now;
-        backdropElapsedSeconds += dt;
-
-        float targetPx = width > 0 ? Math.max(-1f, Math.min(1f, (mouseX / (float) width) * 2f - 1f)) : 0f;
-        float targetPy = height > 0 ? Math.max(-1f, Math.min(1f, (mouseY / (float) height) * 2f - 1f)) : 0f;
-        float lerpAlpha = Math.min(1f, dt * 4.5f);
-        smoothBackdropParallaxX += (targetPx - smoothBackdropParallaxX) * lerpAlpha;
-        smoothBackdropParallaxY += (targetPy - smoothBackdropParallaxY) * lerpAlpha;
+                TitlePipelines.posterResolveAvailable() ? "16xSSAA" : "Off"
+            ),
+            (w, h) -> {
+                TitleScreenView.Density nextDensity = TitleScreenView.classifyDensity(w, h);
+                if (nextDensity != builtDensity) {
+                    builtDensity = nextDensity;
+                    return TitleScreenView.compose(state, w, h);
+                }
+                return null;
+            }
+        );
 
         if (usesStylizedBackdrop()) {
             StylizedBackdropRenderer.requestFrame(
-                backdropElapsedSeconds,
-                smoothBackdropParallaxX,
-                smoothBackdropParallaxY,
+                host.elapsedSeconds(),
+                host.smoothParallaxX(),
+                host.smoothParallaxY(),
                 preferredMode() == ThemeMode.LIGHT
             );
         }
-
-        RenderPearlCanvas canvas = new RenderPearlCanvas(graphics, font, DESIGN_SCALE);
-        canvas.begin();
-        uiRoot.render(canvas, logicalWidth, logicalHeight, dt, canvas.measurer());
-        canvas.end();
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        int coreBtn = InputMapper.toCoreMouseButton(event.button());
-        if (coreBtn < 0) {
-            return false;
-        }
-        return uiRoot.pointerDown((float) (event.x() / DESIGN_SCALE), (float) (event.y() / DESIGN_SCALE), coreBtn);
+        return host.mouseClicked(event);
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        int coreBtn = InputMapper.toCoreMouseButton(event.button());
-        if (coreBtn < 0) {
-            return false;
-        }
-        return uiRoot.pointerUp((float) (event.x() / DESIGN_SCALE), (float) (event.y() / DESIGN_SCALE), coreBtn);
+        return host.mouseReleased(event);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        return uiRoot.mouseScrolled((float) (mouseX / DESIGN_SCALE), (float) (mouseY / DESIGN_SCALE), scrollX, scrollY);
+        return host.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
         int coreKey = InputMapper.toCoreKeyCode(event.key());
-        int coreMod = InputMapper.toCoreModifiers(event.modifiers());
         if (coreKey == KeyCode.F7) {
             toggleBackdropMode(true);
             return true;
@@ -539,10 +376,7 @@ public final class RodelTitleScreen extends TitleScreen {
             setLayoutVariant(layoutVariant().next(), true);
             return true;
         }
-        if (coreKey >= 0 && uiRoot.keyDown(coreKey, coreMod)) {
-            return true;
-        }
-        return super.keyPressed(event);
+        return host.keyPressed(event) || super.keyPressed(event);
     }
 
     private static String cleanCaption(String raw) {

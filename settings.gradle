@@ -13,4 +13,5 @@ rootProject.name = 'Rodel.MinecraftUI'
 
 include 'core'
 include 'screens'
+include 'fabric-runtime'
 include 'fabric'

@@ -15,6 +15,7 @@ import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
+import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 
@@ -245,15 +246,11 @@ public final class UiRoot {
                 true
             );
         } else {
-            // Sleek rounded smoked-glass Fluent tooltip (fades uniformly via PushTransform with zero Acrylic pop/flash!).
-            boolean light = theme.isLight();
+            // Sleek rounded smoked-glass Fluent tooltip resolved strictly from UiTheme semantic tokens!
+            var sem = theme.semantics();
             float radius = 6f;
-            int bgTop = light ? 0xF2F8FAFD : 0xEB181E27;
-            int bgBot = light ? 0xEBEEF3F8 : 0xEB12171F;
-            int borderCol = light ? 0x26141B22 : 0x2EFFFFFF;
-            int inkCol = light ? 0xFF141B22 : 0xFFF3F1EC;
-            canvas.shadow(box, radius, 10f, 0f, 0f, 2f, light ? 0x220A121C : 0x48000000, false, false);
-            canvas.surface(box, radius, bgTop, bgBot, 0.85f, borderCol, BevelStyle.FLAT, 0, 0, 0);
+            canvas.shadow(box, radius, 10f, 0f, 0f, 2f, ColorUtil.withAlpha(theme.shadow(), 0.65f), false, false);
+            canvas.surface(box, radius, sem.tooltipTop(), sem.tooltipBottom(), 0.85f, sem.tooltipBorder(), BevelStyle.FLAT, 0, 0, 0);
             canvas.text(
                 tooltip.text(),
                 box.x() + padX,
@@ -261,7 +258,7 @@ public final class UiRoot {
                 box.width() - padX * 2f,
                 FontRole.UI_REGULAR,
                 fontSize,
-                inkCol,
+                sem.tooltipInk(),
                 DrawCommand.TextAlign.LEFT,
                 true
             );

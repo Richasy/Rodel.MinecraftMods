@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "io.github.richasy.rodel.ui.mc.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "FontAtlasSamplingMixin",
+    "GlyphStitcherMixin",
+    "GuiRendererMixin",
+    "SystemFontMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

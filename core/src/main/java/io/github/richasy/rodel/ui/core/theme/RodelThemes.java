@@ -40,7 +40,42 @@ public final class RodelThemes {
         0x48FFF8E4, // shadeLeft
         0x00FFF8E4, // shadeRight
         0f,         // cornerRadius (RMCL sharp architectural bevels)
-        20f         // acrylicBlurRadius
+        20f,        // acrylicBlurRadius
+        new SemanticPalette(
+            0xE0C42B1C, // critical
+            0xFFA4262C, // criticalHover
+            0xF2F8FAFD, // tooltipTop
+            0xEBEEF3F8, // tooltipBottom
+            0x26141B22, // tooltipBorder
+            0xFF141B22, // tooltipInk
+            0x2B141B22, // divider
+            0xC8182028, // editorialInk
+            0xFF0A0E13, // editorialInkActive
+            0xA425303B, // editorialIcon
+            0x781A242E, // editorialMeta
+            0xDC10161C, // editorialMetaActive
+            0xFF101820, // editorialWash (base RGB modulated by alpha)
+            0xFF101820, // editorialBorder
+            0xFF141B22, // selectionIndicator
+            0x99F4F6FA, // matteTint
+            0xCCF9FBFD, // matteTintHover
+            0xDDE2E7EE, // matteTintPressed
+            0x4A141B22, // matteBorder
+            0xA8141B22  // matteBorderHover
+        ),
+        new EditorialCtaPalette(
+            0xFF1F2B38, 0xFF141C25, // fillTop/Bot
+            0xFF2B3A4B, 0xFF1D2733, // hoverTop/Bot
+            0xFF0E141C, 0xFF151E29, // pressedTop/Bot
+            0xFFF5F3EE,             // ink
+            0x99F5F3EE, 0xDDF5F3EE, // metaInk/Hover
+            0xFF0A0F15, 0xFF394F68, // border/Hover
+            0x52FFFFFF, 0x80FFFFFF, // bevelHi/Hover
+            0xE005080C, 0xE005080C, // bevelLo/Hover
+            0xB806090D, 0x38FFFFFF, // pressed bevelHi/Lo
+            0x88FFFFFF, 0xCCFFFFFF, // glint/Hover
+            0x260A121C              // shadow
+        )
     );
 
     public static final UiTheme DARK = new UiTheme(
@@ -77,7 +112,42 @@ public final class RodelThemes {
         0x7209161B, // shadeLeft
         0x0009161B, // shadeRight
         0f,         // cornerRadius
-        20f         // acrylicBlurRadius
+        20f,        // acrylicBlurRadius
+        new SemanticPalette(
+            0xEBFF6B6B, // critical
+            0xFFFF8585, // criticalHover
+            0xEB181E27, // tooltipTop
+            0xEB12171F, // tooltipBottom
+            0x2EFFFFFF, // tooltipBorder
+            0xFFF3F1EC, // tooltipInk
+            0x30FFFFFF, // divider
+            0xCCE6E4DE, // editorialInk
+            0xFFFFFFFF, // editorialInkActive
+            0xA8DDDAD2, // editorialIcon
+            0x78E5E2DA, // editorialMeta
+            0xEEF6F3EC, // editorialMetaActive
+            0xFFFFFFFF, // editorialWash
+            0xFFFFFFFF, // editorialBorder
+            0xFFF6F2EA, // selectionIndicator
+            0x9010161D, // matteTint
+            0xBE1C2530, // matteTintHover
+            0xD80A0E14, // matteTintPressed
+            0x58F3EFE8, // matteBorder
+            0xCCF3EFE8  // matteBorderHover
+        ),
+        new EditorialCtaPalette(
+            0xFFEBE6DC, 0xFFDDD6C9, // fillTop/Bot
+            0xFFF7F4EE, 0xFFEBE6DC, // hoverTop/Bot
+            0xFFD2CBBB, 0xFFDDD6C9, // pressedTop/Bot
+            0xFF14181D,             // ink
+            0x8814181D, 0xCC14181D, // metaInk/Hover
+            0xFF8E877A, 0xFFB8B0A0, // border/Hover
+            0xFAFFFFFF, 0xFFFFFFFF, // bevelHi/Hover
+            0xCC999081, 0xB0999081, // bevelLo/Hover
+            0x78554E45, 0xB8FFFFFF, // pressed bevelHi/Lo
+            0xFFFFFFFF, 0xFFFFFFFF, // glint/Hover
+            0x4E000000              // shadow
+        )
     );
 
     public static final UiTheme HIGH_CONTRAST = new UiTheme(
@@ -114,7 +184,18 @@ public final class RodelThemes {
         0x00000000, // shadeLeft
         0x00000000, // shadeRight
         0f,
-        0f
+        0f,
+        new SemanticPalette(
+            0xFFFF4444, 0xFFFF6666, 0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF,
+            0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFF00, 0xFFFFFFFF, 0xFFEEEEEE, 0xFFFFFF00,
+            0xFF202020, 0xFFFFFFFF, 0xFFFFFF00, 0xFF000000, 0xFF202020, 0xFF000000,
+            0xFFFFFFFF, 0xFFFFFF00
+        ),
+        new EditorialCtaPalette(
+            0xFFFFFF00, 0xFFFFFF00, 0xFFFFF37A, 0xFFFFF37A, 0xFF000000, 0xFF000000,
+            0xFF000000, 0xFF000000, 0xFF000000, 0xFFFFFFFF, 0xFFFFFF00,
+            0, 0, 0, 0, 0, 0, 0, 0, 0
+        )
     );
 
     public static UiTheme of(ThemeMode mode) {

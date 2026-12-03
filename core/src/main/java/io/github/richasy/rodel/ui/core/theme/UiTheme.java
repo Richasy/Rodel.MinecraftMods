@@ -38,7 +38,9 @@ public record UiTheme(
     int shadeLeft,
     int shadeRight,
     float cornerRadius,
-    float acrylicBlurRadius
+    float acrylicBlurRadius,
+    SemanticPalette semantics,
+    EditorialCtaPalette editorialCta
 ) {
     public boolean isLight() {
         return mode == ThemeMode.LIGHT;
@@ -59,7 +61,8 @@ public record UiTheme(
             selectionSurface, selectionInk, edge, buttonEdge,
             bevelHighlight, bevelShadow, insetShadow, glint, shadow,
             primary, primaryHover, primaryPressed, primaryInk, primaryBorder, primaryHighlight, primaryShadow,
-            focus, shadeTop, shadeBottom, shadeLeft, shadeRight, radius, acrylicBlurRadius
+            focus, shadeTop, shadeBottom, shadeLeft, shadeRight, radius, acrylicBlurRadius,
+            semantics, editorialCta
         );
     }
 
@@ -70,7 +73,8 @@ public record UiTheme(
             selectionSurface, selectionInk, edge, buttonEdge,
             bevelHighlight, bevelShadow, insetShadow, glint, shadow,
             primary, primaryHover, primaryPressed, primaryInk, primaryBorder, primaryHighlight, primaryShadow,
-            focus, shadeTop, shadeBottom, shadeLeft, shadeRight, cornerRadius, blur
+            focus, shadeTop, shadeBottom, shadeLeft, shadeRight, cornerRadius, blur,
+            semantics, editorialCta
         );
     }
 
@@ -89,7 +93,8 @@ public record UiTheme(
             bevelHighlight, bevelShadow, insetShadow, glint, shadow,
             newPrimary, newPrimaryHover, newPrimaryPressed, newPrimaryInk,
             newPrimaryBorder, newPrimaryHighlight, primaryShadow,
-            focus, shadeTop, shadeBottom, shadeLeft, shadeRight, cornerRadius, acrylicBlurRadius
+            focus, shadeTop, shadeBottom, shadeLeft, shadeRight, cornerRadius, acrylicBlurRadius,
+            semantics, editorialCta
         );
     }
 
@@ -134,7 +139,9 @@ public record UiTheme(
             ColorUtil.lerp(a.shadeLeft, b.shadeLeft, c),
             ColorUtil.lerp(a.shadeRight, b.shadeRight, c),
             a.cornerRadius + (b.cornerRadius - a.cornerRadius) * c,
-            a.acrylicBlurRadius + (b.acrylicBlurRadius - a.acrylicBlurRadius) * c
+            a.acrylicBlurRadius + (b.acrylicBlurRadius - a.acrylicBlurRadius) * c,
+            SemanticPalette.lerp(a.semantics, b.semantics, c),
+            EditorialCtaPalette.lerp(a.editorialCta, b.editorialCta, c)
         );
     }
 }

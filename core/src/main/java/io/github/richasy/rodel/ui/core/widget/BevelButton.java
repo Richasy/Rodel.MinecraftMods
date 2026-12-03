@@ -1,11 +1,9 @@
 package io.github.richasy.rodel.ui.core.widget;
 
-import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.input.TooltipRequest;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.LayoutConstraint;
 import io.github.richasy.rodel.ui.core.layout.Size2f;
-import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
@@ -21,45 +19,27 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
  * RMCL shallow micro-bevel button supporting Standard, Accent (3D green primary),
  * icon-only utility buttons, and side-panel rows with trailing chevron arrows.
  */
-public final class BevelButton extends UiNode<BevelButton> {
+public final class BevelButton extends AbstractButtonNode<BevelButton> {
     public enum Role {
         STANDARD,
         ACCENT,
         SUBTLE
     }
 
-    private String label = "";
     private Role role = Role.STANDARD;
     private IconId leadingIcon;
     private IconId trailingIcon;
     private boolean iconOnly;
     private boolean alignLeft;
-    private boolean enabled = true;
     private float fontSize = 15f;
     private float iconSize = 18f;
     private float horizontalPadding = 16f;
     private Float cornerRadiusOverride;
-    private String tooltip;
-    private Runnable onClick;
 
     private final SpringMotion hoverAnim = new SpringMotion(0f, SpringSpec.SNAPPY);
-    private final SpringMotion pressAnim = new SpringMotion(0f, SpringSpec.STIFF);
 
     public BevelButton(String label) {
-        this.label = label != null ? label : "";
-    }
-
-    public String label() {
-        return label;
-    }
-
-    public BevelButton label(String label) {
-        String next = label != null ? label : "";
-        if (!next.equals(this.label)) {
-            this.label = next;
-            markLayoutDirty();
-        }
-        return this;
+        super(label);
     }
 
     public BevelButton role(Role role) {
@@ -103,15 +83,6 @@ public final class BevelButton extends UiNode<BevelButton> {
         return this;
     }
 
-    public boolean isEnabled() {
-        return enabled;
-    }
-
-    public BevelButton enabled(boolean enabled) {
-        this.enabled = enabled;
-        return this;
-    }
-
     public BevelButton fontSize(float fontSize) {
         this.fontSize = fontSize;
         markLayoutDirty();
@@ -128,37 +99,6 @@ public final class BevelButton extends UiNode<BevelButton> {
         this.horizontalPadding = horizontalPadding;
         markLayoutDirty();
         return this;
-    }
-
-    public BevelButton tooltip(String tooltip) {
-        this.tooltip = tooltip;
-        return this;
-    }
-
-    public BevelButton onClick(Runnable onClick) {
-        this.onClick = onClick;
-        return this;
-    }
-
-    public void triggerClick() {
-        if (enabled && onClick != null) {
-            onClick.run();
-        }
-    }
-
-    @Override
-    public boolean isInteractive() {
-        return true;
-    }
-
-    @Override
-    public boolean isFocusable() {
-        return enabled;
-    }
-
-    @Override
-    public boolean hasIntrinsicMeasure() {
-        return true;
     }
 
     @Override
@@ -194,29 +134,6 @@ public final class BevelButton extends UiNode<BevelButton> {
     }
 
     @Override
-    public boolean onPointerDown(float x, float y, int button) {
-        return enabled && button == 0;
-    }
-
-    @Override
-    public boolean onPointerUp(float x, float y, int button, boolean inside) {
-        if (enabled && button == 0 && inside) {
-            triggerClick();
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean onKeyDown(int keyCode, int modifiers) {
-        if (enabled && (keyCode == KeyCode.ENTER || keyCode == KeyCode.KP_ENTER || keyCode == KeyCode.SPACE)) {
-            triggerClick();
-            return true;
-        }
-        return false;
-    }
-
-    @Override
     protected void render(SceneCanvas canvas, UiContext ctx) {
         UiTheme theme = ctx.theme();
         boolean isAccent = enabled && role == Role.ACCENT;
@@ -232,7 +149,7 @@ public final class BevelButton extends UiNode<BevelButton> {
             float shadowY = down ? 1f : 3f;
             float shadowBlur = down ? 2f : (isAccent ? 8f : 4f);
             int shadowCol = isSubtle ? ColorUtil.withAlpha(theme.shadow(), hT * 0.65f) : theme.shadow();
-            canvas.shadow(bounds(), radius, shadowBlur, 0f, 0f, shadowY, shadowCol, false, true);
+            canvas.shadow(bounds(), radius, shadowBlur, 0f, 0f, shadowY, shadowCol, false, false);
         }
 
         int fillTop;

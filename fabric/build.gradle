@@ -30,8 +30,10 @@ dependencies {
 
     implementation project(':core')
     implementation project(':screens')
+    implementation project(':fabric-runtime')
     include project(':core')
     include project(':screens')
+    include project(':fabric-runtime')
     include "dev.vfyjxf:taffy:${project.taffy_version}"
 
     testImplementation platform("org.junit:junit-bom:${project.junit_bom_version}")

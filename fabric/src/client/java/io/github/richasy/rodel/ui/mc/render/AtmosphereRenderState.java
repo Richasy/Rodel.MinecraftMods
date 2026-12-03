@@ -40,7 +40,7 @@ public final class AtmosphereRenderState implements GuiElementRenderState {
         ProgressiveAtmosphereNode.Payload payload,
         ScreenRectangle scissorArea
     ) {
-        if (rect.isEmpty() || payload == null || !RodelPipelines.atmosphereAvailable()) {
+        if (rect.isEmpty() || payload == null || !TitlePipelines.atmosphereAvailable()) {
             return null;
         }
         ScreenRectangle raw = SurfaceSdfRenderState.computeScreenBounds(pose, rect.x(), rect.y(), rect.right(), rect.bottom());
@@ -53,7 +53,7 @@ public final class AtmosphereRenderState implements GuiElementRenderState {
 
     @Override
     public RenderPipeline pipeline() {
-        return RodelPipelines.ATMOSPHERE;
+        return TitlePipelines.ATMOSPHERE;
     }
 
     @Override

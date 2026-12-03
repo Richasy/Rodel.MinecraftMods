@@ -3,12 +3,8 @@
   "package": "io.github.richasy.rodel.ui.mc.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "FontAtlasSamplingMixin",
-    "GlyphStitcherMixin",
     "GuiMixin",
-    "GuiRendererMixin",
-    "PanoramaMixin",
-    "SystemFontMixin"
+    "PanoramaMixin"
   ],
   "injectors": {
     "defaultRequire": 1

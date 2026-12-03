@@ -7,6 +7,7 @@ import io.github.richasy.rodel.ui.mc.adapter.RodelTitleScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
+import io.github.richasy.rodel.ui.mc.render.TitlePipelines;
 import io.github.richasy.rodel.ui.screens.title.TitleLayoutVariant;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -53,11 +54,11 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
                 && RodelPipelines.textAvailable()
                 && RodelPipelines.blurAvailable()
                 && RodelPipelines.progressiveBlurAvailable()
-                && RodelPipelines.backdropAvailable()
                 && RodelPipelines.iconAvailable()
-                && RodelPipelines.atmosphereAvailable()
-                && RodelPipelines.poster3dAvailable()
-                && RodelPipelines.posterResolveAvailable()
+                && TitlePipelines.backdropAvailable()
+                && TitlePipelines.atmosphereAvailable()
+                && TitlePipelines.poster3dAvailable()
+                && TitlePipelines.posterResolveAvailable()
                 && RodelFontEngine.get().isAvailable()
                 && RodelFontEngine.get().fluentIconsAvailable()
         );

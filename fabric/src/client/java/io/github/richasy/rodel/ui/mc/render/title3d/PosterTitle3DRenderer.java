@@ -11,7 +11,7 @@ import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.richasy.rodel.ui.mc.render.GpuResourceRegistry;
-import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
+import io.github.richasy.rodel.ui.mc.render.TitlePipelines;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.lwjgl.system.MemoryStack;
@@ -96,14 +96,14 @@ public final class PosterTitle3DRenderer {
             return;
         }
         requestedThisFrame = false;
-        if (!RodelPipelines.poster3dAvailable()) {
+        if (!TitlePipelines.poster3dAvailable()) {
             return;
         }
         ensureResources();
         if (vertexBuffer == null || colorView == null || depthView == null) {
             return;
         }
-        CompiledRenderPipeline pipeline = RenderSystem.getCompiledPipelineNullable(RodelPipelines.POSTER_3D);
+        CompiledRenderPipeline pipeline = RenderSystem.getCompiledPipelineNullable(TitlePipelines.POSTER_3D);
         if (pipeline == null) {
             return;
         }

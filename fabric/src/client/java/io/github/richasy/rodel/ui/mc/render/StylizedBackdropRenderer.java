@@ -72,7 +72,7 @@ public final class StylizedBackdropRenderer {
     }
 
     public static boolean isAvailable() {
-        return RodelPipelines.backdropAvailable() && (vistaView != null || !loadAttempted);
+        return TitlePipelines.backdropAvailable() && (vistaView != null || !loadAttempted);
     }
 
     /**
@@ -84,14 +84,14 @@ public final class StylizedBackdropRenderer {
             return;
         }
         requestedThisFrame = false;
-        if (!RodelPipelines.backdropAvailable()) {
+        if (!TitlePipelines.backdropAvailable()) {
             return;
         }
         ensureTextureLoaded();
         if (vistaView == null || vistaView.isClosed()) {
             return;
         }
-        CompiledRenderPipeline pipeline = RenderSystem.getCompiledPipelineNullable(RodelPipelines.BACKDROP_VISTA);
+        CompiledRenderPipeline pipeline = RenderSystem.getCompiledPipelineNullable(TitlePipelines.BACKDROP_VISTA);
         if (pipeline == null) {
             return;
         }

@@ -6,8 +6,8 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.richasy.rodel.ui.core.scene.Rect;
-import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.SurfaceSdfRenderState;
+import io.github.richasy.rodel.ui.mc.render.TitlePipelines;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -66,7 +66,7 @@ public final class PosterTitleBlitState implements GuiElementRenderState {
 
     @Override
     public RenderPipeline pipeline() {
-        return RodelPipelines.posterResolveAvailable() ? RodelPipelines.POSTER_RESOLVE : RenderPipelines.GUI_TEXTURED;
+        return TitlePipelines.posterResolveAvailable() ? TitlePipelines.POSTER_RESOLVE : RenderPipelines.GUI_TEXTURED;
     }
 
     @Override
