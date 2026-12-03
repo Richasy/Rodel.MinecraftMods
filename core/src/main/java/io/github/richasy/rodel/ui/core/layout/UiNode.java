@@ -13,6 +13,8 @@ import dev.vfyjxf.taffy.style.TaffyDisplay;
 import dev.vfyjxf.taffy.style.TaffyPosition;
 import dev.vfyjxf.taffy.style.TaffyStyle;
 import dev.vfyjxf.taffy.style.TrackSizingFunction;
+import io.github.richasy.rodel.ui.core.input.CursorShape;
+import io.github.richasy.rodel.ui.core.input.PreeditState;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.motion.VisualStyle;
 import io.github.richasy.rodel.ui.core.scene.Rect;
@@ -95,6 +97,31 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         return parent;
     }
 
+    public @Nullable UiRoot root() {
+        return root;
+    }
+
+    public boolean isAttached() {
+        return root != null;
+    }
+
+    /**
+     * Returns {@code true} if this node is {@code ancestor} or has {@code ancestor} in its parent chain.
+     */
+    public boolean isDescendantOf(@Nullable UiNode<?> ancestor) {
+        if (ancestor == null) {
+            return false;
+        }
+        UiNode<?> cur = this;
+        while (cur != null) {
+            if (cur.equals(ancestor)) {
+                return true;
+            }
+            cur = cur.parent;
+        }
+        return false;
+    }
+
     public List<UiNode<?>> children() {
         return Collections.unmodifiableList(children);
     }
@@ -158,6 +185,10 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         if (root != null) {
             root.markLayoutDirty();
         }
+    }
+
+    public void requestLayout() {
+        markLayoutDirty();
     }
 
     // --- Fluent Taffy layout API ---
@@ -483,6 +514,33 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         return false;
     }
 
+    public boolean acceptsTextInput() {
+        return false;
+    }
+
+    public @Nullable Rect textInputBounds() {
+        float dx = 0f;
+        float dy = 0f;
+        UiNode<?> cur = this;
+        while (cur != null) {
+            dx += cur.visual.offsetX();
+            dy += cur.visual.offsetY();
+            cur = cur.parent;
+        }
+        if (dx == 0f && dy == 0f) {
+            return bounds;
+        }
+        return new Rect(bounds.x() + dx, bounds.y() + dy, bounds.width(), bounds.height());
+    }
+
+    public CursorShape preferredCursor() {
+        return isInteractive() ? CursorShape.POINTER : CursorShape.DEFAULT;
+    }
+
+    public boolean ensureChildVisible(Rect childBounds) {
+        return false;
+    }
+
     public boolean isHovered() {
         return hovered;
     }
@@ -530,6 +588,10 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         return false;
     }
 
+    public boolean onPointerClick(float x, float y, int button, int clickCount) {
+        return false;
+    }
+
     public boolean onPointerDrag(float x, float y, int button) {
         return false;
     }
@@ -539,6 +601,18 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
     }
 
     public boolean onKeyDown(int keyCode, int modifiers) {
+        return false;
+    }
+
+    public boolean onKeyUp(int keyCode, int modifiers) {
+        return false;
+    }
+
+    public boolean onCharTyped(int codePoint) {
+        return false;
+    }
+
+    public boolean onPreeditUpdated(PreeditState preedit) {
         return false;
     }
 

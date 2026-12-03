@@ -1,7 +1,11 @@
 package io.github.richasy.rodel.ui.core.layout;
 
+import io.github.richasy.rodel.ui.core.input.CursorShape;
 import io.github.richasy.rodel.ui.core.input.InputMode;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
+import io.github.richasy.rodel.ui.core.input.PlatformServices;
+import io.github.richasy.rodel.ui.core.input.PreeditState;
+import io.github.richasy.rodel.ui.core.input.ShortcutRegistry;
 import io.github.richasy.rodel.ui.core.input.TooltipRequest;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.inspector.UiInspector;
@@ -23,17 +27,26 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.LongSupplier;
 
 /**
- * Owns a retained {@link UiNode} tree, dirty-driven Taffy layout, pointer/keyboard focus,
- * animations, and top-stratum tooltip presentation.
+ * Owns a retained {@link UiNode} tree, dirty-driven Taffy layout, stacked overlays,
+ * shortcuts, pointer/keyboard/IME focus, animations, and top-stratum tooltip presentation.
  */
 public final class UiRoot {
+    private static final long MULTI_CLICK_WINDOW_NANOS = 450_000_000L;
+    private static final float MULTI_CLICK_MAX_DISTANCE_SQ = 25f;
+
     private final TaffyLayoutEngine layoutEngine = new TaffyLayoutEngine();
     private final MotionController motion = new MotionController();
     private final ThemeTransition themeTransition = new ThemeTransition(RodelThemes.DARK);
     private final UiInspector inspector = new UiInspector();
+    private final ShortcutRegistry shortcuts = new ShortcutRegistry();
     private final SpringMotion tooltipProgress = new SpringMotion(0f, new SpringSpec(680f, 1.0f, 0.002f));
+    private final OverlayHost overlays;
+
+    private PlatformServices platform = PlatformServices.NOOP;
+    private LongSupplier clockNanos = System::nanoTime;
     private @Nullable TooltipRequest lastTooltip;
     private @Nullable UiNode<?> rootNode;
     private InputMode inputMode = InputMode.POINTER;
@@ -44,31 +57,76 @@ public final class UiRoot {
 
     private @Nullable UiNode<?> hoveredNode;
     private @Nullable UiNode<?> pressedNode;
+    private int pressedButton = -1;
     private @Nullable UiNode<?> focusedNode;
     private float lastPointerX = -1f;
     private float lastPointerY = -1f;
 
+    private long lastClickNanos;
+    private float lastClickX = Float.NaN;
+    private float lastClickY = Float.NaN;
+    private int lastClickButton = -1;
+    private int clickCount;
+    private @Nullable UiNode<?> lastClickTarget;
+
+    private boolean lastTextInputActive;
+    private @Nullable Rect lastTextInputBounds;
+    private CursorShape lastCursorShape = CursorShape.DEFAULT;
+
     public UiRoot(@Nullable UiNode<?> rootNode) {
+        this.overlays = new OverlayHost(this);
         setRoot(rootNode);
     }
 
     public void setRoot(@Nullable UiNode<?> rootNode) {
+        if (overlays.hasOverlays()) {
+            overlays.dismissAll();
+        }
         if (this.rootNode != null) {
             this.rootNode.attachRoot(null);
         }
         this.rootNode = rootNode;
         this.hoveredNode = null;
         this.pressedNode = null;
+        this.pressedButton = -1;
         this.focusedNode = null;
+        this.lastClickTarget = null;
+        this.clickCount = 0;
         if (this.rootNode != null) {
             this.rootNode.attachRoot(this);
         }
         this.motion.clear();
         this.layoutDirty = true;
+        syncTextInputState();
+        syncCursorState(CursorShape.DEFAULT);
     }
 
     public @Nullable UiNode<?> rootNode() {
         return rootNode;
+    }
+
+    public OverlayHost overlays() {
+        return overlays;
+    }
+
+    public ShortcutRegistry shortcuts() {
+        return shortcuts;
+    }
+
+    public PlatformServices platform() {
+        return platform;
+    }
+
+    public void setPlatformServices(@Nullable PlatformServices services) {
+        this.platform = services != null ? services : PlatformServices.NOOP;
+        this.lastTextInputActive = false;
+        this.lastTextInputBounds = null;
+        this.lastCursorShape = CursorShape.DEFAULT;
+        syncTextInputState();
+    }
+
+    void setClockNanos(LongSupplier clockNanos) {
+        this.clockNanos = Objects.requireNonNull(clockNanos, "clockNanos");
     }
 
     public MotionController motion() {
@@ -129,16 +187,75 @@ public final class UiRoot {
         return focusedNode;
     }
 
+    public boolean hasPressedNode() {
+        return pressedNode != null;
+    }
+
+    public int clickCount() {
+        return clickCount;
+    }
+
+    public CursorShape currentCursor() {
+        return lastCursorShape;
+    }
+
+    public boolean capturesTextInput() {
+        return focusedNode != null && focusedNode.isVisible() && focusedNode.acceptsTextInput();
+    }
+
     public void focus(@Nullable UiNode<?> node) {
-        if (Objects.equals(focusedNode, node)) {
+        UiNode<?> resolved = (node != null && node.isVisible() && node.isFocusable()) ? node : null;
+        OverlayEntry topModal = overlays.topModal();
+        if (topModal != null && resolved != null && !resolved.isDescendantOf(topModal.content())) {
+            return;
+        }
+        if (Objects.equals(focusedNode, resolved)) {
+            syncTextInputState();
             return;
         }
         if (focusedNode != null) {
             focusedNode.setFocused(false);
         }
-        focusedNode = (node != null && node.isVisible() && node.isFocusable()) ? node : null;
+        focusedNode = resolved;
         if (focusedNode != null) {
             focusedNode.setFocused(true);
+        }
+        syncTextInputState();
+    }
+
+    void onModalOpened(UiNode<?> modalContent) {
+        List<UiNode<?>> focusables = new ArrayList<>();
+        collectFocusables(modalContent, focusables);
+        focus(focusables.isEmpty() ? null : focusables.getFirst());
+    }
+
+    void clearInteractionStateInside(UiNode<?> subtree) {
+        if (hoveredNode != null && hoveredNode.isDescendantOf(subtree)) {
+            hoveredNode.setHovered(false);
+            hoveredNode = null;
+        }
+        if (pressedNode != null && pressedNode.isDescendantOf(subtree)) {
+            pressedNode.setPressed(false);
+            pressedNode = null;
+            pressedButton = -1;
+        }
+        if (focusedNode != null && focusedNode.isDescendantOf(subtree)) {
+            focusedNode.setFocused(false);
+            focusedNode = null;
+            syncTextInputState();
+        }
+        if (lastClickTarget != null && lastClickTarget.isDescendantOf(subtree)) {
+            lastClickTarget = null;
+            clickCount = 0;
+        }
+    }
+
+    public void refreshLayoutOffsets() {
+        if (rootNode != null) {
+            layoutEngine.refreshOffsets(rootNode);
+        }
+        for (OverlayEntry entry : overlays.entries()) {
+            entry.layoutEngine().refreshOffsets(entry.content(), entry.placedX(), entry.placedY());
         }
     }
 
@@ -151,6 +268,9 @@ public final class UiRoot {
             viewportWidth = width;
             viewportHeight = height;
             layoutEngine.compute(rootNode, width, height, measurer);
+            for (OverlayEntry entry : overlays.entries()) {
+                entry.layoutEngine().computeOverlay(entry, width, height, measurer);
+            }
             layoutDirty = false;
             layoutCount++;
             if (lastPointerX >= 0f && lastPointerY >= 0f) {
@@ -165,6 +285,9 @@ public final class UiRoot {
         motion.tick(deltaSeconds, instant);
         if (rootNode != null) {
             rootNode.tick(deltaSeconds, instant);
+        }
+        for (OverlayEntry entry : overlays.entries()) {
+            entry.content().tick(deltaSeconds, instant);
         }
     }
 
@@ -182,9 +305,31 @@ public final class UiRoot {
             ? Math.max(-1f, Math.min(1f, (lastPointerY / viewportHeight) * 2f - 1f))
             : 0f;
         UiContext ctx = new UiContext(
-            activeTheme, measurer, inputMode, viewportWidth, viewportHeight, normX, normY, deltaSeconds
+            activeTheme, measurer, inputMode, viewportWidth, viewportHeight, normX, normY, deltaSeconds,
+            platform, overlays
         );
         rootNode.renderTree(canvas, ctx);
+
+        for (OverlayEntry entry : overlays.entries()) {
+            canvas.nextStratum();
+            if (entry.modal()) {
+                int scrim = activeTheme.semantics().overlayScrim();
+                canvas.surface(
+                    new Rect(0f, 0f, viewportWidth, viewportHeight),
+                    0f,
+                    scrim,
+                    scrim,
+                    0f,
+                    0,
+                    BevelStyle.FLAT,
+                    0,
+                    0,
+                    0
+                );
+            }
+            entry.content().renderTree(canvas, ctx);
+        }
+
         TooltipRequest tooltip = ctx.tooltipRequest();
         boolean instant = activeTheme.isHighContrast() || motion.isReducedMotion();
         if (tooltip != null) {
@@ -203,6 +348,30 @@ public final class UiRoot {
             tooltipProgress.snap(0f);
         }
         inspector.render(canvas, this, ctx);
+
+        syncTextInputState();
+        CursorShape resolvedCursor = ctx.requestedCursor() != CursorShape.DEFAULT
+            ? ctx.requestedCursor()
+            : (hoveredNode != null ? hoveredNode.preferredCursor() : CursorShape.DEFAULT);
+        syncCursorState(resolvedCursor);
+    }
+
+    private void syncTextInputState() {
+        boolean active = capturesTextInput();
+        Rect bounds = (active && focusedNode != null) ? focusedNode.textInputBounds() : null;
+        if (active != lastTextInputActive || !Objects.equals(bounds, lastTextInputBounds)) {
+            lastTextInputActive = active;
+            lastTextInputBounds = bounds;
+            platform.updateTextInput(active, bounds);
+        }
+    }
+
+    private void syncCursorState(CursorShape desired) {
+        CursorShape next = desired != null ? desired : CursorShape.DEFAULT;
+        if (next != lastCursorShape) {
+            lastCursorShape = next;
+            platform.setCursor(next);
+        }
     }
 
     private void renderTooltip(SceneCanvas canvas, UiContext ctx, UiTheme theme, TooltipRequest tooltip, float reveal) {
@@ -280,12 +449,35 @@ public final class UiRoot {
         lastPointerY = y;
         updateHover(x, y);
         if (pressedNode != null) {
-            pressedNode.onPointerDrag(x, y, 0);
+            pressedNode.onPointerDrag(x, y, pressedButton >= 0 ? pressedButton : 0);
         }
     }
 
+    private @Nullable UiNode<?> hitTestActive(float x, float y) {
+        List<OverlayEntry> activeOverlays = overlays.entries();
+        if (!activeOverlays.isEmpty()) {
+            for (int i = activeOverlays.size() - 1; i >= 0; i--) {
+                OverlayEntry entry = activeOverlays.get(i);
+                UiNode<?> hit = entry.content().hitTest(x, y);
+                if (hit != null) {
+                    return hit;
+                }
+                if (entry.content().containsTransformedPoint(x, y)) {
+                    return null;
+                }
+                if (entry.modal()) {
+                    return null;
+                }
+            }
+        }
+        return rootNode != null ? rootNode.hitTest(x, y) : null;
+    }
+
     private void updateHover(float x, float y) {
-        UiNode<?> hit = rootNode != null ? rootNode.hitTest(x, y) : null;
+        setHoveredNode(hitTestActive(x, y));
+    }
+
+    private void setHoveredNode(@Nullable UiNode<?> hit) {
         if (Objects.equals(hit, hoveredNode)) {
             return;
         }
@@ -296,22 +488,84 @@ public final class UiRoot {
         if (hoveredNode != null) {
             hoveredNode.setHovered(true);
         }
+        syncCursorState(hoveredNode != null ? hoveredNode.preferredCursor() : CursorShape.DEFAULT);
+    }
+
+    private void recordClickDown(UiNode<?> target, float x, float y, int button) {
+        long now = clockNanos.getAsLong();
+        boolean withinWindow = (now - lastClickNanos) <= MULTI_CLICK_WINDOW_NANOS;
+        float dx = x - lastClickX;
+        float dy = y - lastClickY;
+        boolean withinDistance = !Float.isNaN(lastClickX) && (dx * dx + dy * dy) <= MULTI_CLICK_MAX_DISTANCE_SQ;
+        if (button == lastClickButton && Objects.equals(target, lastClickTarget) && withinWindow && withinDistance) {
+            clickCount = Math.min(3, clickCount + 1);
+        } else {
+            clickCount = 1;
+        }
+        lastClickNanos = now;
+        lastClickX = x;
+        lastClickY = y;
+        lastClickButton = button;
+        lastClickTarget = target;
     }
 
     public boolean pointerDown(float x, float y, int button) {
         inputMode = InputMode.POINTER;
         lastPointerX = x;
         lastPointerY = y;
+        if (pressedNode != null && button != pressedButton) {
+            return true;
+        }
+
+        OverlayEntry top = overlays.top();
+        if (top != null) {
+            UiNode<?> hit = top.content().hitTest(x, y);
+            boolean insideTop = hit != null || top.content().containsTransformedPoint(x, y);
+            if (insideTop) {
+                setHoveredNode(hit);
+                if (hit != null) {
+                    recordClickDown(hit, x, y, button);
+                    if (hit.isFocusable()) {
+                        focus(hit);
+                    } else {
+                        focus(null);
+                    }
+                    if (hit.onPointerDown(x, y, button)) {
+                        pressedNode = hit;
+                        pressedButton = button;
+                        pressedNode.setPressed(true);
+                    }
+                } else {
+                    focus(null);
+                }
+                return true;
+            }
+            if (top.lightDismiss()) {
+                overlays.dismissTop();
+                updateHover(x, y);
+                return true;
+            }
+            if (top.modal()) {
+                return true;
+            }
+        }
+
         updateHover(x, y);
         if (hoveredNode != null) {
+            recordClickDown(hoveredNode, x, y, button);
             if (hoveredNode.isFocusable()) {
                 focus(hoveredNode);
+            } else {
+                focus(null);
             }
             if (hoveredNode.onPointerDown(x, y, button)) {
                 pressedNode = hoveredNode;
+                pressedButton = button;
                 pressedNode.setPressed(true);
                 return true;
             }
+        } else if (focusedNode != null) {
+            focus(null);
         }
         return false;
     }
@@ -321,16 +575,49 @@ public final class UiRoot {
         lastPointerY = y;
         updateHover(x, y);
         if (pressedNode != null) {
+            if (button != pressedButton) {
+                return false;
+            }
             UiNode<?> target = pressedNode;
             pressedNode = null;
+            pressedButton = -1;
             target.setPressed(false);
             boolean inside = target.containsTransformedPoint(x, y);
-            return target.onPointerUp(x, y, button, inside);
+            boolean handled = target.onPointerUp(x, y, button, inside);
+            if (inside && target.onPointerClick(x, y, button, clickCount)) {
+                handled = true;
+            }
+            return handled;
         }
         return false;
     }
 
     public boolean mouseScrolled(float x, float y, double deltaX, double deltaY) {
+        List<OverlayEntry> activeOverlays = overlays.entries();
+        if (!activeOverlays.isEmpty()) {
+            for (int i = activeOverlays.size() - 1; i >= 0; i--) {
+                OverlayEntry entry = activeOverlays.get(i);
+                UiNode<?> hit = entry.content().hitTest(x, y);
+                if (hit == null) {
+                    hit = findDeepestContaining(entry.content(), x, y);
+                }
+                boolean insideEntry = hit != null || entry.content().containsTransformedPoint(x, y);
+                while (hit != null) {
+                    if (hit.onScroll(x, y, deltaX, deltaY)) {
+                        entry.layoutEngine().refreshOffsets(entry.content(), entry.placedX(), entry.placedY());
+                        updateHover(x, y);
+                        return true;
+                    }
+                    hit = hit.parent();
+                }
+                if (insideEntry) {
+                    return true;
+                }
+                if (entry.modal()) {
+                    return false;
+                }
+            }
+        }
         if (rootNode == null) {
             return false;
         }
@@ -366,46 +653,85 @@ public final class UiRoot {
         if (rootNode == null) {
             return false;
         }
-        if (keyCode == KeyCode.F9) {
+        if (keyCode == KeyCode.F9 && !KeyCode.hasShift(modifiers)) {
             inspector.toggle();
             return true;
         }
+        if (keyCode == KeyCode.ESCAPE) {
+            if (focusedNode != null && focusedNode.onKeyDown(keyCode, modifiers)) {
+                return true;
+            }
+            OverlayEntry top = overlays.top();
+            if (top != null) {
+                if (top.lightDismiss()) {
+                    overlays.dismissTop();
+                    return true;
+                }
+                if (top.modal()) {
+                    return true;
+                }
+            }
+            return shortcuts.dispatch(keyCode, modifiers);
+        }
         if (keyCode == KeyCode.TAB) {
             inputMode = InputMode.KEYBOARD;
-            boolean backwards = (modifiers & KeyCode.MOD_SHIFT) != 0;
+            boolean backwards = KeyCode.hasShift(modifiers);
             moveFocus(backwards ? -1 : 1);
             return true;
         }
-        if (keyCode == KeyCode.UP || keyCode == KeyCode.LEFT) {
+        if (keyCode == KeyCode.UP || keyCode == KeyCode.LEFT || keyCode == KeyCode.DOWN || keyCode == KeyCode.RIGHT) {
             inputMode = InputMode.KEYBOARD;
             if (focusedNode != null && focusedNode.onKeyDown(keyCode, modifiers)) {
                 return true;
             }
-            moveFocus(-1);
-            return true;
-        }
-        if (keyCode == KeyCode.DOWN || keyCode == KeyCode.RIGHT) {
-            inputMode = InputMode.KEYBOARD;
-            if (focusedNode != null && focusedNode.onKeyDown(keyCode, modifiers)) {
+            if (focusedNode != null && focusedNode.acceptsTextInput()
+                && (keyCode == KeyCode.LEFT || keyCode == KeyCode.RIGHT)
+            ) {
                 return true;
             }
-            moveFocus(1);
+            moveFocus((keyCode == KeyCode.UP || keyCode == KeyCode.LEFT) ? -1 : 1);
             return true;
         }
-        if (focusedNode != null) {
+        if (focusedNode != null && focusedNode.onKeyDown(keyCode, modifiers)) {
             inputMode = InputMode.KEYBOARD;
-            return focusedNode.onKeyDown(keyCode, modifiers);
+            return true;
+        }
+        if (shortcuts.dispatch(keyCode, modifiers)) {
+            inputMode = InputMode.KEYBOARD;
+            return true;
         }
         return false;
     }
 
+    public boolean keyUp(int keyCode, int modifiers) {
+        return focusedNode != null && focusedNode.onKeyUp(keyCode, modifiers);
+    }
+
+    public boolean charTyped(int codePoint) {
+        return focusedNode != null && focusedNode.isVisible() && focusedNode.onCharTyped(codePoint);
+    }
+
+    public boolean preeditUpdated(@Nullable PreeditState preedit) {
+        PreeditState state = preedit != null ? preedit : PreeditState.EMPTY;
+        return focusedNode != null && focusedNode.isVisible() && focusedNode.onPreeditUpdated(state);
+    }
+
+    private @Nullable UiNode<?> activeFocusScope() {
+        OverlayEntry topModal = overlays.topModal();
+        if (topModal != null) {
+            return topModal.content();
+        }
+        return rootNode;
+    }
+
     private void moveFocus(int delta) {
-        if (rootNode == null) {
+        UiNode<?> scope = activeFocusScope();
+        if (scope == null) {
             focus(null);
             return;
         }
         List<UiNode<?>> focusables = new ArrayList<>();
-        collectFocusables(rootNode, focusables);
+        collectFocusables(scope, focusables);
         if (focusables.isEmpty()) {
             focus(null);
             return;
@@ -414,7 +740,23 @@ public final class UiRoot {
         int next = index < 0
             ? (delta >= 0 ? 0 : focusables.size() - 1)
             : Math.floorMod(index + delta, focusables.size());
-        focus(focusables.get(next));
+        UiNode<?> target = focusables.get(next);
+        focus(target);
+        scrollAncestorsIntoView(target);
+    }
+
+    private void scrollAncestorsIntoView(UiNode<?> target) {
+        boolean scrolled = false;
+        UiNode<?> cur = target.parent();
+        while (cur != null) {
+            if (cur.ensureChildVisible(target.bounds())) {
+                scrolled = true;
+            }
+            cur = cur.parent();
+        }
+        if (scrolled) {
+            refreshLayoutOffsets();
+        }
     }
 
     private void collectFocusables(UiNode<?> node, List<UiNode<?>> out) {
@@ -430,6 +772,13 @@ public final class UiRoot {
     }
 
     public @Nullable UiNode<?> findById(String id) {
+        List<OverlayEntry> activeOverlays = overlays.entries();
+        for (int i = activeOverlays.size() - 1; i >= 0; i--) {
+            UiNode<?> found = activeOverlays.get(i).content().findById(id);
+            if (found != null) {
+                return found;
+            }
+        }
         return rootNode != null ? rootNode.findById(id) : null;
     }
 }

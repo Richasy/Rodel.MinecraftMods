@@ -32,8 +32,10 @@ import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
 import net.minecraft.client.gui.screens.options.OnlineOptionsScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -102,6 +104,7 @@ public final class RodelTitleScreen extends TitleScreen {
 
     @Override
     protected void init() {
+        host.bindMinecraft(minecraft);
         TitleEffectsRegistrar.ensureRegistered();
         invokeIrisLoadingCompleteOnce();
         float w = Math.max(1f, width / DESIGN_SCALE);
@@ -351,6 +354,12 @@ public final class RodelTitleScreen extends TitleScreen {
     }
 
     @Override
+    public void removed() {
+        host.onRemoved(minecraft);
+        super.removed();
+    }
+
+    @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         return host.mouseClicked(event);
     }
@@ -358,6 +367,11 @@ public final class RodelTitleScreen extends TitleScreen {
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         return host.mouseReleased(event);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        return host.mouseDragged(event);
     }
 
     @Override
@@ -377,6 +391,26 @@ public final class RodelTitleScreen extends TitleScreen {
             return true;
         }
         return host.keyPressed(event) || super.keyPressed(event);
+    }
+
+    @Override
+    public boolean keyReleased(KeyEvent event) {
+        return host.keyReleased(event) || super.keyReleased(event);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        return host.charTyped(event) || super.charTyped(event);
+    }
+
+    @Override
+    public boolean preeditUpdated(PreeditEvent event) {
+        return host.preeditUpdated(event) || super.preeditUpdated(event);
+    }
+
+    @Override
+    public boolean capturesInput() {
+        return host.capturesTextInput() || super.capturesInput();
     }
 
     private static String cleanCaption(String raw) {

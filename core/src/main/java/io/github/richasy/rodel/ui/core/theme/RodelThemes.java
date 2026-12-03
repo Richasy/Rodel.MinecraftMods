@@ -61,7 +61,23 @@ public final class RodelThemes {
             0xCCF9FBFD, // matteTintHover
             0xDDE2E7EE, // matteTintPressed
             0x4A141B22, // matteBorder
-            0xA8141B22  // matteBorderHover
+            0xA8141B22, // matteBorderHover
+            0xEBF7F2E4, // inputSurface
+            0xF5FCF8EE, // inputSurfaceHover
+            0xFCFFFFFF, // inputSurfaceFocus
+            0x808C7450, // inputBorder
+            0xFF5B8730, // inputBorderFocus
+            0xFF6B5B46, // inputPlaceholder
+            0x555B8730, // inputSelection
+            0xFFB86B00, // warning
+            0x28D97706, // warningSurface
+            0xFF2E7D32, // success
+            0x24388E3C, // successSurface
+            0xFF1D6FA5, // info
+            0x242563EB, // infoSurface
+            0x66141B22, // overlayScrim
+            0xF7FAF7F0, // popoverSurface
+            0x668C7450  // popoverBorder
         ),
         new EditorialCtaPalette(
             0xFF1F2B38, 0xFF141C25, // fillTop/Bot
@@ -133,7 +149,23 @@ public final class RodelThemes {
             0xBE1C2530, // matteTintHover
             0xD80A0E14, // matteTintPressed
             0x58F3EFE8, // matteBorder
-            0xCCF3EFE8  // matteBorderHover
+            0xCCF3EFE8, // matteBorderHover
+            0xCC11191C, // inputSurface
+            0xDD182428, // inputSurfaceHover
+            0xEE141F23, // inputSurfaceFocus
+            0x786E827F, // inputBorder
+            0xFF86BC55, // inputBorderFocus
+            0xFFA4B3AE, // inputPlaceholder
+            0x6676AC47, // inputSelection
+            0xFFF5B942, // warning
+            0x2EF59E0B, // warningSurface
+            0xFF6BCB77, // success
+            0x2C4ADE80, // successSurface
+            0xFF60B2F5, // info
+            0x2C38BDF8, // infoSurface
+            0x88060B0E, // overlayScrim
+            0xF5172125, // popoverSurface
+            0x996E827F  // popoverBorder
         ),
         new EditorialCtaPalette(
             0xFFEBE6DC, 0xFFDDD6C9, // fillTop/Bot
@@ -189,7 +221,23 @@ public final class RodelThemes {
             0xFFFF4444, 0xFFFF6666, 0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF,
             0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFF00, 0xFFFFFFFF, 0xFFEEEEEE, 0xFFFFFF00,
             0xFF202020, 0xFFFFFFFF, 0xFFFFFF00, 0xFF000000, 0xFF202020, 0xFF000000,
-            0xFFFFFFFF, 0xFFFFFF00
+            0xFFFFFFFF, 0xFFFFFF00,
+            0xFF000000, // inputSurface
+            0xFF181818, // inputSurfaceHover
+            0xFF000000, // inputSurfaceFocus
+            0xFFFFFFFF, // inputBorder
+            0xFFFFFF00, // inputBorderFocus
+            0xFFC6C6C6, // inputPlaceholder
+            0x80FFFF00, // inputSelection
+            0xFFFFFF00, // warning
+            0xFF202000, // warningSurface
+            0xFF00FF66, // success
+            0xFF002410, // successSurface
+            0xFF00FFFF, // info
+            0xFF002028, // infoSurface
+            0xCC000000, // overlayScrim
+            0xFF000000, // popoverSurface
+            0xFFFFFF00  // popoverBorder
         ),
         new EditorialCtaPalette(
             0xFFFFFF00, 0xFFFFFF00, 0xFFFFF37A, 0xFFFFF37A, 0xFF000000, 0xFF000000,

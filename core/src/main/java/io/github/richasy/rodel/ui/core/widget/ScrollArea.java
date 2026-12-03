@@ -2,6 +2,7 @@ package io.github.richasy.rodel.ui.core.widget;
 
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
+import io.github.richasy.rodel.ui.core.layout.UiRoot;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
@@ -31,6 +32,32 @@ public final class ScrollArea extends UiNode<ScrollArea> {
 
     public void setScrollY(float next) {
         scrollY = Math.max(0f, Math.min(maxScrollY(), next));
+    }
+
+    public void scrollIntoView(UiNode<?> target) {
+        if (target == null || !target.isDescendantOf(this)) {
+            return;
+        }
+        if (ensureChildVisible(target.bounds())) {
+            UiRoot r = root();
+            if (r != null) {
+                r.refreshLayoutOffsets();
+            }
+        }
+    }
+
+    @Override
+    public boolean ensureChildVisible(Rect childBounds) {
+        if (childBounds.isEmpty() || bounds().isEmpty()) {
+            return false;
+        }
+        float before = scrollY;
+        if (childBounds.y() < bounds().y()) {
+            setScrollY(scrollY - (bounds().y() - childBounds.y()));
+        } else if (childBounds.bottom() > bounds().bottom()) {
+            setScrollY(scrollY + (childBounds.bottom() - bounds().bottom()));
+        }
+        return Math.abs(scrollY - before) > 0.01f;
     }
 
     @Override

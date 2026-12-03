@@ -66,23 +66,80 @@ public final class RodelIcons {
 
     private static int fluentCodePoint(IconId icon) {
         return switch (icon) {
-            case PLAY -> 0xF610;          // ic_fluent_play_24_filled
-            case SERVER -> 0xF76C;        // ic_fluent_server_24_regular
-            case WORLD -> 0xF3DB;         // ic_fluent_earth_24_regular
-            case PEOPLE -> 0xF5A9;        // ic_fluent_people_24_regular
-            case SETTINGS -> 0xF6AA;      // ic_fluent_settings_24_regular
-            case EXIT -> 0xF6DA;          // ic_fluent_sign_out_24_regular
-            case ARROW_RIGHT -> 0xF182;   // ic_fluent_arrow_right_24_regular
-            case ARROW_LEFT -> 0xF15C;    // ic_fluent_arrow_left_24_regular
-            case THEME_LIGHT -> 0xF8A2;   // ic_fluent_weather_sunny_24_regular
-            case THEME_DARK -> 0xF87E;    // ic_fluent_weather_moon_24_regular
-            case ACCESSIBILITY -> 0xF104; // ic_fluent_accessibility_24_regular
-            case LANGUAGE -> 0xF834;      // ic_fluent_translate_24_regular
-            case LAYOUT -> 0xE8B1;        // ic_fluent_panel_left_24_regular
-            case PACK -> 0xF336;          // ic_fluent_cube_24_regular
-            case CHECK -> 0xF295;         // ic_fluent_checkmark_24_regular
-            case CLOSE -> 0xF36A;         // ic_fluent_dismiss_24_regular
-            case INFO -> 0xF4A4;          // ic_fluent_info_24_regular
+            case PLAY -> 0xF610;           // ic_fluent_play_24_filled
+            case SERVER -> 0xF76C;         // ic_fluent_server_24_regular
+            case WORLD -> 0xF3DB;          // ic_fluent_earth_24_regular
+            case PEOPLE -> 0xF5A9;         // ic_fluent_people_24_regular
+            case SETTINGS -> 0xF6AA;       // ic_fluent_settings_24_regular
+            case EXIT -> 0xF6DA;           // ic_fluent_sign_out_24_regular
+            case ARROW_RIGHT -> 0xF182;    // ic_fluent_arrow_right_24_regular
+            case ARROW_LEFT -> 0xF15C;     // ic_fluent_arrow_left_24_regular
+            case THEME_LIGHT -> 0xF8A2;    // ic_fluent_weather_sunny_24_regular
+            case THEME_DARK -> 0xF87E;     // ic_fluent_weather_moon_24_regular
+            case ACCESSIBILITY -> 0xF104;  // ic_fluent_accessibility_24_regular
+            case LANGUAGE -> 0xF834;       // ic_fluent_translate_24_regular
+            case LAYOUT -> 0xE8B1;         // ic_fluent_panel_left_24_regular
+            case PACK -> 0xF336;           // ic_fluent_cube_24_regular
+            case CHECK -> 0xF295;          // ic_fluent_checkmark_24_regular
+            case CLOSE -> 0xF36A;          // ic_fluent_dismiss_24_regular
+            case INFO -> 0xF4A4;           // ic_fluent_info_24_regular
+            case SEARCH -> 0xF690;
+            case CHEVRON_DOWN -> 0xF2A4;
+            case CHEVRON_UP -> 0xF2B7;
+            case CHEVRON_RIGHT -> 0xF2B1;
+            case CHEVRON_LEFT -> 0xF2AB;
+            case ADD -> 0xF10A;
+            case SUBTRACT -> 0xEBD1;
+            case DELETE -> 0xF34D;
+            case EDIT -> 0xF3DE;
+            case COPY -> 0xF32C;
+            case REFRESH -> 0xF13E;
+            case SYNC -> 0xF191;
+            case FOLDER -> 0xF419;
+            case FOLDER_OPEN -> 0xF42F;
+            case VOLUME -> 0xEB43;
+            case VOLUME_MUTE -> 0xEB4B;
+            case MUSIC -> 0xE855;
+            case KEYBOARD -> 0xF4B9;
+            case DISPLAY -> 0xF35A;
+            case CHAT -> 0xF287;
+            case PERSON -> 0xF5BE;
+            case SHIELD -> 0xF6BF;
+            case SORT -> 0xF18B;
+            case FILTER -> 0xF407;
+            case BACKUP -> 0xF13A;
+            case SAVE -> 0xF680;
+            case WIFI -> 0xF8AD;
+            case GLOBE -> 0xF45B;
+            case LOCK -> 0xE790;
+            case UNLOCK -> 0xE796;
+            case WARNING -> 0xF86A;
+            case ERROR -> 0xF3F2;
+            case SUCCESS -> 0xF299;
+            case STAR -> 0xF710;
+            case PLUG -> 0xE99A;
+            case LINK -> 0xF4E5;
+            case MORE -> 0xE825;
+            case RESET -> 0xF1A0;
+            case UNDO -> 0xF19A;
+            case SPARKLE -> 0xEB34;
+            case TROPHY -> 0xF837;
+            case STATS -> 0xF340;
+            case GAMEPAD -> 0xF451;
+            case EYE -> 0xE5F3;
+            case EYE_OFF -> 0xE5F6;
+            case WRENCH -> 0xF8C1;
+            case SLIDERS -> 0xF588;
+            case FONT -> 0xF7E5;
+            case FLASH -> 0xE619;
+            case CLOUD -> 0xF2E5;
+            case ARROW_UP -> 0xF19C;
+            case ARROW_DOWN -> 0xF149;
+            case DISMISS_CIRCLE -> 0xF36E;
+            case GRID -> 0xF463;
+            case LIST -> 0xF4EE;
+            case HOME -> 0xF481;
+            case OPEN_EXTERNAL -> 0xF583;
         };
     }
 
@@ -104,18 +161,18 @@ public final class RodelIcons {
                 seg(out, 14.5f, 7f, 17.5f, 7f, STROKE_HALF);
                 seg(out, 14.5f, 17f, 17.5f, 17f, STROKE_HALF);
             }
-            case WORLD, LANGUAGE -> {
+            case WORLD, LANGUAGE, GLOBE -> {
                 ring(out, 12, 12, 8.2f, 8.2f, STROKE_HALF);
                 ring(out, 12, 12, 3.8f, 8.2f, STROKE_HALF * 0.9f);
                 seg(out, 4f, 12f, 20f, 12f, STROKE_HALF * 0.9f);
             }
-            case PEOPLE -> {
+            case PEOPLE, PERSON -> {
                 ring(out, 9.2f, 7.8f, 3.1f, 3.1f, STROKE_HALF);
                 path(out, 3.2f, 20f, 3.5f, 16.8f, 5.8f, 14.4f, 9.2f, 13.6f, 12.6f, 14.4f, 14.8f, 16.8f, 15.2f, 20f);
                 path(out, 15.6f, 5.4f, 17.8f, 6.2f, 18.6f, 8.2f, 17.6f, 10.2f, 15.6f, 10.8f);
                 path(out, 17.4f, 14.4f, 19.6f, 15.8f, 20.8f, 18.0f, 20.8f, 20f);
             }
-            case SETTINGS -> {
+            case SETTINGS, SLIDERS -> {
                 for (float row : new float[] {6f, 12f, 18f}) {
                     seg(out, 3.8f, row, 20.2f, row, STROKE_HALF);
                 }
@@ -128,8 +185,10 @@ public final class RodelIcons {
                 seg(out, 9.5f, 12f, 20.2f, 12f, STROKE_HALF);
                 path(out, 16.2f, 8f, 20.2f, 12f, 16.2f, 16f);
             }
-            case ARROW_RIGHT -> path(out, 9.2f, 5.5f, 15.8f, 12f, 9.2f, 18.5f);
-            case ARROW_LEFT -> path(out, 15.8f, 5.5f, 9.2f, 12f, 15.8f, 18.5f);
+            case ARROW_RIGHT, CHEVRON_RIGHT -> path(out, 9.2f, 5.5f, 15.8f, 12f, 9.2f, 18.5f);
+            case ARROW_LEFT, CHEVRON_LEFT -> path(out, 15.8f, 5.5f, 9.2f, 12f, 15.8f, 18.5f);
+            case ARROW_UP, CHEVRON_UP -> path(out, 5.5f, 15.2f, 12f, 8.8f, 18.5f, 15.2f);
+            case ARROW_DOWN, CHEVRON_DOWN -> path(out, 5.5f, 8.8f, 12f, 15.2f, 18.5f, 8.8f);
             case LAYOUT -> {
                 box(out, 3.5f, 4.5f, 17f, 15f);
                 seg(out, 9.5f, 4.5f, 9.5f, 19.5f, STROKE_HALF);
@@ -162,15 +221,32 @@ public final class RodelIcons {
                 seg(out, 12f, 14.5f, 8.0f, 20.5f, STROKE_HALF);
                 seg(out, 12f, 14.5f, 16.0f, 20.5f, STROKE_HALF);
             }
-            case CHECK -> path(out, 4.5f, 12.2f, 9.8f, 17.6f, 19.8f, 6.4f);
-            case CLOSE -> {
+            case CHECK, SUCCESS -> path(out, 4.5f, 12.2f, 9.8f, 17.6f, 19.8f, 6.4f);
+            case CLOSE, DISMISS_CIRCLE -> {
                 seg(out, 5.5f, 5.5f, 18.5f, 18.5f, STROKE_HALF);
                 seg(out, 18.5f, 5.5f, 5.5f, 18.5f, STROKE_HALF);
             }
-            case INFO -> {
+            case SEARCH -> {
+                ring(out, 10.5f, 10.5f, 5.8f, 5.8f, STROKE_HALF);
+                seg(out, 14.8f, 14.8f, 19.6f, 19.6f, STROKE_HALF);
+            }
+            case ADD -> {
+                seg(out, 12f, 5f, 12f, 19f, STROKE_HALF);
+                seg(out, 5f, 12f, 19f, 12f, STROKE_HALF);
+            }
+            case SUBTRACT -> seg(out, 5f, 12f, 19f, 12f, STROKE_HALF);
+            case INFO, WARNING, ERROR -> {
                 ring(out, 12f, 12f, 8.5f, 8.5f, STROKE_HALF);
                 disc(out, 12f, 7.8f, 1.1f);
                 seg(out, 12f, 11.2f, 12f, 16.8f, STROKE_HALF);
+            }
+            case DELETE, EDIT, COPY, REFRESH, SYNC, FOLDER, FOLDER_OPEN, VOLUME, VOLUME_MUTE,
+                MUSIC, KEYBOARD, DISPLAY, CHAT, SHIELD, SORT, FILTER, BACKUP, SAVE, WIFI,
+                LOCK, UNLOCK, STAR, PLUG, LINK, MORE, RESET, UNDO, SPARKLE, TROPHY, STATS,
+                GAMEPAD, EYE, EYE_OFF, WRENCH, FONT, FLASH, CLOUD, GRID, LIST, HOME,
+                OPEN_EXTERNAL -> {
+                box(out, 4.5f, 4.5f, 15f, 15f);
+                disc(out, 12f, 12f, 1.8f);
             }
         }
         return List.copyOf(out);

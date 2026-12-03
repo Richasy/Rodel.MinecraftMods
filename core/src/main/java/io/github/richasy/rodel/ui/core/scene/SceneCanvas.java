@@ -64,6 +64,22 @@ public interface SceneCanvas {
         emit(new DrawCommand.Icon(icon, x, y, size, color));
     }
 
+    default void texture(Rect bounds, TextureHandle handle, int tintColor) {
+        texture(bounds, handle, 0f, 0f, 1f, 1f, tintColor);
+    }
+
+    default void texture(
+        Rect bounds,
+        TextureHandle handle,
+        float u0,
+        float v0,
+        float u1,
+        float v1,
+        int tintColor
+    ) {
+        emit(new DrawCommand.Texture(bounds, handle, u0, v0, u1, v1, tintColor));
+    }
+
     default void focusRing(Rect bounds, int color, float thickness, float offset) {
         emit(new DrawCommand.FocusRing(bounds, color, thickness, offset));
     }

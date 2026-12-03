@@ -1,5 +1,6 @@
 package io.github.richasy.rodel.ui.core.input;
 
+import io.github.richasy.rodel.ui.core.layout.OverlayHost;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import org.jspecify.annotations.Nullable;
@@ -16,7 +17,10 @@ public final class UiContext {
     private final float pointerNormX;
     private final float pointerNormY;
     private final float deltaSeconds;
+    private final PlatformServices platform;
+    private final OverlayHost overlays;
     private @Nullable TooltipRequest tooltipRequest;
+    private CursorShape requestedCursor = CursorShape.DEFAULT;
 
     public UiContext(
         UiTheme theme,
@@ -26,7 +30,9 @@ public final class UiContext {
         float viewportHeight,
         float pointerNormX,
         float pointerNormY,
-        float deltaSeconds
+        float deltaSeconds,
+        PlatformServices platform,
+        OverlayHost overlays
     ) {
         this.theme = theme;
         this.textMeasurer = textMeasurer;
@@ -36,6 +42,8 @@ public final class UiContext {
         this.pointerNormX = pointerNormX;
         this.pointerNormY = pointerNormY;
         this.deltaSeconds = deltaSeconds;
+        this.platform = platform;
+        this.overlays = overlays;
     }
 
     public float pointerNormX() {
@@ -74,6 +82,14 @@ public final class UiContext {
         return deltaSeconds;
     }
 
+    public PlatformServices platform() {
+        return platform;
+    }
+
+    public OverlayHost overlays() {
+        return overlays;
+    }
+
     public void requestTooltip(@Nullable TooltipRequest request) {
         if (request != null && request.text() != null && !request.text().isBlank()) {
             this.tooltipRequest = request;
@@ -82,5 +98,15 @@ public final class UiContext {
 
     public @Nullable TooltipRequest tooltipRequest() {
         return tooltipRequest;
+    }
+
+    public void requestCursor(CursorShape shape) {
+        if (shape != null) {
+            this.requestedCursor = shape;
+        }
+    }
+
+    public CursorShape requestedCursor() {
+        return requestedCursor;
     }
 }

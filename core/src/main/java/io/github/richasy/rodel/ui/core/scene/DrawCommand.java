@@ -69,6 +69,16 @@ public sealed interface DrawCommand {
         int color
     ) implements DrawCommand {}
 
+    record Texture(
+        Rect bounds,
+        TextureHandle handle,
+        float u0,
+        float v0,
+        float u1,
+        float v1,
+        int tintColor
+    ) implements DrawCommand {}
+
     record FocusRing(
         Rect bounds,
         int color,

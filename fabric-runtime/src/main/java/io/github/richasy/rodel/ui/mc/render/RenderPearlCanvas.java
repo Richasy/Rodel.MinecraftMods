@@ -12,7 +12,9 @@ import io.github.richasy.rodel.ui.mc.font.RodelFonts;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
 
 import java.util.ArrayDeque;
@@ -78,6 +80,7 @@ public final class RenderPearlCanvas implements SceneCanvas {
             case DrawCommand.ShadeGradient g -> emitShadeGradient(g);
             case DrawCommand.Text t -> emitText(t);
             case DrawCommand.Icon ic -> RodelIcons.draw(graphics, ic.icon(), ic.x(), ic.y(), ic.size(), applyOpacity(ic.color()), designScale);
+            case DrawCommand.Texture tex -> emitTexture(tex);
             case DrawCommand.FocusRing fr -> emitFocusRing(fr);
             case DrawCommand.Custom custom -> CustomEffectRegistry.dispatch(custom.effectId(), graphics, custom.bounds(), currentOpacity, custom.payload());
             case DrawCommand.PushClip clip -> emitPushClip(clip.bounds());
@@ -288,6 +291,45 @@ public final class RenderPearlCanvas implements SceneCanvas {
         graphics.pose().scale(textScale);
         graphics.text(font, component, 0, 0, color, false);
         graphics.pose().popMatrix();
+    }
+
+    private void emitTexture(DrawCommand.Texture tex) {
+        if (tex.bounds().isEmpty()) {
+            return;
+        }
+        int color = applyOpacity(tex.tintColor());
+        if (((color >>> 24) & 0xFF) == 0) {
+            return;
+        }
+        Identifier location = TextureRegistry.resolve(tex.handle().id());
+        if (location == null) {
+            return;
+        }
+        Rect r = tex.bounds();
+        int x = Math.round(r.x());
+        int y = Math.round(r.y());
+        int w = Math.max(1, Math.round(r.width()));
+        int h = Math.max(1, Math.round(r.height()));
+        int uvScale = 16384;
+        float u = tex.u0() * uvScale;
+        float v = tex.v0() * uvScale;
+        int regionW = Math.round((tex.u1() - tex.u0()) * uvScale);
+        int regionH = Math.round((tex.v1() - tex.v0()) * uvScale);
+        graphics.blit(
+            RenderPipelines.GUI_TEXTURED,
+            location,
+            x,
+            y,
+            u,
+            v,
+            w,
+            h,
+            regionW,
+            regionH,
+            uvScale,
+            uvScale,
+            color
+        );
     }
 
     private void emitFocusRing(DrawCommand.FocusRing fr) {

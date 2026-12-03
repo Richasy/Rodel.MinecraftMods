@@ -6,8 +6,10 @@ import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -55,11 +57,18 @@ public abstract class RodelScreen extends Screen {
 
     @Override
     protected void init() {
+        host.bindMinecraft(minecraft);
         float w = Math.max(1f, width / RodelScreenHost.DESIGN_SCALE);
         float h = Math.max(1f, height / RodelScreenHost.DESIGN_SCALE);
         Box tree = compose(w, h);
         host.attachTree(tree, host.resolveTheme(minecraft, themeMode()));
         onTreeBuilt(tree, true);
+    }
+
+    @Override
+    public void removed() {
+        host.onRemoved(minecraft);
+        super.removed();
     }
 
     @Override
@@ -103,6 +112,11 @@ public abstract class RodelScreen extends Screen {
     }
 
     @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        return host.mouseDragged(event) || super.mouseDragged(event, dx, dy);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         return host.mouseScrolled(mouseX, mouseY, scrollX, scrollY)
             || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -111,5 +125,25 @@ public abstract class RodelScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         return host.keyPressed(event) || super.keyPressed(event);
+    }
+
+    @Override
+    public boolean keyReleased(KeyEvent event) {
+        return host.keyReleased(event) || super.keyReleased(event);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        return host.charTyped(event) || super.charTyped(event);
+    }
+
+    @Override
+    public boolean preeditUpdated(PreeditEvent event) {
+        return host.preeditUpdated(event) || super.preeditUpdated(event);
+    }
+
+    @Override
+    public boolean capturesInput() {
+        return host.capturesTextInput() || super.capturesInput();
     }
 }

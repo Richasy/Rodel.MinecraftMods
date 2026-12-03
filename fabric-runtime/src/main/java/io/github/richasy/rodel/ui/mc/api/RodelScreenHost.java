@@ -1,6 +1,12 @@
 package io.github.richasy.rodel.ui.mc.api;
 
+import com.mojang.blaze3d.platform.cursor.CursorType;
+import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import io.github.richasy.rodel.ui.core.input.CursorShape;
+import io.github.richasy.rodel.ui.core.input.PlatformServices;
+import io.github.richasy.rodel.ui.core.input.PreeditState;
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
+import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.TokenOverrides;
@@ -13,16 +19,19 @@ import io.github.richasy.rodel.ui.mc.render.RenderPearlCanvas;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.PreeditEvent;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
 /**
  * Reusable screen host encapsulating {@link UiRoot}, 0.5x design-scale normalization,
- * live theme &amp; hot-reload token synchronization, SDL 3.4 input translation, and
- * {@link RenderPearlCanvas} rendering.
+ * live theme &amp; hot-reload token synchronization, SDL 3.4 input/IME/cursor/clipboard
+ * integration, and {@link RenderPearlCanvas} rendering.
  *
  * <p>Consumed directly by {@link RodelScreen} for external mods and via composition by
  * specialized vanilla-screen replacements such as {@code RodelTitleScreen}.
@@ -32,6 +41,8 @@ public final class RodelScreenHost {
     private static final float DEFAULT_THEME_TRANSITION_SECONDS = 0.22f;
 
     private final UiRoot uiRoot = new UiRoot(null);
+    private final Object textInputOwner = new Object();
+    private Minecraft activeMinecraft;
     private float logicalWidth;
     private float logicalHeight;
     private long lastFrameNanos = System.nanoTime();
@@ -39,8 +50,64 @@ public final class RodelScreenHost {
     private float smoothParallaxX;
     private float smoothParallaxY;
 
+    public RodelScreenHost() {
+        uiRoot.setPlatformServices(new PlatformServices() {
+            @Override
+            public String getClipboard() {
+                Minecraft mc = activeMinecraft;
+                if (mc == null || mc.keyboardHandler == null) {
+                    return "";
+                }
+                String value = mc.keyboardHandler.getClipboard();
+                return value != null ? value : "";
+            }
+
+            @Override
+            public void setClipboard(String text) {
+                Minecraft mc = activeMinecraft;
+                if (mc != null && mc.keyboardHandler != null) {
+                    mc.keyboardHandler.setClipboard(text != null ? text : "");
+                }
+            }
+
+            @Override
+            public void setCursor(CursorShape shape) {
+                Minecraft mc = activeMinecraft;
+                if (mc != null && mc.getWindow() != null
+                    && (mc.options == null || mc.options.allowCursorChanges().get())
+                ) {
+                    mc.getWindow().selectCursor(toMcCursor(shape));
+                }
+            }
+
+            @Override
+            public void updateTextInput(boolean active, @Nullable Rect logicalBounds) {
+                Minecraft mc = activeMinecraft;
+                if (mc == null || mc.textInputManager() == null) {
+                    return;
+                }
+                if (active && logicalBounds != null && !logicalBounds.isEmpty()) {
+                    // TextInputManager.setTextInputArea(left, top, right, bottom) expects GUI-scaled coordinates
+                    // and converts them internally using window.getGuiScale() / window.getPixelDensity().
+                    int x0 = Math.round(logicalBounds.x() * DESIGN_SCALE);
+                    int y0 = Math.round(logicalBounds.y() * DESIGN_SCALE);
+                    int x1 = Math.max(x0 + 1, Math.round(logicalBounds.right() * DESIGN_SCALE));
+                    int y1 = Math.max(y0 + 1, Math.round(logicalBounds.bottom() * DESIGN_SCALE));
+                    mc.textInputManager().setTextInputArea(x0, y0, x1, y1);
+                }
+                mc.textInputManager().onTextInputFocusChange(textInputOwner, active);
+            }
+        });
+    }
+
     public UiRoot uiRoot() {
         return uiRoot;
+    }
+
+    public void bindMinecraft(Minecraft minecraft) {
+        if (minecraft != null) {
+            this.activeMinecraft = minecraft;
+        }
     }
 
     public float logicalWidth() {
@@ -65,6 +132,20 @@ public final class RodelScreenHost {
 
     public static boolean isHighContrast(Minecraft minecraft) {
         return minecraft != null && minecraft.options.highContrast().get();
+    }
+
+    private static CursorType toMcCursor(CursorShape shape) {
+        if (shape == null) {
+            return CursorTypes.ARROW;
+        }
+        return switch (shape) {
+            case DEFAULT -> CursorTypes.ARROW;
+            case IBEAM -> CursorTypes.IBEAM;
+            case POINTER -> CursorTypes.POINTING_HAND;
+            case RESIZE_EW -> CursorTypes.RESIZE_EW;
+            case RESIZE_NS -> CursorTypes.RESIZE_NS;
+            case NOT_ALLOWED -> CursorTypes.NOT_ALLOWED;
+        };
     }
 
     public UiTheme resolveTheme(Minecraft minecraft, ThemeMode preferredMode) {
@@ -111,6 +192,7 @@ public final class RodelScreenHost {
         Supplier<String> inspectorTelemetrySupplier,
         BiFunction<Float, Float, Box> rebuildOnResizeIfNeeded
     ) {
+        bindMinecraft(minecraft);
         float nextW = Math.max(1f, guiWidth / DESIGN_SCALE);
         float nextH = Math.max(1f, guiHeight / DESIGN_SCALE);
         boolean resized = Math.abs(nextW - logicalWidth) > 1f || Math.abs(nextH - logicalHeight) > 1f;
@@ -146,6 +228,10 @@ public final class RodelScreenHost {
         canvas.begin();
         uiRoot.render(canvas, logicalWidth, logicalHeight, dt, canvas.measurer());
         canvas.end();
+
+        if (minecraft != null && (minecraft.options == null || minecraft.options.allowCursorChanges().get())) {
+            graphics.requestCursor(toMcCursor(uiRoot.currentCursor()));
+        }
         return dt;
     }
 
@@ -165,6 +251,11 @@ public final class RodelScreenHost {
         return uiRoot.pointerUp((float) (event.x() / DESIGN_SCALE), (float) (event.y() / DESIGN_SCALE), coreBtn);
     }
 
+    public boolean mouseDragged(MouseButtonEvent event) {
+        uiRoot.pointerMoved((float) (event.x() / DESIGN_SCALE), (float) (event.y() / DESIGN_SCALE));
+        return uiRoot.hasPressedNode();
+    }
+
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         return uiRoot.mouseScrolled((float) (mouseX / DESIGN_SCALE), (float) (mouseY / DESIGN_SCALE), scrollX, scrollY);
     }
@@ -173,5 +264,39 @@ public final class RodelScreenHost {
         int coreKey = InputMapper.toCoreKeyCode(event.key());
         int coreMod = InputMapper.toCoreModifiers(event.modifiers());
         return coreKey >= 0 && uiRoot.keyDown(coreKey, coreMod);
+    }
+
+    public boolean keyReleased(KeyEvent event) {
+        int coreKey = InputMapper.toCoreKeyCode(event.key());
+        int coreMod = InputMapper.toCoreModifiers(event.modifiers());
+        return coreKey >= 0 && uiRoot.keyUp(coreKey, coreMod);
+    }
+
+    public boolean charTyped(CharacterEvent event) {
+        return event != null && uiRoot.charTyped(event.codepoint());
+    }
+
+    public boolean preeditUpdated(PreeditEvent event) {
+        PreeditState state = event == null
+            ? PreeditState.EMPTY
+            : new PreeditState(event.fullText(), event.caretPosition(), event.blocks(), event.focusedBlock());
+        return uiRoot.preeditUpdated(state);
+    }
+
+    public boolean capturesTextInput() {
+        return uiRoot.capturesTextInput();
+    }
+
+    public void onRemoved(Minecraft minecraft) {
+        Minecraft mc = minecraft != null ? minecraft : activeMinecraft;
+        if (mc != null) {
+            if (mc.textInputManager() != null) {
+                mc.textInputManager().stopTextInput(textInputOwner);
+            }
+            if (mc.getWindow() != null) {
+                mc.getWindow().selectCursor(CursorTypes.ARROW);
+            }
+        }
+        activeMinecraft = null;
     }
 }

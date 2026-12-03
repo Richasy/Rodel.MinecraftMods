@@ -2,7 +2,7 @@ package io.github.richasy.rodel.ui.core.theme;
 
 /**
  * Semantic theme tokens for critical actions, smoked-glass tooltips, dividers,
- * and frameless editorial typography controls.
+ * frameless editorial controls, desktop text inputs, feedback states, and overlays.
  */
 public record SemanticPalette(
     int critical,
@@ -24,7 +24,23 @@ public record SemanticPalette(
     int matteTintHover,
     int matteTintPressed,
     int matteBorder,
-    int matteBorderHover
+    int matteBorderHover,
+    int inputSurface,
+    int inputSurfaceHover,
+    int inputSurfaceFocus,
+    int inputBorder,
+    int inputBorderFocus,
+    int inputPlaceholder,
+    int inputSelection,
+    int warning,
+    int warningSurface,
+    int success,
+    int successSurface,
+    int info,
+    int infoSurface,
+    int overlayScrim,
+    int popoverSurface,
+    int popoverBorder
 ) {
     public static SemanticPalette lerp(SemanticPalette a, SemanticPalette b, float t) {
         return new SemanticPalette(
@@ -47,7 +63,23 @@ public record SemanticPalette(
             ColorUtil.lerp(a.matteTintHover, b.matteTintHover, t),
             ColorUtil.lerp(a.matteTintPressed, b.matteTintPressed, t),
             ColorUtil.lerp(a.matteBorder, b.matteBorder, t),
-            ColorUtil.lerp(a.matteBorderHover, b.matteBorderHover, t)
+            ColorUtil.lerp(a.matteBorderHover, b.matteBorderHover, t),
+            ColorUtil.lerp(a.inputSurface, b.inputSurface, t),
+            ColorUtil.lerp(a.inputSurfaceHover, b.inputSurfaceHover, t),
+            ColorUtil.lerp(a.inputSurfaceFocus, b.inputSurfaceFocus, t),
+            ColorUtil.lerp(a.inputBorder, b.inputBorder, t),
+            ColorUtil.lerp(a.inputBorderFocus, b.inputBorderFocus, t),
+            ColorUtil.lerp(a.inputPlaceholder, b.inputPlaceholder, t),
+            ColorUtil.lerp(a.inputSelection, b.inputSelection, t),
+            ColorUtil.lerp(a.warning, b.warning, t),
+            ColorUtil.lerp(a.warningSurface, b.warningSurface, t),
+            ColorUtil.lerp(a.success, b.success, t),
+            ColorUtil.lerp(a.successSurface, b.successSurface, t),
+            ColorUtil.lerp(a.info, b.info, t),
+            ColorUtil.lerp(a.infoSurface, b.infoSurface, t),
+            ColorUtil.lerp(a.overlayScrim, b.overlayScrim, t),
+            ColorUtil.lerp(a.popoverSurface, b.popoverSurface, t),
+            ColorUtil.lerp(a.popoverBorder, b.popoverBorder, t)
         );
     }
 }
