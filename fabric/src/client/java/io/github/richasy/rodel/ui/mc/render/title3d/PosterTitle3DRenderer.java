@@ -107,10 +107,8 @@ public final class PosterTitle3DRenderer {
         // positive X pitch tilts the top slightly back and reveals the dramatic 3D extruded undersides
         // sweeping downward and inward toward the vanishing point!
         float aspect = (float) TARGET_WIDTH / (float) TARGET_HEIGHT;
+        // RenderPearl normalizes RenderPass NDC to Y-up (V=1 top, V=0 bottom) on both Vulkan and OpenGL.
         Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(30.0), aspect, 1.0f, 180.0f, zZeroToOne);
-        if (zZeroToOne) {
-            proj.m11(-proj.m11());
-        }
 
         float floatY = reqHighContrast ? 0f : (float) Math.sin(reqTime * 0.85f) * 0.08f;
         float yaw = reqHighContrast ? 0f : reqParallaxX * 0.075f;

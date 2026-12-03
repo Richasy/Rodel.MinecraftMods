@@ -86,9 +86,10 @@ public final class PosterTitleBlitState implements GuiElementRenderState {
 
     @Override
     public void buildVertices(VertexConsumer vc) {
-        vc.addVertexWith2DPose(pose, rect.x(), rect.y()).setUv(0f, 0f).setColor(tintArgb);
-        vc.addVertexWith2DPose(pose, rect.x(), rect.bottom()).setUv(0f, 1f).setColor(tintArgb);
-        vc.addVertexWith2DPose(pose, rect.right(), rect.bottom()).setUv(1f, 1f).setColor(tintArgb);
-        vc.addVertexWith2DPose(pose, rect.right(), rect.y()).setUv(1f, 0f).setColor(tintArgb);
+        // RenderPearl offscreen RenderPass targets map NDC +Y (world top) to V=1 on both Vulkan and OpenGL.
+        vc.addVertexWith2DPose(pose, rect.x(), rect.y()).setUv(0f, 1f).setColor(tintArgb);
+        vc.addVertexWith2DPose(pose, rect.x(), rect.bottom()).setUv(0f, 0f).setColor(tintArgb);
+        vc.addVertexWith2DPose(pose, rect.right(), rect.bottom()).setUv(1f, 0f).setColor(tintArgb);
+        vc.addVertexWith2DPose(pose, rect.right(), rect.y()).setUv(1f, 1f).setColor(tintArgb);
     }
 }
