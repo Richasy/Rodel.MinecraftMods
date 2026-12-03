@@ -1,0 +1,564 @@
+package io.github.richasy.rodel.ui.screens.worlds;
+
+import io.github.richasy.rodel.ui.core.input.KeyCode;
+import io.github.richasy.rodel.ui.core.layout.UiNode;
+import io.github.richasy.rodel.ui.core.layout.UiRoot;
+import io.github.richasy.rodel.ui.core.scene.DrawCommand;
+import io.github.richasy.rodel.ui.core.scene.RecordingCanvas;
+import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
+import io.github.richasy.rodel.ui.core.scene.TextureHandle;
+import io.github.richasy.rodel.ui.core.theme.RodelThemes;
+import io.github.richasy.rodel.ui.core.theme.ThemeMode;
+import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.core.widget.BevelButton;
+import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.ComboBox;
+import io.github.richasy.rodel.ui.core.widget.Label;
+import io.github.richasy.rodel.ui.core.widget.ModalDialog;
+import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
+import io.github.richasy.rodel.ui.core.widget.TextInput;
+import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+final class WorldsAndCreateScreensTest {
+
+    private static List<WorldEntryModel> sampleWorlds() {
+        return List.of(
+            new WorldEntryModel(
+                "alpha_survival",
+                "Alpine Base",
+                3_000L,
+                "2026/12/03 20:00",
+                "26.3",
+                "survival",
+                "Survival",
+                false,
+                false,
+                false,
+                false,
+                false,
+                true,
+                false,
+                false,
+                "Play Selected World",
+                true,
+                true,
+                true,
+                true,
+                new TextureHandle("test:world/alpha", 64, 64),
+                "alpine base survival 26.3"
+            ),
+            new WorldEntryModel(
+                "creative_lab",
+                "Redstone Lab",
+                5_000L,
+                "2026/12/03 21:30",
+                "26.3",
+                "creative",
+                "Creative",
+                false,
+                true,
+                true,
+                false,
+                false,
+                true,
+                false,
+                false,
+                "Play Selected World",
+                true,
+                true,
+                true,
+                true,
+                null,
+                "redstone lab creative commands"
+            ),
+            new WorldEntryModel(
+                "hardcore_citadel",
+                "Obsidian Citadel",
+                2_000L,
+                "2026/12/01 18:10",
+                "26.2",
+                "hardcore",
+                "Hardcore",
+                true,
+                false,
+                false,
+                false,
+                false,
+                true,
+                true,
+                false,
+                "Upgrade and Play",
+                true,
+                true,
+                true,
+                true,
+                null,
+                "obsidian citadel hardcore upgrade"
+            ),
+            new WorldEntryModel(
+                "locked_archive",
+                "Vault Archive",
+                1_000L,
+                "2026/11/28 09:00",
+                "26.4",
+                "survival",
+                "Survival",
+                false,
+                false,
+                false,
+                true,
+                true,
+                true,
+                false,
+                true,
+                "Play Selected World",
+                false,
+                false,
+                false,
+                true,
+                null,
+                "vault archive locked downgrade"
+            )
+        );
+    }
+
+    private static WorldHubState buildWorldHubState(
+        List<WorldEntryModel> worlds,
+        ThemeMode themeMode,
+        AtomicReference<String> playedId,
+        AtomicReference<String> renamedPair,
+        AtomicReference<String> deletedId,
+        AtomicInteger createClicks
+    ) {
+        return new WorldHubState(
+            worlds,
+            null,
+            false,
+            themeMode,
+            null,
+            null,
+            null,
+            createClicks != null ? createClicks::incrementAndGet : null,
+            playedId != null ? playedId::set : null,
+            renamedPair != null ? (id, name) -> renamedPair.set(id + "->" + name) : null,
+            null,
+            null,
+            null,
+            null,
+            deletedId != null ? deletedId::set : null,
+            WorldHubStrings.englishDefaults()
+        );
+    }
+
+    private static CreateWorldState buildCreateWorldState(
+        ThemeMode themeMode,
+        AtomicInteger createdCount,
+        AtomicInteger customizeCount,
+        AtomicInteger gameRulesCount,
+        AtomicInteger dataPacksCount,
+        AtomicInteger experimentsCount
+    ) {
+        List<CreateWorldState.WorldTypeOption> types = List.of(
+            new CreateWorldState.WorldTypeOption("minecraft:normal", "Default", false, false),
+            new CreateWorldState.WorldTypeOption("minecraft:flat", "Superflat", true, false),
+            new CreateWorldState.WorldTypeOption("minecraft:large_biomes", "Large Biomes", false, false),
+            new CreateWorldState.WorldTypeOption("minecraft:amplified", "Amplified", false, true),
+            new CreateWorldState.WorldTypeOption("minecraft:single_biome_surface", "Single Biome", true, false)
+        );
+        return new CreateWorldState(
+            "New World",
+            "New World",
+            CreateWorldState.MODE_SURVIVAL,
+            CreateWorldState.DIFFICULTY_NORMAL,
+            false,
+            "",
+            "minecraft:normal",
+            types,
+            false,
+            true,
+            false,
+            false,
+            false,
+            1,
+            true,
+            themeMode,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            customizeCount != null ? customizeCount::incrementAndGet : null,
+            gameRulesCount != null ? gameRulesCount::incrementAndGet : null,
+            dataPacksCount != null ? dataPacksCount::incrementAndGet : null,
+            experimentsCount != null ? experimentsCount::incrementAndGet : null,
+            createdCount != null ? createdCount::incrementAndGet : null,
+            CreateWorldStrings.englishDefaults()
+        );
+    }
+
+    private static BevelButton findButtonByLabel(UiNode<?> root, String label) {
+        if (root instanceof BevelButton btn && label.equals(btn.label())) {
+            return btn;
+        }
+        for (UiNode<?> child : root.children()) {
+            BevelButton found = findButtonByLabel(child, label);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasLeftSelectionPill(RecordingCanvas canvas, Rect rowBounds) {
+        return canvas.commands().stream()
+            .filter(DrawCommand.Surface.class::isInstance)
+            .map(DrawCommand.Surface.class::cast)
+            .map(DrawCommand.Surface::bounds)
+            .anyMatch(r -> r.width() >= 2.5f
+                && r.width() <= 3.5f
+                && r.height() >= 18f
+                && r.x() >= rowBounds.x() - 1f
+                && r.x() <= rowBounds.x() + 5f
+                && r.y() >= rowBounds.y()
+                && r.bottom() <= rowBounds.bottom());
+    }
+
+    @Test
+    void worldHubRendersAcrossDarkLightHighContrastAndEnforcesStrictLeftSelectionPill() {
+        for (UiTheme theme : new UiTheme[] {RodelThemes.DARK, RodelThemes.LIGHT, RodelThemes.HIGH_CONTRAST}) {
+            for (float[] viewport : new float[][] {{1280f, 720f}, {820f, 640f}}) {
+                WorldHubState state = buildWorldHubState(sampleWorlds(), theme.mode(), null, null, null, null);
+                Box root = WorldHubView.compose(state, viewport[0], viewport[1]);
+                UiRoot ui = new UiRoot(root);
+                ui.setTheme(theme);
+
+                RecordingCanvas canvas = new RecordingCanvas();
+                ui.render(canvas, viewport[0], viewport[1], 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+                assertFalse(canvas.commands().isEmpty());
+                assertNotNull(ui.findById("world-hub-header"));
+                assertNotNull(ui.findById("world-hub-filter"));
+                assertNotNull(ui.findById("world-detail-play"));
+
+                // Default sort is RECENT, so creative_lab (5000ms) is first and selected.
+                UiNode<?> selectedRow = ui.findById("world-row-creative_lab");
+                UiNode<?> unselectedRow = ui.findById("world-row-alpha_survival");
+                assertNotNull(selectedRow);
+                assertNotNull(unselectedRow);
+
+                // Hover the unselected row — it must STILL never render a 3px left selection pill.
+                ui.pointerMoved(unselectedRow.bounds().x() + 20f, unselectedRow.bounds().y() + 20f);
+                RecordingCanvas hoverCanvas = new RecordingCanvas();
+                ui.render(hoverCanvas, viewport[0], viewport[1], 0.05f, TextMeasurer.MONOSPACE_TEST);
+
+                assertTrue(
+                    hasLeftSelectionPill(hoverCanvas, selectedRow.bounds()),
+                    "Selected world row MUST render 3px left Fluent Selection Indicator"
+                );
+                assertFalse(
+                    hasLeftSelectionPill(hoverCanvas, unselectedRow.bounds()),
+                    "Non-selected hovered world row MUST NEVER render a 3px left selection pill"
+                );
+
+                if (theme.isHighContrast()) {
+                    assertTrue(
+                        hoverCanvas.commands().stream().noneMatch(DrawCommand.Shadow.class::isInstance),
+                        "High Contrast mode must emit zero drop shadows"
+                    );
+                    assertTrue(
+                        hoverCanvas.commands().stream().noneMatch(DrawCommand.Acrylic.class::isInstance),
+                        "High Contrast mode must emit zero acrylic blur"
+                    );
+                }
+            }
+        }
+    }
+
+    @Test
+    void worldHubFiltersSortsSearchesAndHandlesEmptyStates() {
+        AtomicInteger createClicks = new AtomicInteger();
+        WorldHubState state = buildWorldHubState(sampleWorlds(), ThemeMode.DARK, null, null, null, createClicks);
+        Box root = WorldHubView.compose(state, 1280f, 720f);
+        UiRoot ui = new UiRoot(root);
+        ui.setTheme(RodelThemes.DARK);
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        // Verify RECENT sort order: creative_lab (5000), alpha_survival (3000), hardcore_citadel (2000), locked_archive (1000)
+        List<WorldEntryModel> recent = state.filteredAndSortedWorlds();
+        assertEquals(List.of("creative_lab", "alpha_survival", "hardcore_citadel", "locked_archive"),
+            recent.stream().map(WorldEntryModel::levelId).toList());
+
+        // NAME sort order: Alpine Base, Obsidian Citadel, Redstone Lab, Vault Archive
+        state.sortMode().set(WorldSortMode.NAME);
+        state.syncView();
+        assertEquals(List.of("alpha_survival", "hardcore_citadel", "creative_lab", "locked_archive"),
+            state.filteredAndSortedWorlds().stream().map(WorldEntryModel::levelId).toList());
+
+        // VERSION sort order: 26.4, 26.3 (creative_lab), 26.3 (alpha_survival), 26.2
+        state.sortMode().set(WorldSortMode.VERSION);
+        state.syncView();
+        assertEquals(List.of("locked_archive", "creative_lab", "alpha_survival", "hardcore_citadel"),
+            state.filteredAndSortedWorlds().stream().map(WorldEntryModel::levelId).toList());
+
+        // GAMEMODE sort order: Creative, Hardcore, Survival (alpha_survival), Survival (locked_archive)
+        state.sortMode().set(WorldSortMode.GAMEMODE);
+        state.syncView();
+        assertEquals(List.of("creative_lab", "hardcore_citadel", "alpha_survival", "locked_archive"),
+            state.filteredAndSortedWorlds().stream().map(WorldEntryModel::levelId).toList());
+
+        // Filter modes: SURVIVAL / CREATIVE / HARDCORE / ALL
+        @SuppressWarnings("unchecked")
+        SegmentedControl<WorldFilterMode> filter = assertInstanceOf(SegmentedControl.class, ui.findById("world-hub-filter"));
+        ui.focus(filter);
+        assertTrue(ui.keyDown(KeyCode.RIGHT, 0));
+        assertEquals(WorldFilterMode.SURVIVAL, state.filterMode().get());
+        assertEquals(2, state.filteredAndSortedWorlds().size());
+
+        assertTrue(ui.keyDown(KeyCode.RIGHT, 0));
+        assertEquals(WorldFilterMode.CREATIVE, state.filterMode().get());
+        assertEquals(List.of("creative_lab"), state.filteredAndSortedWorlds().stream().map(WorldEntryModel::levelId).toList());
+
+        assertTrue(ui.keyDown(KeyCode.RIGHT, 0));
+        assertEquals(WorldFilterMode.HARDCORE, state.filterMode().get());
+        assertEquals(List.of("hardcore_citadel"), state.filteredAndSortedWorlds().stream().map(WorldEntryModel::levelId).toList());
+
+        state.filterMode().set(WorldFilterMode.ALL);
+        state.syncView();
+
+        // Live search narrows list and shows EmptyState on zero matches.
+        TextInput search = assertInstanceOf(TextInput.class, ui.findById("world-hub-search"));
+        ui.focus(search);
+        for (char c : "obsidian".toCharArray()) {
+            assertTrue(ui.charTyped(c));
+        }
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertEquals(1, state.filteredAndSortedWorlds().size());
+        assertEquals("hardcore_citadel", state.selectedLevelId().get());
+        assertFalse(ui.findById("world-hub-empty-search").isVisible());
+
+        search.clear();
+        for (char c : "nonexistent_world_xyz".toCharArray()) {
+            assertTrue(ui.charTyped(c));
+        }
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(ui.findById("world-hub-empty-search").isVisible());
+        assertTrue(ui.findById("world-hub-inspector-empty").isVisible());
+
+        // Zero worlds state shows EmptyState with Create New World CTA.
+        WorldHubState emptyState = buildWorldHubState(List.of(), ThemeMode.DARK, null, null, null, createClicks);
+        Box emptyRoot = WorldHubView.compose(emptyState, 1280f, 720f);
+        UiRoot emptyUi = new UiRoot(emptyRoot);
+        emptyUi.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(emptyUi.findById("world-hub-empty-worlds").isVisible());
+        BevelButton createCta = assertInstanceOf(BevelButton.class, emptyUi.findById("world-hub-create"));
+        createCta.triggerClick();
+        assertEquals(1, createClicks.get());
+    }
+
+    @Test
+    void worldHubDoubleClickPlayAndInlineRenameAndDeleteModalsWorkEndToEnd() {
+        AtomicReference<String> playedId = new AtomicReference<>();
+        AtomicReference<String> renamedPair = new AtomicReference<>();
+        AtomicReference<String> deletedId = new AtomicReference<>();
+
+        WorldHubState state = buildWorldHubState(
+            sampleWorlds(), ThemeMode.DARK, playedId, renamedPair, deletedId, null
+        );
+        Box root = WorldHubView.compose(state, 1280f, 720f);
+        UiRoot ui = new UiRoot(root);
+        ui.setTheme(RodelThemes.DARK);
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        // Double-click on alpha_survival row selects AND launches world immediately.
+        UiNode<?> alphaRow = ui.findById("world-row-alpha_survival");
+        assertNotNull(alphaRow);
+        float clickX = alphaRow.bounds().x() + 24f;
+        float clickY = alphaRow.bounds().y() + 24f;
+        ui.pointerDown(clickX, clickY, 0);
+        ui.pointerUp(clickX, clickY, 0);
+        assertEquals("alpha_survival", state.selectedLevelId().get());
+        assertNull(playedId.get(), "Single click must only select, not launch");
+
+        ui.pointerDown(clickX, clickY, 0);
+        ui.pointerUp(clickX, clickY, 0);
+        assertEquals("alpha_survival", playedId.get(), "Double click must immediately launch world");
+
+        // Inline Rename ModalDialog with prefilled TextInput & live blank validation.
+        BevelButton renameBtn = assertInstanceOf(BevelButton.class, ui.findById("world-detail-rename"));
+        renameBtn.triggerClick();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(ui.overlays().hasModal());
+
+        ModalDialog renameModal = assertInstanceOf(ModalDialog.class, ui.overlays().topModal().content());
+        TextInput renameInput = assertInstanceOf(TextInput.class, renameModal.findById("world-rename-input"));
+        assertEquals("Alpine Base", renameInput.text());
+
+        // Blank input blocks commit and displays validation error.
+        ui.focus(renameInput);
+        renameInput.selectAll();
+        assertTrue(ui.keyDown(KeyCode.BACKSPACE, 0));
+        BevelButton saveNameBtn = findButtonByLabel(renameModal, WorldHubStrings.englishDefaults().renameConfirm());
+        assertNotNull(saveNameBtn);
+        saveNameBtn.triggerClick();
+        assertNull(renamedPair.get(), "Blank rename must be rejected");
+        assertTrue(renameModal.findById("world-rename-error").isVisible());
+        assertTrue(ui.overlays().hasModal());
+
+        // Valid name commits rename and dismisses modal.
+        ui.focus(renameInput);
+        for (char c : "Nordic Fjord".toCharArray()) {
+            assertTrue(ui.charTyped(c));
+        }
+        assertFalse(renameModal.findById("world-rename-error").isVisible());
+        saveNameBtn.triggerClick();
+        assertEquals("alpha_survival->Nordic Fjord", renamedPair.get());
+        assertFalse(ui.overlays().hasModal());
+
+        // Destructive Delete confirmation ModalDialog displays world name and fires callback on confirm.
+        BevelButton deleteBtn = assertInstanceOf(BevelButton.class, ui.findById("world-detail-delete"));
+        deleteBtn.triggerClick();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(ui.overlays().hasModal());
+
+        ModalDialog deleteModal = assertInstanceOf(ModalDialog.class, ui.overlays().topModal().content());
+        assertNotNull(deleteModal.findById("world-delete-warning-bar"));
+        BevelButton confirmDeleteBtn = findButtonByLabel(deleteModal, WorldHubStrings.englishDefaults().deleteConfirm());
+        assertNotNull(confirmDeleteBtn);
+        confirmDeleteBtn.triggerClick();
+        assertEquals("alpha_survival", deletedId.get());
+        assertFalse(ui.overlays().hasModal());
+    }
+
+    @Test
+    void createWorldHardcoreLockingWorldTypeCustomizerAndSubmitFlowWorkCleanly() {
+        AtomicInteger createdCount = new AtomicInteger();
+        AtomicInteger customizeCount = new AtomicInteger();
+        AtomicInteger gameRulesCount = new AtomicInteger();
+        AtomicInteger dataPacksCount = new AtomicInteger();
+        AtomicInteger experimentsCount = new AtomicInteger();
+
+        for (UiTheme theme : new UiTheme[] {RodelThemes.DARK, RodelThemes.LIGHT, RodelThemes.HIGH_CONTRAST}) {
+            CreateWorldState themeState = buildCreateWorldState(theme.mode(), null, null, null, null, null);
+            Box root = CreateWorldView.compose(themeState, 1280f, 720f);
+            UiRoot ui = new UiRoot(root);
+            ui.setTheme(theme);
+            RecordingCanvas canvas = new RecordingCanvas();
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertFalse(canvas.commands().isEmpty());
+            if (theme.isHighContrast()) {
+                assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Shadow.class::isInstance));
+            }
+        }
+
+        CreateWorldState state = buildCreateWorldState(
+            ThemeMode.DARK, createdCount, customizeCount, gameRulesCount, dataPacksCount, experimentsCount
+        );
+        Box root = CreateWorldView.compose(state, 1280f, 720f);
+        UiRoot ui = new UiRoot(root);
+        ui.setTheme(RodelThemes.DARK);
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        @SuppressWarnings("unchecked")
+        SegmentedControl<String> modeControl = assertInstanceOf(
+            SegmentedControl.class, ui.findById("create-world-gamemode-control")
+        );
+        @SuppressWarnings("unchecked")
+        SegmentedControl<String> difficultyControl = assertInstanceOf(
+            SegmentedControl.class, ui.findById("create-world-difficulty-control")
+        );
+        ToggleSwitch commandsToggle = assertInstanceOf(ToggleSwitch.class, ui.findById("create-world-commands-toggle"));
+        ToggleSwitch bonusChestToggle = assertInstanceOf(
+            ToggleSwitch.class, ui.findById("create-world-bonus-chest-toggle")
+        );
+
+        // Initially Survival + Normal + Commands Off; switching to Hardcore locks Difficulty to Hard & Commands Off.
+        assertEquals(CreateWorldState.MODE_SURVIVAL, modeControl.value());
+        assertEquals(CreateWorldState.DIFFICULTY_NORMAL, difficultyControl.value());
+        assertFalse(commandsToggle.isChecked());
+
+        ui.focus(modeControl);
+        assertTrue(ui.keyDown(KeyCode.RIGHT, 0));
+        assertEquals(CreateWorldState.MODE_HARDCORE, state.gameMode().get());
+        assertTrue(state.hardcoreLocked().get());
+        assertEquals(CreateWorldState.DIFFICULTY_HARD, difficultyControl.value());
+        assertFalse(commandsToggle.isChecked());
+        assertFalse(bonusChestToggle.isChecked());
+
+        // Trying to toggle commands or change difficulty while Hardcore is active must be ignored.
+        commandsToggle.toggle();
+        assertFalse(state.effectiveAllowCommands());
+        assertFalse(difficultyControl.isFocusable(), "Difficulty control must be non-focusable when locked by Hardcore");
+        assertFalse(difficultyControl.onKeyDown(KeyCode.LEFT, 0));
+        assertEquals(CreateWorldState.DIFFICULTY_HARD, state.effectiveDifficulty());
+
+        // Switching to Creative unlocks difficulty/commands and defaults commands to On.
+        ui.focus(modeControl);
+        assertTrue(ui.keyDown(KeyCode.RIGHT, 0));
+        assertEquals(CreateWorldState.MODE_CREATIVE, state.gameMode().get());
+        assertFalse(state.hardcoreLocked().get());
+        assertTrue(commandsToggle.isChecked());
+
+        // Selecting Superflat reveals the conditional Customize button and invokes callback.
+        BevelButton customizeBtn = assertInstanceOf(BevelButton.class, ui.findById("create-world-customize-btn"));
+        assertFalse(customizeBtn.isVisible(), "Default preset must hide Customize button");
+
+        @SuppressWarnings("unchecked")
+        ComboBox<String> worldTypeCombo = assertInstanceOf(ComboBox.class, ui.findById("create-world-type-combo"));
+        worldTypeCombo.openPopup();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        UiNode<?> superflatOption = ui.findById("combobox-popup-create-world-type-combo-item-1");
+        assertNotNull(superflatOption);
+        ui.pointerDown(superflatOption.bounds().x() + 10f, superflatOption.bounds().y() + 10f, 0);
+        ui.pointerUp(superflatOption.bounds().x() + 10f, superflatOption.bounds().y() + 10f, 0);
+
+        assertEquals("minecraft:flat", state.worldTypeId().get());
+        assertTrue(customizeBtn.isVisible(), "Superflat preset must reveal Customize button");
+        customizeBtn.triggerClick();
+        assertEquals(1, customizeCount.get());
+
+        // Live summary updates world terrain and name.
+        Label terrainSummary = assertInstanceOf(Label.class, ui.findById("create-world-summary-terrain"));
+        assertEquals("Superflat", terrainSummary.text());
+
+        // Advanced configuration callbacks fire cleanly.
+        assertInstanceOf(BevelButton.class, ui.findById("create-world-gamerules-btn")).triggerClick();
+        assertInstanceOf(BevelButton.class, ui.findById("create-world-datapacks-btn")).triggerClick();
+        assertInstanceOf(BevelButton.class, ui.findById("create-world-experiments-btn")).triggerClick();
+        assertEquals(1, gameRulesCount.get());
+        assertEquals(1, dataPacksCount.get());
+        assertEquals(1, experimentsCount.get());
+
+        // Blank world name disables Create CTA; non-blank enables and fires onCreateWorld.
+        TextInput nameInput = assertInstanceOf(TextInput.class, ui.findById("create-world-name-input"));
+        BevelButton submitBtn = assertInstanceOf(BevelButton.class, ui.findById("create-world-submit"));
+        ui.focus(nameInput);
+        nameInput.selectAll();
+        assertTrue(ui.keyDown(KeyCode.BACKSPACE, 0));
+        assertFalse(state.canCreateWorld());
+        submitBtn.triggerClick();
+        assertEquals(0, createdCount.get());
+
+        for (char c : "Sky Isles".toCharArray()) {
+            assertTrue(ui.charTyped(c));
+        }
+        assertTrue(state.canCreateWorld());
+        submitBtn.triggerClick();
+        assertEquals(1, createdCount.get());
+    }
+}

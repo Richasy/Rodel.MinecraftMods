@@ -62,7 +62,9 @@ In-game controls & diagnostics:
 - `F7`: Toggle between 4K Stylized Living Vista (`STYLIZED_VISTA`) and Vanilla 3D Panorama (`VANILLA_PANORAMA`).
 - `F8` (or bottom-left Layout Fluent icon): Switch between `SIDEBAR` and `CENTERED` home styles.
 - `F9`: Toggle built-in `UiInspector` box-model & GPU pipeline telemetry overlay.
-- `config/rodel-ui.json`: Persists theme mode, layout variant, and backdrop mode atomically.
+- `Shift+F9` (on Title Screen): Open the built-in interactive **Desktop Widget Gallery** (`RodelWidgetGalleryScreen`) showcasing all `:core` controls, overlays, and themes.
+- `config/rodel-ui.json`: Persists framework theme mode, layout variant, and backdrop mode atomically.
+- `config/rodel-ui-screens.json`: Persists per-screen vanilla overhaul toggles (`settingsWorkbenchEnabled`, `pauseMenuEnabled`, `worldHubEnabled`, `multiplayerHubEnabled`, `packManagerEnabled`, `worldOptionsEnabled`).
 - `config/rodel-ui-tokens.json`: Hot-reloads theme token overrides live while the game is running.
 
 ## 5. Local RMCL Trial Deployment (Behavior Review)

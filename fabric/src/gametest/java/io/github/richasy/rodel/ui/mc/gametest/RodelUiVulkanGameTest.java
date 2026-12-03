@@ -5,9 +5,16 @@ import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
+import io.github.richasy.rodel.ui.mc.adapter.RodelCreateWorldScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelMultiplayerScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelPackSelectionScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelPauseScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelSelectWorldScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelSettingsScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelTitleScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelWidgetGalleryScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelWorldOptionsScreen;
+import io.github.richasy.rodel.ui.mc.api.RodelScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
@@ -17,6 +24,9 @@ import io.github.richasy.rodel.ui.screens.settings.SettingsWorkbenchState;
 import io.github.richasy.rodel.ui.screens.title.TitleLayoutVariant;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
+import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -313,7 +323,172 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.waitForScreen(RodelTitleScreen.class);
         context.waitTicks(4);
 
-        LOGGER.info("ALL v0.2 Desktop Widget Gallery + RodelTitleScreen + SDL 3.4 Input + Vulkan 1.4 checks passed!");
+        // 7. Multiplayer Hub (intercepted via GuiMixin from JoinMultiplayerScreen) + Direct Connect Modal!
+        context.runOnClient(mc -> mc.gui.setScreen(new JoinMultiplayerScreen(mc.gui.screen())));
+        context.waitForScreen(RodelMultiplayerScreen.class);
+        context.getInput().setCursorPos(640, 20);
+        waitRodelScreenSettled(context, RodelMultiplayerScreen.class);
+        Path sMultiplayer = context.takeScreenshot("08_multiplayer_hub_dark");
+        LOGGER.info("Captured: {}", sMultiplayer);
+
+        Rect directBtn = context.computeOnClient(mc -> ((RodelScreen) mc.gui.screen()).uiRoot().findById("mp-direct-connect").bounds());
+        context.getInput().setCursorPos(
+            (directBtn.x() + directBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (directBtn.y() + directBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(8);
+        Path sDirectModal = context.takeScreenshot("09_multiplayer_direct_connect_modal");
+        LOGGER.info("Captured: {}", sDirectModal);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(4);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(4);
+
+        // 8. Resource Pack Manager (intercepted via GuiMixin from PackSelectionScreen)!
+        context.runOnClient(mc -> {
+            net.minecraft.client.gui.screens.Screen cur = mc.gui.screen();
+            mc.gui.setScreen(new PackSelectionScreen(
+                mc.getResourcePackRepository(),
+                repo -> mc.gui.setScreen(cur),
+                mc.getResourcePackDirectory(),
+                Component.translatable("resourcePack.title")
+            ));
+        });
+        context.waitForScreen(RodelPackSelectionScreen.class);
+        context.getInput().setCursorPos(640, 20);
+        waitRodelScreenSettled(context, RodelPackSelectionScreen.class);
+        Path sPacks = context.takeScreenshot("10_resource_packs_dark");
+        LOGGER.info("Captured: {}", sPacks);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(4);
+
+        // 9. Singleplayer Hub -> Create World Workbench -> Enter Live 3D World -> Pause Drawer -> World Options -> Save & Quit -> Populated World Hub!
+        Rect spBounds = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("singleplayer").bounds());
+        context.getInput().setCursorPos(
+            (spBounds.x() + spBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (spBounds.y() + spBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelSelectWorldScreen.class);
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelSelectWorldScreen s && !s.state().loading().get());
+        context.waitTicks(6);
+
+        // Open Create New World Workbench from World Hub!
+        Rect createBtn = context.computeOnClient(mc -> ((RodelScreen) mc.gui.screen()).uiRoot().findById("world-hub-create").bounds());
+        context.getInput().setCursorPos(
+            (createBtn.x() + createBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (createBtn.y() + createBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelCreateWorldScreen.class);
+        context.getInput().setCursorPos(640, 20);
+        context.waitTicks(8);
+        Path sCreateDark = context.takeScreenshot("11_create_world_dark");
+        LOGGER.info("Captured: {}", sCreateDark);
+
+        // Click Create World CTA to enter a REAL live 3D Minecraft 26.3 world on Vulkan 1.4!
+        Rect submitCreate = context.computeOnClient(mc ->
+            ((RodelCreateWorldScreen) mc.gui.screen()).uiRoot().findById("create-world-submit").bounds()
+        );
+        context.getInput().setCursorPos(
+            (submitCreate.x() + submitCreate.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (submitCreate.y() + submitCreate.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level != null && mc.gui.screen() == null && mc.gui.overlay() == null, 2400);
+        context.waitTicks(20);
+
+        // Press Escape inside the live 3D world -> RodelPauseScreen (left progressive blur over live world)!
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelPauseScreen.class);
+        context.getInput().setCursorPos(960, 360);
+        context.waitTicks(10);
+        Path sPauseDark = context.takeScreenshot("12_pause_drawer_live_world_dark");
+        LOGGER.info("Captured: {}", sPauseDark);
+
+        // Open World Options from Pause Drawer!
+        Rect worldOptsBtn = context.computeOnClient(mc ->
+            ((RodelPauseScreen) mc.gui.screen()).uiRoot().findById("pause-world-options").bounds()
+        );
+        context.getInput().setCursorPos(
+            (worldOptsBtn.x() + worldOptsBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (worldOptsBtn.y() + worldOptsBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelWorldOptionsScreen.class);
+        context.getInput().setCursorPos(640, 20);
+        waitRodelScreenSettled(context, RodelWorldOptionsScreen.class);
+        Path sWorldOpts = context.takeScreenshot("13_world_options_dark");
+        LOGGER.info("Captured: {}", sWorldOpts);
+
+        // Esc back to Pause Drawer, then Save & Quit to Title!
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelPauseScreen.class);
+        context.waitTicks(6);
+        Rect disconnectBtn = context.computeOnClient(mc ->
+            ((RodelPauseScreen) mc.gui.screen()).uiRoot().findById("pause-disconnect").bounds()
+        );
+        context.getInput().setCursorPos(
+            (disconnectBtn.x() + disconnectBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (disconnectBtn.y() + disconnectBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        // Wait for singleplayer server shutdown & level teardown. Note: Fabric ClientGameTest's
+        // MinecraftMixin.deferDisconnect defers disconnect(GenericMessageScreen) past disconnectFromWorld()'s
+        // TitleScreen call, so mirror TestSingleplayerContextImpl.close() if GenericMessageScreen remains active.
+        context.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 600);
+        context.waitTicks(4);
+        context.runOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof RodelTitleScreen)) {
+                mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+            }
+        });
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(8);
+
+        // Re-open Singleplayer Hub — now populated with our real saved world + FaviconTexture!
+        Rect spBounds2 = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("singleplayer").bounds());
+        context.getInput().setCursorPos(
+            (spBounds2.x() + spBounds2.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (spBounds2.y() + spBounds2.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelSelectWorldScreen.class);
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelSelectWorldScreen s && !s.state().loading().get());
+        context.getInput().setCursorPos(640, 20);
+        waitRodelScreenSettled(context, RodelSelectWorldScreen.class);
+        Path sWorldsPopulated = context.takeScreenshot("14_singleplayer_hub_populated_dark");
+        LOGGER.info("Captured: {}", sWorldsPopulated);
+
+        context.runOnClient(mc -> ((RodelSelectWorldScreen) mc.gui.screen()).setThemeMode(ThemeMode.LIGHT));
+        waitRodelScreenSettled(context, RodelSelectWorldScreen.class);
+        Path sWorldsLight = context.takeScreenshot("15_singleplayer_hub_populated_light");
+        LOGGER.info("Captured: {}", sWorldsLight);
+
+        context.runOnClient(mc -> ((RodelSelectWorldScreen) mc.gui.screen()).setThemeMode(ThemeMode.DARK));
+        context.waitTicks(4);
+
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(4);
+
+        LOGGER.info("ALL v0.2 Built-In MC Screens + Desktop Widget Library + Live 3D World + SDL 3.4 + Vulkan 1.4 checks passed!");
+    }
+
+    private static void waitRodelScreenSettled(ClientGameTestContext context, Class<? extends RodelScreen> cls) {
+        context.waitTicks(4);
+        context.waitFor(mc -> cls.isInstance(mc.gui.screen()) && !((RodelScreen) mc.gui.screen()).uiRoot().isAnimating());
+        context.waitTicks(5);
     }
 
     private static void waitUntilSettled(ClientGameTestContext context) {
