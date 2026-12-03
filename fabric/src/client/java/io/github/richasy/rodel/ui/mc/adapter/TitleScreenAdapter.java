@@ -14,6 +14,7 @@ import io.github.richasy.rodel.ui.mc.config.TokenHotReloader;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
 import io.github.richasy.rodel.ui.mc.render.RenderPearlCanvas;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
+import io.github.richasy.rodel.ui.mc.render.StylizedBackdropRenderer;
 import io.github.richasy.rodel.ui.screens.title.TitleAction;
 import io.github.richasy.rodel.ui.screens.title.TitleLayoutVariant;
 import io.github.richasy.rodel.ui.screens.title.TitleScreenState;
@@ -59,6 +60,9 @@ public final class TitleScreenAdapter {
     private TitleScreenView.Density builtDensity;
     private boolean playedEntrance;
     private long lastFrameNanos;
+    private float backdropElapsedSeconds;
+    private float smoothBackdropParallaxX;
+    private float smoothBackdropParallaxY;
 
     private TitleScreenAdapter(
         Minecraft minecraft,
@@ -132,6 +136,24 @@ public final class TitleScreenAdapter {
 
     public boolean isHighContrast() {
         return minecraft.options.highContrast().get();
+    }
+
+    public boolean usesStylizedBackdrop() {
+        return !isHighContrast()
+            && RodelUiConfig.get().useStylizedBackdrop()
+            && StylizedBackdropRenderer.isAvailable();
+    }
+
+    public void toggleBackdropMode(boolean persist) {
+        RodelUiConfig cfg = RodelUiConfig.get();
+        cfg.setStylizedBackdrop(!cfg.useStylizedBackdrop());
+        if (persist) {
+            try {
+                cfg.save();
+            } catch (IOException e) {
+                LOGGER.warn("Failed to persist backdrop mode", e);
+            }
+        }
     }
 
     private UiTheme resolveTheme() {
@@ -276,7 +298,7 @@ public final class TitleScreenAdapter {
         String versionLine = SharedConstants.getCurrentVersion().name() + "  ·  Fabric  ·  " + backendLabel;
         TitleLayoutVariant initialVariant = TitleLayoutVariant.parseOrDefault(
             RodelUiConfig.get().layoutVariant(),
-            TitleLayoutVariant.MONUMENT_CENTER
+            TitleLayoutVariant.SWISS_EDITORIAL
         );
 
         return new TitleScreenState(
@@ -341,12 +363,13 @@ public final class TitleScreenAdapter {
 
         if (uiRoot.inspector().isEnabled()) {
             uiRoot.inspector().setExtraTelemetry(String.format(
-                "Backend: %s · Variant: %s (F8) · FreeType Glyphs: %d · Blur: %s · Poster3D: %s",
+                "Backend: %s · Variant: %s (F8) · Backdrop: %s (F7) · Glyphs: %d · Blur: %s · Poster3D: %s",
                 detectBackendLabel(),
                 layoutVariant().name(),
+                usesStylizedBackdrop() ? "StylizedVista" : "VanillaPanorama",
                 RodelFontEngine.get().cachedGlyphCount(),
-                RodelPipelines.blurAvailable() ? "Dual-Kawase" : "Fallback",
-                RodelPipelines.poster3dAvailable() ? "2xSSAA" : "Off"
+                RodelPipelines.progressiveBlurAvailable() ? "Progressive4L" : "Fallback",
+                RodelPipelines.posterResolveAvailable() ? "16xSSAA" : "Off"
             ));
         }
 
@@ -355,6 +378,22 @@ public final class TitleScreenAdapter {
         long now = System.nanoTime();
         float dt = Math.max(0.001f, Math.min(0.1f, (now - lastFrameNanos) / 1_000_000_000f));
         lastFrameNanos = now;
+        backdropElapsedSeconds += dt;
+
+        // Smooth 2.5D pointer parallax for our stylized alpine-fjord living backdrop.
+        float targetPx = guiWidth > 0 ? Math.max(-1f, Math.min(1f, (mouseX / (float) guiWidth) * 2f - 1f)) : 0f;
+        float targetPy = guiHeight > 0 ? Math.max(-1f, Math.min(1f, (mouseY / (float) guiHeight) * 2f - 1f)) : 0f;
+        float lerpAlpha = Math.min(1f, dt * 4.5f);
+        smoothBackdropParallaxX += (targetPx - smoothBackdropParallaxX) * lerpAlpha;
+        smoothBackdropParallaxY += (targetPy - smoothBackdropParallaxY) * lerpAlpha;
+        if (usesStylizedBackdrop()) {
+            StylizedBackdropRenderer.requestFrame(
+                backdropElapsedSeconds,
+                smoothBackdropParallaxX,
+                smoothBackdropParallaxY,
+                preferredMode() == ThemeMode.LIGHT
+            );
+        }
 
         RenderPearlCanvas canvas = new RenderPearlCanvas(graphics, minecraft.font, DESIGN_SCALE);
         canvas.begin();
@@ -375,6 +414,10 @@ public final class TitleScreenAdapter {
     }
 
     public boolean keyPressed(int keyCode, int modifiers) {
+        if (keyCode == KeyCode.F7) {
+            toggleBackdropMode(true);
+            return true;
+        }
         if (keyCode == KeyCode.F8) {
             setLayoutVariant(layoutVariant().next(), true);
             return true;

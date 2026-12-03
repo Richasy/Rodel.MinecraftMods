@@ -28,8 +28,8 @@ import java.util.OptionalDouble;
  */
 public final class PosterTitle3DRenderer {
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI-Poster3D");
-    public static final int TARGET_WIDTH = 2400;
-    public static final int TARGET_HEIGHT = 640;
+    public static final int TARGET_WIDTH = 2880;
+    public static final int TARGET_HEIGHT = 840;
     private static final Vector4f CLEAR_TRANSPARENT = new Vector4f(0f, 0f, 0f, 0f);
 
     private static volatile PosterTitle3DRenderer instance;
@@ -45,6 +45,7 @@ public final class PosterTitle3DRenderer {
     private float reqParallaxX;
     private float reqParallaxY;
     private float reqTime;
+    private float reqEntrance = 1f;
     private boolean reqLightTheme;
     private boolean reqHighContrast;
 
@@ -61,10 +62,18 @@ public final class PosterTitle3DRenderer {
         return instance;
     }
 
-    public void requestFrame(float parallaxX, float parallaxY, float timeSeconds, boolean lightTheme, boolean highContrast) {
+    public void requestFrame(
+        float parallaxX,
+        float parallaxY,
+        float timeSeconds,
+        float entranceProgress,
+        boolean lightTheme,
+        boolean highContrast
+    ) {
         this.reqParallaxX = parallaxX;
         this.reqParallaxY = parallaxY;
         this.reqTime = timeSeconds;
+        this.reqEntrance = Math.max(0f, Math.min(1f, entranceProgress));
         this.reqLightTheme = lightTheme;
         this.reqHighContrast = highContrast;
         this.requestedThisFrame = true;
@@ -103,20 +112,22 @@ public final class PosterTitle3DRenderer {
             proj.m11(-proj.m11());
         }
 
-        float floatY = reqHighContrast ? 0f : (float) Math.sin(reqTime * 0.9f) * 0.08f;
-        float yaw = reqHighContrast ? 0f : reqParallaxX * 0.065f;
-        // Negative X pitch tilts the top back and reveals the monumental 3D underside extrusion!
-        float pitch = reqHighContrast ? -0.22f : (-0.26f + reqParallaxY * 0.035f);
+        float floatY = reqHighContrast ? 0f : (float) Math.sin(reqTime * 0.85f) * 0.08f;
+        float yaw = reqHighContrast ? 0f : reqParallaxX * 0.075f;
+        // Smooth spatial entrance settles pitch from -0.44 -> -0.25 and pulls the monumental wordmark into hero framing!
+        float enterPitchOffset = reqHighContrast ? 0f : (1f - reqEntrance) * -0.19f;
+        float enterZOffset = reqHighContrast ? 0f : (1f - reqEntrance) * -4.2f;
+        float pitch = reqHighContrast ? -0.22f : (-0.25f + enterPitchOffset + reqParallaxY * 0.04f);
 
         Matrix4f modelView = new Matrix4f()
-            .translate(0f, 0.55f + floatY, -36.0f)
+            .translate(0f, 0.72f + floatY, -30.2f + enterZOffset)
             .rotateX(pitch)
             .rotateY(yaw);
 
         Matrix4f mvp = new Matrix4f(proj).mul(modelView);
 
-        // Periodic diagonal sunlight shimmer sweep across the carved stone every ~6 seconds.
-        float cycle = reqTime % 6.0f;
+        // Periodic diagonal golden-hour sunlight shimmer sweep across the beveled stone every ~7 seconds.
+        float cycle = reqTime % 7.0f;
         float sweepPos = -2.2f + (cycle / 2.2f) * 4.4f;
         float sweepIntensity = (reqHighContrast || cycle > 2.2f) ? 0f : 1.0f;
 

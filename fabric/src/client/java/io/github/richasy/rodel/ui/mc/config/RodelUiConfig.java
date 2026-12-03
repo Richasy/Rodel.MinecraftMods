@@ -22,7 +22,8 @@ public final class RodelUiConfig {
     private static volatile RodelUiConfig current;
 
     private String theme = "dark";
-    private String layoutVariant = "MONUMENT_CENTER";
+    private String layoutVariant = "SWISS_EDITORIAL";
+    private String backdropMode = "STYLIZED_VISTA";
     private boolean fontSmoothing = true;
     private boolean titleScreenEnabled = true;
 
@@ -61,13 +62,21 @@ public final class RodelUiConfig {
     }
 
     public String layoutVariant() {
-        return layoutVariant != null ? layoutVariant : "MONUMENT_CENTER";
+        return layoutVariant != null ? layoutVariant : "SWISS_EDITORIAL";
     }
 
     public void setLayoutVariant(String variant) {
         if (variant != null && !variant.isBlank()) {
             this.layoutVariant = variant;
         }
+    }
+
+    public boolean useStylizedBackdrop() {
+        return backdropMode == null || !"VANILLA_PANORAMA".equalsIgnoreCase(backdropMode);
+    }
+
+    public void setStylizedBackdrop(boolean stylized) {
+        this.backdropMode = stylized ? "STYLIZED_VISTA" : "VANILLA_PANORAMA";
     }
 
     public boolean fontSmoothing() {

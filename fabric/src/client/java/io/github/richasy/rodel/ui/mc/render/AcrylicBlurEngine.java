@@ -25,15 +25,28 @@ import java.util.Optional;
  */
 public final class AcrylicBlurEngine {
     private static volatile boolean requestedThisFrame;
+    private static volatile boolean progressiveRequested;
+    private static float reqStyleMode = 1f;
+    private static float reqCurtainProgress = 1f;
+    private static boolean reqLightTheme;
+    private static float reqTime;
+    private static int reqTintArgb = 0x7A090F17;
+
     private static int cachedWidth;
     private static int cachedHeight;
 
     private static GpuTexture halfTexA;
     private static GpuTextureView halfViewA;
-    private static GpuTexture quarterTex;
-    private static GpuTextureView quarterView;
+    private static GpuTexture quarterTexA;
+    private static GpuTextureView quarterViewA;
+    private static GpuTexture eighthTex;
+    private static GpuTextureView eighthView;
+    private static GpuTexture quarterTexB;
+    private static GpuTextureView quarterViewB;
     private static GpuTexture halfTexB;
     private static GpuTextureView halfViewB;
+    private static GpuTexture progressiveTex;
+    private static GpuTextureView progressiveView;
 
     private AcrylicBlurEngine() {}
 
@@ -41,8 +54,28 @@ public final class AcrylicBlurEngine {
         requestedThisFrame = true;
     }
 
+    public static void requestProgressiveVeil(
+        float styleMode,
+        float curtainProgress,
+        boolean lightTheme,
+        float timeSeconds,
+        int tintArgb
+    ) {
+        reqStyleMode = styleMode;
+        reqCurtainProgress = curtainProgress;
+        reqLightTheme = lightTheme;
+        reqTime = timeSeconds;
+        reqTintArgb = tintArgb;
+        progressiveRequested = true;
+        requestedThisFrame = true;
+    }
+
     public static GpuTextureView blurredBackdropView() {
         return (halfViewB != null && !halfViewB.isClosed()) ? halfViewB : null;
+    }
+
+    public static GpuTextureView progressiveVeilView() {
+        return (progressiveView != null && !progressiveView.isClosed()) ? progressiveView : null;
     }
 
     public static int sourceWidth() {
@@ -54,13 +87,18 @@ public final class AcrylicBlurEngine {
     }
 
     /**
-     * Executed from {@code GuiRendererMixin} immediately after Panorama rendering and before 2D GUI draws.
+     * Executed from {@code GuiRendererMixin} immediately after Panorama/StylizedBackdrop rendering
+     * and before 2D GUI draws. Builds a 4-level Dual-Kawase blur pyramid (0px -> 4px -> 12px -> 30px)
+     * and optionally composites the progressive variable-radius side blur veil at full resolution.
      */
     public static void captureAndBlurBackdrop() {
         if (!requestedThisFrame) {
             return;
         }
+        boolean runProgressive = progressiveRequested;
         requestedThisFrame = false;
+        progressiveRequested = false;
+
         if (!RodelPipelines.blurAvailable()) {
             return;
         }
@@ -82,7 +120,7 @@ public final class AcrylicBlurEngine {
         }
 
         ensureTargets(w, h);
-        if (halfViewB == null || quarterView == null || halfViewA == null) {
+        if (halfViewB == null || quarterViewA == null || halfViewA == null || eighthView == null || quarterViewB == null) {
             return;
         }
 
@@ -99,13 +137,65 @@ public final class AcrylicBlurEngine {
         int hh = Math.max(2, h / 2);
         int qw = Math.max(2, w / 4);
         int qh = Math.max(2, h / 4);
+        int ew = Math.max(2, w / 8);
+        int eh = Math.max(2, h / 8);
 
-        // Pass 1: Downsample Full -> 1/2
-        runKawasePass(encoder, kawase, srcView, linear, halfViewA, w, h, 1.5f, 0f);
-        // Pass 2: Downsample 1/2 -> 1/4
-        runKawasePass(encoder, kawase, halfViewA, linear, quarterView, hw, hh, 2.25f, 0f);
-        // Pass 3: Upsample 1/4 -> 1/2 (silky Dual-Kawase frosted glass output)
-        runKawasePass(encoder, kawase, quarterView, linear, halfViewB, qw, qh, 2.0f, 1f);
+        // Level 1 (~4px): Downsample Full -> 1/2
+        runKawasePass(encoder, kawase, srcView, linear, halfViewA, w, h, 1.4f, 0f);
+        // Level 2 (~12px): Downsample 1/2 -> 1/4
+        runKawasePass(encoder, kawase, halfViewA, linear, quarterViewA, hw, hh, 2.0f, 0f);
+        // Level 3 (~30px deep frost): Downsample 1/4 -> 1/8, then smooth tent upsample 1/8 -> 1/4 -> 1/2
+        runKawasePass(encoder, kawase, quarterViewA, linear, eighthView, qw, qh, 2.25f, 0f);
+        runKawasePass(encoder, kawase, eighthView, linear, quarterViewB, ew, eh, 2.0f, 1f);
+        runKawasePass(encoder, kawase, quarterViewB, linear, halfViewB, qw, qh, 1.8f, 1f);
+
+        if (runProgressive && progressiveView != null && RodelPipelines.progressiveBlurAvailable()) {
+            CompiledRenderPipeline progPipe = RenderSystem.getCompiledPipelineNullable(RodelPipelines.PROGRESSIVE_BLUR);
+            if (progPipe != null) {
+                runProgressivePass(encoder, progPipe, srcView, halfViewA, quarterViewA, halfViewB, linear, progressiveView);
+            }
+        }
+    }
+
+    private static void runProgressivePass(
+        CommandEncoder encoder,
+        CompiledRenderPipeline pipeline,
+        GpuTextureView blur0,
+        GpuTextureView blur1,
+        GpuTextureView blur2,
+        GpuTextureView blur3,
+        GpuSampler sampler,
+        GpuTextureView outputView
+    ) {
+        float tr = ((reqTintArgb >>> 16) & 0xFF) / 255f;
+        float tg = ((reqTintArgb >>> 8) & 0xFF) / 255f;
+        float tb = (reqTintArgb & 0xFF) / 255f;
+        float maxTint = Math.min(0.68f, (((reqTintArgb >>> 24) & 0xFF) / 255f) * 0.72f);
+
+        GpuBufferSlice ubo;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            ByteBuffer buf = stack.malloc(32); // 2 x vec4
+            buf.putFloat(reqStyleMode);
+            buf.putFloat(reqCurtainProgress);
+            buf.putFloat(reqLightTheme ? 1f : 0f);
+            buf.putFloat(reqTime);
+            buf.putFloat(tr);
+            buf.putFloat(tg);
+            buf.putFloat(tb);
+            buf.putFloat(maxTint);
+            buf.flip();
+            ubo = encoder.transientMemory().uploadStaging(buf, 256L, GpuBuffer.USAGE_UNIFORM);
+        }
+
+        try (RenderPass pass = encoder.createRenderPass(() -> "rodel_progressive_blur", outputView, Optional.empty())) {
+            pass.setPipeline(pipeline);
+            pass.setUniform("Blur0", blur0, sampler);
+            pass.setUniform("Blur1", blur1, sampler);
+            pass.setUniform("Blur2", blur2, sampler);
+            pass.setUniform("Blur3", blur3, sampler);
+            pass.setUniform("ProgressiveParams", ubo);
+            pass.draw(3, 1, 0, 0);
+        }
     }
 
     private static void runKawasePass(
@@ -150,30 +240,50 @@ public final class AcrylicBlurEngine {
         int hh = Math.max(2, h / 2);
         int qw = Math.max(2, w / 4);
         int qh = Math.max(2, h / 4);
+        int ew = Math.max(2, w / 8);
+        int eh = Math.max(2, h / 8);
         int usage = GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING;
 
         halfTexA = device.createTexture("rodel_blur_half_a", usage, GpuFormat.RGBA8_UNORM, hw, hh, 1, 1);
         halfViewA = device.createTextureView(halfTexA);
-        quarterTex = device.createTexture("rodel_blur_quarter", usage, GpuFormat.RGBA8_UNORM, qw, qh, 1, 1);
-        quarterView = device.createTextureView(quarterTex);
+        quarterTexA = device.createTexture("rodel_blur_quarter_a", usage, GpuFormat.RGBA8_UNORM, qw, qh, 1, 1);
+        quarterViewA = device.createTextureView(quarterTexA);
+        eighthTex = device.createTexture("rodel_blur_eighth", usage, GpuFormat.RGBA8_UNORM, ew, eh, 1, 1);
+        eighthView = device.createTextureView(eighthTex);
+        quarterTexB = device.createTexture("rodel_blur_quarter_b", usage, GpuFormat.RGBA8_UNORM, qw, qh, 1, 1);
+        quarterViewB = device.createTextureView(quarterTexB);
         halfTexB = device.createTexture("rodel_blur_half_b", usage, GpuFormat.RGBA8_UNORM, hw, hh, 1, 1);
         halfViewB = device.createTextureView(halfTexB);
+        progressiveTex = device.createTexture("rodel_progressive_veil", usage, GpuFormat.RGBA8_UNORM, w, h, 1, 1);
+        progressiveView = device.createTextureView(progressiveTex);
 
         cachedWidth = w;
         cachedHeight = h;
     }
 
     public static void releaseTargets() {
+        closeQuietly(progressiveView);
+        closeQuietly(progressiveTex);
         closeQuietly(halfViewA);
         closeQuietly(halfTexA);
-        closeQuietly(quarterView);
-        closeQuietly(quarterTex);
+        closeQuietly(quarterViewA);
+        closeQuietly(quarterTexA);
+        closeQuietly(eighthView);
+        closeQuietly(eighthTex);
+        closeQuietly(quarterViewB);
+        closeQuietly(quarterTexB);
         closeQuietly(halfViewB);
         closeQuietly(halfTexB);
+        progressiveView = null;
+        progressiveTex = null;
         halfViewA = null;
         halfTexA = null;
-        quarterView = null;
-        quarterTex = null;
+        quarterViewA = null;
+        quarterTexA = null;
+        eighthView = null;
+        eighthTex = null;
+        quarterViewB = null;
+        quarterTexB = null;
         halfViewB = null;
         halfTexB = null;
         cachedWidth = 0;

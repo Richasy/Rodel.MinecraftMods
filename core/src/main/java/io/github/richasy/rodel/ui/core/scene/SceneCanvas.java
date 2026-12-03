@@ -73,10 +73,11 @@ public interface SceneCanvas {
         float parallaxX,
         float parallaxY,
         float timeSeconds,
+        float entranceProgress,
         boolean lightTheme,
         boolean highContrast
     ) {
-        emit(new DrawCommand.PosterTitle3D(bounds, parallaxX, parallaxY, timeSeconds, lightTheme, highContrast));
+        emit(new DrawCommand.PosterTitle3D(bounds, parallaxX, parallaxY, timeSeconds, entranceProgress, lightTheme, highContrast));
     }
 
     default void atmosphere(
@@ -86,9 +87,13 @@ public interface SceneCanvas {
         float styleMode,
         float timeSeconds,
         float parallaxX,
-        float parallaxY
+        float parallaxY,
+        float curtainProgress,
+        boolean lightTheme
     ) {
-        emit(new DrawCommand.Atmosphere(bounds, baseTintArgb, accentGlowRgb, styleMode, timeSeconds, parallaxX, parallaxY));
+        emit(new DrawCommand.Atmosphere(
+            bounds, baseTintArgb, accentGlowRgb, styleMode, timeSeconds, parallaxX, parallaxY, curtainProgress, lightTheme
+        ));
     }
 
     default void pushClip(Rect bounds) {

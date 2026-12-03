@@ -45,14 +45,22 @@ public final class EditorialButton extends UiNode<EditorialButton> {
     private float fontSize = 15f;
     private float iconSize = 16f;
     private float cornerRadius = 2f;
+    private boolean managedRail;
     private String tooltip;
     private Runnable onClick;
 
     private final SpringMotion hoverAnim = new SpringMotion(0f, SpringSpec.SNAPPY);
     private final SpringMotion pressAnim = new SpringMotion(0f, SpringSpec.STIFF);
+    private float sheenProgress = 1f;
+    private boolean wasHovered;
 
     public EditorialButton(String label) {
         this.label = label != null ? label : "";
+    }
+
+    public EditorialButton managedRail(boolean managed) {
+        this.managedRail = managed;
+        return this;
     }
 
     public EditorialButton label(String label) {
@@ -141,7 +149,17 @@ public final class EditorialButton extends UiNode<EditorialButton> {
 
     @Override
     public void tick(float deltaSeconds, boolean instant) {
-        hoverAnim.setTarget(enabled && isHovered() ? 1f : 0f);
+        boolean activeHover = enabled && isHovered();
+        if (activeHover && !wasHovered && !instant) {
+            sheenProgress = 0f;
+        }
+        wasHovered = activeHover;
+        if (!instant && sheenProgress < 1f) {
+            sheenProgress = Math.min(1f, sheenProgress + Math.max(0.001f, deltaSeconds) * 2.4f);
+        } else if (instant) {
+            sheenProgress = 1f;
+        }
+        hoverAnim.setTarget(activeHover ? 1f : 0f);
         pressAnim.setTarget(enabled && isPressed() ? 1f : 0f);
         hoverAnim.advance(deltaSeconds, instant);
         pressAnim.advance(deltaSeconds, instant);
@@ -186,15 +204,15 @@ public final class EditorialButton extends UiNode<EditorialButton> {
         }
 
         switch (variant) {
-            case PRIMARY_SOLID -> renderPrimarySolid(canvas, ctx, r, hT, pT);
-            case MATTE_OUTLINE -> renderMatteOutline(canvas, ctx, r, hT, pT);
-            case TYPO_HORIZONTAL -> renderTypoHorizontal(canvas, ctx, r, hT, pT);
-            case TYPO_VERTICAL -> renderTypoVertical(canvas, ctx, r, hT, pT);
-            case MINIMAL_ICON -> renderMinimalIcon(canvas, ctx, r, hT, pT);
+            case PRIMARY_SOLID -> renderPrimarySolid(canvas, ctx, r, hT, pT, theme.isLight());
+            case MATTE_OUTLINE -> renderMatteOutline(canvas, ctx, r, hT, pT, theme.isLight());
+            case TYPO_HORIZONTAL -> renderTypoHorizontal(canvas, ctx, r, hT, pT, theme.isLight());
+            case TYPO_VERTICAL -> renderTypoVertical(canvas, ctx, r, hT, pT, theme.isLight());
+            case MINIMAL_ICON -> renderMinimalIcon(canvas, ctx, r, hT, pT, theme.isLight());
         }
 
         if (isFocused() && ctx.focusVisible()) {
-            canvas.focusRing(r, 0xFFF2ECE0, 1.5f, 3f);
+            canvas.focusRing(r, theme.isLight() ? 0xFF141B22 : 0xFFF2ECE0, 1.5f, 3f);
         }
 
         boolean showTip = isHovered() || (isFocused() && ctx.focusVisible());
@@ -203,105 +221,155 @@ public final class EditorialButton extends UiNode<EditorialButton> {
         }
     }
 
-    private void renderPrimarySolid(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT) {
-        // Refined warm architectural ivory block — unmistakable focal anchor without garish neon!
-        canvas.shadow(r, cornerRadius, 10f + hT * 4f, 0f, 0f, 4f, 0x70000000, false, true);
-        int fill = ColorUtil.lerp(0xFFF3F0EA, 0xFFFFFFFF, hT);
-        if (pT > 0.02f) {
-            fill = ColorUtil.lerp(fill, 0xFFD9D4CA, pT);
-        }
-        canvas.surface(r, cornerRadius, fill, fill, 1f, 0xFFFFFFFF, BevelStyle.FLAT, 0, 0, 0);
+    private void renderPrimarySolid(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, boolean light) {
+        // Tactile lift on hover (-1.5px), crisp depression on press (+1.5px).
+        float liftY = -hT * 1.5f + pT * 2.0f;
+        Rect shifted = new Rect(r.x(), r.y() + liftY, r.width(), r.height());
 
-        int ink = 0xFF121518;
-        float cy = r.y() + r.height() * 0.5f;
+        canvas.shadow(shifted, cornerRadius, 12f + hT * 6f, 0f, 0f, 5f + hT * 2f - pT * 2f,
+            light ? 0x380A121C : 0x7A000000, false, true);
+
+        int fillTop = light
+            ? ColorUtil.lerp(0xFF151C24, 0xFF1F2A36, hT)
+            : ColorUtil.lerp(0xFFF4F1EB, 0xFFFFFFFF, hT);
+        int fillBot = light
+            ? ColorUtil.lerp(0xFF0E141A, 0xFF17202B, hT)
+            : ColorUtil.lerp(0xFFEAE5DC, 0xFFF9F7F2, hT);
+        if (pT > 0.02f) {
+            fillTop = ColorUtil.lerp(fillTop, light ? 0xFF0A0F14 : 0xFFDAD5CB, pT);
+            fillBot = ColorUtil.lerp(fillBot, light ? 0xFF080C10 : 0xFFD2CCC1, pT);
+        }
+        int border = light ? 0x33FFFFFF : 0xFFFFFFFF;
+        canvas.surface(shifted, cornerRadius, fillTop, fillBot, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+
+        // Subtle warm directional sheen sweeping across the CTA surface on hover enter.
+        if (sheenProgress < 0.99f && hT > 0.05f) {
+            float sheenW = shifted.width() * 0.36f;
+            float sheenX = shifted.x() - sheenW + (shifted.width() + sheenW * 2f) * sheenProgress;
+            float sheenAlpha = (float) Math.sin(sheenProgress * Math.PI) * (light ? 0.14f : 0.32f);
+            canvas.pushClip(shifted);
+            Rect band = new Rect(sheenX, shifted.y(), sheenW, shifted.height());
+            int midCol = ColorUtil.withAlpha(0xFFFFFFFF, sheenAlpha);
+            canvas.shadeGradient(new Rect(band.x(), band.y(), band.width() * 0.5f, band.height()), 0x00FFFFFF, midCol, true);
+            canvas.shadeGradient(new Rect(band.x() + band.width() * 0.5f, band.y(), band.width() * 0.5f, band.height()), midCol, 0x00FFFFFF, true);
+            canvas.popClip();
+        }
+
+        int ink = light ? 0xFFF5F3EE : 0xFF121518;
+        int metaInk = light ? ColorUtil.lerp(0x99F5F3EE, 0xDDF5F3EE, hT) : ColorUtil.lerp(0x88121518, 0xCC121518, hT);
+        float cy = shifted.y() + shifted.height() * 0.5f;
         float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, fontSize);
 
         if (!metaRight.isEmpty()) {
-            // Left-aligned editorial primary bar with crisp right-aligned uppercase micro-label.
-            float cx = r.x() + 20f;
+            // Left-aligned primary CTA with magnetic micro-convergence on hover.
+            float cx = shifted.x() + 20f + hT * 3.5f;
             if (icon != null) {
                 canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, ink);
                 cx += iconSize + 10f;
             }
-            canvas.text(label, cx, cy - lineH * 0.5f, r.width() - 120f, FontRole.UI_BOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
+            canvas.text(label, cx, cy - lineH * 0.5f, shifted.width() - 124f, FontRole.UI_BOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
             float metaH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, 10.5f);
             float metaW = ctx.textMeasurer().measureWidth(metaRight, FontRole.UI_SEMIBOLD, 10.5f);
-            canvas.text(metaRight, r.right() - 20f - metaW, cy - metaH * 0.5f, metaW + 4f, FontRole.UI_SEMIBOLD, 10.5f, 0x99121518, DrawCommand.TextAlign.LEFT, false);
+            canvas.text(metaRight, shifted.right() - 20f - hT * 3.5f - metaW, cy - metaH * 0.5f, metaW + 4f, FontRole.UI_SEMIBOLD, 10.5f, metaInk, DrawCommand.TextAlign.LEFT, false);
         } else {
-            drawCenteredIconAndText(canvas, ctx, r, cy, FontRole.UI_BOLD, ink, ink);
+            drawCenteredIconAndText(canvas, ctx, shifted, cy, FontRole.UI_BOLD, ink, ink);
         }
     }
 
-    private void renderMatteOutline(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT) {
-        int bgTint = ColorUtil.lerp(0x8810161B, 0xB81E272E, hT);
+    private void renderMatteOutline(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, boolean light) {
+        int bgTint = light
+            ? ColorUtil.lerp(0x99F4F6FA, 0xCCF9FBFD, hT)
+            : ColorUtil.lerp(0x8810161B, 0xB81E272E, hT);
         if (pT > 0.02f) {
-            bgTint = ColorUtil.lerp(bgTint, 0xD40A0E12, pT);
+            bgTint = ColorUtil.lerp(bgTint, light ? 0xDDE5EAF0 : 0xD40A0E12, pT);
         }
         canvas.acrylic(r, cornerRadius, bgTint, 18f);
-        int border = ColorUtil.lerp(0x55F3EFE8, 0xCCF3EFE8, hT);
+        int border = light
+            ? ColorUtil.lerp(0x44141B22, 0xAA141B22, hT)
+            : ColorUtil.lerp(0x55F3EFE8, 0xCCF3EFE8, hT);
         canvas.surface(r, cornerRadius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
 
-        int ink = ColorUtil.lerp(0xFFECEAE4, 0xFFFFFFFF, hT);
+        int ink = light
+            ? ColorUtil.lerp(0xFF1C232B, 0xFF0A0E13, hT)
+            : ColorUtil.lerp(0xFFECEAE4, 0xFFFFFFFF, hT);
         drawCenteredIconAndText(canvas, ctx, r, r.y() + r.height() * 0.5f, FontRole.UI_SEMIBOLD, ink, ink);
     }
 
-    private void renderTypoHorizontal(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT) {
-        // Pure typographic link — no box! Gentle translucent plate + expanding 2px bottom hairline on hover.
+    private void renderTypoHorizontal(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, boolean light) {
         if (hT > 0.02f) {
-            int wash = ColorUtil.withAlpha(0xFFFFFFFF, hT * 0.09f);
+            int wash = ColorUtil.withAlpha(light ? 0xFF141B22 : 0xFFFFFFFF, hT * 0.09f);
             canvas.surface(r, cornerRadius, wash, wash, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
         }
-        int ink = ColorUtil.lerp(0xD8E8E6E0, 0xFFFFFFFF, hT);
-        int iconCol = ColorUtil.lerp(0xB8DDDAD2, 0xFFFFFFFF, hT);
+        int ink = light
+            ? ColorUtil.lerp(0xCC182028, 0xFF0A0E13, hT)
+            : ColorUtil.lerp(0xD8E8E6E0, 0xFFFFFFFF, hT);
+        int iconCol = light
+            ? ColorUtil.lerp(0xAA25303B, 0xFF0A0E13, hT)
+            : ColorUtil.lerp(0xB8DDDAD2, 0xFFFFFFFF, hT);
         drawCenteredIconAndText(canvas, ctx, r, r.y() + r.height() * 0.5f, FontRole.UI_SEMIBOLD, ink, iconCol);
 
         if (hT > 0.02f) {
             float barW = (r.width() - 16f) * hT;
             Rect underline = new Rect(r.x() + (r.width() - barW) * 0.5f, r.bottom() - 2f, barW, 2f);
-            canvas.surface(underline, 0f, 0xFFF5F2EB, 0xFFF5F2EB, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            int barCol = light ? 0xFF141B22 : 0xFFF5F2EB;
+            canvas.surface(underline, 0f, barCol, barCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
         }
     }
 
-    private void renderTypoVertical(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT) {
-        // Swiss-editorial vertical typographic navigation: crisp 3px left bar + soft matte wash + gentle +5px slide.
-        if (hT > 0.02f) {
-            int wash = ColorUtil.withAlpha(0xFFFFFFFF, hT * 0.10f);
+    private void renderTypoVertical(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, boolean light) {
+        // When not managed by EditorialNavGroup, draw self-contained hover wash + left editorial bar.
+        if (!managedRail && hT > 0.02f) {
+            int wash = ColorUtil.withAlpha(light ? 0xFF141B22 : 0xFFFFFFFF, hT * 0.10f);
             canvas.surface(r, cornerRadius, wash, wash, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             float barH = r.height() * (0.45f + hT * 0.35f);
             Rect indicator = new Rect(r.x(), r.y() + (r.height() - barH) * 0.5f, 3f, barH);
-            canvas.surface(indicator, 0f, 0xFFF5F2EB, 0xFFF5F2EB, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            int barCol = light ? 0xFF141B22 : 0xFFF5F2EB;
+            canvas.surface(indicator, 0f, barCol, barCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
         }
 
-        float slide = hT * 5f;
+        // Tactile kinetic right-glide on hover (+8px) with magnetic micro-label inward convergence (-4px).
+        float slide = hT * 8f - pT * 1.5f;
         float cx = r.x() + 18f + slide;
         float cy = r.y() + r.height() * 0.5f;
-        int ink = ColorUtil.lerp(0xCCE6E4DE, 0xFFFFFFFF, hT);
-        int iconCol = ColorUtil.lerp(0x99D8D5CE, 0xFFFFFFFF, hT);
+        int ink = light
+            ? ColorUtil.lerp(0xCC182028, 0xFF0A0E13, hT)
+            : ColorUtil.lerp(0xD8ECEAE4, 0xFFFFFFFF, hT);
+        int iconCol = light
+            ? ColorUtil.lerp(0xAA25303B, 0xFF0A0E13, hT)
+            : ColorUtil.lerp(0xB8E0DDD6, 0xFFFFFFFF, hT);
 
         if (icon != null) {
-            canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, iconCol);
-            cx += iconSize + 12f;
+            float icSize = iconSize + hT * 1.0f;
+            canvas.icon(icon, cx, cy - icSize * 0.5f, icSize, iconCol);
+            cx += iconSize + 13f;
         }
         float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, fontSize);
-        canvas.text(label, cx, cy - lineH * 0.5f, r.right() - 90f - cx, FontRole.UI_SEMIBOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
+        canvas.text(label, cx, cy - lineH * 0.5f, r.right() - 92f - cx, FontRole.UI_SEMIBOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
 
         if (!metaRight.isEmpty()) {
             float metaH = ctx.textMeasurer().lineHeight(FontRole.UI_REGULAR, 10.5f);
             float metaW = ctx.textMeasurer().measureWidth(metaRight, FontRole.UI_REGULAR, 10.5f);
-            int metaCol = ColorUtil.lerp(0x88E5E2DA, 0xDDF4F1EA, hT);
-            canvas.text(metaRight, r.right() - 16f - metaW, cy - metaH * 0.5f, metaW + 4f, FontRole.UI_REGULAR, 10.5f, metaCol, DrawCommand.TextAlign.LEFT, false);
+            int metaCol = light
+                ? ColorUtil.lerp(0x881A242E, 0xDD10161C, hT)
+                : ColorUtil.lerp(0x88E5E2DA, 0xEEF6F3EC, hT);
+            canvas.text(metaRight, r.right() - 16f - hT * 4.5f - metaW, cy - metaH * 0.5f, metaW + 4f, FontRole.UI_REGULAR, 10.5f, metaCol, DrawCommand.TextAlign.LEFT, false);
         }
     }
 
-    private void renderMinimalIcon(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT) {
+    private void renderMinimalIcon(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, boolean light) {
+        float liftY = -hT * 1.0f + pT * 1.5f;
+        Rect shifted = new Rect(r.x(), r.y() + liftY, r.width(), r.height());
         if (hT > 0.02f) {
-            int wash = ColorUtil.withAlpha(0xFFFFFFFF, hT * 0.14f);
-            canvas.surface(r, cornerRadius, wash, wash, 1f, ColorUtil.withAlpha(0xFFFFFFFF, hT * 0.35f), BevelStyle.FLAT, 0, 0, 0);
+            int wash = ColorUtil.withAlpha(light ? 0xFF141B22 : 0xFFFFFFFF, hT * (0.14f + pT * 0.06f));
+            int border = ColorUtil.withAlpha(light ? 0xFF141B22 : 0xFFFFFFFF, hT * 0.34f);
+            canvas.surface(shifted, 6f, wash, wash, 1f, border, BevelStyle.FLAT, 0, 0, 0);
         }
         if (icon != null) {
-            int icCol = ColorUtil.lerp(0xCCE6E4DE, 0xFFFFFFFF, hT);
-            float s = Math.min(iconSize, r.width() - 14f);
-            canvas.icon(icon, r.x() + (r.width() - s) * 0.5f, r.y() + (r.height() - s) * 0.5f, s, icCol);
+            int icCol = light
+                ? ColorUtil.lerp(0xCC1B242E, 0xFF0A0E13, hT)
+                : ColorUtil.lerp(0xD8ECEAE4, 0xFFFFFFFF, hT);
+            float s = Math.min(iconSize + hT * 1.0f, shifted.width() - 12f);
+            canvas.icon(icon, shifted.x() + (shifted.width() - s) * 0.5f, shifted.y() + (shifted.height() - s) * 0.5f, s, icCol);
         }
     }
 

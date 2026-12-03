@@ -17,6 +17,7 @@ public final class AtmosphereNode extends UiNode<AtmosphereNode> {
     private float elapsedSeconds;
     private final SpringMotion parallaxX = new SpringMotion(0f, SpringSpec.GENTLE);
     private final SpringMotion parallaxY = new SpringMotion(0f, SpringSpec.GENTLE);
+    private final SpringMotion curtainAnim = new SpringMotion(1f, SpringSpec.GENTLE);
 
     public AtmosphereNode() {
         fillSize();
@@ -29,6 +30,15 @@ public final class AtmosphereNode extends UiNode<AtmosphereNode> {
         return this;
     }
 
+    public void playCurtainEntrance(boolean instant) {
+        if (instant) {
+            curtainAnim.snap(1f);
+        } else {
+            curtainAnim.snap(0f);
+            curtainAnim.setTarget(1f);
+        }
+    }
+
     @Override
     public void tick(float deltaSeconds, boolean instant) {
         if (!instant) {
@@ -36,6 +46,7 @@ public final class AtmosphereNode extends UiNode<AtmosphereNode> {
         }
         parallaxX.advance(deltaSeconds, instant);
         parallaxY.advance(deltaSeconds, instant);
+        curtainAnim.advance(deltaSeconds, instant);
         super.tick(deltaSeconds, instant);
     }
 
@@ -54,7 +65,9 @@ public final class AtmosphereNode extends UiNode<AtmosphereNode> {
             styleMode,
             elapsedSeconds,
             parallaxX.value(),
-            parallaxY.value()
+            parallaxY.value(),
+            Math.max(0f, Math.min(1f, curtainAnim.value())),
+            ctx.theme().isLight()
         );
     }
 }

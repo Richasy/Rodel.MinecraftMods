@@ -45,7 +45,7 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.getInput().resizeWindow(1280, 720);
         context.waitTicks(12);
 
-        // 1. Assert active Vulkan backend + ALL 7 SPIR-V pipelines compiled cleanly!
+        // 1. Assert active Vulkan backend + ALL 11 SPIR-V pipelines compiled cleanly!
         String backend = context.computeOnClient(mc -> RodelPipelines.backendName());
         LOGGER.info("Active RenderPearl backend: {}", backend);
         if (backend == null || !backend.toLowerCase().contains("vulkan")) {
@@ -55,82 +55,85 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             RodelPipelines.available()
                 && RodelPipelines.textAvailable()
                 && RodelPipelines.blurAvailable()
+                && RodelPipelines.progressiveBlurAvailable()
+                && RodelPipelines.backdropAvailable()
                 && RodelPipelines.iconAvailable()
                 && RodelPipelines.atmosphereAvailable()
                 && RodelPipelines.poster3dAvailable()
+                && RodelPipelines.posterResolveAvailable()
                 && RodelFontEngine.get().isAvailable()
         );
         if (!allOk) {
-            throw new AssertionError("One or more Rodel UI Vulkan SPIR-V pipelines / FreeType engine failed to initialize!");
+            throw new AssertionError("One or more Rodel UI v0.5 Vulkan SPIR-V pipelines / FreeType engine failed to initialize!");
         }
 
         TitleScreenAdapter adapter = requireAdapter(context);
         double scaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
         double scaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
 
-        // 2. Capture Proposal 1 — MONUMENT_CENTER (Centered Editorial Poster + Pure Typo Nav).
+        // 2. Capture signature SWISS_EDITORIAL (Dark Progressive Side Blur + Stylized Alpine Fjord + Monumental 16x SSAA 3D Logo).
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setStylizedBackdrop(true);
+            adapter.setThemeMode(ThemeMode.DARK, true);
+            adapter.setLayoutVariant(TitleLayoutVariant.SWISS_EDITORIAL, true);
+        });
+        context.getInput().setCursorPos(960, 360);
+        waitUntilSettled(context);
+        Path s1 = context.takeScreenshot("01_swiss_editorial_dark_idle");
+        LOGGER.info("Captured: {}", s1);
+
+        // Hover primary CTA "单人游戏" (lift + magnetic convergence).
+        Rect spBounds = context.computeOnClient(mc -> adapter.uiRoot().findById("singleplayer").bounds());
+        context.getInput().setCursorPos(
+            (spBounds.x() + spBounds.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
+            (spBounds.y() + spBounds.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(10);
+        Path s2 = context.takeScreenshot("02_swiss_editorial_hover_cta");
+        LOGGER.info("Captured: {}", s2);
+
+        // Sweep across vertical Swiss nav to "选项" (demonstrates magnetic gliding 3px rail + frosted slab + +8px glide).
+        Rect mpBounds = context.computeOnClient(mc -> adapter.uiRoot().findById("multiplayer").bounds());
+        context.getInput().setCursorPos(
+            (mpBounds.x() + mpBounds.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
+            (mpBounds.y() + mpBounds.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(8);
+        Path s3 = context.takeScreenshot("03_swiss_editorial_hover_nav");
+        LOGGER.info("Captured: {}", s3);
+
+        // 3. Capture SWISS_EDITORIAL Light Theme (luminous alabaster progressive side blur gradient!).
+        context.runOnClient(mc -> adapter.setThemeMode(ThemeMode.LIGHT, false));
+        context.getInput().setCursorPos(960, 360);
+        waitUntilSettled(context);
+        Path s4 = context.takeScreenshot("04_swiss_editorial_light_theme");
+        LOGGER.info("Captured: {}", s4);
+
+        // 4. Capture MONUMENT_CENTER & GALLERY_STAGE with the stylized vista + monumental 16x SSAA 3D logo!
         context.runOnClient(mc -> {
             adapter.setThemeMode(ThemeMode.DARK, true);
-            adapter.setLayoutVariant(TitleLayoutVariant.MONUMENT_CENTER, true);
+            adapter.setLayoutVariant(TitleLayoutVariant.MONUMENT_CENTER, false);
         });
         context.getInput().setCursorPos(640, 320);
         waitUntilSettled(context);
-        Path s1 = context.takeScreenshot("01_monument_center_zh");
-        LOGGER.info("Captured: {}", s1);
+        Path s5 = context.takeScreenshot("05_monument_center_vista");
+        LOGGER.info("Captured: {}", s5);
 
-        // Hover Realms typographic link to showcase smooth expanding bottom hairline + optical alignment.
-        Rect realmsA = context.computeOnClient(mc -> adapter.uiRoot().findById("realms").bounds());
-        context.getInput().setCursorPos(
-            (realmsA.x() + realmsA.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
-            (realmsA.y() + realmsA.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
-        );
-        context.waitTicks(8);
-        Path s1h = context.takeScreenshot("02_monument_center_hover_zh");
-        LOGGER.info("Captured: {}", s1h);
-
-        // 3. Capture Proposal 2 — SWISS_EDITORIAL (Left Large-Type Editorial Column + Open Right 3D Title Vista).
-        context.runOnClient(mc -> adapter.setLayoutVariant(TitleLayoutVariant.SWISS_EDITORIAL, false));
-        context.getInput().setCursorPos(920, 340);
-        waitUntilSettled(context);
-        Path s2 = context.takeScreenshot("03_swiss_editorial_zh");
-        LOGGER.info("Captured: {}", s2);
-
-        // Hover Multiplayer vertical editorial link to showcase crisp 3px left bar + gentle +5px slide!
-        Rect mpB = context.computeOnClient(mc -> adapter.uiRoot().findById("multiplayer").bounds());
-        context.getInput().setCursorPos(
-            (mpB.x() + mpB.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
-            (mpB.y() + mpB.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
-        );
-        context.waitTicks(8);
-        Path s2h = context.takeScreenshot("04_swiss_editorial_hover_zh");
-        LOGGER.info("Captured: {}", s2h);
-
-        // 4. Capture Proposal 3 — GALLERY_STAGE (82% Unobstructed Gallery Vista + Sleek 68px Frosted Bottom Bar).
         context.runOnClient(mc -> adapter.setLayoutVariant(TitleLayoutVariant.GALLERY_STAGE, false));
-        context.getInput().setCursorPos(640, 300);
+        context.getInput().setCursorPos(640, 320);
         waitUntilSettled(context);
-        Path s3 = context.takeScreenshot("05_gallery_stage_zh");
-        LOGGER.info("Captured: {}", s3);
+        Path s6 = context.takeScreenshot("06_gallery_stage_vista");
+        LOGGER.info("Captured: {}", s6);
 
-        // Hover Options link on bottom bar.
-        Rect optC = context.computeOnClient(mc -> adapter.uiRoot().findById("options").bounds());
-        context.getInput().setCursorPos(
-            (optC.x() + optC.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
-            (optC.y() + optC.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
-        );
-        context.waitTicks(8);
-        Path s3h = context.takeScreenshot("06_gallery_stage_hover_zh");
-        LOGGER.info("Captured: {}", s3h);
-
-        // 5. Verify real Options button navigation back & forth cleanly!
-        context.runOnClient(mc -> adapter.setLayoutVariant(TitleLayoutVariant.MONUMENT_CENTER, true));
+        // 5. Restore default SWISS_EDITORIAL and verify real Options button click navigation back & forth!
+        context.runOnClient(mc -> adapter.setLayoutVariant(TitleLayoutVariant.SWISS_EDITORIAL, true));
         waitUntilSettled(context);
         Rect optionsBounds = context.computeOnClient(mc -> adapter.uiRoot().findById("options").bounds());
         context.getInput().setCursorPos(
             (optionsBounds.x() + optionsBounds.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
             (optionsBounds.y() + optionsBounds.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
         );
-        context.waitTicks(4);
+        context.waitTicks(6);
         context.getInput().pressMouse(0);
         context.waitForScreen(OptionsScreen.class);
         context.clickScreenButton("gui.done");
@@ -141,7 +144,7 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         if (!Files.exists(RodelUiConfig.configPath())) {
             throw new AssertionError("Expected persisted config at " + RodelUiConfig.configPath());
         }
-        LOGGER.info("ALL v0.4 Typography-First Vulkan E2E checks & 6 real screenshots passed cleanly!");
+        LOGGER.info("ALL v0.5 Swiss Editorial + Progressive Blur + 16x SSAA 3D Logo + Stylized Vista Vulkan E2E checks passed!");
     }
 
     private static void waitUntilSettled(ClientGameTestContext context) {

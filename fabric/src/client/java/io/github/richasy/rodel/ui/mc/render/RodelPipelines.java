@@ -52,6 +52,19 @@ public final class RodelPipelines {
         .withUniform("KawaseParams", UniformType.UNIFORM_BUFFER)
         .build();
 
+    public static final BindGroupLayout BACKDROP_LAYOUT = BindGroupLayout.builder()
+        .withUniform("VistaSampler", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("BackdropParams", UniformType.UNIFORM_BUFFER)
+        .build();
+
+    public static final BindGroupLayout PROGRESSIVE_BLUR_LAYOUT = BindGroupLayout.builder()
+        .withUniform("Blur0", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Blur1", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Blur2", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Blur3", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("ProgressiveParams", UniformType.UNIFORM_BUFFER)
+        .build();
+
     public static final BindGroupLayout POSTER_UNIFORMS_LAYOUT = BindGroupLayout.builder()
         .withUniform("PosterUniforms", UniformType.UNIFORM_BUFFER)
         .build();
@@ -146,6 +159,24 @@ public final class RodelPipelines {
         .withCull(false)
         .build();
 
+    public static final RenderPipeline BACKDROP_VISTA = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+        .withLocation(id("pipeline/backdrop_vista"))
+        .withBindGroupLayout(BACKDROP_LAYOUT)
+        .withVertexShader(Identifier.withDefaultNamespace("core/screenquad"))
+        .withFragmentShader(id("core/rodel_backdrop"))
+        .withColorTargetState(ColorTargetState.DEFAULT)
+        .withCull(false)
+        .build();
+
+    public static final RenderPipeline PROGRESSIVE_BLUR = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+        .withLocation(id("pipeline/progressive_blur"))
+        .withBindGroupLayout(PROGRESSIVE_BLUR_LAYOUT)
+        .withVertexShader(Identifier.withDefaultNamespace("core/screenquad"))
+        .withFragmentShader(id("core/rodel_progressive_blur"))
+        .withColorTargetState(ColorTargetState.DEFAULT)
+        .withCull(false)
+        .build();
+
     public static final RenderPipeline POSTER_3D = RenderPipeline.builder()
         .withLocation(id("pipeline/poster_3d"))
         .withBindGroupLayout(POSTER_UNIFORMS_LAYOUT)
@@ -158,13 +189,30 @@ public final class RodelPipelines {
         .withCull(false)
         .build();
 
+    public static final RenderPipeline POSTER_RESOLVE = RenderPipeline.builder()
+        .withLocation(id("pipeline/poster_resolve"))
+        .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+        .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+        .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+        .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+        .withVertexShader(id("core/rodel_poster_resolve"))
+        .withFragmentShader(id("core/rodel_poster_resolve"))
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withVertexBinding(0, TEXT_VERTEX_FORMAT)
+        .withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .withCull(false)
+        .build();
+
     private static boolean checked;
     private static boolean sdfAvailable;
     private static boolean textAvailable;
     private static boolean blurAvailable;
+    private static boolean progressiveBlurAvailable;
+    private static boolean backdropAvailable;
     private static boolean iconAvailable;
     private static boolean atmosphereAvailable;
     private static boolean poster3dAvailable;
+    private static boolean posterResolveAvailable;
 
     private RodelPipelines() {}
 
@@ -192,12 +240,16 @@ public final class RodelPipelines {
         sdfAvailable = probe(SURFACE_SDF) && probe(SHADOW_SDF);
         textAvailable = probe(TEXT_FREETYPE);
         blurAvailable = probe(KAWASE_BLUR) && probe(ACRYLIC_SDF);
+        progressiveBlurAvailable = blurAvailable && probe(PROGRESSIVE_BLUR);
+        backdropAvailable = probe(BACKDROP_VISTA);
         iconAvailable = probe(ICON_SDF);
         atmosphereAvailable = probe(ATMOSPHERE);
         poster3dAvailable = probe(POSTER_3D);
+        posterResolveAvailable = probe(POSTER_RESOLVE);
         LOGGER.info(
-            "Rodel UI RenderPearl pipelines compiled (backend={}, sdf={}, text={}, blur={}, icon={}, atmosphere={}, poster3d={})",
-            backendName(), sdfAvailable, textAvailable, blurAvailable, iconAvailable, atmosphereAvailable, poster3dAvailable
+            "Rodel UI RenderPearl pipelines compiled (backend={}, sdf={}, text={}, blur={}, progressive={}, backdrop={}, icon={}, atmosphere={}, poster3d={}, posterResolve={})",
+            backendName(), sdfAvailable, textAvailable, blurAvailable, progressiveBlurAvailable,
+            backdropAvailable, iconAvailable, atmosphereAvailable, poster3dAvailable, posterResolveAvailable
         );
     }
 
@@ -225,6 +277,16 @@ public final class RodelPipelines {
         return blurAvailable;
     }
 
+    public static boolean progressiveBlurAvailable() {
+        ensureChecked();
+        return progressiveBlurAvailable;
+    }
+
+    public static boolean backdropAvailable() {
+        ensureChecked();
+        return backdropAvailable;
+    }
+
     public static boolean iconAvailable() {
         ensureChecked();
         return iconAvailable;
@@ -240,12 +302,21 @@ public final class RodelPipelines {
         return poster3dAvailable;
     }
 
+    public static boolean posterResolveAvailable() {
+        ensureChecked();
+        return posterResolveAvailable;
+    }
+
     public static void invalidate() {
         checked = false;
         sdfAvailable = false;
         textAvailable = false;
         blurAvailable = false;
+        progressiveBlurAvailable = false;
+        backdropAvailable = false;
         iconAvailable = false;
+        atmosphereAvailable = false;
         poster3dAvailable = false;
+        posterResolveAvailable = false;
     }
 }

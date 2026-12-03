@@ -18,16 +18,18 @@ public final class PosterTitleMesh {
     public static final int BYTES_PER_VERTEX = 36;
 
     // Material codes for rodel_poster3d.fsh:
-    // 0 = warm chiseled light-stone front face (with analytical fwidth masonry joints)
+    // 0 = warm chiseled limestone front face (with analytical fwidth masonry joints)
     // 1 = medium warm stone left/right 3D extruded wall
-    // 2 = deep dark warm charcoal-stone 3D underside extrusion
-    // 3 = crisp pitch-dark recessed inner cutout (e.g. Creeper face inside 'A' and tight rim contour)
+    // 2 = deep dark charcoal-slate 3D underside extrusion
+    // 3 = deep recessed Creeper face cutout inside 'A'
     // 4 = floating 3D light-stone JAVA EDITION letter front face
+    // 5 = true 45-degree beveled stone rim catching sunlit highlights & carved creases
     private static final float MAT_STONE_FRONT = 0f;
     private static final float MAT_STONE_SIDE = 1f;
     private static final float MAT_STONE_BOTTOM = 2f;
     private static final float MAT_CUTOUT_DARK = 3f;
     private static final float MAT_SUBTITLE_FRONT = 4f;
+    private static final float MAT_BEVEL = 5f;
 
     // Crisp 10-row architectural block letter grids (each cell is exact sharp geometry, zero fuzzy halo).
     private static final String[][] LETTERS = {
@@ -183,12 +185,12 @@ public final class PosterTitleMesh {
     public record BuiltMesh(ByteBuffer vertexData, int vertexCount) {}
 
     public static BuiltMesh build() {
-        List<Float> v = new ArrayList<>(120_000);
+        List<Float> v = new ArrayList<>(180_000);
 
         float unit = 0.68f;
-        float letterGap = 0.50f;
+        float letterGap = 0.48f;
         float extrudeDepth = 7.4f;
-        float outlinePad = 0.14f; // Razor-thin crisp dark contact silhouette behind letters (NO chunky blob!)
+        float bevel = 0.088f; // True 45-degree sculpted bevel replacing jagged flat outline quads!
 
         float totalW = 0f;
         for (int i = 0; i < LETTERS.length; i++) {
@@ -198,7 +200,7 @@ public final class PosterTitleMesh {
             }
         }
         float startX = -totalW * 0.5f;
-        float baseY = -1.6f; // Positioned cleanly so the camera below horizon reveals deep crisp underside extrusion!
+        float baseY = -1.25f;
 
         float cursorX = startX;
         for (int li = 0; li < LETTERS.length; li++) {
@@ -207,7 +209,7 @@ public final class PosterTitleMesh {
             int cols = g[0].length();
             float seed = li * 3.17f;
 
-            // Emit clean dark backing for the inner Creeper face cutout inside 'A' so it reads pitch black.
+            // Emit recessed pitch-dark backing for the inner Creeper face cutout inside 'A'.
             if (li == 6) {
                 float ax0 = cursorX + 0.5f * unit;
                 float ax1 = cursorX + (cols - 0.5f) * unit;
@@ -217,14 +219,15 @@ public final class PosterTitleMesh {
                     0, 0, 1, 0xFF0A0A0C, MAT_CUTOUT_DARK, seed);
             }
 
-            emitLetterGrid(v, g, cursorX, baseY, unit, 0f, -extrudeDepth, outlinePad, MAT_STONE_FRONT, seed, true);
+            emitLetterGrid(v, g, cursorX, baseY, unit, 0f, -extrudeDepth, bevel, MAT_STONE_FRONT, seed, true);
             cursorX += cols * unit + letterGap;
         }
 
-        // Floating 3D carved-stone "JAVA EDITION" centered cleanly directly beneath MINECRAFT — NO box!
-        float subUnit = 0.30f;
-        float subGap = 0.36f;
-        float subDepth = 2.6f;
+        // Bold floating 3D beveled carved-stone "JAVA EDITION" centered beneath MINECRAFT (zero background box!).
+        float subUnit = 0.34f;
+        float subGap = 0.38f;
+        float subDepth = 3.0f;
+        float subBevel = 0.048f;
         float subTotalW = 0f;
         for (int i = 0; i < SUB_LETTERS.length; i++) {
             subTotalW += SUB_LETTERS[i][0].length() * subUnit;
@@ -233,11 +236,11 @@ public final class PosterTitleMesh {
             }
         }
         float subCursorX = -subTotalW * 0.5f;
-        float subBaseY = baseY - 2.65f;
+        float subBaseY = baseY - 3.05f;
         for (int i = 0; i < SUB_LETTERS.length; i++) {
             String[] g = SUB_LETTERS[i];
             if (!g[0].isBlank()) {
-                emitLetterGrid(v, g, subCursorX, subBaseY, subUnit, 0.9f, 0.9f - subDepth, 0.08f, MAT_SUBTITLE_FRONT, 40f + i, false);
+                emitLetterGrid(v, g, subCursorX, subBaseY, subUnit, 0.9f, 0.9f - subDepth, subBevel, MAT_SUBTITLE_FRONT, 40f + i, false);
             }
             subCursorX += g[0].length() * subUnit + subGap;
         }
@@ -268,7 +271,7 @@ public final class PosterTitleMesh {
         float unit,
         float zFront,
         float zBack,
-        float outlinePad,
+        float bevel,
         float frontMat,
         float seed,
         boolean mainTitle
@@ -276,10 +279,13 @@ public final class PosterTitleMesh {
         int rows = g.length;
         int cols = g[0].length();
 
-        int frontCol = mainTitle ? 0xFFC7C1BA : 0xFFD9D4CE;
-        int sideCol = mainTitle ? 0xFF817B74 : 0xFF8C867F;
-        int botCol = mainTitle ? 0xFF534E48 : 0xFF56514B;
-        int topCol = mainTitle ? 0xFFE6E1DC : 0xFFECE8E3;
+        int frontCol = mainTitle ? 0xFFD2CCC4 : 0xFFE6E1DA;
+        int bevelCol = mainTitle ? 0xFFEAE5DD : 0xFFF2EEE8;
+        int sideCol = mainTitle ? 0xFF837D76 : 0xFF908A83;
+        int botCol = mainTitle ? 0xFF4F4B47 : 0xFF56524D;
+        int topCol = mainTitle ? 0xFFECE8E2 : 0xFFF4F0EB;
+        float zBevel = zFront - bevel;
+        float invSqrt2 = 0.70710678f;
 
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
@@ -289,42 +295,44 @@ public final class PosterTitleMesh {
                 float y1 = originY + (rows - r) * unit;
                 float y0 = y1 - unit;
 
-                // Front clean carved stone face.
-                emitQuad(v, x0, y0, zFront, x1, y0, zFront, x1, y1, zFront, x0, y1, zFront,
-                    0f, 0f, 1f, frontCol, frontMat, seed);
-
                 boolean solidL = isSolid(g, r, c - 1);
                 boolean solidR = isSolid(g, r, c + 1);
                 boolean solidT = isSolid(g, r - 1, c);
                 boolean solidB = isSolid(g, r + 1, c);
 
-                // Exposed 3D extruded faces.
+                // Watertight mitered front face inset on exposed borders by exact bevel width.
+                float fx0 = solidL ? x0 : x0 + bevel;
+                float fx1 = solidR ? x1 : x1 - bevel;
+                float fy0 = solidB ? y0 : y0 + bevel;
+                float fy1 = solidT ? y1 : y1 - bevel;
+
+                emitQuad(v, fx0, fy0, zFront, fx1, fy0, zFront, fx1, fy1, zFront, fx0, fy1, zFront,
+                    0f, 0f, 1f, frontCol, frontMat, seed);
+
+                // Watertight 45-degree beveled chamfer rims + deep 3D extruded sides.
                 if (!solidT) {
-                    emitQuad(v, x0, y1, zFront, x1, y1, zFront, x1, y1, zBack, x0, y1, zBack,
+                    emitQuad(v, fx0, fy1, zFront, fx1, fy1, zFront, x1, y1, zBevel, x0, y1, zBevel,
+                        0f, invSqrt2, invSqrt2, bevelCol, MAT_BEVEL, seed);
+                    emitQuad(v, x0, y1, zBevel, x1, y1, zBevel, x1, y1, zBack, x0, y1, zBack,
                         0f, 1f, 0f, topCol, MAT_STONE_SIDE, seed);
                 }
                 if (!solidB) {
-                    emitQuad(v, x0, y0, zBack, x1, y0, zBack, x1, y0, zFront, x0, y0, zFront,
+                    emitQuad(v, x0, y0, zBevel, x1, y0, zBevel, fx1, fy0, zFront, fx0, fy0, zFront,
+                        0f, -invSqrt2, invSqrt2, bevelCol, MAT_BEVEL, seed);
+                    emitQuad(v, x0, y0, zBack, x1, y0, zBack, x1, y0, zBevel, x0, y0, zBevel,
                         0f, -1f, 0f, botCol, MAT_STONE_BOTTOM, seed);
                 }
                 if (!solidL) {
-                    emitQuad(v, x0, y0, zBack, x0, y0, zFront, x0, y1, zFront, x0, y1, zBack,
+                    emitQuad(v, x0, y0, zBevel, fx0, fy0, zFront, fx0, fy1, zFront, x0, y1, zBevel,
+                        -invSqrt2, 0f, invSqrt2, bevelCol, MAT_BEVEL, seed);
+                    emitQuad(v, x0, y0, zBack, x0, y0, zBevel, x0, y1, zBevel, x0, y1, zBack,
                         -1f, 0f, 0f, sideCol, MAT_STONE_SIDE, seed);
                 }
                 if (!solidR) {
-                    emitQuad(v, x1, y0, zFront, x1, y0, zBack, x1, y1, zBack, x1, y1, zFront,
+                    emitQuad(v, fx1, fy0, zFront, x1, y0, zBevel, x1, y1, zBevel, fx1, fy1, zFront,
+                        invSqrt2, 0f, invSqrt2, bevelCol, MAT_BEVEL, seed);
+                    emitQuad(v, x1, y0, zBevel, x1, y0, zBack, x1, y1, zBack, x1, y1, zBevel,
                         1f, 0f, 0f, sideCol, MAT_STONE_SIDE, seed);
-                }
-
-                // Tight dark contact rim directly behind the front face edge for crisp separation on bright skies.
-                if (outlinePad > 0f) {
-                    float ox0 = solidL ? x0 : x0 - outlinePad;
-                    float ox1 = solidR ? x1 : x1 + outlinePad;
-                    float oy0 = solidB ? y0 : y0 - outlinePad;
-                    float oy1 = solidT ? y1 : y1 + outlinePad;
-                    float oz = zFront - 0.04f;
-                    emitQuad(v, ox0, oy0, oz, ox1, oy0, oz, ox1, oy1, oz, ox0, oy1, oz,
-                        0f, 0f, 1f, 0xFF12100E, MAT_CUTOUT_DARK, seed);
                 }
             }
         }

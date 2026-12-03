@@ -247,12 +247,12 @@ public final class RenderPearlCanvas implements SceneCanvas {
             return;
         }
         PosterTitle3DRenderer renderer = PosterTitle3DRenderer.get();
-        renderer.requestFrame(pt.parallaxX(), pt.parallaxY(), pt.timeSeconds(), pt.lightTheme(), pt.highContrast());
+        renderer.requestFrame(pt.parallaxX(), pt.parallaxY(), pt.timeSeconds(), pt.entranceProgress(), pt.lightTheme(), pt.highContrast());
         var view = renderer.renderedView();
         if (view == null) {
             return;
         }
-        // Render crisp 3x SSAA 3D stone wordmark directly without blurry offset double-image!
+        // 16-tap RGSS supersampling resolve + soft atmospheric drop shadow in POSTER_RESOLVE!
         Rect r = pt.bounds();
         ScreenRectangle scissor = graphics.scissorStack.peek();
         int mainTint = applyOpacity(0xFFFFFFFF);
@@ -263,6 +263,28 @@ public final class RenderPearlCanvas implements SceneCanvas {
     }
 
     private void emitAtmosphere(DrawCommand.Atmosphere at) {
+        if (RodelPipelines.progressiveBlurAvailable()) {
+            AcrylicBlurEngine.requestProgressiveVeil(
+                at.styleMode(),
+                at.curtainProgress(),
+                at.lightTheme(),
+                at.timeSeconds(),
+                at.baseTintArgb()
+            );
+            var veilView = AcrylicBlurEngine.progressiveVeilView();
+            if (veilView != null) {
+                ProgressiveVeilRenderState veil = ProgressiveVeilRenderState.create(
+                    graphics.pose(),
+                    at.bounds(),
+                    veilView,
+                    graphics.scissorStack.peek()
+                );
+                if (veil != null) {
+                    graphics.guiRenderState.addGuiElement(veil);
+                    return;
+                }
+            }
+        }
         AtmosphereRenderState state = AtmosphereRenderState.create(graphics.pose(), at, graphics.scissorStack.peek());
         if (state != null) {
             graphics.guiRenderState.addGuiElement(state);

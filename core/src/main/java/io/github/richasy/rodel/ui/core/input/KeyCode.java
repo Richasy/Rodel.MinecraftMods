@@ -16,6 +16,7 @@ public final class KeyCode {
     public static final int UP = 265;
     public static final int HOME = 268;
     public static final int END = 269;
+    public static final int F7 = 296;
     public static final int F8 = 297;
     public static final int F9 = 298;
     public static final int KP_ENTER = 335;

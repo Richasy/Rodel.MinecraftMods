@@ -84,12 +84,13 @@ public sealed interface DrawCommand {
         float parallaxX,
         float parallaxY,
         float timeSeconds,
+        float entranceProgress,
         boolean lightTheme,
         boolean highContrast
     ) implements DrawCommand {}
 
     /**
-     * Real-time GPU atmospheric grading, cinematic vignette, hero halo, and glowing drifting firefly particles.
+     * Real-time GPU progressive variable-radius side blur &amp; photographic atmospheric scrim.
      */
     record Atmosphere(
         Rect bounds,
@@ -98,7 +99,9 @@ public sealed interface DrawCommand {
         float styleMode,
         float timeSeconds,
         float parallaxX,
-        float parallaxY
+        float parallaxY,
+        float curtainProgress,
+        boolean lightTheme
     ) implements DrawCommand {}
 
     record PushClip(Rect bounds) implements DrawCommand {}

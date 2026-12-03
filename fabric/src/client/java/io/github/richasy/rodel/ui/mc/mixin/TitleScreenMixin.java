@@ -100,7 +100,7 @@ public abstract class TitleScreenMixin extends Screen implements TitleScreenHost
         if (rodelUi$adapter == null) {
             return;
         }
-        if (!rodelUi$adapter.isHighContrast()) {
+        if (!rodelUi$adapter.isHighContrast() && !rodelUi$adapter.usesStylizedBackdrop()) {
             extractPanorama(graphics, partialTick);
         }
         rodelUi$adapter.render(graphics, width, height, mouseX, mouseY, partialTick);
