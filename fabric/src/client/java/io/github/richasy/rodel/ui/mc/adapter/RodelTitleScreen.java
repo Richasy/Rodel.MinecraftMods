@@ -382,12 +382,17 @@ public final class RodelTitleScreen extends TitleScreen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int coreKey = InputMapper.toCoreKeyCode(event.key());
+        int coreMod = InputMapper.toCoreModifiers(event.modifiers());
         if (coreKey == KeyCode.F7) {
             toggleBackdropMode(true);
             return true;
         }
         if (coreKey == KeyCode.F8) {
             setLayoutVariant(layoutVariant().next(), true);
+            return true;
+        }
+        if (coreKey == KeyCode.F9 && (KeyCode.hasShift(coreMod) || (minecraft != null && minecraft.hasShiftDown()))) {
+            openScreen(new RodelWidgetGalleryScreen(this));
             return true;
         }
         return host.keyPressed(event) || super.keyPressed(event);

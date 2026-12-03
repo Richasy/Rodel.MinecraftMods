@@ -24,7 +24,8 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
     public enum Role {
         STANDARD,
         ACCENT,
-        SUBTLE
+        SUBTLE,
+        CRITICAL
     }
 
     private Role role = Role.STANDARD;
@@ -54,6 +55,10 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
 
     public BevelButton subtle() {
         return role(Role.SUBTLE);
+    }
+
+    public BevelButton critical() {
+        return role(Role.CRITICAL);
     }
 
     public BevelButton cornerRadius(float radius) {
@@ -138,6 +143,7 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
     protected void render(SceneCanvas canvas, UiContext ctx) {
         UiTheme theme = ctx.theme();
         boolean isAccent = enabled && role == Role.ACCENT;
+        boolean isCritical = enabled && role == Role.CRITICAL;
         boolean isSubtle = role == Role.SUBTLE;
         boolean down = enabled && isPressed();
         float hT = hoverAnim.value();
@@ -148,7 +154,7 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
         // Outer subtle shadow matching RMCL control depth (omitted on subtle ghost controls until hovered).
         if (!theme.isHighContrast() && enabled && (!isSubtle || hT > 0.08f)) {
             float shadowY = down ? 1f : 3f;
-            float shadowBlur = down ? 2f : (isAccent ? 8f : 4f);
+            float shadowBlur = down ? 2f : ((isAccent || isCritical) ? 8f : 4f);
             int shadowCol = isSubtle ? ColorUtil.withAlpha(theme.shadow(), hT * 0.65f) : theme.shadow();
             canvas.shadow(bounds(), radius, shadowBlur, 0f, 0f, shadowY, shadowCol, false, false);
         }
@@ -165,11 +171,11 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
         if (theme.isHighContrast()) {
             fillTop = isAccent ? theme.primary() : (isHovered() ? theme.surfaceHover() : theme.surface());
             fillBottom = fillTop;
-            borderColor = (isHovered() || down) ? theme.focus() : theme.edge();
+            borderColor = isCritical ? theme.semantics().critical() : ((isHovered() || down) ? theme.focus() : theme.edge());
             highlight = 0;
             shadowColor = 0;
             glint = 0;
-            ink = !enabled ? theme.quiet() : (isAccent ? theme.primaryInk() : theme.ink());
+            ink = !enabled ? theme.quiet() : (isAccent ? theme.primaryInk() : (isCritical ? theme.semantics().critical() : theme.ink()));
             bevel = BevelStyle.FLAT;
         } else if (!enabled) {
             fillTop = isSubtle ? 0 : theme.surfaceDisabled();
@@ -180,11 +186,22 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
             glint = 0;
             ink = theme.muted();
             bevel = BevelStyle.FLAT;
+        } else if (isCritical) {
+            int base = ColorUtil.lerp(theme.semantics().critical(), theme.semantics().criticalHover(), hT);
+            int active = ColorUtil.lerp(base, theme.surfacePressed(), pT * 0.45f);
+            fillTop = active;
+            fillBottom = active;
+            borderColor = theme.semantics().criticalHover();
+            highlight = down ? theme.insetShadow() : ColorUtil.withAlpha(theme.bevelHighlight(), 0.7f);
+            shadowColor = down ? ColorUtil.withAlpha(theme.bevelHighlight(), 0.5f) : theme.bevelShadow();
+            glint = down ? 0 : ColorUtil.withAlpha(theme.glint(), 0.7f);
+            ink = theme.primaryInk();
+            bevel = down ? BevelStyle.INSET : BevelStyle.RAISED;
         } else if (isAccent) {
             int base = ColorUtil.lerp(theme.primary(), theme.primaryHover(), hT);
             int active = ColorUtil.lerp(base, theme.primaryPressed(), pT);
-            fillTop = down ? active : ColorUtil.lerp(active, 0xFFFFFFFF, 0.08f);
-            fillBottom = down ? active : ColorUtil.lerp(active, 0xFF000000, 0.07f);
+            fillTop = down ? active : ColorUtil.lerp(active, theme.primaryHighlight(), 0.14f);
+            fillBottom = down ? active : ColorUtil.lerp(active, theme.primaryShadow(), 0.14f);
             borderColor = theme.primaryBorder();
             highlight = down ? theme.primaryShadow() : theme.primaryHighlight();
             shadowColor = down ? theme.primaryHighlight() : theme.primaryShadow();

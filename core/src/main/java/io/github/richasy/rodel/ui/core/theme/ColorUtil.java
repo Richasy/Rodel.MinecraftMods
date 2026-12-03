@@ -4,6 +4,8 @@ package io.github.richasy.rodel.ui.core.theme;
  * ARGB color manipulation helpers.
  */
 public final class ColorUtil {
+    public static final int OPAQUE_WHITE = 0xFFFFFFFF;
+
     private ColorUtil() {}
 
     public static int lerp(int from, int to, float t) {

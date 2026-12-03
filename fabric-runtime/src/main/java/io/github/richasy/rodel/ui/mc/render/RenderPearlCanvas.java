@@ -11,11 +11,9 @@ import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
 import io.github.richasy.rodel.ui.mc.font.RodelFonts;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.joml.Matrix3x2f;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -350,9 +348,13 @@ public final class RenderPearlCanvas implements SceneCanvas {
     }
 
     private void emitPushClip(Rect r) {
-        Matrix3x2f pose = new Matrix3x2f(graphics.pose());
-        ScreenRectangle rect = SurfaceSdfRenderState.computeScreenBounds(pose, r.x(), r.y(), r.right(), r.bottom());
-        graphics.enableScissor(rect.left(), rect.top(), rect.right(), rect.bottom());
+        // GuiGraphicsExtractor.enableScissor already transforms coordinates by graphics.pose() (DESIGN_SCALE + translations).
+        graphics.enableScissor(
+            Math.round(r.x()),
+            Math.round(r.y()),
+            Math.round(r.right()),
+            Math.round(r.bottom())
+        );
         openClips++;
     }
 

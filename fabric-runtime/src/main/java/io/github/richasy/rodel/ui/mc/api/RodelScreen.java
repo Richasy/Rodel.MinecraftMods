@@ -82,7 +82,6 @@ public abstract class RodelScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        extractBackground(graphics, mouseX, mouseY, partialTick);
         host.render(
             minecraft,
             font,

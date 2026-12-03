@@ -2,6 +2,10 @@ package io.github.richasy.rodel.ui.core.widget;
 
 import io.github.richasy.rodel.ui.core.layout.TrackSize;
 import io.github.richasy.rodel.ui.core.scene.IconId;
+import io.github.richasy.rodel.ui.core.scene.TextureHandle;
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * Concise declarative DSL entry point for composing Rodel UI node trees.
@@ -53,6 +57,10 @@ public final class Ui {
         return new BevelButton(label).subtle();
     }
 
+    public static BevelButton criticalButton(String label) {
+        return new BevelButton(label).critical();
+    }
+
     public static EditorialButton editorialButton(String label) {
         return new EditorialButton(label);
     }
@@ -69,11 +77,107 @@ public final class Ui {
         return new Slider(initial);
     }
 
+    public static Slider slider(double initial, double min, double max) {
+        return new Slider(initial, min, max);
+    }
+
     public static ScrollArea scrollArea() {
         return new ScrollArea();
     }
 
     public static Divider divider() {
         return new Divider();
+    }
+
+    public static TextInput textInput() {
+        return new TextInput();
+    }
+
+    public static TextInput textInput(@Nullable String initial) {
+        return new TextInput(initial);
+    }
+
+    public static TextInput searchBox() {
+        return TextInput.searchBox();
+    }
+
+    public static TextInput searchBox(@Nullable String placeholder) {
+        return TextInput.searchBox().placeholder(placeholder);
+    }
+
+    public static <T> SegmentedControl<T> segmented(List<SegmentedControl.Item<T>> items, @Nullable T initial) {
+        return new SegmentedControl<>(items, initial);
+    }
+
+    public static <T> ComboBox<T> comboBox(List<ComboBox.Item<T>> items, @Nullable T initial) {
+        return new ComboBox<>(items, initial);
+    }
+
+    public static Checkbox checkbox(boolean initial) {
+        return new Checkbox(initial);
+    }
+
+    public static Checkbox checkbox(String label, boolean initial) {
+        return new Checkbox(label, initial);
+    }
+
+    public static <T> NavRail<T> navRail(List<NavRail.Item<T>> items, @Nullable T initial) {
+        return new NavRail<>(items, initial);
+    }
+
+    public static <T> TabStrip<T> tabStrip(List<TabStrip.Tab<T>> tabs, @Nullable T initial) {
+        return new TabStrip<>(tabs, initial);
+    }
+
+    public static Badge badge(String text) {
+        return new Badge(text);
+    }
+
+    public static Badge badge(String text, Badge.Tone tone) {
+        return new Badge(text).tone(tone);
+    }
+
+    public static InfoBar infoBar(InfoBar.Tone tone, String title, @Nullable String message) {
+        return new InfoBar(tone, title, message);
+    }
+
+    public static SettingRow settingRow(String title) {
+        return new SettingRow(title);
+    }
+
+    public static SettingRow settingRow(String title, @Nullable String description) {
+        return new SettingRow(title, description);
+    }
+
+    public static SettingGroupCard settingGroup(String title) {
+        return new SettingGroupCard(title);
+    }
+
+    public static ModalDialog modalDialog(String title) {
+        return new ModalDialog(title);
+    }
+
+    public static Flyout flyout() {
+        return new Flyout();
+    }
+
+    public static KeybindRecorder keybindRecorder(@Nullable String bindingLabel) {
+        return new KeybindRecorder(bindingLabel);
+    }
+
+    public static ImageView image(@Nullable TextureHandle texture) {
+        return new ImageView(texture);
+    }
+
+    public static ProgressBar progressBar(double progress) {
+        return new ProgressBar(progress);
+    }
+
+    public static ProgressBar indeterminateProgressBar() {
+        return new ProgressBar(0.0).indeterminate(true);
+    }
+
+    public static EmptyState emptyState(IconId icon, String title, @Nullable String description) {
+        return new EmptyState(icon, title, description);
     }
 }

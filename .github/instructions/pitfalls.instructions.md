@@ -7,7 +7,9 @@ Every item below was hit and root-caused in real runs on Minecraft 26.3 (Vulkan 
 
 ## 1. Minecraft 26.3 Input (SDL 3.4 Breaking Change)
 - **DO NOT** compare raw `MouseButtonEvent.button()` against `0` for left click or use GLFW key constants (`256..298`).
-- **DO**: Minecraft 26.3 runs on **SDL 3.4**. `InputConstants.MOUSE_BUTTON_LEFT` is **`1`** (`MIDDLE = 2`, `RIGHT = 3`), `MOD_SHIFT` is **`3`**, and keys use USB HID scancodes (`KEY_RETURN = 40`, `KEY_ESCAPE = 41`, `KEY_TAB = 43`, `KEY_SPACE = 44`, `KEY_F7 = 64`, `KEY_F8 = 65`, `KEY_F9 = 66`, `KEY_UP = 82`, `KEY_DOWN = 81`, `KEY_LEFT = 80`, `KEY_RIGHT = 79`). Always route mouse & keyboard events through `InputMapper`, and always pass `InputConstants.MOUSE_BUTTON_LEFT` / `InputConstants.KEY_*` in Client GameTests.
+- **DO**: Minecraft 26.3 runs on **SDL 3.4**. `InputConstants.MOUSE_BUTTON_LEFT` is **`1`** (`MIDDLE = 2`, `RIGHT = 3`), `MOD_SHIFT` is **`3`**, `MOD_CONTROL` is **`192`**, and keys use USB HID scancodes (`KEY_RETURN = 40`, `KEY_ESCAPE = 41`, `KEY_BACKSPACE = 42`, `KEY_TAB = 43`, `KEY_SPACE = 44`, `KEY_F7 = 64`, `KEY_F8 = 65`, `KEY_F9 = 66`, `KEY_UP = 82`, `KEY_DOWN = 81`, `KEY_LEFT = 80`, `KEY_RIGHT = 79`, `KEY_LSHIFT = 225`). Always route mouse & keyboard events through `InputMapper`, and always pass `InputConstants.MOUSE_BUTTON_LEFT` / `InputConstants.KEY_*` in Client GameTests.
+- **DO NOT** call Fabric ClientGameTest `context.getInput().holdShift()` / `releaseShift()` in MC 26.3 — Fabric API's `TestInputImpl.holdShift()` still hardcodes GLFW `340` instead of SDL `InputConstants.KEY_LSHIFT` (`225`). Use `holdKey(InputConstants.KEY_LSHIFT)` / `releaseKey(InputConstants.KEY_LSHIFT)` and check `KeyCode.hasShift(coreMod) || minecraft.hasShiftDown()`.
+- **DO**: `TextInputManager.setTextInputArea(x0, y0, x1, y1)` expects GUI-scaled `(left, top, right, bottom)` (NOT width/height) and scales internally by `guiScale / pixelDensity`. For custom cursors, call `graphics.requestCursor(...)` inside `extractRenderState` because MC's `Gui` calls `graphics.applyCursor(window)` at frame end.
 
 ## 2. RenderPearl Dual-Backend Coordinate & Texture Orientation
 - **DO NOT** negate `proj.m11` under `if (zZeroToOne)` for offscreen 3D passes — that silently renders textures upside-down on OpenGL while looking upright on Vulkan.
@@ -32,9 +34,11 @@ Every item below was hit and root-caused in real runs on Minecraft 26.3 (Vulkan 
 - **DO NOT** close/recreate the FreeType `atlasView` mid-frame while earlier `TextGlyphRenderState` entries in the same frame still hold references to it; use explicit page ownership and defer old-page retirement until after frame submission.
 
 ## 6. Standalone Screen Replacement & Zero Panorama Flash
+- **DO NOT** call `extractBackground(graphics, mouseX, mouseY, partialTick)` inside `Screen.extractRenderState(...)` in MC 26.3 — `Screen.extractRenderStateWithTooltipAndSubtitles` ALREADY calls `extractBackground(...)` on its own stratum before `extractRenderState(...)`. Calling it twice triggers `IllegalStateException: Can only blur once per frame` inside `GuiRenderState.blurBeforeThisStratum`.
 - When replacing vanilla `TitleScreen`, extend `TitleScreen` (preserving `screen instanceof TitleScreen` for Fabric Client GameTest and third-party mods like Iris/ModMenu) without calling `super.init()` or `super.extractRenderState()`.
 - Intercept `Gui.setScreen(Screen)` at `@At("HEAD")` for **both** `screen.getClass() == TitleScreen.class` **and** `screen == null && !clientLevelTeardownInProgress && minecraft.level == null` (otherwise `Gui.setScreen(null)` instantiates a vanilla `TitleScreen` internally).
 - Intercept `Panorama.extractRenderState` globally (`PanoramaMixin`) so menu sub-screens and shutdown `ProgressScreen` frames never flash vanilla's oak/dirt panorama on exit.
 
-## 7. Layout (`taffy-java`) Quirk
-- When setting `.grow(n)` on a flex child, explicitly set `flexBasis = ZERO` when proportional widths are desired so intrinsic text lengths do not skew column proportions.
+## 7. Layout (`taffy-java`) & Scissor Quirk
+- When setting `.grow(n)` on a flex child, explicitly set `flexBasis = ZERO` when proportional widths are desired so intrinsic text lengths do not skew column proportions, and set `.minWidth(0f)` on flex text columns (with `.widthPercent(1f)` on child `Label`s) so long strings truncate with ellipsis rather than overflowing their container.
+- **DO NOT** pre-multiply `graphics.pose()` before calling `GuiGraphicsExtractor.enableScissor(x0, y0, x1, y1)` in MC 26.3 — `enableScissor` already transforms the rectangle by `graphics.pose()`. Pre-transforming scales clipping rects by `DESIGN_SCALE^2` (`0.25x`), silently clipping `ScrollArea` and `TextInput` content to the top-left quarter!

@@ -57,7 +57,7 @@ public final class RodelFontEngine {
 
     private static volatile RodelFontEngine instance;
 
-    private record FaceSet(FT_Face latin, ByteBuffer latinMem, FT_Face cjk, ByteBuffer cjkMem) {}
+    private record FaceSet(FT_Face latin, ByteBuffer latinMem, FT_Face cjk, ByteBuffer cjkMem, List<FT_Face> fallbacks) {}
     private record GlyphKey(int faceTag, int pixelSize, int codePoint) {}
     private record AtlasPage(int index, GpuTexture texture, GpuTextureView view) {}
     private record GlyphMetrics(
@@ -153,9 +153,11 @@ public final class RodelFontEngine {
         String windir = System.getenv("WINDIR");
         if (windir != null && !windir.isBlank()) {
             Path fontsDir = Path.of(windir, "Fonts");
-            FaceSet regular = loadFaceSet(fontsDir, "segoeui.ttf", "msyh.ttc");
-            FaceSet semibold = loadFaceSet(fontsDir, "seguisb.ttf", "msyhbd.ttc");
-            FaceSet bold = loadFaceSet(fontsDir, "segoeuib.ttf", "msyhbd.ttc");
+            List<FT_Face> regFallbacks = loadExtraFaces(fontsDir, "malgun.ttf", "seguisym.ttf");
+            List<FT_Face> boldFallbacks = loadExtraFaces(fontsDir, "malgunbd.ttf", "seguisym.ttf");
+            FaceSet regular = loadFaceSet(fontsDir, "segoeui.ttf", "msyh.ttc", regFallbacks);
+            FaceSet semibold = loadFaceSet(fontsDir, "seguisb.ttf", "msyhbd.ttc", boldFallbacks);
+            FaceSet bold = loadFaceSet(fontsDir, "segoeuib.ttf", "msyhbd.ttc", boldFallbacks);
             if (regular != null) {
                 faces.put(FontRole.UI_REGULAR, regular);
                 faces.put(FontRole.UI_SEMIBOLD, semibold != null ? semibold : regular);
@@ -172,7 +174,7 @@ public final class RodelFontEngine {
         }) {
             Path dir = Path.of(pair[0]);
             if (Files.isDirectory(dir)) {
-                FaceSet fallback = loadFaceSet(dir, pair[1], pair[2]);
+                FaceSet fallback = loadFaceSet(dir, pair[1], pair[2], List.of());
                 if (fallback != null) {
                     faces.put(FontRole.UI_REGULAR, fallback);
                     faces.put(FontRole.UI_SEMIBOLD, fallback);
@@ -181,6 +183,20 @@ public final class RodelFontEngine {
                 }
             }
         }
+    }
+
+    private List<FT_Face> loadExtraFaces(Path fontsDir, String... fileNames) {
+        List<FT_Face> loaded = new ArrayList<>();
+        for (String name : fileNames) {
+            ByteBuffer mem = readFontToDirectBuffer(fontsDir.resolve(name));
+            if (mem != null) {
+                FT_Face face = createTrackedFace(mem);
+                if (face != null) {
+                    loaded.add(face);
+                }
+            }
+        }
+        return List.copyOf(loaded);
     }
 
     private static ByteBuffer readResourceToDirectBuffer(String resourcePath) {
@@ -197,7 +213,7 @@ public final class RodelFontEngine {
         }
     }
 
-    private FaceSet loadFaceSet(Path fontsDir, String latinFile, String cjkFile) {
+    private FaceSet loadFaceSet(Path fontsDir, String latinFile, String cjkFile, List<FT_Face> fallbacks) {
         ByteBuffer latinMem = readFontToDirectBuffer(fontsDir.resolve(latinFile));
         ByteBuffer cjkMem = readFontToDirectBuffer(fontsDir.resolve(cjkFile));
         FT_Face latinFace = latinMem != null ? createTrackedFace(latinMem) : null;
@@ -209,7 +225,8 @@ public final class RodelFontEngine {
             latinFace != null ? latinFace : cjkFace,
             latinFace != null ? latinMem : cjkMem,
             cjkFace != null ? cjkFace : latinFace,
-            cjkFace != null ? cjkMem : latinMem
+            cjkFace != null ? cjkMem : latinMem,
+            fallbacks != null ? fallbacks : List.of()
         );
     }
 
@@ -570,6 +587,17 @@ public final class RodelFontEngine {
                 face = set.cjk();
                 glyphIndex = cjkIndex;
                 useCjk = true;
+            }
+        }
+        if (glyphIndex == 0) {
+            for (FT_Face fb : set.fallbacks()) {
+                int fbIndex = FreeType.FT_Get_Char_Index(fb, codePoint);
+                if (fbIndex != 0) {
+                    face = fb;
+                    glyphIndex = fbIndex;
+                    useCjk = codePoint >= 0x2E80;
+                    break;
+                }
             }
         }
         if (glyphIndex == 0 && codePoint != ' ') {

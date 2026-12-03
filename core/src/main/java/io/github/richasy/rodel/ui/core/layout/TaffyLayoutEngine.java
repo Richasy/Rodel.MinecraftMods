@@ -1,7 +1,9 @@
 package io.github.richasy.rodel.ui.core.layout;
 
+import dev.vfyjxf.taffy.geometry.TaffyPoint;
 import dev.vfyjxf.taffy.geometry.TaffySize;
 import dev.vfyjxf.taffy.style.AvailableSpace;
+import dev.vfyjxf.taffy.style.Overflow;
 import dev.vfyjxf.taffy.style.TaffyDimension;
 import dev.vfyjxf.taffy.style.TaffyStyle;
 import dev.vfyjxf.taffy.tree.Layout;
@@ -127,11 +129,16 @@ public final class TaffyLayoutEngine {
     }
 
     private NodeId buildNodeWithStyle(UiNode<?> node, TaffyStyle nodeStyle, TextMeasurer measurer) {
+        TaffyStyle resolvedStyle = nodeStyle;
+        if (node.clipsChildren() && nodeStyle.overflow.y == Overflow.VISIBLE) {
+            resolvedStyle = nodeStyle.copy();
+            resolvedStyle.overflow = new TaffyPoint<>(Overflow.HIDDEN, Overflow.HIDDEN);
+        }
         NodeId id;
         if (node.children().isEmpty()) {
             if (node.hasIntrinsicMeasure()) {
                 id = tree.newLeafWithMeasure(
-                    nodeStyle,
+                    resolvedStyle,
                     (known, available) -> {
                         Size2f knownSize = new Size2f(known.width, known.height);
                         LayoutConstraint constraint = new LayoutConstraint(
@@ -145,14 +152,14 @@ public final class TaffyLayoutEngine {
                     }
                 );
             } else {
-                id = tree.newLeaf(nodeStyle);
+                id = tree.newLeaf(resolvedStyle);
             }
         } else {
             NodeId[] childIds = new NodeId[node.children().size()];
             for (int i = 0; i < childIds.length; i++) {
                 childIds[i] = buildNode(node.children().get(i), measurer);
             }
-            id = tree.newWithChildren(nodeStyle, childIds);
+            id = tree.newWithChildren(resolvedStyle, childIds);
         }
         nodeIds.put(node, id);
         return id;

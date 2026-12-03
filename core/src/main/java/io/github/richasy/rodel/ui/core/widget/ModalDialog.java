@@ -1,0 +1,239 @@
+package io.github.richasy.rodel.ui.core.widget;
+
+import io.github.richasy.rodel.ui.core.input.UiContext;
+import io.github.richasy.rodel.ui.core.layout.FlexAlign;
+import io.github.richasy.rodel.ui.core.layout.Justify;
+import io.github.richasy.rodel.ui.core.layout.OverlayEntry;
+import io.github.richasy.rodel.ui.core.layout.UiNode;
+import io.github.richasy.rodel.ui.core.layout.UiRoot;
+import io.github.richasy.rodel.ui.core.scene.BevelStyle;
+import io.github.richasy.rodel.ui.core.scene.FontRole;
+import io.github.richasy.rodel.ui.core.scene.IconId;
+import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
+import io.github.richasy.rodel.ui.core.theme.SemanticPalette;
+import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Composable architectural desktop modal dialog hosting a header (optional icon, title, subtitle,
+ * close button), arbitrary body content, and primary/secondary/critical footer actions.
+ */
+public final class ModalDialog extends UiNode<ModalDialog> {
+    private String title;
+    private @Nullable String subtitle;
+    private @Nullable IconId icon;
+    private boolean showCloseButton = true;
+    private @Nullable UiNode<?> bodyNode;
+
+    private final List<ActionSpec> footerActions = new ArrayList<>();
+    private @Nullable UiRoot mountedRoot;
+    private @Nullable String mountedId;
+
+    private record ActionSpec(String label, BevelButton.Role role, @Nullable Runnable onClick, boolean dismissOnClick) {}
+
+    public ModalDialog(String title) {
+        this.title = title != null ? title : "";
+        column();
+        minWidth(380f);
+        maxWidth(560f);
+        rebuild();
+    }
+
+    public ModalDialog title(@Nullable String title) {
+        this.title = title != null ? title : "";
+        rebuild();
+        return this;
+    }
+
+    public ModalDialog subtitle(@Nullable String subtitle) {
+        this.subtitle = subtitle;
+        rebuild();
+        return this;
+    }
+
+    public ModalDialog icon(@Nullable IconId icon) {
+        this.icon = icon;
+        rebuild();
+        return this;
+    }
+
+    public ModalDialog closeButton(boolean showCloseButton) {
+        this.showCloseButton = showCloseButton;
+        rebuild();
+        return this;
+    }
+
+    public ModalDialog body(@Nullable UiNode<?> bodyNode) {
+        this.bodyNode = bodyNode;
+        rebuild();
+        return this;
+    }
+
+    public ModalDialog primaryAction(String label, @Nullable Runnable onClick) {
+        return primaryAction(label, onClick, true);
+    }
+
+    public ModalDialog primaryAction(String label, @Nullable Runnable onClick, boolean dismissOnClick) {
+        footerActions.add(new ActionSpec(label, BevelButton.Role.ACCENT, onClick, dismissOnClick));
+        rebuild();
+        return this;
+    }
+
+    public ModalDialog criticalAction(String label, @Nullable Runnable onClick) {
+        return criticalAction(label, onClick, true);
+    }
+
+    public ModalDialog criticalAction(String label, @Nullable Runnable onClick, boolean dismissOnClick) {
+        footerActions.add(new ActionSpec(label, BevelButton.Role.CRITICAL, onClick, dismissOnClick));
+        rebuild();
+        return this;
+    }
+
+    public ModalDialog secondaryAction(String label, @Nullable Runnable onClick) {
+        return secondaryAction(label, onClick, true);
+    }
+
+    public ModalDialog secondaryAction(String label, @Nullable Runnable onClick, boolean dismissOnClick) {
+        footerActions.add(new ActionSpec(label, BevelButton.Role.STANDARD, onClick, dismissOnClick));
+        rebuild();
+        return this;
+    }
+
+    public void dismiss() {
+        if (mountedRoot != null && mountedId != null) {
+            mountedRoot.overlays().dismiss(mountedId);
+        }
+    }
+
+    public OverlayEntry openOn(UiRoot root, String id, boolean lightDismiss, @Nullable Runnable onDismiss) {
+        Objects.requireNonNull(root, "root");
+        Objects.requireNonNull(id, "id");
+        this.mountedRoot = root;
+        this.mountedId = id;
+        return root.overlays().showModal(id, this, lightDismiss, () -> {
+            this.mountedRoot = null;
+            this.mountedId = null;
+            if (onDismiss != null) {
+                onDismiss.run();
+            }
+        });
+    }
+
+    private void rebuild() {
+        clearChildren();
+
+        Box header = new Box()
+            .row()
+            .widthPercent(1f)
+            .padding(18f, 14f, 14f, 14f)
+            .gap(12f)
+            .alignItems(FlexAlign.CENTER)
+            .justifyContent(Justify.SPACE_BETWEEN);
+
+        Box headerLeft = new Box().row().grow(1f).alignItems(FlexAlign.CENTER).gap(10f);
+        if (icon != null) {
+            headerLeft.add(new IconView(icon).iconSize(20f).shrink(0f).color(UiTheme::primary));
+        }
+        Box headerText = new Box().column().grow(1f).gap(2f);
+        headerText.add(new Label(title).fontRole(FontRole.UI_BOLD).fontSize(16f));
+        if (subtitle != null && !subtitle.isBlank()) {
+            headerText.add(new Label(subtitle).fontRole(FontRole.UI_REGULAR).fontSize(12.5f).muted());
+        }
+        headerLeft.add(headerText);
+        header.add(headerLeft);
+
+        if (showCloseButton) {
+            header.add(
+                new BevelButton("Close")
+                    .id("modal-close")
+                    .subtle()
+                    .leadingIcon(IconId.CLOSE)
+                    .iconOnly(true)
+                    .iconSize(15f)
+                    .tooltip("Close")
+                    .size(30f, 30f)
+                    .shrink(0f)
+                    .onClick(this::dismiss)
+            );
+        }
+        add(header);
+        add(new ModalDivider());
+
+        if (bodyNode != null) {
+            Box bodyWrapper = new Box()
+                .column()
+                .widthPercent(1f)
+                .padding(18f, 16f, 18f, 16f)
+                .children(bodyNode);
+            add(bodyWrapper);
+        }
+
+        if (!footerActions.isEmpty()) {
+            add(new ModalDivider());
+            Box footer = new Box()
+                .row()
+                .widthPercent(1f)
+                .padding(18f, 12f, 18f, 12f)
+                .gap(8f)
+                .alignItems(FlexAlign.CENTER)
+                .justifyContent(Justify.END);
+            for (ActionSpec spec : footerActions) {
+                BevelButton btn = new BevelButton(spec.label())
+                    .role(spec.role())
+                    .height(34f)
+                    .fontSize(13.5f)
+                    .horizontalPadding(16f)
+                    .onClick(() -> {
+                        if (spec.onClick() != null) {
+                            spec.onClick().run();
+                        }
+                        if (spec.dismissOnClick()) {
+                            dismiss();
+                        }
+                    });
+                footer.add(btn);
+            }
+            add(footer);
+        }
+    }
+
+    @Override
+    protected void render(SceneCanvas canvas, UiContext ctx) {
+        UiTheme theme = ctx.theme();
+        SemanticPalette sem = theme.semantics();
+        float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
+        if (!theme.isHighContrast()) {
+            canvas.shadow(bounds(), radius, 18f, 0f, 0f, 8f, theme.shadow(), false, false);
+        }
+        canvas.surface(
+            bounds(),
+            radius,
+            sem.popoverSurface(),
+            sem.popoverSurface(),
+            theme.isHighContrast() ? 1.5f : 1f,
+            sem.popoverBorder(),
+            BevelStyle.FLAT,
+            0,
+            0,
+            0
+        );
+    }
+
+    private static final class ModalDivider extends UiNode<ModalDivider> {
+        private ModalDivider() {
+            widthPercent(1f);
+            height(1f);
+        }
+
+        @Override
+        protected void render(SceneCanvas canvas, UiContext ctx) {
+            UiTheme theme = ctx.theme();
+            int col = theme.isHighContrast() ? theme.edge() : theme.semantics().divider();
+            canvas.surface(bounds(), 0f, col, col, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+        }
+    }
+}
