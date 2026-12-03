@@ -1,0 +1,7 @@
+{
+  "rodel_ui.title.tagline": "Pick up a block. Make this world yours.",
+  "rodel_ui.title.actions": "Explore & settings",
+  "rodel_ui.theme.light": "Switch to light theme",
+  "rodel_ui.theme.dark": "Switch to dark theme",
+  "rodel_ui.theme.error": "Could not save Rodel UI theme preference"
+}

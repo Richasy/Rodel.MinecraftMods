@@ -1,0 +1,229 @@
+package io.github.richasy.rodel.ui.core;
+
+import io.github.richasy.rodel.ui.core.input.InputMode;
+import io.github.richasy.rodel.ui.core.input.KeyCode;
+import io.github.richasy.rodel.ui.core.layout.UiRoot;
+import io.github.richasy.rodel.ui.core.motion.Easing;
+import io.github.richasy.rodel.ui.core.motion.SpringMotion;
+import io.github.richasy.rodel.ui.core.motion.SpringSpec;
+import io.github.richasy.rodel.ui.core.motion.ThemeTransition;
+import io.github.richasy.rodel.ui.core.motion.TweenMotion;
+import io.github.richasy.rodel.ui.core.scene.DrawCommand;
+import io.github.richasy.rodel.ui.core.scene.IconId;
+import io.github.richasy.rodel.ui.core.scene.RecordingCanvas;
+import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
+import io.github.richasy.rodel.ui.core.state.Signal;
+import io.github.richasy.rodel.ui.core.theme.RodelThemes;
+import io.github.richasy.rodel.ui.core.widget.BevelButton;
+import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.ScrollArea;
+import io.github.richasy.rodel.ui.core.widget.Slider;
+import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
+import io.github.richasy.rodel.ui.core.widget.Ui;
+import org.junit.jupiter.api.Test;
+
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+final class CoreFrameworkTest {
+
+    @Test
+    void layoutCachesUntilViewportOrTreeChanges() {
+        Box root = Ui.row().fillSize().padding(16f).gap(12f).children(
+            Ui.button("Play").id("play").height(48f).grow(1f),
+            Ui.button("Options").id("options").height(48f).grow(1f)
+        );
+        UiRoot ui = new UiRoot(root);
+        RecordingCanvas canvas = new RecordingCanvas();
+
+        ui.render(canvas, 800f, 600f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertEquals(1L, ui.layoutCount());
+
+        // Steady-state re-renders at identical size must not recompute Taffy layout.
+        ui.render(canvas, 800f, 600f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        ui.render(canvas, 800f, 600f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertEquals(1L, ui.layoutCount());
+
+        // Resizing triggers exactly one new layout pass.
+        ui.render(canvas, 1024f, 600f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertEquals(2L, ui.layoutCount());
+
+        var play = ui.findById("play").bounds();
+        var options = ui.findById("options").bounds();
+        assertEquals(16f, play.x(), 0.5f);
+        assertEquals(play.right() + 12f, options.x(), 0.5f);
+        assertEquals(play.width(), options.width(), 1f);
+    }
+
+    @Test
+    void pointerClickRequiresReleaseInsideAndKeyboardFocusRingRespectsInputMode() {
+        AtomicInteger clicks = new AtomicInteger();
+        BevelButton btn = Ui.accentButton("Singleplayer").id("sp").size(200f, 52f).onClick(clicks::incrementAndGet);
+        BevelButton second = Ui.button("Multiplayer").id("mp").size(200f, 52f);
+        UiRoot ui = new UiRoot(Ui.column().fillSize().padding(20f).gap(10f).children(btn, second));
+        RecordingCanvas canvas = new RecordingCanvas();
+
+        ui.render(canvas, 600f, 400f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        float cx = btn.bounds().x() + 50f;
+        float cy = btn.bounds().y() + 20f;
+
+        // Press inside, drag outside and release: click must NOT fire.
+        assertTrue(ui.pointerDown(cx, cy, 0));
+        assertTrue(btn.isPressed());
+        ui.pointerUp(550f, 350f, 0);
+        assertFalse(btn.isPressed());
+        assertEquals(0, clicks.get());
+
+        // Press and release inside: click fires, and pointer mode must NOT paint a FocusRing.
+        assertTrue(ui.pointerDown(cx, cy, 0));
+        assertTrue(ui.pointerUp(cx, cy, 0));
+        assertEquals(1, clicks.get());
+        canvas.clear();
+        ui.render(canvas, 600f, 400f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(canvas.commands().stream().noneMatch(DrawCommand.FocusRing.class::isInstance));
+
+        // Tabbing switches to KEYBOARD mode and paints FocusRing on the next button.
+        assertTrue(ui.keyDown(KeyCode.TAB, 0));
+        assertEquals(InputMode.KEYBOARD, ui.inputMode());
+        assertSame(second, ui.focusedNode());
+        canvas.clear();
+        ui.render(canvas, 600f, 400f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertEquals(1, canvas.commands().stream().filter(DrawCommand.FocusRing.class::isInstance).count());
+
+        // Shift+Tab returns focus to first button and Enter triggers click.
+        assertTrue(ui.keyDown(KeyCode.TAB, KeyCode.MOD_SHIFT));
+        assertSame(btn, ui.focusedNode());
+        assertTrue(ui.keyDown(KeyCode.ENTER, 0));
+        assertEquals(2, clicks.get());
+    }
+
+    @Test
+    void tooltipPolicySuppressesFullTextButtonsAndShowsForIconOnlyAndTruncated() {
+        BevelButton fullBtn = Ui.button("Play").id("full").size(160f, 44f).tooltip("Play");
+        BevelButton iconBtn = Ui.iconButton(IconId.SETTINGS, "Settings").id("icon").size(44f, 44f);
+        BevelButton narrowBtn = Ui.button("Very Long Translated Button Caption That Must Truncate")
+            .id("narrow").size(80f, 44f);
+
+        UiRoot ui = new UiRoot(Ui.row().fillSize().padding(20f).gap(12f).children(fullBtn, iconBtn, narrowBtn));
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 600f, 200f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        // Hover full-text button -> no NextStratum tooltip emitted.
+        ui.pointerMoved(fullBtn.bounds().x() + 10f, fullBtn.bounds().y() + 10f);
+        canvas.clear();
+        ui.render(canvas, 600f, 200f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(canvas.commands().stream().noneMatch(DrawCommand.NextStratum.class::isInstance));
+
+        // Hover icon-only button -> top-stratum tooltip emitted.
+        ui.pointerMoved(iconBtn.bounds().x() + 10f, iconBtn.bounds().y() + 10f);
+        canvas.clear();
+        ui.render(canvas, 600f, 200f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(canvas.commands().stream().anyMatch(DrawCommand.NextStratum.class::isInstance));
+
+        // Hover truncated label button -> top-stratum tooltip emitted with full label.
+        ui.pointerMoved(narrowBtn.bounds().x() + 10f, narrowBtn.bounds().y() + 10f);
+        canvas.clear();
+        ui.render(canvas, 600f, 200f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(canvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Text t && t.text().startsWith("Very Long") && t.size() == 12f
+        ));
+    }
+
+    @Test
+    void toggleSliderScrollAndReactiveSignalWorkCleanly() {
+        AtomicBoolean toggled = new AtomicBoolean(false);
+        ToggleSwitch sw = Ui.toggle(false).onChange(toggled::set);
+        AtomicReference<Double> sliderVal = new AtomicReference<>(0.25);
+        Slider slider = Ui.slider(0.25).width(200f).onChange(sliderVal::set);
+
+        ScrollArea scroller = Ui.scrollArea().size(240f, 100f).gap(8f);
+        for (int i = 0; i < 6; i++) {
+            scroller.add(Ui.button("Item " + i).height(36f).widthPercent(1f));
+        }
+
+        UiRoot ui = new UiRoot(Ui.column().fillSize().padding(16f).gap(12f).children(sw, slider, scroller));
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 400f, 400f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        // Toggle via click.
+        ui.pointerDown(sw.bounds().x() + 10f, sw.bounds().y() + 10f, 0);
+        ui.pointerUp(sw.bounds().x() + 10f, sw.bounds().y() + 10f, 0);
+        assertTrue(sw.isChecked());
+        assertTrue(toggled.get());
+
+        // Slider drag towards right edge increases value.
+        ui.pointerDown(slider.bounds().right() - 10f, slider.bounds().y() + 14f, 0);
+        ui.pointerUp(slider.bounds().right() - 10f, slider.bounds().y() + 14f, 0);
+        assertTrue(sliderVal.get() > 0.9);
+
+        // ScrollArea scrolls downward and shifts child bounds.
+        float firstYBefore = scroller.children().getFirst().bounds().y();
+        assertTrue(scroller.maxScrollY() > 0f);
+        assertTrue(ui.mouseScrolled(scroller.bounds().x() + 20f, scroller.bounds().y() + 20f, 0.0, -1.0));
+        assertTrue(scroller.scrollY() > 0f);
+        assertTrue(scroller.children().getFirst().bounds().y() < firstYBefore);
+
+        // Signal deduplication and AnimatedFloat instant snap in HighContrast.
+        Signal<String> sig = new Signal<>("a");
+        AtomicInteger notifications = new AtomicInteger();
+        sig.subscribe(v -> notifications.incrementAndGet());
+        assertFalse(sig.set("a"));
+        assertTrue(sig.set("b"));
+        assertEquals(1, notifications.get());
+
+        SpringMotion spring = new SpringMotion(0f, SpringSpec.SNAPPY);
+        spring.setTarget(1f);
+        spring.advance(0.016f, RodelThemes.HIGH_CONTRAST.isHighContrast());
+        assertEquals(1f, spring.value(), 1e-4f);
+        assertFalse(spring.isActive());
+    }
+
+    @Test
+    void motionEngineAnimatesVisualTransformsAndThemeCrossFadeWithoutRecomputingLayout() {
+        var card = Ui.panel().id("card").size(240f, 120f);
+        UiRoot ui = new UiRoot(Ui.column().fillSize().padding(24f).children(card));
+        ui.setTheme(RodelThemes.DARK);
+        ui.motion().animateEntrance(card, 0f, 16f, 0.25f, 0f);
+        ui.transitionTheme(RodelThemes.LIGHT, 0.20f);
+
+        RecordingCanvas canvas = new RecordingCanvas();
+        // Frame 1: mid-entrance & mid-theme-transition -> emits PushTransform and interpolated theme.
+        ui.render(canvas, 800f, 600f, 0.05f, TextMeasurer.MONOSPACE_TEST);
+        assertEquals(1L, ui.layoutCount());
+        assertTrue(ui.isAnimating());
+        assertTrue(canvas.commands().stream().anyMatch(DrawCommand.PushTransform.class::isInstance));
+        assertNotEquals(RodelThemes.DARK.ink(), ui.theme().ink());
+        assertNotEquals(RodelThemes.LIGHT.ink(), ui.theme().ink());
+
+        // Advance until all animations settle: layoutCount MUST remain 1 (motion never dirties layout!).
+        for (int i = 0; i < 30; i++) {
+            canvas.clear();
+            ui.render(canvas, 800f, 600f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        }
+        assertEquals(1L, ui.layoutCount());
+        assertFalse(ui.isAnimating());
+        assertEquals(RodelThemes.LIGHT, ui.theme());
+        assertTrue(card.visual().isIdentity());
+
+        // Verify TweenMotion delay + easing monotonicity using realistic frame steps.
+        TweenMotion tween = new TweenMotion(0f);
+        tween.start(0f, 100f, 0.2f, 0.1f, Easing.FLUENT_DECELERATE);
+        tween.advance(0.05f, false);
+        assertEquals(0f, tween.value(), 1e-3f);
+        tween.advance(0.1f, false);
+        tween.advance(0.05f, false);
+        assertTrue(tween.value() > 50f && tween.value() < 100f);
+        tween.advance(0.1f, false);
+        tween.advance(0.05f, false);
+        assertEquals(100f, tween.value(), 1e-3f);
+
+        // Verify ThemeTransition snaps immediately into High Contrast.
+        ThemeTransition transition = new ThemeTransition(RodelThemes.DARK);
+        transition.transitionTo(RodelThemes.HIGH_CONTRAST, 0.3f, false);
+        assertFalse(transition.isActive());
+        assertEquals(RodelThemes.HIGH_CONTRAST, transition.current());
+    }
+}
