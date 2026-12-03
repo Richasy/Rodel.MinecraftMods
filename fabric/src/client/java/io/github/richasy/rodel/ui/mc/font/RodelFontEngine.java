@@ -61,7 +61,7 @@ public final class RodelFontEngine {
     private long ftLibrary;
     private final Map<FontRole, FaceSet> faces = new EnumMap<>(FontRole.class);
     private final Map<GlyphKey, GlyphMetrics> cache = new HashMap<>();
-    private final Map<Long, Float> ascenderCache = new HashMap<>();
+    private final Map<Long, float[]> opticalSpanCache = new HashMap<>();
 
     private GpuTexture atlasTexture;
     private GpuTextureView atlasView;
@@ -264,12 +264,16 @@ public final class RodelFontEngine {
         }
         int pxSize = toPixelSize(logicalSize, deviceScale);
         FaceSet set = faces.getOrDefault(role, faces.get(FontRole.UI_REGULAR));
-        float ascenderPx = queryAscender(role, set.latin(), pxSize);
+        boolean hasCjk = containsCjk(text);
+        float[] span = queryOpticalSpan(role, set, pxSize, hasCjk);
+        float capTopPx = span[0];
+        float descBotPx = span[1];
         float invScale = 1f / deviceScale;
 
-        // Baseline aligned optically inside the logical line box.
+        // Center the real optical ink span [baseline - capTop, baseline + descBot] dead-center inside [y, y + lineH]!
         float lineH = lineHeight(role, logicalSize);
-        float baselineY = y + (lineH - pxSize * invScale) * 0.5f + ascenderPx * invScale;
+        float boxCenterPx = (y + lineH * 0.5f) * deviceScale;
+        float baselinePx = Math.round(boxCenterPx + (capTopPx - descBotPx) * 0.5f);
         float cursorPx = Math.round(x * deviceScale);
 
         List<TextGlyphRenderState.GlyphQuad> quads = new ArrayList<>(text.length());
@@ -291,7 +295,7 @@ public final class RodelFontEngine {
             }
             if (g.width() > 0 && g.height() > 0) {
                 float gx0 = (Math.round(cursorPx) + g.bearingX()) * invScale;
-                float gy0 = (Math.round(baselineY * deviceScale) - g.bearingY()) * invScale;
+                float gy0 = (baselinePx - g.bearingY()) * invScale;
                 float gx1 = gx0 + g.width() * invScale;
                 float gy1 = gy0 + g.height() * invScale;
                 quads.add(new TextGlyphRenderState.GlyphQuad(gx0, gy0, gx1, gy1, g.u0(), g.v0(), g.u1(), g.v1()));
@@ -328,19 +332,46 @@ public final class RodelFontEngine {
         ));
     }
 
-    private float queryAscender(FontRole role, FT_Face face, int pxSize) {
-        long key = ((long) role.ordinal() << 16) | pxSize;
-        Float cached = ascenderCache.get(key);
+    private static boolean containsCjk(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= 0x2E80) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Measures exact physical pixel cap-top and descender-bottom from representative glyphs
+     * ('中' for CJK runs, 'H' for Latin runs) so icons and text align to 0.0px optically.
+     */
+    private float[] queryOpticalSpan(FontRole role, FaceSet set, int pxSize, boolean cjk) {
+        long key = ((long) role.ordinal() << 20) | ((long) pxSize << 1) | (cjk ? 1L : 0L);
+        float[] cached = opticalSpanCache.get(key);
         if (cached != null) {
             return cached;
         }
-        FreeType.FT_Set_Pixel_Sizes(face, 0, pxSize);
-        float asc = face.size().metrics().ascender() / 64f;
-        if (asc <= 0f) {
-            asc = pxSize * 0.82f;
+        FT_Face face = cjk ? set.cjk() : set.latin();
+        int sampleCp = cjk ? '中' : 'H';
+        int idx = FreeType.FT_Get_Char_Index(face, sampleCp);
+        float top = pxSize * 0.74f;
+        float bot = cjk ? pxSize * 0.12f : 0f;
+        if (idx != 0) {
+            FreeType.FT_Set_Pixel_Sizes(face, 0, pxSize);
+            if (FreeType.FT_Load_Glyph(face, idx, LOAD_FLAGS) == 0) {
+                FT_GlyphSlot slot = face.glyph();
+                int bTop = slot.bitmap_top();
+                int bRows = slot.bitmap().rows();
+                if (bRows > 0) {
+                    top = bTop;
+                    bot = Math.max(0, bRows - bTop);
+                }
+            }
         }
-        ascenderCache.put(key, asc);
-        return asc;
+        float[] span = new float[] {top, bot};
+        opticalSpanCache.put(key, span);
+        return span;
     }
 
     private float queryKerning(FT_Face face, int pxSize, int leftGlyph, int rightGlyph) {
@@ -459,6 +490,6 @@ public final class RodelFontEngine {
             atlasTexture = null;
         }
         cache.clear();
-        ascenderCache.clear();
+        opticalSpanCache.clear();
     }
 }

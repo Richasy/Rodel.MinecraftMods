@@ -252,17 +252,9 @@ public final class RenderPearlCanvas implements SceneCanvas {
         if (view == null) {
             return;
         }
+        // Render crisp 3x SSAA 3D stone wordmark directly without blurry offset double-image!
         Rect r = pt.bounds();
         ScreenRectangle scissor = graphics.scissorStack.peek();
-        if (!pt.highContrast()) {
-            // Soft cast silhouette shadow beneath the sculpted 3D title for crisp separation on bright skies.
-            Rect shadowRect = new Rect(r.x() + 2f, r.y() + 8f, r.width(), r.height());
-            int shadowTint = applyOpacity(pt.lightTheme() ? 0x58141A1E : 0x88020608);
-            PosterTitleBlitState shadowState = PosterTitleBlitState.create(graphics.pose(), shadowRect, shadowTint, view, scissor);
-            if (shadowState != null) {
-                graphics.guiRenderState.addGuiElement(shadowState);
-            }
-        }
         int mainTint = applyOpacity(0xFFFFFFFF);
         PosterTitleBlitState mainState = PosterTitleBlitState.create(graphics.pose(), r, mainTint, view, scissor);
         if (mainState != null) {

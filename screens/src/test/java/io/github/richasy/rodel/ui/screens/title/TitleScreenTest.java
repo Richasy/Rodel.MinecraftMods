@@ -63,11 +63,9 @@ final class TitleScreenTest {
                     ui.render(canvas, size[0], size[1], 0.016f, TextMeasurer.MONOSPACE_TEST);
                 }
 
-                // Every variant emits our real-time 3D sculpted stone poster title & real Acrylic panels.
+                // Every variant emits our real-time 3D sculpted stone poster title.
                 assertTrue(canvas.commands().stream().anyMatch(DrawCommand.PosterTitle3D.class::isInstance),
                     variant + " missing PosterTitle3D at " + size[0] + "x" + size[1]);
-                assertTrue(canvas.commands().stream().anyMatch(DrawCommand.Acrylic.class::isInstance),
-                    variant + " missing Acrylic frosted panel at " + size[0] + "x" + size[1]);
 
                 // Zero overlap between the 3D poster title and the primary command surface.
                 Rect poster = ui.findById("title-3d-poster").bounds();
@@ -91,7 +89,7 @@ final class TitleScreenTest {
 
     @Test
     void highContrastAndInspectorWorkAcrossVariants() {
-        TitleScreenState state = sampleState(TitleLayoutVariant.AETHER_CHRONICLE, new AtomicInteger());
+        TitleScreenState state = sampleState(TitleLayoutVariant.MONUMENT_CENTER, new AtomicInteger());
         Box root = TitleScreenView.compose(state, 1280f, 720f);
         UiRoot ui = new UiRoot(root);
         ui.setTheme(RodelThemes.HIGH_CONTRAST);

@@ -61,8 +61,8 @@ public final class Ui {
         return new AtmosphereNode();
     }
 
-    public static GameButton gameButton(String label) {
-        return new GameButton(label);
+    public static EditorialButton editorialButton(String label) {
+        return new EditorialButton(label);
     }
 
     public static BevelButton iconButton(IconId icon, String tooltip) {

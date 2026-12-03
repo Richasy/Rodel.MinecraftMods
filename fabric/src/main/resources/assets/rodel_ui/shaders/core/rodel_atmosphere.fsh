@@ -38,44 +38,27 @@ float particleLayer(vec2 coord, float time, float scale, float speed, vec2 parOf
 }
 
 void main() {
-    float time = atmosParams.x;
     float aspect = max(0.5, atmosParams.y);
     float mode = atmosParams.z;
     vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
 
-    // 1. Deep cinematic framing vignette + subtle directional mood gradient.
-    float distCenter = length(p * vec2(0.82, 1.05));
-    float vignette = smoothstep(0.32, 1.18, distCenter);
-    float bottomShade = smoothstep(0.42, 1.0, uv.y) * 0.58;
-    float topShade = smoothstep(0.30, 0.0, uv.y) * 0.34;
-    float leftShade = (mode > 0.5 && mode < 1.5) ? smoothstep(0.52, 0.0, uv.x) * 0.78 : 0.0;
+    // Restrained, gallery-grade photographic scrims — preserves natural Minecraft world colors
+    // while giving editorial typography effortless legibility (zero neon lasers, zero particle spam!).
+    float distCenter = length(p * vec2(0.75, 0.98));
+    float vignette = smoothstep(0.38, 1.25, distCenter) * 0.42;
 
-    float darkAlpha = clamp(vignette * 0.62 + bottomShade + topShade + leftShade, 0.0, 0.88) * tintColor.a;
-    vec3 baseCol = tintColor.rgb;
-
-    // 2. Hero atmospheric radial halo behind the 3D MINECRAFT poster title + diagonal god-rays.
-    vec2 heroCenter = (mode > 0.5 && mode < 1.5) ? vec2(0.24 * aspect, -0.14) : vec2(0.0, -0.22);
-    float heroDist = length(p - heroCenter);
-    float heroHalo = exp(-heroDist * 2.4) * 0.32;
-    float rayAngle = atan(p.y + 0.55, p.x * 0.7);
-    float sunRays = pow(0.5 + 0.5 * sin(rayAngle * 7.0 + time * 0.25), 4.0) * smoothstep(0.95, 0.0, uv.y) * 0.08;
-
-    // 3. Subtle geometric cyber grid accent strictly in Obsidian Prism mode (mode == 1).
-    float cyberAccent = 0.0;
-    if (mode > 0.5 && mode < 1.5) {
-        float diagLine = abs((uv.x * 1.15 - uv.y * 0.28) - 0.315);
-        cyberAccent = smoothstep(0.0035, 0.0, diagLine) * 0.75 + exp(-diagLine * 55.0) * 0.16;
+    float directional = 0.0;
+    if (mode < 0.5) {
+        // Mode 0 (MONUMENT_CENTER): soft bottom & top theatrical framing, open luminous center sky.
+        directional = smoothstep(0.45, 1.0, uv.y) * 0.68 + smoothstep(0.24, 0.0, uv.y) * 0.22;
+    } else if (mode < 1.5) {
+        // Mode 1 (SWISS_EDITORIAL): smooth soft-feathered left editorial veil fading cleanly to 0 by x=0.52.
+        directional = smoothstep(0.54, 0.0, uv.x) * 0.80 + smoothstep(0.78, 1.0, uv.y) * 0.18;
+    } else {
+        // Mode 2 (GALLERY_STAGE): almost completely untouched upper gallery vista, subtle bottom grounding.
+        directional = smoothstep(0.68, 1.0, uv.y) * 0.42 + smoothstep(0.20, 0.0, uv.y) * 0.16;
     }
 
-    // 4. Multi-depth floating glowing fireflies / ember motes!
-    vec2 coord = vec2(uv.x * aspect, uv.y);
-    float p1 = particleLayer(coord, time, 6.5, 0.11, parallax * 0.14);
-    float p2 = particleLayer(coord + vec2(3.7, 1.9), time, 11.0, 0.17, parallax * 0.26) * 0.75;
-    float sparks = clamp(p1 + p2, 0.0, 1.3);
-
-    vec3 glowColor = accentRgb * (heroHalo + sunRays + cyberAccent) + mix(accentRgb, vec3(1.0, 0.96, 0.82), 0.55) * sparks * 0.85;
-    float outAlpha = clamp(darkAlpha + (heroHalo + sunRays + cyberAccent + sparks * 0.65) * 0.55, 0.0, 0.94);
-
-    vec3 finalRgb = mix(baseCol, glowColor / max(0.25, outAlpha), clamp((heroHalo + cyberAccent + sparks) * 0.7, 0.0, 0.92));
-    fragColor = vec4(clamp(finalRgb, 0.0, 1.0), outAlpha) * ColorModulator;
+    float alpha = clamp(vignette + directional, 0.0, 0.86) * tintColor.a;
+    fragColor = vec4(tintColor.rgb, alpha) * ColorModulator;
 }

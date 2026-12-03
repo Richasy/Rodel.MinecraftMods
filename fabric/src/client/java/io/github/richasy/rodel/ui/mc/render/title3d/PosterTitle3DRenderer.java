@@ -28,8 +28,8 @@ import java.util.OptionalDouble;
  */
 public final class PosterTitle3DRenderer {
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI-Poster3D");
-    public static final int TARGET_WIDTH = 1600;
-    public static final int TARGET_HEIGHT = 480;
+    public static final int TARGET_WIDTH = 2400;
+    public static final int TARGET_HEIGHT = 640;
     private static final Vector4f CLEAR_TRANSPARENT = new Vector4f(0f, 0f, 0f, 0f);
 
     private static volatile PosterTitle3DRenderer instance;
@@ -94,19 +94,22 @@ public final class PosterTitle3DRenderer {
         GpuDevice device = RenderSystem.getDevice();
         boolean zZeroToOne = device.getDeviceInfo() != null && device.getDeviceInfo().isZZeroToOne();
 
-        // Monumental low-angle upward hero perspective showcasing deep 3D underside extrusion like key-art posters!
+        // Exact low-angle upward hero perspective matching reference Minecraft key art:
+        // positive X pitch tilts the top slightly back and reveals the dramatic 3D extruded undersides
+        // sweeping downward and inward toward the vanishing point!
         float aspect = (float) TARGET_WIDTH / (float) TARGET_HEIGHT;
-        Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(31.0), aspect, 1.0f, 180.0f, zZeroToOne);
+        Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(30.0), aspect, 1.0f, 180.0f, zZeroToOne);
         if (zZeroToOne) {
             proj.m11(-proj.m11());
         }
 
-        float floatY = reqHighContrast ? 0f : (float) Math.sin(reqTime * 1.15f) * 0.16f;
-        float yaw = reqHighContrast ? 0f : reqParallaxX * 0.12f;
-        float pitch = reqHighContrast ? 0.16f : (0.19f + reqParallaxY * 0.055f);
+        float floatY = reqHighContrast ? 0f : (float) Math.sin(reqTime * 0.9f) * 0.08f;
+        float yaw = reqHighContrast ? 0f : reqParallaxX * 0.065f;
+        // Negative X pitch tilts the top back and reveals the monumental 3D underside extrusion!
+        float pitch = reqHighContrast ? -0.22f : (-0.26f + reqParallaxY * 0.035f);
 
         Matrix4f modelView = new Matrix4f()
-            .translate(0f, -1.65f + floatY, -34.5f)
+            .translate(0f, 0.55f + floatY, -36.0f)
             .rotateX(pitch)
             .rotateY(yaw);
 

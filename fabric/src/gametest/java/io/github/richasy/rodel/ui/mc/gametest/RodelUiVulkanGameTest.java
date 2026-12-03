@@ -68,62 +68,62 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         double scaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
         double scaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
 
-        // 2. Capture Proposal 1 — AETHER_CHRONICLE (Frameless Chamfered Emerald Fantasy RPG).
+        // 2. Capture Proposal 1 — MONUMENT_CENTER (Centered Editorial Poster + Pure Typo Nav).
         context.runOnClient(mc -> {
             adapter.setThemeMode(ThemeMode.DARK, true);
-            adapter.setLayoutVariant(TitleLayoutVariant.AETHER_CHRONICLE, true);
+            adapter.setLayoutVariant(TitleLayoutVariant.MONUMENT_CENTER, true);
         });
         context.getInput().setCursorPos(640, 320);
         waitUntilSettled(context);
-        Path s1 = context.takeScreenshot("01_aether_chronicle_zh");
+        Path s1 = context.takeScreenshot("01_monument_center_zh");
         LOGGER.info("Captured: {}", s1);
 
-        // Hover Multiplayer to showcase floating chamfered frosted glow + lift.
-        Rect mpA = context.computeOnClient(mc -> adapter.uiRoot().findById("multiplayer").bounds());
+        // Hover Realms typographic link to showcase smooth expanding bottom hairline + optical alignment.
+        Rect realmsA = context.computeOnClient(mc -> adapter.uiRoot().findById("realms").bounds());
         context.getInput().setCursorPos(
-            (mpA.x() + mpA.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
-            (mpA.y() + mpA.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
+            (realmsA.x() + realmsA.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
+            (realmsA.y() + realmsA.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
         );
         context.waitTicks(8);
-        Path s1h = context.takeScreenshot("02_aether_chronicle_hover_zh");
+        Path s1h = context.takeScreenshot("02_monument_center_hover_zh");
         LOGGER.info("Captured: {}", s1h);
 
-        // 3. Capture Proposal 2 — OBSIDIAN_PRISM (Asymmetrical Cyber-Obsidian Diagonal Prism + Numbered Blades).
-        context.runOnClient(mc -> adapter.setLayoutVariant(TitleLayoutVariant.OBSIDIAN_PRISM, false));
+        // 3. Capture Proposal 2 — SWISS_EDITORIAL (Left Large-Type Editorial Column + Open Right 3D Title Vista).
+        context.runOnClient(mc -> adapter.setLayoutVariant(TitleLayoutVariant.SWISS_EDITORIAL, false));
         context.getInput().setCursorPos(920, 340);
         waitUntilSettled(context);
-        Path s2 = context.takeScreenshot("03_obsidian_prism_zh");
+        Path s2 = context.takeScreenshot("03_swiss_editorial_zh");
         LOGGER.info("Captured: {}", s2);
 
-        // Hover 02 Multiplayer blade to showcase neon slide-right + energy blade glow!
+        // Hover Multiplayer vertical editorial link to showcase crisp 3px left bar + gentle +5px slide!
         Rect mpB = context.computeOnClient(mc -> adapter.uiRoot().findById("multiplayer").bounds());
         context.getInput().setCursorPos(
             (mpB.x() + mpB.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
             (mpB.y() + mpB.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
         );
         context.waitTicks(8);
-        Path s2h = context.takeScreenshot("04_obsidian_prism_hover_zh");
+        Path s2h = context.takeScreenshot("04_swiss_editorial_hover_zh");
         LOGGER.info("Captured: {}", s2h);
 
-        // 4. Capture Proposal 3 — GOLDEN_RELIC (Warm Twilight Amber & Gilded Octagonal Relic Altar).
-        context.runOnClient(mc -> adapter.setLayoutVariant(TitleLayoutVariant.GOLDEN_RELIC, false));
+        // 4. Capture Proposal 3 — GALLERY_STAGE (82% Unobstructed Gallery Vista + Sleek 68px Frosted Bottom Bar).
+        context.runOnClient(mc -> adapter.setLayoutVariant(TitleLayoutVariant.GALLERY_STAGE, false));
         context.getInput().setCursorPos(640, 300);
         waitUntilSettled(context);
-        Path s3 = context.takeScreenshot("05_golden_relic_zh");
+        Path s3 = context.takeScreenshot("05_gallery_stage_zh");
         LOGGER.info("Captured: {}", s3);
 
-        // Hover Realms relic card.
-        Rect rC = context.computeOnClient(mc -> adapter.uiRoot().findById("realms").bounds());
+        // Hover Options link on bottom bar.
+        Rect optC = context.computeOnClient(mc -> adapter.uiRoot().findById("options").bounds());
         context.getInput().setCursorPos(
-            (rC.x() + rC.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
-            (rC.y() + rC.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
+            (optC.x() + optC.width() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleX,
+            (optC.y() + optC.height() * 0.5) * TitleScreenAdapter.DESIGN_SCALE * scaleY
         );
         context.waitTicks(8);
-        Path s3h = context.takeScreenshot("06_golden_relic_hover_zh");
+        Path s3h = context.takeScreenshot("06_gallery_stage_hover_zh");
         LOGGER.info("Captured: {}", s3h);
 
         // 5. Verify real Options button navigation back & forth cleanly!
-        context.runOnClient(mc -> adapter.setLayoutVariant(TitleLayoutVariant.AETHER_CHRONICLE, true));
+        context.runOnClient(mc -> adapter.setLayoutVariant(TitleLayoutVariant.MONUMENT_CENTER, true));
         waitUntilSettled(context);
         Rect optionsBounds = context.computeOnClient(mc -> adapter.uiRoot().findById("options").bounds());
         context.getInput().setCursorPos(
@@ -141,7 +141,7 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         if (!Files.exists(RodelUiConfig.configPath())) {
             throw new AssertionError("Expected persisted config at " + RodelUiConfig.configPath());
         }
-        LOGGER.info("ALL v0.3 AAA Game Menu Vulkan E2E checks & 6 real screenshots passed cleanly!");
+        LOGGER.info("ALL v0.4 Typography-First Vulkan E2E checks & 6 real screenshots passed cleanly!");
     }
 
     private static void waitUntilSettled(ClientGameTestContext context) {

@@ -36,46 +36,76 @@ void main() {
     vec3 H = normalize(L + V);
 
     float matId = matInfo.x;
-    vec3 albedo = baseColor.rgb;
-
-    if (matId < 0.5) {
-        // Front chiseled poster stone: crisp pixel-art grain + subtle horizontal masonry strata.
-        vec2 pCell = floor(worldPos.xy * 1.80);
-        float pGrain = (hash21(pCell) - 0.5) * 0.08;
-        albedo = clamp(albedo + vec3(pGrain), 0.0, 1.0);
-    } else if (matId < 1.5) {
-        // Bright crisp top rim highlight bevel.
-        albedo = min(vec3(1.0), albedo * 1.15);
-    } else if (matId < 2.5) {
-        // Deep sculpted underside/side extrusion with dramatic depth darkening (sweeping into dark stone shadow!).
-        float depthFade = clamp(1.0 + worldPos.z * 0.075, 0.22, 1.0);
-        float ribBand = 0.92 + 0.08 * sin(worldPos.z * 2.2);
-        albedo *= depthFade * ribBand;
-    } else if (matId < 3.5) {
-        // Pitch-dark obsidian outer poster contour border (crisp contrast silhouette!).
-        fragColor = vec4(vec3(0.055, 0.068, 0.088), 1.0);
+    if (matId > 2.5 && matId < 3.5) {
+        // Crisp dark obsidian contact contour & Creeper cutout.
+        fragColor = vec4(vec3(0.055, 0.050, 0.048), 1.0);
         return;
-    } else if (matId < 4.5) {
-        // Bold golden-ivory JAVA EDITION lettering.
-        albedo *= 1.08;
-    } else {
-        // Glowing emerald/gold subtitle rim accent.
-        albedo *= 1.12;
     }
 
+    vec3 albedo = baseColor.rgb;
+    float fw = max(length(fwidth(worldPos.xy)), 0.015);
+
+    if (matId < 0.5) {
+        // Clean warm light-stone front face with crisp analytical fwidth chiseled masonry stone joints
+        // matching classic Minecraft promotional title stone carving (zero muddy speckle!).
+        float vertGrad = clamp((worldPos.y + 1.6) / 6.8, 0.0, 1.0);
+        albedo *= mix(0.89, 1.08, vertGrad);
+
+        // Staggered chiseled ashlar stone masonry courses (clean straight grooves + 1px sunlit catch bevel).
+        float courseH = 1.95;
+        float rowIdx = floor(worldPos.y / courseH);
+        float rowLocalY = fract(worldPos.y / courseH) * courseH;
+        float brickW = 3.2 + hash21(vec2(rowIdx, 7.1)) * 1.6;
+        float offsetX = hash21(vec2(rowIdx, 3.7)) * brickW;
+        float colIdx = floor((worldPos.x + offsetX) / brickW);
+        float colLocalX = fract((worldPos.x + offsetX) / brickW) * brickW;
+
+        // Per-slab subtle warm/cool stone block tone variation.
+        float slabTone = (hash21(vec2(colIdx, rowIdx)) - 0.5) * 0.075;
+        albedo += vec3(slabTone);
+
+        // Only carve joints on ~55% of masonry edges so cracks feel sculptural and restrained, not busy!
+        float hActive = step(0.42, hash21(vec2(colIdx * 1.3, rowIdx * 2.1)));
+        float vActive = step(0.38, hash21(vec2(colIdx * 3.7, rowIdx * 1.9)));
+
+        float grooveW = max(fw * 1.35, 0.075);
+        float hDark = hActive * smoothstep(grooveW, 0.0, rowLocalY);
+        float hLight = hActive * smoothstep(grooveW, 0.0, abs(rowLocalY - grooveW * 1.25));
+        float vDark = vActive * smoothstep(grooveW, 0.0, colLocalX);
+        float vLight = vActive * smoothstep(grooveW, 0.0, abs(colLocalX - grooveW * 1.25));
+
+        float grooveDark = clamp(hDark + vDark, 0.0, 1.0);
+        float grooveLight = clamp((hLight + vLight) * (1.0 - grooveDark), 0.0, 1.0);
+        albedo = mix(albedo, albedo * 0.56, grooveDark * 0.85);
+        albedo = mix(albedo, min(vec3(1.0), albedo * 1.22), grooveLight * 0.72);
+
+        // Crisp subtle bright top-edge rim along the very top of the wordmark.
+        float topEdge = smoothstep(0.18, 0.0, abs(worldPos.y - 5.15));
+        albedo = mix(albedo, vec3(0.97, 0.96, 0.95), topEdge * 0.45);
+    } else if (matId < 1.5) {
+        // Medium warm stone left/right 3D extruded wall with clean depth shading.
+        float depthFade = clamp(1.0 + worldPos.z * 0.055, 0.50, 1.0);
+        albedo *= depthFade;
+    } else if (matId < 2.5) {
+        // Deep sculpted 3D underside stone extrusion (clean warm dark taupe gradient deepening into Z!).
+        float depthFade = clamp(1.0 + worldPos.z * 0.085, 0.36, 1.0);
+        albedo *= depthFade;
+    } else {
+        // Floating 3D light-stone JAVA EDITION letters: crisp vertical tone gradient.
+        float subGrad = clamp((worldPos.y + 4.3) / 2.2, 0.0, 1.0);
+        albedo *= mix(0.90, 1.06, subGrad);
+    }
+
+    // Clean, gallery-grade architectural stone lighting (soft key + gentle sky bounce, zero plastic glare!).
     float ndl = max(dot(N, L), 0.0);
     float hemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
-    vec3 skyFill = mix(vec3(0.24, 0.28, 0.36), RimColor.rgb, hemi) * LightDir.w;
-    float specPower = (matId > 3.5 || (matId > 0.5 && matId < 1.5)) ? 28.0 : 14.0;
-    float spec = pow(max(dot(N, H), 0.0), specPower) * ((matId > 0.5 && matId < 1.5) ? 0.52 : 0.16);
+    vec3 skyFill = mix(vec3(0.42, 0.40, 0.39), vec3(0.70, 0.69, 0.68), hemi);
+    vec3 lit = albedo * (skyFill * 0.62 + KeyColor.rgb * ndl * 0.64);
 
-    // Periodic diagonal sunlit shimmer sweep across the stone wordmark.
-    float diagCoord = worldPos.x * 0.040 - worldPos.y * 0.030;
+    // Subtle restrained sunlit sweep across the carved stone face every ~6s.
+    float diagCoord = worldPos.x * 0.036 - worldPos.y * 0.024;
     float sweepBand = exp(-pow((diagCoord - SweepParams.x) * 4.5, 2.0)) * SweepParams.z;
-    float frontFacing = smoothstep(0.15, 0.85, N.z + N.y * 0.4);
-    vec3 sweepLight = KeyColor.rgb * sweepBand * frontFacing * (matId > 3.5 ? 0.65 : 0.38);
+    lit += vec3(0.98, 0.96, 0.92) * sweepBand * smoothstep(0.3, 0.95, N.z) * 0.14;
 
-    vec3 lit = albedo * (skyFill + KeyColor.rgb * ndl * 0.96) + KeyColor.rgb * spec + sweepLight;
-    lit = lit / (lit + vec3(0.28)) * 1.28;
     fragColor = vec4(clamp(lit, 0.0, 1.0), 1.0);
 }

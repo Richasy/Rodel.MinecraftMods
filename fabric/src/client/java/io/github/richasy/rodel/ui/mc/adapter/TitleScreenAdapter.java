@@ -207,10 +207,10 @@ public final class TitleScreenAdapter {
             themeBtn.leadingIcon(icon);
             themeBtn.label(label);
             themeBtn.tooltip(label);
-        } else if (node instanceof io.github.richasy.rodel.ui.core.widget.GameButton gameBtn) {
-            gameBtn.icon(icon);
-            gameBtn.label(label);
-            gameBtn.tooltip(label);
+        } else if (node instanceof io.github.richasy.rodel.ui.core.widget.EditorialButton editorialBtn) {
+            editorialBtn.icon(icon);
+            editorialBtn.label(label);
+            editorialBtn.tooltip(label);
         }
     }
 
@@ -276,7 +276,7 @@ public final class TitleScreenAdapter {
         String versionLine = SharedConstants.getCurrentVersion().name() + "  ·  Fabric  ·  " + backendLabel;
         TitleLayoutVariant initialVariant = TitleLayoutVariant.parseOrDefault(
             RodelUiConfig.get().layoutVariant(),
-            TitleLayoutVariant.AETHER_CHRONICLE
+            TitleLayoutVariant.MONUMENT_CENTER
         );
 
         return new TitleScreenState(

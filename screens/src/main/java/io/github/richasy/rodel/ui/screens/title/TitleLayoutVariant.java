@@ -1,15 +1,15 @@
 package io.github.richasy.rodel.ui.screens.title;
 
 /**
- * Three genuinely distinct AAA game main menu art directions built on the same pure-Java framework.
+ * Three restrained, typography- and composition-driven main menu art directions.
  */
 public enum TitleLayoutVariant {
-    /** Proposal 1: Frameless floating chamfered emerald/obsidian game menu over glowing twilight fireflies. */
-    AETHER_CHRONICLE,
-    /** Proposal 2: Asymmetrical cyber-obsidian diagonal energy veil with numbered blade nav & right 3D poster vista. */
-    OBSIDIAN_PRISM,
-    /** Proposal 3: Warm sunset amber atmosphere with gilded octagonal obsidian shrine deck and relic cards. */
-    GOLDEN_RELIC;
+    /** Proposal 1: Centered monumental 3D stone title + clean solid primary anchor + frameless typographic nav. */
+    MONUMENT_CENTER,
+    /** Proposal 2: Swiss editorial left typographic column over soft feathered veil + open right 3D title vista. */
+    SWISS_EDITORIAL,
+    /** Proposal 3: 82% unobstructed gallery panorama + sleek 68px full-width frosted architectural bottom bar. */
+    GALLERY_STAGE;
 
     public TitleLayoutVariant next() {
         TitleLayoutVariant[] all = values();
