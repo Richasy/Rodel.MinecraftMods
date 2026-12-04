@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "io.github.richasy.seemore.fabric.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "FrontendGpuDeviceAccessor",
+    "VulkanDeviceAccessor",
+    "VulkanDeviceMixin",
+    "VulkanFeatureSetsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

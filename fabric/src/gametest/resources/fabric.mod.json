@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "seemore_test",
+  "version": "1.0.0",
+  "name": "SeeMore Vulkan Client GameTests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "io.github.richasy.seemore.fabric.gametest.SeeMoreVulkanGameTest"
+    ]
+  }
+}
