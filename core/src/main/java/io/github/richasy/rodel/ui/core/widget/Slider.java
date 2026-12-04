@@ -27,12 +27,12 @@ import java.util.function.DoubleFunction;
 /**
  * Horizontal architectural value slider supporting configurable numeric ranges, pointer drag,
  * double-click/right-click default reset, keyboard &amp; Shift fine stepping, and optional
- * tabular right-side value readout pill.
+ * borderless right-aligned tabular value readout.
  */
 public final class Slider extends UiNode<Slider> {
-    private static final float READOUT_GAP = 10f;
-    private static final float READOUT_MIN_W = 64f;
-    private static final float READOUT_HEIGHT = 24f;
+    private static final float READOUT_GAP = 12f;
+    private static final float READOUT_MIN_W = 54f;
+    private static final float READOUT_FONT_SIZE = 12.5f;
 
     private double min = 0.0;
     private double max = 1.0;
@@ -240,10 +240,10 @@ public final class Slider extends UiNode<Slider> {
             String sampleMin = valueFormatter.apply(min);
             String sampleMax = valueFormatter.apply(max);
             String sampleCur = valueFormatter.apply(value);
-            float wMin = measurer.measureWidth(sampleMin != null ? sampleMin : "", FontRole.UI_SEMIBOLD, 12f);
-            float wMax = measurer.measureWidth(sampleMax != null ? sampleMax : "", FontRole.UI_SEMIBOLD, 12f);
-            float wCur = measurer.measureWidth(sampleCur != null ? sampleCur : "", FontRole.UI_SEMIBOLD, 12f);
-            cachedReadoutWidth = Math.max(READOUT_MIN_W, Math.max(wCur, Math.max(wMin, wMax)) + 16f);
+            float wMin = measurer.measureWidth(sampleMin != null ? sampleMin : "", FontRole.UI_SEMIBOLD, READOUT_FONT_SIZE);
+            float wMax = measurer.measureWidth(sampleMax != null ? sampleMax : "", FontRole.UI_SEMIBOLD, READOUT_FONT_SIZE);
+            float wCur = measurer.measureWidth(sampleCur != null ? sampleCur : "", FontRole.UI_SEMIBOLD, READOUT_FONT_SIZE);
+            cachedReadoutWidth = Math.max(READOUT_MIN_W, Math.max(wCur, Math.max(wMin, wMax)) + 4f);
         }
         float defaultW = valueFormatter != null ? (160f + READOUT_GAP + cachedReadoutWidth) : 160f;
         float w = known.hasWidth() ? known.width() : defaultW;
@@ -339,14 +339,14 @@ public final class Slider extends UiNode<Slider> {
         float dT = dragAnim.value();
         float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
 
-        float trackH = 6f;
+        float trackH = 4f;
         float trackY = bounds().y() + (bounds().height() - trackH) * 0.5f;
         float trackX = trackLeft();
         float trackW = trackWidth();
 
         Rect trackRect = new Rect(trackX, trackY, trackW, trackH);
-        int trackBg = theme.isHighContrast() ? theme.surface() : sem.inputSurface();
-        int trackBorder = theme.isHighContrast() ? theme.edge() : sem.inputBorder();
+        int trackBg = theme.isHighContrast() ? theme.surface() : ColorUtil.withAlpha(sem.inputSurface(), 0.72f);
+        int trackBorder = theme.isHighContrast() ? theme.edge() : ColorUtil.withAlpha(sem.inputBorder(), 0.85f);
         canvas.surface(trackRect, radius, trackBg, trackBg, 1f, trackBorder, BevelStyle.FLAT, 0, 0, 0);
 
         float fillW = (float) (trackW * normalized());
@@ -355,24 +355,32 @@ public final class Slider extends UiNode<Slider> {
             canvas.surface(new Rect(trackX, trackY, fillW, trackH), radius, accent, accent, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
         }
 
-        float thumbExpand = theme.isHighContrast() ? 0f : (hT * 1f + dT * 1.5f);
-        float thumbW = 14f + thumbExpand;
-        float thumbH = 20f + thumbExpand;
+        float thumbExpand = theme.isHighContrast() ? 0f : (hT * 1.0f + dT * 1.5f);
+        float thumbW = 12f + thumbExpand;
+        float thumbH = 18f + thumbExpand;
         float thumbX = trackX + fillW - thumbW * 0.5f;
         float thumbY = bounds().y() + (bounds().height() - thumbH) * 0.5f;
         Rect thumbRect = new Rect(thumbX, thumbY, thumbW, thumbH);
         int thumbFace;
         int thumbBorder;
+        int thumbHi;
+        int thumbLo;
         if (theme.isHighContrast()) {
             thumbFace = isHovered() || dragging ? theme.selectionSurface() : theme.surface();
             thumbBorder = isHovered() || dragging ? theme.focus() : theme.edge();
+            thumbHi = 0;
+            thumbLo = 0;
         } else if (!enabled) {
             thumbFace = theme.surfaceDisabled();
             thumbBorder = theme.buttonEdge();
+            thumbHi = theme.bevelHighlight();
+            thumbLo = theme.bevelShadow();
         } else {
-            int hoverFace = ColorUtil.lerp(theme.surfaceTopSheen(), theme.surfaceHover(), hT);
-            thumbFace = ColorUtil.lerp(hoverFace, theme.surfacePressed(), dT);
-            thumbBorder = ColorUtil.lerp(theme.buttonEdge(), theme.primaryBorder(), dT);
+            int hoverFace = ColorUtil.lerp(theme.primary(), theme.primaryHover(), hT);
+            thumbFace = ColorUtil.lerp(hoverFace, theme.primaryPressed(), dT);
+            thumbBorder = theme.primaryBorder();
+            thumbHi = theme.primaryHighlight();
+            thumbLo = theme.primaryShadow();
         }
         canvas.surface(
             thumbRect,
@@ -382,8 +390,8 @@ public final class Slider extends UiNode<Slider> {
             1f,
             thumbBorder,
             theme.isHighContrast() ? BevelStyle.FLAT : (dT > 0.4f ? BevelStyle.INSET : BevelStyle.RAISED),
-            theme.bevelHighlight(),
-            theme.bevelShadow(),
+            thumbHi,
+            thumbLo,
             0
         );
 
@@ -392,31 +400,17 @@ public final class Slider extends UiNode<Slider> {
             if (formatted == null) {
                 formatted = "";
             }
-            float pillX = bounds().right() - cachedReadoutWidth;
-            float pillY = bounds().y() + (bounds().height() - READOUT_HEIGHT) * 0.5f;
-            Rect pill = new Rect(pillX, pillY, cachedReadoutWidth, READOUT_HEIGHT);
-            canvas.surface(
-                pill,
-                radius,
-                sem.inputSurface(),
-                sem.inputSurface(),
-                1f,
-                theme.isHighContrast() ? theme.edge() : sem.inputBorder(),
-                BevelStyle.FLAT,
-                0,
-                0,
-                0
-            );
-            float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, 12f);
+            float readoutX = bounds().right() - cachedReadoutWidth;
+            float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, READOUT_FONT_SIZE);
             canvas.text(
                 formatted,
-                pill.x() + 4f,
-                pill.y() + (pill.height() - lineH) * 0.5f,
-                Math.max(0f, pill.width() - 8f),
+                readoutX,
+                bounds().y() + (bounds().height() - lineH) * 0.5f,
+                cachedReadoutWidth,
                 FontRole.UI_SEMIBOLD,
-                12f,
-                enabled ? theme.ink() : theme.quiet(),
-                DrawCommand.TextAlign.CENTER,
+                READOUT_FONT_SIZE,
+                enabled ? theme.ink() : theme.muted(),
+                DrawCommand.TextAlign.RIGHT,
                 true
             );
         }

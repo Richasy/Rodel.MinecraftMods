@@ -33,6 +33,7 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
         T id,
         String label,
         IconId icon,
+        @Nullable String metaRight,
         @Nullable String badgeText,
         Badge.Tone badgeTone,
         boolean enabled
@@ -44,8 +45,23 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
             badgeTone = badgeTone != null ? badgeTone : Badge.Tone.NEUTRAL;
         }
 
+        public Item(
+            T id,
+            String label,
+            IconId icon,
+            @Nullable String badgeText,
+            Badge.Tone badgeTone,
+            boolean enabled
+        ) {
+            this(id, label, icon, null, badgeText, badgeTone, enabled);
+        }
+
         public static <T> Item<T> of(T id, String label, IconId icon) {
-            return new Item<>(id, label, icon, null, Badge.Tone.NEUTRAL, true);
+            return new Item<>(id, label, icon, null, null, Badge.Tone.NEUTRAL, true);
+        }
+
+        public static <T> Item<T> of(T id, String label, IconId icon, @Nullable String metaRight) {
+            return new Item<>(id, label, icon, metaRight, null, Badge.Tone.NEUTRAL, true);
         }
 
         public static <T> Item<T> of(
@@ -55,7 +71,18 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
             @Nullable String badgeText,
             Badge.Tone badgeTone
         ) {
-            return new Item<>(id, label, icon, badgeText, badgeTone, true);
+            return new Item<>(id, label, icon, null, badgeText, badgeTone, true);
+        }
+
+        public static <T> Item<T> of(
+            T id,
+            String label,
+            IconId icon,
+            @Nullable String metaRight,
+            @Nullable String badgeText,
+            Badge.Tone badgeTone
+        ) {
+            return new Item<>(id, label, icon, metaRight, badgeText, badgeTone, true);
         }
     }
 
@@ -327,12 +354,12 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
                 }
             } else if (frameless) {
                 if (selected) {
-                    int baseTint = ColorUtil.withAlpha(sem.editorialWash(), theme.isLight() ? 0.14f : 0.13f);
-                    int hoverTint = ColorUtil.withAlpha(sem.editorialWash(), theme.isLight() ? 0.20f : 0.18f);
+                    int baseTint = ColorUtil.withAlpha(sem.editorialWash(), 0.11f);
+                    int hoverTint = ColorUtil.withAlpha(sem.editorialWash(), 0.16f);
                     fill = ColorUtil.lerp(baseTint, hoverTint, hT);
-                    border = ColorUtil.withAlpha(sem.editorialBorder(), theme.isLight() ? 0.22f : 0.18f);
+                    border = ColorUtil.withAlpha(sem.editorialBorder(), 0.16f);
                 } else if (hT > 0.01f) {
-                    fill = ColorUtil.withAlpha(sem.editorialWash(), hT * 0.11f);
+                    fill = ColorUtil.withAlpha(sem.editorialWash(), hT * 0.10f);
                     border = ColorUtil.withAlpha(sem.editorialBorder(), hT * 0.14f);
                 }
             } else {
@@ -358,7 +385,9 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
             if (selected) {
                 float barH = Math.max(14f, r.height() * 0.48f);
                 Rect indicator = new Rect(r.x() + 1f, r.y() + (r.height() - barH) * 0.5f, 3f, barH);
-                int pillCol = theme.isHighContrast() ? theme.focus() : theme.primary();
+                int pillCol = theme.isHighContrast()
+                    ? theme.focus()
+                    : (frameless ? sem.selectionIndicator() : theme.primary());
                 float pillRadius = frameless && !theme.isHighContrast() ? 1.5f : 0f;
                 canvas.surface(indicator, pillRadius, pillCol, pillCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             }
@@ -372,7 +401,9 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
                 textInk = theme.isHighContrast()
                     ? theme.selectionInk()
                     : (frameless ? sem.editorialInkActive() : theme.ink());
-                iconInk = theme.isHighContrast() ? theme.selectionInk() : theme.primary();
+                iconInk = theme.isHighContrast()
+                    ? theme.selectionInk()
+                    : (frameless ? sem.editorialInkActive() : theme.primary());
             } else if (frameless && !theme.isHighContrast()) {
                 textInk = ColorUtil.lerp(sem.editorialInk(), sem.editorialInkActive(), hT);
                 iconInk = ColorUtil.lerp(sem.editorialIcon(), sem.editorialInkActive(), hT);
@@ -411,6 +442,37 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
                     false
                 );
                 rightLimit = badgeRect.x() - 8f;
+            } else if (frameless && r.width() >= 205f) {
+                String meta = item.metaRight();
+                if (meta != null && !meta.isBlank()) {
+                    float metaFont = 10.5f;
+                    float metaH = ctx.textMeasurer().lineHeight(FontRole.UI_REGULAR, metaFont);
+                    float metaW = ctx.textMeasurer().measureWidth(meta, FontRole.UI_REGULAR, metaFont);
+                    float active = selected ? 1f : hT;
+                    int metaCol;
+                    if (theme.isHighContrast()) {
+                        metaCol = selected ? theme.selectionInk() : theme.muted();
+                    } else {
+                        metaCol = ColorUtil.lerp(sem.editorialMeta(), sem.editorialMetaActive(), active);
+                        if (!item.enabled()) {
+                            metaCol = ColorUtil.withAlpha(metaCol, 0.42f);
+                        }
+                    }
+                    float metaSlide = theme.isHighContrast() ? 0f : (hT * 2f);
+                    float metaX = r.right() - 14f - metaSlide - metaW;
+                    canvas.text(
+                        meta,
+                        metaX,
+                        cy - metaH * 0.5f,
+                        metaW + 4f,
+                        FontRole.UI_REGULAR,
+                        metaFont,
+                        metaCol,
+                        DrawCommand.TextAlign.LEFT,
+                        false
+                    );
+                    rightLimit = Math.min(rightLimit, metaX - 8f);
+                }
             }
 
             FontRole role = selected ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;

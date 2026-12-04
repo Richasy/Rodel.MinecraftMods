@@ -434,4 +434,69 @@ final class SettingsWorkbenchTest {
         backBtn.triggerClick();
         assertEquals(1, fixture.backClicks.get());
     }
+
+    @Test
+    void settingsMatchesTitleSidebarAlignmentSingleGlassSheetDeBoxedBodyAndChoreography() {
+        Fixture fixture = new Fixture();
+        SettingsWorkbenchState state = fixture.build(SettingsCategory.VIDEO, ThemeMode.DARK);
+        Box root = SettingsWorkbenchView.compose(state, 1280f, 720f);
+        UiRoot ui = new UiRoot(root);
+        ui.setTheme(RodelThemes.DARK);
+
+        // Verify Title-to-Settings entrance choreography offsets (-6px left rail, +18px glass sheet).
+        SettingsWorkbenchView.playEntrance(root, ui.motion(), false);
+        UiNode<?> leftRail = ui.findById("settings-left-rail");
+        UiNode<?> stageSheet = ui.findById("settings-stage-sheet");
+        assertNotNull(leftRail);
+        assertNotNull(stageSheet);
+        assertEquals(-6f, leftRail.visual().offsetX(), 1e-4f);
+        assertEquals(18f, stageSheet.visual().offsetX(), 1e-4f);
+
+        // Snap and render full layout.
+        SettingsWorkbenchView.playEntrance(root, ui.motion(), true);
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        // Exact Title-Screen left column alignment (leftPad=44, top=34, bottom=28, colW=312).
+        assertEquals(44f, leftRail.bounds().x(), 0.5f);
+        assertEquals(34f, leftRail.bounds().y(), 0.5f);
+        assertEquals(312f, leftRail.bounds().width(), 0.5f);
+        assertEquals(720f - 28f, leftRail.bounds().bottom(), 0.5f);
+
+        // Search box fills left column width cleanly (never hardcoded 310px), theme toggle matches Title Screen 36x36.
+        UiNode<?> search = ui.findById("settings-search");
+        UiNode<?> themeBtn = ui.findById("settings-theme-toggle");
+        assertNotNull(search);
+        assertNotNull(themeBtn);
+        assertEquals(312f, search.bounds().width(), 0.5f);
+        assertEquals(36f, search.bounds().height(), 0.5f);
+        assertEquals(36f, themeBtn.bounds().width(), 0.5f);
+        assertEquals(36f, themeBtn.bounds().height(), 0.5f);
+
+        // Right floating glass sheet preserves open 56px alpine sky crown and uses ONE unified Acrylic pass
+        // (zero nested Acrylic cards inside settings-scroll!).
+        assertEquals(56f, stageSheet.bounds().y(), 0.5f);
+        assertEquals(720f - 28f, stageSheet.bounds().bottom(), 0.5f);
+        assertTrue(canvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Acrylic ac && ac.bounds().equals(stageSheet.bounds())
+        ), "Right floating glass sheet must emit Acrylic pass");
+        long innerCardAcrylics = canvas.commands().stream()
+            .filter(DrawCommand.Acrylic.class::isInstance)
+            .map(DrawCommand.Acrylic.class::cast)
+            .filter(ac -> !ac.bounds().equals(stageSheet.bounds()) && !ac.bounds().equals(search.bounds()))
+            .count();
+        assertEquals(0L, innerCardAcrylics, "De-boxed settings body must emit ZERO nested Acrylic cards inside the glass sheet");
+
+        // NavRail displays Title-Screen-style uppercase whisper metaRight hints ("DISPLAY", "AUDIO", "LOCALE")
+        // while Controls replaces "INPUT" with its critical conflict badge when conflicts > 0.
+        assertTrue(canvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Text t && "DISPLAY".equals(t.text())
+        ));
+        assertTrue(canvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Text t && "AUDIO".equals(t.text())
+        ));
+        assertTrue(canvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Text t && "2".equals(t.text())
+        ));
+    }
 }

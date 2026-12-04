@@ -24,6 +24,7 @@ import io.github.richasy.rodel.ui.screens.settings.SettingsStrings;
 import io.github.richasy.rodel.ui.screens.settings.SettingsWorkbenchState;
 import io.github.richasy.rodel.ui.screens.settings.SettingsWorkbenchView;
 import io.github.richasy.rodel.ui.screens.title.TitleLayoutVariant;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.client.TextureFilteringMethod;
@@ -384,10 +385,14 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
         String currentLang = minecraft.getLanguageManager().getSelected();
         String restartDesc = tr("rodel_ui.settings.restart_required.desc");
 
+        String backendLabel = detectBackendLabel();
+        String versionLine = SharedConstants.getCurrentVersion().name() + "  ·  Fabric  ·  " + backendLabel;
+
         return new SettingsWorkbenchState(
             activeCategory,
             themeMode,
-            detectBackendLabel(),
+            backendLabel,
+            versionLine,
             opts.isRestartRequiredToApplyVideoSettings(),
             restartDesc,
             currentLang,
@@ -1095,7 +1100,7 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
 
         return new SettingsStrings(
             cleanCaption(tr("options.title")),
-            CommonComponents.GUI_DONE.getString(),
+            CommonComponents.GUI_BACK.getString(),
             tr("rodel_ui.settings.search_placeholder"),
             tr("rodel_ui.settings.clear_search"),
             tr("rodel_ui.settings.no_results.title"),

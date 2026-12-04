@@ -44,6 +44,15 @@ final class CommonStageTest {
             assertEquals(style == LivingBackdropNode.Style.LEFT_RAIL ? 1f : 2f, payload.styleMode());
             assertTrue(payload.timeSeconds() > 0f);
 
+            // LEFT_RAIL must preserve 100% unobstructed upper-right sky (ZERO full-width top ShadeGradient veil),
+            // whereas CINEMATIC_STAGE renders the top atmospheric veil behind frameless top headers.
+            boolean hasTopVeil = canvas.commands().stream().anyMatch(DrawCommand.ShadeGradient.class::isInstance);
+            assertEquals(
+                style == LivingBackdropNode.Style.CINEMATIC_STAGE,
+                hasTopVeil,
+                "Unexpected top ShadeGradient veil presence for " + style
+            );
+
             // Light theme switches payload cleanly.
             ui.setTheme(RodelThemes.LIGHT);
             canvas.clear();

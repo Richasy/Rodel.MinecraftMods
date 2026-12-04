@@ -22,13 +22,14 @@ import org.jspecify.annotations.Nullable;
 import java.util.function.Consumer;
 
 /**
- * RMCL square-cornered WinUI-style toggle switch (52x28 logical units) with optional
- * On/Off state text, tooltip support, and crisp hover border polish.
+ * Refined architectural square-cornered toggle switch (46x24 logical units) with optional
+ * quiet On/Off state text, tooltip support, and high-contrast pressed state fidelity.
  */
 public final class ToggleSwitch extends UiNode<ToggleSwitch> {
-    private static final float SWITCH_W = 52f;
-    private static final float SWITCH_H = 28f;
+    private static final float SWITCH_W = 46f;
+    private static final float SWITCH_H = 24f;
     private static final float TEXT_GAP = 10f;
+    private static final float STATE_TEXT_SIZE = 12.5f;
 
     private boolean checked;
     private boolean enabled = true;
@@ -123,8 +124,8 @@ public final class ToggleSwitch extends UiNode<ToggleSwitch> {
     public Size2f measureIntrinsic(Size2f known, LayoutConstraint constraint, TextMeasurer measurer) {
         float naturalW = SWITCH_W;
         if (showStateText) {
-            float onW = measurer.measureWidth(onText, FontRole.UI_SEMIBOLD, 13f);
-            float offW = measurer.measureWidth(offText, FontRole.UI_SEMIBOLD, 13f);
+            float onW = measurer.measureWidth(onText, FontRole.UI_SEMIBOLD, STATE_TEXT_SIZE);
+            float offW = measurer.measureWidth(offText, FontRole.UI_SEMIBOLD, STATE_TEXT_SIZE);
             naturalW = SWITCH_W + TEXT_GAP + Math.max(onW, offW);
         }
         float w = known.hasWidth() ? known.width() : naturalW;
@@ -171,22 +172,37 @@ public final class ToggleSwitch extends UiNode<ToggleSwitch> {
         float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
         Rect switchRect = new Rect(bounds().x(), bounds().y(), Math.min(SWITCH_W, bounds().width()), bounds().height());
 
-        int offBg = ColorUtil.lerp(theme.semantics().inputSurface(), theme.surfaceHover(), enabled ? hT : 0f);
-        int onBg = ColorUtil.lerp(theme.primary(), theme.primaryHover(), enabled ? hT : 0f);
-        int track = !enabled ? theme.surfaceDisabled()
-            : (isPressed() ? theme.surfacePressed() : ColorUtil.lerp(offBg, onBg, t));
+        int track;
+        int thumb;
+        int border;
+        if (theme.isHighContrast()) {
+            track = !enabled ? theme.surfaceDisabled()
+                : (checked ? theme.primary() : (isHovered() ? theme.surfaceHover() : theme.surface()));
+            thumb = !enabled ? theme.muted()
+                : (checked ? theme.primaryInk() : theme.ink());
+            border = (isHovered() || isFocused()) ? theme.focus() : theme.edge();
+        } else {
+            int offBg = ColorUtil.lerp(theme.semantics().inputSurface(), theme.surfaceHover(), enabled ? hT : 0f);
+            int onBg = ColorUtil.lerp(theme.primary(), theme.primaryHover(), enabled ? hT : 0f);
+            if (!enabled) {
+                track = theme.surfaceDisabled();
+                thumb = theme.muted();
+            } else if (isPressed()) {
+                track = checked ? theme.primaryPressed() : theme.surfacePressed();
+                thumb = checked ? theme.primaryInk() : theme.ink();
+            } else {
+                track = ColorUtil.lerp(offBg, onBg, t);
+                thumb = ColorUtil.lerp(theme.ink(), theme.primaryInk(), t);
+            }
 
-        int offBorder = ColorUtil.lerp(theme.semantics().inputBorder(), theme.edge(), enabled ? hT : 0f);
-        int onBorder = ColorUtil.lerp(theme.primaryBorder(), theme.primaryHighlight(), enabled ? hT * 0.45f : 0f);
-        int border = theme.isHighContrast()
-            ? (isHovered() || isFocused() ? theme.focus() : theme.edge())
-            : (!enabled ? theme.muted() : ColorUtil.lerp(offBorder, onBorder, t));
-        int thumb = !enabled ? theme.muted()
-            : ColorUtil.lerp(theme.ink(), theme.primaryInk(), t);
+            int offBorder = ColorUtil.lerp(theme.semantics().inputBorder(), theme.edge(), enabled ? hT : 0f);
+            int onBorder = ColorUtil.lerp(theme.primaryBorder(), theme.primaryHighlight(), enabled ? hT * 0.45f : 0f);
+            border = !enabled ? theme.muted() : ColorUtil.lerp(offBorder, onBorder, t);
+        }
 
         canvas.surface(switchRect, radius, track, track, 1f, border, BevelStyle.FLAT, 0, 0, 0);
 
-        float pad = 4f;
+        float pad = 3f;
         float thumbSize = Math.max(8f, switchRect.height() - pad * 2f);
         float travel = Math.max(0f, switchRect.width() - pad * 2f - thumbSize);
         Rect thumbRect = new Rect(switchRect.x() + pad + travel * t, switchRect.y() + pad, thumbSize, thumbSize);
@@ -194,7 +210,7 @@ public final class ToggleSwitch extends UiNode<ToggleSwitch> {
 
         if (showStateText && bounds().width() > SWITCH_W + TEXT_GAP + 4f) {
             String stateText = checked ? onText : offText;
-            float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, 13f);
+            float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, STATE_TEXT_SIZE);
             float tx = switchRect.right() + TEXT_GAP;
             int textInk = !enabled ? theme.quiet() : (checked ? theme.ink() : theme.muted());
             canvas.text(
@@ -203,7 +219,7 @@ public final class ToggleSwitch extends UiNode<ToggleSwitch> {
                 bounds().y() + (bounds().height() - lineH) * 0.5f,
                 Math.max(0f, bounds().right() - tx),
                 FontRole.UI_SEMIBOLD,
-                13f,
+                STATE_TEXT_SIZE,
                 textInk,
                 DrawCommand.TextAlign.LEFT,
                 true

@@ -657,12 +657,12 @@ final class DesktopWidgetsTest {
     void framelessNavRailRendersNoSidebarSlabGlidesVisuallyAndKeepsStrictSelectionIndicator() {
         NavRail<String> nav = Ui.navRail(
             List.of(
-                NavRail.Item.of("video", "Video", IconId.DISPLAY),
-                NavRail.Item.of("audio", "Audio", IconId.VOLUME),
-                NavRail.Item.of("controls", "Controls", IconId.KEYBOARD)
+                NavRail.Item.of("video", "Video", IconId.DISPLAY, "DISPLAY"),
+                NavRail.Item.of("audio", "Audio", IconId.VOLUME, "AUDIO"),
+                NavRail.Item.of("controls", "Controls", IconId.KEYBOARD, "INPUT")
             ),
             "video"
-        ).frameless(true);
+        ).frameless(true).width(240f);
 
         UiRoot ui = new UiRoot(Ui.row().fillSize().padding(16f).children(nav));
         ui.setTheme(RodelThemes.DARK);
@@ -678,6 +678,11 @@ final class DesktopWidgetsTest {
         assertTrue(restCanvas.commands().stream().noneMatch(
             cmd -> cmd instanceof DrawCommand.Surface s && s.bounds().equals(nav.bounds())
         ), "Frameless NavRail must not render a container background slab");
+
+        // Whisper metaRight hints render when row width >= 205px.
+        assertTrue(restCanvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Text t && "DISPLAY".equals(t.text())
+        ), "Frameless NavRail wide enough must render metaRight whisper hints");
 
         float restAudioIconX = restCanvas.commands().stream()
             .filter(cmd -> cmd instanceof DrawCommand.Icon ic && ic.icon() == IconId.VOLUME)
@@ -703,13 +708,119 @@ final class DesktopWidgetsTest {
         assertTrue(hoverAudioIconX > restAudioIconX + 2.5f && hoverAudioIconX <= restAudioIconX + 3.6f,
             "Expected ~+3.5px hover icon glide, got delta=" + (hoverAudioIconX - restAudioIconX));
 
-        // Strictly one 3px left Selection Indicator pill — on selected "video" ONLY!
+        // Strictly one 3px left Selection Indicator pill in semantic selectionIndicator — on selected "video" ONLY!
         long pillCount = hoverCanvas.commands().stream()
             .filter(cmd -> cmd instanceof DrawCommand.Surface s
                 && Math.abs(s.bounds().width() - 3f) < 0.01f
-                && s.fillTop() == RodelThemes.DARK.primary())
+                && s.fillTop() == RodelThemes.DARK.semantics().selectionIndicator())
             .count();
         assertEquals(1L, pillCount, "Frameless NavRail must render 3px left Selection Indicator on selected item only");
+
+        // Narrow frameless NavRail (< 205px) automatically hides metaRight for compact responsiveness.
+        nav.width(180f);
+        RecordingCanvas narrowCanvas = new RecordingCanvas();
+        ui.render(narrowCanvas, 600f, 400f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(narrowCanvas.commands().stream().noneMatch(
+            cmd -> cmd instanceof DrawCommand.Text t && "DISPLAY".equals(t.text())
+        ), "Compact frameless NavRail (< 205px) must hide metaRight whisper hints");
+    }
+
+    @Test
+    void monochromeThemesTogglePressedContrastAndBorderlessSliderWorkCleanly() {
+        // DARK & LIGHT themes use Title-Screen monochrome primary tokens (zero legacy grass green).
+        assertEquals(0xFFE6E0D4, RodelThemes.DARK.primary());
+        assertEquals(0xFF14181D, RodelThemes.DARK.primaryInk());
+        assertEquals(0xFFEBE6DC, RodelThemes.DARK.semantics().inputBorderFocus());
+        assertEquals(0xFF22303F, RodelThemes.LIGHT.primary());
+        assertEquals(0xFFF5F3EE, RodelThemes.LIGHT.primaryInk());
+        assertEquals(0xFF22303F, RodelThemes.LIGHT.semantics().inputBorderFocus());
+
+        for (UiTheme theme : List.of(RodelThemes.DARK, RodelThemes.LIGHT)) {
+            ToggleSwitch onToggle = Ui.toggle(true).id("sw-on");
+            ToggleSwitch offToggle = Ui.toggle(false).id("sw-off");
+            Slider slider = Ui.slider(16.0, 2.0, 32.0)
+                .id("sl")
+                .width(240f)
+                .valueFormatter(v -> Math.round(v) + " chunks");
+
+            UiRoot ui = new UiRoot(
+                Ui.column()
+                    .fillSize()
+                    .padding(16f)
+                    .gap(12f)
+                    .alignItems(io.github.richasy.rodel.ui.core.layout.FlexAlign.START)
+                    .children(onToggle, offToggle, slider)
+            );
+            ui.setTheme(theme);
+            RecordingCanvas canvas = new RecordingCanvas();
+            ui.render(canvas, 500f, 300f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+            // Refined 46x24 ToggleSwitch geometry.
+            assertEquals(46f, onToggle.bounds().width(), 0.5f);
+            assertEquals(24f, onToggle.bounds().height(), 0.5f);
+
+            // Pressed ON toggle must use primaryPressed track + primaryInk thumb (never surfacePressed!).
+            assertTrue(ui.pointerDown(onToggle.bounds().x() + 12f, onToggle.bounds().y() + 12f, 0));
+            canvas.clear();
+            ui.render(canvas, 500f, 300f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertTrue(canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Surface s
+                    && s.bounds().equals(onToggle.bounds())
+                    && s.fillTop() == theme.primaryPressed()
+            ), "Pressed checked ToggleSwitch must use primaryPressed track in " + theme.mode());
+            assertTrue(canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Surface s
+                    && s.bounds().width() < onToggle.bounds().width()
+                    && s.bounds().x() > onToggle.bounds().x()
+                    && s.bounds().y() > onToggle.bounds().y()
+                    && s.bounds().bottom() < onToggle.bounds().bottom()
+                    && s.fillTop() == theme.primaryInk()
+            ), "Pressed checked ToggleSwitch must keep primaryInk thumb in " + theme.mode());
+            ui.pointerUp(0f, 0f, 0);
+
+            // Pressed OFF toggle uses surfacePressed track + ink thumb.
+            assertTrue(ui.pointerDown(offToggle.bounds().x() + 12f, offToggle.bounds().y() + 12f, 0));
+            canvas.clear();
+            ui.render(canvas, 500f, 300f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertTrue(canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Surface s
+                    && s.bounds().equals(offToggle.bounds())
+                    && s.fillTop() == theme.surfacePressed()
+            ), "Pressed unchecked ToggleSwitch must use surfacePressed track in " + theme.mode());
+            assertTrue(canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Surface s
+                    && s.bounds().width() < offToggle.bounds().width()
+                    && s.bounds().x() > offToggle.bounds().x()
+                    && s.bounds().y() > offToggle.bounds().y()
+                    && s.bounds().bottom() < offToggle.bounds().bottom()
+                    && s.fillTop() == theme.ink()
+            ), "Pressed unchecked ToggleSwitch must use ink thumb in " + theme.mode());
+            ui.pointerUp(0f, 0f, 0);
+
+            // Slider renders sleek 4px track and borderless right-aligned readout (NO rectangular box around readout!).
+            canvas.clear();
+            ui.render(canvas, 500f, 300f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertTrue(canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Surface s
+                    && Math.abs(s.bounds().height() - 4f) < 0.01f
+                    && s.bounds().y() >= slider.bounds().y()
+                    && s.bounds().bottom() <= slider.bounds().bottom()
+            ), "Slider track must be 4px sleek height");
+            DrawCommand.Text readout = canvas.commands().stream()
+                .filter(DrawCommand.Text.class::isInstance)
+                .map(DrawCommand.Text.class::cast)
+                .filter(t -> "16 chunks".equals(t.text()))
+                .findFirst()
+                .orElseThrow();
+            assertEquals(DrawCommand.TextAlign.RIGHT, readout.align());
+            assertTrue(canvas.commands().stream().noneMatch(
+                cmd -> cmd instanceof DrawCommand.Surface s
+                    && s.bounds().x() >= readout.x() - 2f
+                    && s.bounds().height() >= 18f
+                    && s.bounds().y() >= slider.bounds().y()
+                    && s.bounds().bottom() <= slider.bounds().bottom()
+            ), "Slider readout must be borderless with zero rectangular box around value text");
+        }
     }
 
     @Test

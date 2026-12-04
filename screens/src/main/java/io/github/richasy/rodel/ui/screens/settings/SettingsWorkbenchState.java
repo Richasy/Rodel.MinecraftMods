@@ -24,6 +24,7 @@ public final class SettingsWorkbenchState {
     private final Signal<String> restartBannerText;
     private final Signal<String> selectedLanguageCode;
     private final Signal<String> activeGraphicsBackend;
+    private final String versionLine;
     private final Signal<ThemeMode> themeMode;
     private final Signal<String> controlsSubTab = new Signal<>(CONTROLS_TAB_GENERAL);
     private final Signal<String> keybindCategoryFilter = new Signal<>(KEYBIND_CATEGORY_ALL);
@@ -60,9 +61,51 @@ public final class SettingsWorkbenchState {
         @Nullable Predicate<String> itemEnabledResolver,
         SettingsStrings strings
     ) {
+        this(
+            initialCategory,
+            initialTheme,
+            activeGraphicsBackend,
+            "Fabric  ·  " + (activeGraphicsBackend != null && !activeGraphicsBackend.isBlank() ? activeGraphicsBackend : "Vulkan"),
+            restartRequired,
+            restartBannerText,
+            selectedLanguageCode,
+            items,
+            keybinds,
+            languages,
+            onBack,
+            onToggleTheme,
+            onSelectLanguage,
+            onResetAllKeybinds,
+            onRefreshState,
+            itemEnabledResolver,
+            strings
+        );
+    }
+
+    public SettingsWorkbenchState(
+        SettingsCategory initialCategory,
+        ThemeMode initialTheme,
+        String activeGraphicsBackend,
+        String versionLine,
+        boolean restartRequired,
+        String restartBannerText,
+        String selectedLanguageCode,
+        List<SettingItemModel> items,
+        List<KeybindEntryModel> keybinds,
+        List<LanguageEntryModel> languages,
+        @Nullable Runnable onBack,
+        @Nullable Runnable onToggleTheme,
+        @Nullable Consumer<String> onSelectLanguage,
+        @Nullable Runnable onResetAllKeybinds,
+        @Nullable Runnable onRefreshState,
+        @Nullable Predicate<String> itemEnabledResolver,
+        SettingsStrings strings
+    ) {
         this.activeCategory = new Signal<>(initialCategory != null ? initialCategory : SettingsCategory.VIDEO);
         this.themeMode = new Signal<>(initialTheme != null ? initialTheme : ThemeMode.DARK);
-        this.activeGraphicsBackend = new Signal<>(activeGraphicsBackend != null ? activeGraphicsBackend : "Vulkan");
+        String backend = activeGraphicsBackend != null ? activeGraphicsBackend : "Vulkan";
+        this.activeGraphicsBackend = new Signal<>(backend);
+        this.versionLine = (versionLine != null && !versionLine.isBlank()) ? versionLine : ("Fabric  ·  " + backend);
         this.restartRequired = new Signal<>(restartRequired);
         this.restartBannerText = new Signal<>(restartBannerText != null ? restartBannerText : "");
         this.selectedLanguageCode = new Signal<>(selectedLanguageCode != null ? selectedLanguageCode : "en_us");
@@ -100,6 +143,10 @@ public final class SettingsWorkbenchState {
 
     public Signal<String> activeGraphicsBackend() {
         return activeGraphicsBackend;
+    }
+
+    public String versionLine() {
+        return versionLine;
     }
 
     public Signal<ThemeMode> themeMode() {

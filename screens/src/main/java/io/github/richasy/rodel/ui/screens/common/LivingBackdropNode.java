@@ -141,17 +141,18 @@ public final class LivingBackdropNode extends UiNode<LivingBackdropNode> {
             )
         );
 
-        // Smooth top atmospheric depth veil protecting floating frameless header typography & section
-        // headlines over bright alpine clouds/snow while keeping the vista vivid immediately below.
-        float topBandH = Math.min(156f, r.height() * 0.25f);
-        if (topBandH > 1f) {
-            int veilBase = (0xFF << 24) | themeRgb;
-            float startAlpha = style == Style.CINEMATIC_STAGE
-                ? (light ? 0.80f : 0.76f)
-                : (light ? 0.72f : 0.68f);
-            int topStart = ColorUtil.withAlpha(veilBase, startAlpha);
-            int topEnd = ColorUtil.withAlpha(veilBase, 0f);
-            canvas.shadeGradient(new Rect(r.x(), r.y(), r.width(), topBandH), topStart, topEnd, false);
+        // Only draw the full-width top atmospheric veil in CINEMATIC_STAGE where frameless
+        // headers span across the top. In LEFT_RAIL mode, keep the upper-right 4K Alpine Fjord
+        // peaks and sunlit sky at 100% identical luminosity and clarity to TitleScreenView.
+        if (style == Style.CINEMATIC_STAGE) {
+            float topBandH = Math.min(156f, r.height() * 0.25f);
+            if (topBandH > 1f) {
+                int veilBase = (0xFF << 24) | themeRgb;
+                float startAlpha = light ? 0.80f : 0.76f;
+                int topStart = ColorUtil.withAlpha(veilBase, startAlpha);
+                int topEnd = ColorUtil.withAlpha(veilBase, 0f);
+                canvas.shadeGradient(new Rect(r.x(), r.y(), r.width(), topBandH), topStart, topEnd, false);
+            }
         }
     }
 }

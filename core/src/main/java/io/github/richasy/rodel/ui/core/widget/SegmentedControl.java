@@ -210,7 +210,14 @@ public final class SegmentedControl<T> extends UiNode<SegmentedControl<T>> {
         UiTheme theme = ctx.theme();
         SemanticPalette sem = theme.semantics();
         float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
-        int bg = !enabled ? theme.surfaceDisabled() : sem.inputSurface();
+        int bg;
+        if (!enabled) {
+            bg = theme.surfaceDisabled();
+        } else if (theme.isHighContrast()) {
+            bg = sem.inputSurface();
+        } else {
+            bg = ColorUtil.withAlpha(sem.inputSurface(), theme.isLight() ? 0.72f : 0.62f);
+        }
         int border = theme.isHighContrast()
             ? (isFocused() ? theme.focus() : theme.edge())
             : (isFocused() ? sem.inputBorderFocus() : sem.inputBorder());

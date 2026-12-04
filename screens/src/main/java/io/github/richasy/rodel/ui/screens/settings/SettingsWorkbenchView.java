@@ -4,6 +4,7 @@ import io.github.richasy.rodel.ui.core.input.CursorShape;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.FlexAlign;
+import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.motion.MotionController;
 import io.github.richasy.rodel.ui.core.motion.SpringMotion;
@@ -23,14 +24,12 @@ import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.ComboBox;
 import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.EmptyState;
-import io.github.richasy.rodel.ui.core.widget.IconView;
 import io.github.richasy.rodel.ui.core.widget.InfoBar;
 import io.github.richasy.rodel.ui.core.widget.KeybindRecorder;
 import io.github.richasy.rodel.ui.core.widget.Label;
 import io.github.richasy.rodel.ui.core.widget.NavRail;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
-import io.github.richasy.rodel.ui.core.widget.SettingGroupCard;
 import io.github.richasy.rodel.ui.core.widget.SettingRow;
 import io.github.richasy.rodel.ui.core.widget.Slider;
 import io.github.richasy.rodel.ui.core.widget.TabStrip;
@@ -40,6 +39,7 @@ import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -49,17 +49,31 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Declarative Unified Settings Workbench view replacing vanilla Minecraft's fragmented modal
- * option grids with a cohesive desktop navigation rail, live cross-category search, authentic
- * desktop controls (ToggleSwitch, SegmentedControl, ComboBox, Slider, KeybindRecorder), and
- * instant-apply reactivity.
+ * Declarative Unified Settings Workbench composed as the architectural sibling of
+ * {@code TitleScreenView.SIDEBAR}: an anchored Title-Screen-aligned left column floating
+ * over 4-level Vulkan progressive blur paired with a single serene floating Vulkan Acrylic
+ * glass sheet on the right leaving the golden sunlit alpine sky crown unobstructed.
  */
 public final class SettingsWorkbenchView {
     private SettingsWorkbenchView() {}
 
     public static Box compose(SettingsWorkbenchState state, float logicalWidth, float logicalHeight) {
-        boolean compact = logicalWidth < 960f;
-        float outerH = compact ? 16f : 28f;
+        boolean ultraNarrow = logicalWidth < 680f;
+        boolean compact = logicalWidth < 960f || (logicalHeight > 0f && (logicalWidth / logicalHeight) < 1.5f);
+        boolean dense = !compact && (logicalWidth < 1120f || logicalHeight < 620f);
+
+        float leftPad = ultraNarrow ? 12f : (compact ? 24f : 44f);
+        float topPad = ultraNarrow ? 14f : (compact ? 22f : 34f);
+        float bottomPad = ultraNarrow ? 12f : (compact ? 18f : 28f);
+        float colW = ultraNarrow
+            ? Math.max(128f, Math.min(180f, logicalWidth * 0.30f))
+            : (compact ? Math.min(248f, Math.max(176f, logicalWidth * 0.30f)) : (dense ? 276f : 312f));
+
+        float stageGap = ultraNarrow ? 10f : (compact ? 18f : 36f);
+        float stageTop = ultraNarrow ? 14f : (compact ? 24f : 56f);
+        float rightPad = ultraNarrow ? 12f : (compact ? 18f : 40f);
+        float sheetPadX = ultraNarrow ? 14f : (compact ? 18f : 26f);
+
         SettingsStrings strings = state.strings();
 
         Box root = Ui.box()
@@ -72,7 +86,7 @@ public final class SettingsWorkbenchView {
         List<Runnable> controlSyncers = new ArrayList<>();
         boolean[] syncing = {false};
 
-        // --- 1. Group setting items by (category, groupTitle) in stable insertion order ---
+        // --- 1. Group setting items by (category, groupTitle) into de-boxed EditorialSections ---
         Map<GroupKey, List<SettingItemModel>> groupedModels = new LinkedHashMap<>();
         for (SettingItemModel item : state.items()) {
             GroupKey key = new GroupKey(item.category(), item.groupTitle());
@@ -84,25 +98,25 @@ public final class SettingsWorkbenchView {
             .id("settings-items-container")
             .widthPercent(1f)
             .shrink(0f)
-            .gap(18f);
+            .gap(26f);
 
         for (Map.Entry<GroupKey, List<SettingItemModel>> entry : groupedModels.entrySet()) {
             GroupKey key = entry.getKey();
-            SettingGroupCard card = Ui.settingGroup(key.groupTitle())
+            EditorialSection section = new EditorialSection(key.groupTitle())
                 .id("settings-group-" + sanitizeId(key.category().name() + "-" + key.groupTitle()));
             List<IndexedItemRow> rows = new ArrayList<>();
 
             for (SettingItemModel model : entry.getValue()) {
                 SettingRow row = buildSettingRow(model, state, strings, compact, syncing, controlSyncers);
-                card.row(row);
+                section.row(row);
                 rows.add(new IndexedItemRow(model, row));
             }
 
-            itemsContainer.add(card);
-            itemGroups.add(new ItemGroupEntry(key.category(), card, rows));
+            itemsContainer.add(section);
+            itemGroups.add(new ItemGroupEntry(key.category(), section, rows));
         }
 
-        // --- 2. Key Binds section (filter bar, conflict banner, grouped KeybindRecorder cards) ---
+        // --- 2. Key Binds section (filter pills, conflict banner, de-boxed EditorialSections) ---
         Map<String, String> keybindCategories = new LinkedHashMap<>();
         Map<String, List<KeybindEntryModel>> groupedKeybinds = new LinkedHashMap<>();
         for (KeybindEntryModel kb : state.keybinds()) {
@@ -172,6 +186,7 @@ public final class SettingsWorkbenchView {
             .id("settings-keybind-toolbar")
             .widthPercent(1f)
             .shrink(0f)
+            .padding(8f, 0f, 8f, 0f)
             .gap(12f)
             .alignItems(FlexAlign.CENTER)
             .children(keybindFilterPills, resetAllKeybindsBtn);
@@ -181,13 +196,13 @@ public final class SettingsWorkbenchView {
             .id("settings-keybinds-container")
             .widthPercent(1f)
             .shrink(0f)
-            .gap(18f)
+            .gap(22f)
             .children(keybindConflictBar, keybindToolbar);
 
         for (Map.Entry<String, List<KeybindEntryModel>> entry : groupedKeybinds.entrySet()) {
             String catId = entry.getKey();
             String catLabel = keybindCategories.getOrDefault(catId, catId);
-            SettingGroupCard card = Ui.settingGroup(catLabel)
+            EditorialSection section = new EditorialSection(catLabel)
                 .id("settings-keybind-group-" + sanitizeId(catId));
             List<IndexedKeybindRow> rows = new ArrayList<>();
 
@@ -220,6 +235,8 @@ public final class SettingsWorkbenchView {
                 SettingRow row = Ui.settingRow(kb.actionLabel())
                     .id("keybind-row-" + kb.id())
                     .icon(IconId.KEYBOARD)
+                    .minHeight(54f)
+                    .padding(8f, 11f, 8f, 11f)
                     .control(recorder);
 
                 controlSyncers.add(() -> {
@@ -228,19 +245,20 @@ public final class SettingsWorkbenchView {
                     recorder.conflict(kb.hasConflict().getAsBoolean(), kb.conflictTooltip().get());
                 });
 
-                card.row(row);
+                section.row(row);
                 rows.add(new IndexedKeybindRow(kb, row, recorder));
             }
 
-            keybindsContainer.add(card);
-            keybindGroups.add(new KeybindGroupEntry(catId, card, rows));
+            keybindsContainer.add(section);
+            keybindGroups.add(new KeybindGroupEntry(catId, section, rows));
         }
 
-        // --- 3. Language section (inline filterable list with Fluent Selection Indicator) ---
+        // --- 3. Language section (inline filterable de-boxed list with Fluent Selection Indicator) ---
         TextInput languageFilterInput = Ui.searchBox(strings.languageFilterPlaceholder())
             .id("settings-language-filter")
             .text(state.languageFilterQuery().get())
             .width(compact ? 168f : 224f)
+            .height(32f)
             .onChange(q -> {
                 state.languageFilterQuery().set(q);
                 if (syncVisibilityRef[0] != null) {
@@ -248,7 +266,7 @@ public final class SettingsWorkbenchView {
                 }
             });
 
-        SettingGroupCard languageCard = Ui.settingGroup(strings.languageCardTitle())
+        EditorialSection languageSection = new EditorialSection(strings.languageCardTitle())
             .id("settings-language-card")
             .subtitle(strings.languageCardSubtitle())
             .headerAction(languageFilterInput);
@@ -257,38 +275,31 @@ public final class SettingsWorkbenchView {
         for (LanguageEntryModel lang : state.languages()) {
             LanguageRowNode rowNode = new LanguageRowNode(lang, state, strings.languageActiveBadge());
             rowNode.id("language-row-" + sanitizeId(lang.code()));
-            languageCard.row(rowNode);
+            languageSection.row(rowNode);
             languageRows.add(new IndexedLanguageRow(lang, rowNode));
         }
 
-        // --- 4. Top-of-content Editorial Category Header, Restart InfoBar, Controls TabStrip, EmptyState ---
-        IconView sectionHeaderIcon = Ui.icon(state.activeCategory().get().icon())
-            .id("settings-section-icon")
-            .iconSize(22f)
-            .shrink(0f)
-            .color(UiTheme::primary);
+        // --- 4. Pinned Editorial Stage Header inside the Right Floating Glass Sheet ---
+        Label stageEyebrow = Ui.label(formatStageEyebrow(strings.title(), categoryMetaHint(state.activeCategory().get())))
+            .id("settings-eyebrow")
+            .fontRole(FontRole.UI_SEMIBOLD)
+            .fontSize(10.5f)
+            .color(UiTheme::muted)
+            .widthPercent(1f);
+
         Label sectionHeaderTitle = Ui.label(strings.categoryLabel(state.activeCategory().get()))
             .id("settings-section-title")
             .fontRole(FontRole.UI_BOLD)
-            .fontSize(22f)
+            .fontSize(compact ? 19f : 22f)
+            .color(UiTheme::ink)
             .widthPercent(1f);
+
         Label sectionHeaderSubtitle = Ui.label(strings.categorySubtitle(state.activeCategory().get()))
             .id("settings-section-subtitle")
             .fontRole(FontRole.UI_REGULAR)
-            .fontSize(13f)
-            .widthPercent(1f)
-            .muted();
-        Box sectionHeader = Ui.row()
-            .id("settings-section-header")
-            .widthPercent(1f)
-            .shrink(0f)
-            .padding(2f, 2f, 2f, 4f)
-            .gap(12f)
-            .alignItems(FlexAlign.CENTER)
-            .children(
-                sectionHeaderIcon,
-                Ui.column().grow(1f).minWidth(0f).gap(3f).children(sectionHeaderTitle, sectionHeaderSubtitle)
-            );
+            .fontSize(12.5f)
+            .color(UiTheme::muted)
+            .widthPercent(1f);
 
         InfoBar restartBanner = Ui.infoBar(
             InfoBar.Tone.WARNING,
@@ -297,19 +308,46 @@ public final class SettingsWorkbenchView {
         )
             .id("settings-restart-banner")
             .closable(false);
+        Box restartBannerWrap = Ui.box()
+            .widthPercent(1f)
+            .shrink(0f)
+            .padding(0f, 8f, 0f, 0f)
+            .children(restartBanner);
         restartBanner.visible(state.restartRequired().get());
+        restartBannerWrap.visible(state.restartRequired().get());
 
         TabStrip<String> controlsTabs = Ui.tabStrip(
             buildControlsTabs(strings, state.conflictCount()),
             state.controlsSubTab().get()
         )
             .id("settings-controls-tabs")
+            .padding(sheetPadX, 0f, sheetPadX, 0f)
             .onSelect(tab -> {
                 state.controlsSubTab().set(tab);
                 if (syncVisibilityRef[0] != null) {
                     syncVisibilityRef[0].run();
                 }
             });
+
+        Box stageHeaderRule = Ui.box()
+            .widthPercent(1f)
+            .height(1f)
+            .shrink(0f)
+            .background(t -> t.isHighContrast() ? t.edge() : t.semantics().divider());
+
+        Box stageHeaderText = Ui.column()
+            .id("settings-section-header")
+            .widthPercent(1f)
+            .shrink(0f)
+            .padding(sheetPadX, compact ? 16f : 22f, sheetPadX, compact ? 12f : 16f)
+            .gap(4f)
+            .children(stageEyebrow, sectionHeaderTitle, sectionHeaderSubtitle, restartBannerWrap);
+
+        Box stageHeader = Ui.column()
+            .id("settings-stage-header")
+            .widthPercent(1f)
+            .shrink(0f)
+            .children(stageHeaderText, controlsTabs, stageHeaderRule);
 
         EmptyState searchEmpty = Ui.emptyState(
             IconId.SEARCH,
@@ -318,56 +356,90 @@ public final class SettingsWorkbenchView {
         ).id("settings-search-empty");
         searchEmpty.visible(false);
 
-        // --- 5. Frameless Gliding Navigation Rail + Breathing ScrollArea ---
-        int[] lastConflictCount = {state.conflictCount()};
-        NavRail<SettingsCategory> navRail = Ui.navRail(
-            buildNavItems(strings, lastConflictCount[0]),
-            state.activeCategory().get()
-        )
-            .id("settings-nav")
-            .frameless(true)
-            .width(compact ? 196f : 236f)
-            .padding(4f, 12f, 4f, 16f)
-            .heightPercent(1f);
-
         Box contentColumn = Ui.column()
             .id("settings-content-column")
             .widthPercent(1f)
-            .maxWidth(960f)
             .shrink(0f)
-            .gap(18f)
+            .padding(sheetPadX, 18f, sheetPadX, 24f)
+            .gap(26f)
             .children(
-                sectionHeader,
-                restartBanner,
-                controlsTabs,
                 itemsContainer,
                 keybindsContainer,
-                languageCard,
+                languageSection,
                 searchEmpty
             );
 
-        Box scrollWrapper = Ui.column()
-            .id("settings-scroll-wrapper")
+        ScrollArea contentScroll = Ui.scrollArea()
+            .id("settings-scroll")
+            .widthPercent(1f)
+            .grow(1f)
+            .minHeight(0f)
+            .children(contentColumn);
+
+        FrostedStageSheet stageSheet = new FrostedStageSheet()
+            .id("settings-stage-sheet")
+            .grow(1f)
+            .maxWidth(920f)
+            .minWidth(0f)
+            .heightPercent(1f)
+            .minHeight(0f)
+            .children(stageHeader, contentScroll);
+
+        Box stageWrapper = Ui.row()
+            .id("settings-stage-wrapper")
+            .absolute()
+            .left(leftPad + colW + stageGap)
+            .top(stageTop)
+            .right(rightPad)
+            .bottom(bottomPad)
+            .children(stageSheet);
+
+        // --- 5. Left Title-Screen-Aligned Floating Architectural Column ---
+        EditorialButton backButton = Ui.editorialButton(strings.backLabel())
+            .id("settings-back")
+            .variant(EditorialButton.Variant.TYPO_HORIZONTAL)
+            .icon(IconId.ARROW_LEFT)
+            .fontSize(compact ? 13f : 13.5f)
+            .iconSize(15f)
+            .height(32f)
+            .onClick(state::invokeBack);
+
+        Box backRow = Ui.row()
             .widthPercent(1f)
             .shrink(0f)
             .alignItems(FlexAlign.CENTER)
-            .padding(0f, 12f, compact ? 4f : 12f, 28f)
-            .children(contentColumn);
+            .children(backButton);
 
-        ScrollArea contentScroll = Ui.scrollArea()
-            .id("settings-scroll")
-            .grow(1f)
-            .minWidth(0f)
-            .heightPercent(1f)
-            .children(scrollWrapper);
+        Label pageTitle = Ui.label(strings.title())
+            .id("settings-title")
+            .fontRole(FontRole.UI_BOLD)
+            .fontSize(compact ? 22f : 28f)
+            .color(t -> t.isHighContrast() ? t.ink() : t.semantics().editorialInkActive())
+            .widthPercent(1f);
 
-        // --- 6. Frameless Floating Editorial Header Controls ---
+        Box metaHeader = Ui.column()
+            .id("settings-meta-header")
+            .widthPercent(1f)
+            .shrink(0f)
+            .gap(8f)
+            .children(
+                Ui.box().widthPercent(1f).height(1f).background(t -> t.semantics().divider()),
+                Ui.label(state.versionLine().toUpperCase(Locale.ROOT))
+                    .id("settings-backend-badge")
+                    .fontRole(FontRole.UI_SEMIBOLD)
+                    .fontSize(10.5f)
+                    .color(t -> t.isHighContrast() ? t.muted() : t.semantics().editorialInk())
+                    .widthPercent(1f)
+            );
+
         TextInput globalSearch = Ui.searchBox(strings.searchPlaceholder())
             .id("settings-search")
             .frosted(true)
             .text(state.searchQuery().get())
             .shortcutHint("Ctrl+F")
-            .width(compact ? 220f : 310f)
+            .widthPercent(1f)
+            .height(36f)
+            .shrink(0f)
             .onChange(q -> {
                 state.searchQuery().set(q);
                 contentScroll.setScrollY(0f);
@@ -376,49 +448,89 @@ public final class SettingsWorkbenchView {
                 }
             });
 
+        Box navTopRule = Ui.box()
+            .widthPercent(1f)
+            .height(1f)
+            .shrink(0f)
+            .background(t -> t.isHighContrast()
+                ? t.edge()
+                : ColorUtil.withAlpha(t.semantics().divider(), 0.72f));
+
+        int[] lastConflictCount = {state.conflictCount()};
+        NavRail<SettingsCategory> navRail = Ui.navRail(
+            buildNavItems(strings, lastConflictCount[0]),
+            state.activeCategory().get()
+        )
+            .id("settings-nav")
+            .frameless(true)
+            .itemHeight(compact ? 38f : 42f)
+            .widthPercent(1f)
+            .shrink(0f)
+            .padding(0f);
+
+        ScrollArea navScroll = Ui.scrollArea()
+            .id("settings-nav-scroll")
+            .widthPercent(1f)
+            .grow(1f)
+            .minHeight(0f)
+            .children(navRail);
+
         boolean initialDark = state.themeMode().get() == ThemeMode.DARK;
         String initialThemeTip = initialDark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-        EditorialButton themeButton = EditorialHeader.createThemeToggle(
-            "settings-theme-toggle",
-            initialDark,
-            initialThemeTip,
-            state::invokeToggleTheme
-        );
+        EditorialButton themeButton = Ui.editorialButton(initialThemeTip)
+            .id("settings-theme-toggle")
+            .variant(EditorialButton.Variant.MINIMAL_ICON)
+            .icon(initialDark ? IconId.THEME_LIGHT : IconId.THEME_DARK)
+            .tooltip(initialThemeTip)
+            .size(36f, 36f)
+            .iconSize(17f)
+            .shrink(0f)
+            .onClick(state::invokeToggleTheme);
 
-        Box headerBar = EditorialHeader.builder(strings.title())
-            .id("settings-header")
-            .eyebrow(strings.categoryLabel(state.activeCategory().get()))
-            .eyebrowId("settings-eyebrow")
-            .titleId("settings-title")
-            .badge(
-                Ui.badge(state.activeGraphicsBackend().get(), Badge.Tone.INFO)
-                    .id("settings-backend-badge")
-                    .icon(IconId.DISPLAY)
-            )
-            .compact(compact)
-            .horizontalPadding(0f)
-            .backButton("settings-back", strings.backLabel(), state::invokeBack)
-            .rightContent(globalSearch, themeButton)
-            .build();
-        Label headerEyebrow = headerBar.findById("settings-eyebrow") instanceof Label l ? l : null;
+        Box leftFooter = Ui.row()
+            .id("settings-left-footer")
+            .widthPercent(1f)
+            .shrink(0f)
+            .alignItems(FlexAlign.CENTER)
+            .justifyContent(Justify.SPACE_BETWEEN)
+            .children(
+                themeButton,
+                Ui.label("ESC · CTRL+F")
+                    .fontRole(FontRole.UI_REGULAR)
+                    .fontSize(10.5f)
+                    .color(t -> t.isHighContrast() ? t.muted() : t.semantics().editorialMeta())
+            );
 
-        // --- 7. Visibility, Search, and Live Control Sync Coordinator ---
+        Box leftRail = Ui.column()
+            .id("settings-left-rail")
+            .absolute()
+            .left(leftPad)
+            .top(topPad)
+            .bottom(bottomPad)
+            .width(colW)
+            .gap(compact ? 9f : 12f)
+            .children(
+                backRow,
+                pageTitle,
+                metaHeader,
+                globalSearch,
+                navTopRule,
+                navScroll,
+                leftFooter
+            );
+
+        // --- 6. Visibility, Search, and Live Control Sync Coordinator ---
         Runnable syncVisibility = () -> {
             String rawQuery = state.searchQuery().get().trim();
             String query = rawQuery.toLowerCase(Locale.ROOT);
             boolean searching = !query.isEmpty();
             SettingsCategory activeCat = state.activeCategory().get();
 
-            if (headerEyebrow != null) {
-                headerEyebrow.text(
-                    (searching ? strings.searchResultsTitle() : strings.categoryLabel(activeCat))
-                        .toUpperCase(Locale.ROOT)
-                );
-            }
-
             // Restart banner state
+            boolean showRestart = state.restartRequired().get();
             restartBanner.message(state.restartBannerText().get());
-            restartBanner.visible(state.restartRequired().get());
+            restartBanner.visible(showRestart);
+            restartBannerWrap.visible(showRestart);
 
             // Keybind filter pills active styling
             String activeKbCat = state.keybindCategoryFilter().get();
@@ -441,6 +553,7 @@ public final class SettingsWorkbenchView {
 
             if (searching) {
                 controlsTabs.visible(false);
+                stageHeaderRule.visible(true);
                 keybindToolbar.visible(false);
                 keybindConflictBar.visible(false);
                 languageFilterInput.visible(false);
@@ -462,8 +575,8 @@ public final class SettingsWorkbenchView {
                             totalMatches++;
                         }
                     }
-                    group.card().subtitle(catLabel);
-                    group.card().visible(groupMatches > 0);
+                    group.section().categoryTag(catLabel);
+                    group.section().visible(groupMatches > 0);
                     if (groupMatches > 0) {
                         itemGroupMatches++;
                     }
@@ -484,8 +597,8 @@ public final class SettingsWorkbenchView {
                             totalMatches++;
                         }
                     }
-                    group.card().subtitle(strings.categoryLabel(SettingsCategory.CONTROLS));
-                    group.card().visible(groupMatches > 0);
+                    group.section().categoryTag(strings.categoryLabel(SettingsCategory.CONTROLS));
+                    group.section().visible(groupMatches > 0);
                 }
                 keybindsContainer.visible(keybindMatches > 0);
 
@@ -500,16 +613,17 @@ public final class SettingsWorkbenchView {
                         totalMatches++;
                     }
                 }
-                languageCard.visible(languageMatches > 0);
+                languageSection.categoryTag(strings.categoryLabel(SettingsCategory.LANGUAGE));
+                languageSection.visible(languageMatches > 0);
 
-                sectionHeaderIcon.icon(IconId.SEARCH);
+                stageEyebrow.text(formatStageEyebrow(strings.title(), "SEARCH"));
                 sectionHeaderTitle.text(strings.searchResultsTitle());
                 sectionHeaderSubtitle.text(strings.formatSearchResultsSubtitle(totalMatches));
                 sectionHeaderSubtitle.visible(true);
                 searchEmpty.visible(totalMatches == 0);
             } else {
                 searchEmpty.visible(false);
-                sectionHeaderIcon.icon(activeCat.icon());
+                stageEyebrow.text(formatStageEyebrow(strings.title(), categoryMetaHint(activeCat)));
                 sectionHeaderTitle.text(strings.categoryLabel(activeCat));
                 String sub = strings.categorySubtitle(activeCat);
                 sectionHeaderSubtitle.text(sub);
@@ -519,6 +633,7 @@ public final class SettingsWorkbenchView {
                 boolean showKeybindsTab = isControls
                     && SettingsWorkbenchState.CONTROLS_TAB_KEYBINDS.equals(state.controlsSubTab().get());
                 controlsTabs.visible(isControls);
+                stageHeaderRule.visible(!isControls);
 
                 // Regular setting items for active category (hidden when viewing Key Binds sub-tab)
                 int visibleGroups = 0;
@@ -528,8 +643,8 @@ public final class SettingsWorkbenchView {
                         row.row().visible(showGroup);
                         row.row().highlighted(false);
                     }
-                    group.card().subtitle(null);
-                    group.card().visible(showGroup);
+                    group.section().categoryTag(null);
+                    group.section().visible(showGroup);
                     if (showGroup) {
                         visibleGroups++;
                     }
@@ -549,14 +664,15 @@ public final class SettingsWorkbenchView {
                             row.row().visible(showGroup);
                             row.row().highlighted(false);
                         }
-                        group.card().subtitle(null);
-                        group.card().visible(showGroup);
+                        group.section().categoryTag(null);
+                        group.section().visible(showGroup);
                     }
                 }
 
                 // Language section
                 boolean isLanguage = activeCat == SettingsCategory.LANGUAGE;
-                languageCard.visible(isLanguage && !languageRows.isEmpty());
+                languageSection.categoryTag(null);
+                languageSection.visible(isLanguage && !languageRows.isEmpty());
                 languageFilterInput.visible(isLanguage);
                 if (isLanguage) {
                     String langFilter = state.languageFilterQuery().get().trim().toLowerCase(Locale.ROOT);
@@ -570,7 +686,7 @@ public final class SettingsWorkbenchView {
         };
         syncVisibilityRef[0] = syncVisibility;
 
-        // --- 8. Wire Search Clear, NavRail Selection, Live Sync, and Floating Split Stage ---
+        // --- 7. Wire Search Clear, NavRail Selection, and Live Sync ---
         searchEmpty.action(strings.clearSearchLabel(), () -> {
             globalSearch.clear();
             state.searchQuery().set("");
@@ -586,9 +702,15 @@ public final class SettingsWorkbenchView {
             }
             contentScroll.setScrollY(0f);
             syncVisibility.run();
+            List<NavRail.Item<SettingsCategory>> navItems = navRail.items();
+            for (int i = 0; i < navItems.size() && i < navRail.children().size(); i++) {
+                if (navItems.get(i).id() == cat) {
+                    navScroll.scrollIntoView(navRail.children().get(i));
+                    break;
+                }
+            }
         });
 
-        // Register full live synchronization hook on state so dependent controls update in-place.
         Runnable syncAllControls = () -> {
             if (syncing[0]) {
                 return;
@@ -608,35 +730,57 @@ public final class SettingsWorkbenchView {
         };
         state.setViewSyncCallback(syncAllControls);
 
-        Box bodyRow = Ui.row()
-            .id("settings-body")
-            .widthPercent(1f)
-            .grow(1f)
-            .minHeight(0f)
-            .gap(compact ? 16f : 28f)
-            .children(navRail, contentScroll);
-
-        Box layout = Ui.column()
-            .id("settings-layout")
-            .fillSize()
-            .padding(outerH, 6f, outerH, 0f)
-            .children(headerBar, bodyRow);
-
         syncAllControls.run();
 
-        return root.children(backdrop, layout);
+        return root.children(backdrop, leftRail, stageWrapper);
     }
 
     public static void playEntrance(Box root, MotionController motion, boolean instant) {
         boolean snap = instant || motion.isReducedMotion();
         ScreenMotion.playBackdropCurtain(root.findById("settings-backdrop"), snap);
-        ScreenMotion.playWorkbenchEntrance(
-            motion,
-            root.findById("settings-header"),
-            root.findById("settings-nav"),
-            root.findById("settings-scroll"),
-            snap
-        );
+        UiNode<?> leftRail = root.findById("settings-left-rail");
+        UiNode<?> stageSheet = root.findById("settings-stage-sheet");
+        if (snap) {
+            motion.clear();
+            snapToIdentity(leftRail);
+            snapToIdentity(stageSheet);
+            return;
+        }
+        // Keep the Title-Screen-aligned left column anchored steadily (-6px fade)
+        // while the right floating glass sheet unfolds smoothly from the right (+18px X).
+        motion.animateEntrance(leftRail, -6f, 0f, 0.20f, 0.000f);
+        motion.animateEntrance(stageSheet, 18f, 0f, 0.26f, 0.025f);
+    }
+
+    private static void snapToIdentity(@Nullable UiNode<?> node) {
+        if (node != null) {
+            node.visual().offsetX(0f).offsetY(0f).opacity(1f);
+        }
+    }
+
+    private static String formatStageEyebrow(String title, String tag) {
+        String cleanTitle = title != null ? title.trim().toUpperCase(Locale.ROOT) : "";
+        String cleanTag = tag != null ? tag.trim().toUpperCase(Locale.ROOT) : "";
+        if (cleanTitle.isEmpty()) {
+            return cleanTag;
+        }
+        if (cleanTag.isEmpty()) {
+            return cleanTitle;
+        }
+        return cleanTitle + "  ·  " + cleanTag;
+    }
+
+    private static String categoryMetaHint(SettingsCategory category) {
+        return switch (category) {
+            case VIDEO -> "DISPLAY";
+            case AUDIO -> "AUDIO";
+            case CONTROLS -> "INPUT";
+            case LANGUAGE -> "LOCALE";
+            case ACCESSIBILITY -> "ACCESS";
+            case CHAT -> "SOCIAL";
+            case ONLINE_SKIN -> "PROFILE";
+            case APPEARANCE -> "RODEL";
+        };
     }
 
     private static SettingRow buildSettingRow(
@@ -649,7 +793,9 @@ public final class SettingsWorkbenchView {
     ) {
         SettingRow row = Ui.settingRow(model.title(), model.description())
             .id("setting-row-" + sanitizeId(model.id()))
-            .icon(model.icon());
+            .icon(model.icon())
+            .minHeight(54f)
+            .padding(8f, 11f, 8f, 11f);
 
         String badgeText = model.badgeText();
         if (badgeText != null && !badgeText.isBlank()) {
@@ -718,7 +864,7 @@ public final class SettingsWorkbenchView {
                     .id(ctrlId)
                     .searchable(combo.searchable())
                     .searchPlaceholder(strings.comboFilterPlaceholder())
-                    .width(compact ? 196f : 244f)
+                    .width(compact ? 188f : 236f)
                     .enabled(initialEnabled)
                     .onChange(val -> {
                         if (!syncing[0]) {
@@ -739,7 +885,7 @@ public final class SettingsWorkbenchView {
                     .step(slider.step())
                     .snapToStep(slider.snapToStep())
                     .valueFormatter(slider.formatter())
-                    .width(compact ? 210f : 264f)
+                    .width(compact ? 196f : 248f)
                     .enabled(initialEnabled)
                     .onChange(val -> {
                         if (!syncing[0]) {
@@ -803,11 +949,19 @@ public final class SettingsWorkbenchView {
                     cat,
                     strings.categoryLabel(cat),
                     cat.icon(),
+                    null,
                     String.valueOf(conflictCount),
                     Badge.Tone.CRITICAL
                 ));
             } else {
-                items.add(NavRail.Item.of(cat, strings.categoryLabel(cat), cat.icon()));
+                items.add(NavRail.Item.of(
+                    cat,
+                    strings.categoryLabel(cat),
+                    cat.icon(),
+                    categoryMetaHint(cat),
+                    null,
+                    Badge.Tone.NEUTRAL
+                ));
             }
         }
         return items;
@@ -850,13 +1004,230 @@ public final class SettingsWorkbenchView {
 
     private record IndexedItemRow(SettingItemModel model, SettingRow row) {}
 
-    private record ItemGroupEntry(SettingsCategory category, SettingGroupCard card, List<IndexedItemRow> rows) {}
+    private record ItemGroupEntry(SettingsCategory category, EditorialSection section, List<IndexedItemRow> rows) {}
 
     private record IndexedKeybindRow(KeybindEntryModel model, SettingRow row, KeybindRecorder recorder) {}
 
-    private record KeybindGroupEntry(String categoryId, SettingGroupCard card, List<IndexedKeybindRow> rows) {}
+    private record KeybindGroupEntry(String categoryId, EditorialSection section, List<IndexedKeybindRow> rows) {}
 
     private record IndexedLanguageRow(LanguageEntryModel model, LanguageRowNode node) {}
+
+    /**
+     * Single serene floating Vulkan Acrylic stage sheet framing the Settings content column
+     * with grounded elevation shadow, crisp 1px edge, and subtle top inner specular highlight.
+     */
+    private static final class FrostedStageSheet extends UiNode<FrostedStageSheet> {
+        private FrostedStageSheet() {
+            column();
+        }
+
+        @Override
+        protected void render(SceneCanvas canvas, UiContext ctx) {
+            UiTheme theme = ctx.theme();
+            Rect r = bounds();
+            if (r.isEmpty()) {
+                return;
+            }
+            if (theme.isHighContrast()) {
+                canvas.surface(r, 0f, theme.surface(), theme.surface(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
+                return;
+            }
+            float radius = theme.cornerRadius();
+            canvas.shadow(
+                r,
+                radius,
+                18f,
+                0f,
+                0f,
+                6f,
+                ColorUtil.withAlpha(theme.shadow(), 0.42f),
+                false,
+                false
+            );
+            int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.80f : 0.72f);
+            if (theme.acrylicBlurRadius() > 0f) {
+                canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
+            } else {
+                canvas.surface(r, radius, glassTint, glassTint, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            }
+            int border = ColorUtil.withAlpha(theme.edge(), 0.70f);
+            canvas.surface(r, radius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            if (r.width() > 2f && r.height() > 2f) {
+                int topSpecular = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.72f : 0.30f);
+                canvas.surface(
+                    new Rect(r.x() + 1f, r.y() + 1f, r.width() - 2f, 1f),
+                    0f,
+                    topSpecular,
+                    topSpecular,
+                    0f,
+                    0,
+                    BevelStyle.FLAT,
+                    0,
+                    0,
+                    0
+                );
+            }
+        }
+    }
+
+    /**
+     * De-boxed editorial section grouping settings directly inside {@link FrostedStageSheet}:
+     * tracked bold section header + delicate 1px horizontal rule + hairline-separated rows
+     * with zero nested box borders.
+     */
+    private static final class EditorialSection extends UiNode<EditorialSection> {
+        private final Label titleLabel;
+        private final Label subtitleLabel;
+        private final Label categoryTagLabel;
+        private final Box headerActionSlot;
+        private final Box rowsContainer;
+        private final List<UiNode<?>> items = new ArrayList<>();
+
+        private EditorialSection(String title) {
+            column();
+            widthPercent(1f);
+            shrink(0f);
+
+            String displayTitle = title != null ? title.trim().toUpperCase(Locale.ROOT) : "";
+            this.titleLabel = new Label(displayTitle)
+                .fontRole(FontRole.UI_BOLD)
+                .fontSize(11.5f)
+                .color(UiTheme::muted)
+                .widthPercent(1f);
+            this.subtitleLabel = new Label("")
+                .fontRole(FontRole.UI_REGULAR)
+                .fontSize(12f)
+                .color(UiTheme::quiet)
+                .widthPercent(1f);
+            this.subtitleLabel.visible(false);
+
+            this.categoryTagLabel = new Label("")
+                .fontRole(FontRole.UI_SEMIBOLD)
+                .fontSize(10.5f)
+                .color(UiTheme::quiet)
+                .shrink(0f);
+            this.categoryTagLabel.visible(false);
+
+            this.headerActionSlot = new Box().row().alignItems(FlexAlign.CENTER).shrink(0f);
+            this.headerActionSlot.visible(false);
+
+            Box headerText = new Box()
+                .column()
+                .grow(1f)
+                .minWidth(0f)
+                .gap(2f)
+                .children(titleLabel, subtitleLabel);
+
+            Box rightCluster = new Box()
+                .row()
+                .alignItems(FlexAlign.CENTER)
+                .shrink(0f)
+                .gap(10f)
+                .children(categoryTagLabel, headerActionSlot);
+
+            Box headerRow = new Box()
+                .row()
+                .widthPercent(1f)
+                .padding(8f, 0f, 8f, 8f)
+                .gap(12f)
+                .alignItems(FlexAlign.CENTER)
+                .justifyContent(Justify.SPACE_BETWEEN)
+                .children(headerText, rightCluster);
+
+            this.rowsContainer = new Box()
+                .column()
+                .widthPercent(1f);
+
+            add(headerRow);
+            add(new SectionRule());
+            add(rowsContainer);
+        }
+
+        private EditorialSection subtitle(@Nullable String subtitle) {
+            String text = subtitle != null ? subtitle : "";
+            subtitleLabel.text(text);
+            subtitleLabel.visible(!text.isBlank());
+            return this;
+        }
+
+        private EditorialSection categoryTag(@Nullable String categoryTag) {
+            String text = categoryTag != null ? categoryTag.trim().toUpperCase(Locale.ROOT) : "";
+            categoryTagLabel.text(text);
+            categoryTagLabel.visible(!text.isBlank());
+            return this;
+        }
+
+        private EditorialSection headerAction(@Nullable UiNode<?> action) {
+            headerActionSlot.clearChildren();
+            if (action != null) {
+                headerActionSlot.add(action);
+            }
+            headerActionSlot.visible(action != null);
+            return this;
+        }
+
+        private EditorialSection row(UiNode<?> row) {
+            items.add(row);
+            rowsContainer.add(row);
+            return this;
+        }
+
+        @Override
+        protected void renderAfterChildren(SceneCanvas canvas, UiContext ctx) {
+            UiTheme theme = ctx.theme();
+            int divCol = theme.isHighContrast()
+                ? theme.edge()
+                : ColorUtil.withAlpha(theme.semantics().divider(), 0.55f);
+            boolean seenVisible = false;
+            for (UiNode<?> row : items) {
+                if (!row.isVisible() || row.bounds().isEmpty()) {
+                    continue;
+                }
+                if (seenVisible) {
+                    Rect b = row.bounds();
+                    float inset = theme.isHighContrast() ? 0f : 8f;
+                    float lineW = Math.max(0f, b.width() - inset * 2f);
+                    if (lineW > 0f) {
+                        canvas.surface(
+                            new Rect(b.x() + inset, b.y(), lineW, 1f),
+                            0f,
+                            divCol,
+                            divCol,
+                            0f,
+                            0,
+                            BevelStyle.FLAT,
+                            0,
+                            0,
+                            0
+                        );
+                    }
+                }
+                seenVisible = true;
+            }
+        }
+    }
+
+    private static final class SectionRule extends UiNode<SectionRule> {
+        private SectionRule() {
+            widthPercent(1f);
+            height(1f);
+            shrink(0f);
+        }
+
+        @Override
+        protected void render(SceneCanvas canvas, UiContext ctx) {
+            UiTheme theme = ctx.theme();
+            Rect r = bounds();
+            int color = theme.isHighContrast()
+                ? theme.edge()
+                : ColorUtil.withAlpha(theme.semantics().divider(), 0.85f);
+            float inset = theme.isHighContrast() ? 0f : 8f;
+            float lineW = Math.max(0f, r.width() - inset * 2f);
+            if (lineW > 0f) {
+                canvas.surface(new Rect(r.x() + inset, r.y(), lineW, r.height()), 0f, color, color, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            }
+        }
+    }
 
     /**
      * Interactive language list row honoring strict Fluent Selection Indicator discipline:
@@ -879,7 +1250,7 @@ public final class SettingsWorkbenchView {
             this.state = state;
             this.activeBadgeText = activeBadgeText;
             widthPercent(1f);
-            height(46f);
+            height(48f);
             shrink(0f);
         }
 
@@ -951,18 +1322,18 @@ public final class SettingsWorkbenchView {
                 }
             } else if (selected) {
                 fill = ColorUtil.lerp(
-                    ColorUtil.withAlpha(theme.selectionSurface(), 0.52f),
-                    ColorUtil.withAlpha(theme.surfaceHover(), 0.72f),
+                    ColorUtil.withAlpha(theme.selectionSurface(), theme.isLight() ? 0.42f : 0.48f),
+                    ColorUtil.withAlpha(theme.surfaceHover(), 0.65f),
                     hT
                 );
             } else if (highlighted) {
                 fill = ColorUtil.lerp(
                     ColorUtil.withAlpha(theme.selectionSurface(), 0.28f),
-                    ColorUtil.withAlpha(theme.surfaceHover(), 0.54f),
+                    ColorUtil.withAlpha(theme.surfaceHover(), 0.50f),
                     hT
                 );
             } else if (hT > 0.01f) {
-                fill = ColorUtil.withAlpha(theme.surfaceHover(), hT * 0.42f);
+                fill = ColorUtil.withAlpha(theme.surfaceHover(), hT * 0.36f);
             }
 
             if ((fill >>> 24) > 0) {
@@ -971,15 +1342,15 @@ public final class SettingsWorkbenchView {
 
             // Strict Fluent Selection Indicator: 3px vertical left pill ONLY when selected == true.
             if (selected) {
-                float barH = Math.max(16f, r.height() * 0.52f);
+                float barH = Math.max(16f, r.height() * 0.50f);
                 Rect indicator = new Rect(r.x() + 1f, r.y() + (r.height() - barH) * 0.5f, 3f, barH);
-                int pillColor = theme.isHighContrast() ? theme.focus() : theme.primary();
+                int pillColor = theme.isHighContrast() ? theme.focus() : theme.semantics().selectionIndicator();
                 canvas.surface(indicator, 0f, pillColor, pillColor, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             }
 
             float cy = r.y() + r.height() * 0.5f;
-            float leftX = r.x() + 16f;
-            float rightLimit = r.right() - 16f;
+            float leftX = r.x() + 12f;
+            float rightLimit = r.right() - 12f;
 
             if (selected) {
                 float checkSize = 16f;
@@ -994,10 +1365,10 @@ public final class SettingsWorkbenchView {
                     Rect badgeRect = new Rect(rightLimit - bw, cy - bh * 0.5f, bw, bh);
                     int bBg = theme.isHighContrast()
                         ? theme.surface()
-                        : ColorUtil.withAlpha(theme.primary(), 0.22f);
+                        : ColorUtil.withAlpha(theme.primary(), theme.isLight() ? 0.14f : 0.18f);
                     int bInk = theme.isHighContrast()
                         ? theme.selectionInk()
-                        : (theme.isLight() ? theme.primaryBorder() : theme.primaryHighlight());
+                        : (theme.isLight() ? theme.primary() : theme.primaryHighlight());
                     canvas.surface(badgeRect, 0f, bBg, bBg, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
                     float blh = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, bFont);
                     canvas.text(

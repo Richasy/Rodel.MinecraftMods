@@ -27,13 +27,13 @@ public final class RodelThemes {
         0x7387602C, // insetShadow
         0xF2FFFFFA, // glint
         0x48694C1F, // shadow
-        0xFF5B8730, // primary
-        0xFF699739, // primaryHover
-        0xFF29441C, // primaryPressed
-        0xFFFFFFF0, // primaryInk
-        0xFF3B5924, // primaryBorder
-        0xFFA4C86B, // primaryHighlight
-        0xFF334F21, // primaryShadow
+        0xFF22303F, // primary (deep architectural obsidian slate)
+        0xFF2F4052, // primaryHover
+        0xFF141C25, // primaryPressed
+        0xFFF5F3EE, // primaryInk
+        0xFF0E151D, // primaryBorder
+        0xFF536B85, // primaryHighlight
+        0xFF0A0F15, // primaryShadow
         0xFF8B581D, // focus
         0x0CFFF8E4, // shadeTop
         0xB2FFF7E1, // shadeBottom
@@ -52,7 +52,7 @@ public final class RodelThemes {
             0xC8182028, // editorialInk
             0xFF0A0E13, // editorialInkActive
             0xA425303B, // editorialIcon
-            0x781A242E, // editorialMeta
+            0xA81A242E, // editorialMeta
             0xDC10161C, // editorialMetaActive
             0xFF101820, // editorialWash (base RGB modulated by alpha)
             0xFF101820, // editorialBorder
@@ -66,9 +66,9 @@ public final class RodelThemes {
             0xF5FCF8EE, // inputSurfaceHover
             0xFCFFFFFF, // inputSurfaceFocus
             0x808C7450, // inputBorder
-            0xFF5B8730, // inputBorderFocus
+            0xFF22303F, // inputBorderFocus
             0xFF6B5B46, // inputPlaceholder
-            0x555B8730, // inputSelection
+            0x4822303F, // inputSelection
             0xFFB86B00, // warning
             0x28D97706, // warningSurface
             0xFF2E7D32, // success
@@ -106,8 +106,8 @@ public final class RodelThemes {
         0xFF283639, // surfacePressed
         0xCC333D40, // surfaceDisabled
         0xFFE0E7D6, // pressedInk
-        0xFF3C4A4D, // selectionSurface
-        0xFFF4F2E9, // selectionInk
+        0xFF333F45, // selectionSurface
+        0xFFF5F3EE, // selectionInk
         0xA86E827F, // edge
         0x8A5C6E6B, // buttonEdge
         0x54E2E6CF, // bevelHighlight
@@ -115,13 +115,13 @@ public final class RodelThemes {
         0xC4040F13, // insetShadow
         0x99D2E6CE, // glint
         0x78040C0F, // shadow
-        0xFF76AC47, // primary
-        0xFF86BC55, // primaryHover
-        0xFF304D25, // primaryPressed
-        0xFFFFFFE9, // primaryInk
-        0xFF476A31, // primaryBorder
-        0xFFBCDB8E, // primaryHighlight
-        0xFF355C24, // primaryShadow
+        0xFFE6E0D4, // primary (warm sculpted alabaster ivory)
+        0xFFF4F0E8, // primaryHover
+        0xFFC8C0B1, // primaryPressed
+        0xFF14181D, // primaryInk
+        0xFF9E9687, // primaryBorder
+        0xFFFFFFFF, // primaryHighlight
+        0xFF837B6D, // primaryShadow
         0xFFF4DE9B, // focus
         0x0C09161B, // shadeTop
         0xB8061216, // shadeBottom
@@ -154,9 +154,9 @@ public final class RodelThemes {
             0xDD182428, // inputSurfaceHover
             0xEE141F23, // inputSurfaceFocus
             0x786E827F, // inputBorder
-            0xFF86BC55, // inputBorderFocus
+            0xFFEBE6DC, // inputBorderFocus
             0xFFA4B3AE, // inputPlaceholder
-            0x6676AC47, // inputSelection
+            0x5CEBE6DC, // inputSelection
             0xFFF5B942, // warning
             0x2EF59E0B, // warningSurface
             0xFF6BCB77, // success

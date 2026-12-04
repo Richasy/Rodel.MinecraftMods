@@ -92,7 +92,7 @@ public record SettingsStrings(
 
         return new SettingsStrings(
             "Options",
-            "Done",
+            "Back",
             "Search all settings…",
             "Clear Search",
             "No Matching Settings",
