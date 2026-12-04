@@ -32,7 +32,7 @@ Read this file first at the start of every session. Detailed operating commands 
 6. **Input fidelity**:
    - Never assume GLFW constants in MC 26.3; all mouse buttons and keyboard scancodes must pass through `InputMapper` (MC 26.3 uses **SDL 3.4**: `MOUSE_BUTTON_LEFT = 1`, USB HID scancodes `KEY_F7 = 64`, `KEY_F8 = 65`, `KEY_F9 = 66`, `MOD_SHIFT = 3`).
 7. **Design fidelity**:
-   - Follow [`docs/DESIGN_PRINCIPLES.md`](docs/DESIGN_PRINCIPLES.md) strictly: typography-driven hierarchy, zero tacky neon/particles, RMCL connected 90° bevels + top-left `┌` specular glint on solid CTAs, Fluent System Icons TTF with 0.0 px optical centering, Selection Indicator pills reserved strictly for `selected == true` items, and zero-latency per-item hover animations (never cross-item rolling bars).
+   - Follow [`docs/DESIGN_PRINCIPLES.md`](docs/DESIGN_PRINCIPLES.md) strictly: Living Game UI cohesion (never sterile boxed admin panels), monochrome Warm Ivory (Dark) / Deep Obsidian (Light) accents (zero arbitrary green), strict unified **90° sharp corners (`cornerRadius = 0`) everywhere**, pixel-exact left plumb-line alignment, edge-flush scrollbars (`right(0f)`), inline `←` Back icon beside page titles, borderless expanding/retracting full-screen progressive blur over a shared continuous vista clock, translucent floating cards with tightly localized Win10 Fluent Reveal (`64–76px` adjacent-only borders), zero duplicate row icons, overflow-only multi-line tooltips, critically-damped smooth inertial scrolling, modpack-ready single-row filter toolbars (never wrapping chip walls), Selection Indicator bars reserved strictly for `selected == true` items, and zero-latency per-item hover animations (never cross-item rolling bars).
 
 ## Workflow, Verification & Branch Rules
 

@@ -46,7 +46,7 @@ Write-Output "Vulkan shutdown leak lines: $($leaks.Count)"
 
 Acceptance criteria:
 - Exit code `0` (`--graphicsBackend vulkan --vulkanValidation` configured in `fabric/build.gradle`).
-- All 11 custom RenderPearl SPIR-V pipelines report `true` in log.
+- All 12 custom RenderPearl SPIR-V pipelines (including `reveal=true`) report `true` in log.
 - `RodelFontEngine` initializes with `fluentIcons=true`.
 - Real SDL 3.4 left-click (`InputConstants.MOUSE_BUTTON_LEFT`) and keyboard (`KEY_F8`) navigation pass.
 - **`Vulkan shutdown leak lines: 0`**.
@@ -76,5 +76,5 @@ Copy-Item "fabric\build\libs\rodel-minecraft-ui-fabric-0.1.0+26.3.jar" "<RMCL_IN
 ```
 
 Notes:
-- Instances with Sodium + Iris run RenderPearl on **OpenGL 3.3**; vanilla/Vulkan instances run **Vulkan 1.4**. Both backends use the exact same GLSL → SPIR-V pipelines and Y-up texture convention.
+- Instances with Sodium + Iris + Voxy run RenderPearl on **OpenGL 3.3** (Voxy `0.2.20-beta` explicitly rejects Vulkan via `voxy$forceOpenglDevice` even when `preferredGraphicsBackend:"vulkan"` is saved in `options.txt`); vanilla/Vulkan instances run **Vulkan 1.4**. Both backends use the exact same GLSL → SPIR-V pipelines and Y-up texture convention, and the UI metadata badge always reports the real active backend.
 - Never merge into `main` until the user completes live behavior review on real hardware and explicitly approves integration.
