@@ -6,7 +6,6 @@ import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.motion.MotionController;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
-import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
@@ -348,27 +347,15 @@ public final class PauseScreenView {
             .minWidth(0f)
             .onClick(state::invokeDisconnect);
 
-        boolean initialDark = state.themeMode().get() == ThemeMode.DARK;
-        String initialThemeTip = initialDark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-        EditorialButton themeButton = Ui.editorialButton(initialThemeTip)
-            .id("pause-theme-toggle")
-            .variant(Variant.MINIMAL_ICON)
-            .icon(initialDark ? IconId.THEME_LIGHT : IconId.THEME_DARK)
-            .tooltip(initialThemeTip)
-            .size(36f, 36f)
-            .iconSize(17f)
-            .shrink(0f)
-            .onClick(state::invokeToggleTheme);
-
         Box footerRow = Ui.row()
             .id("pause-footer")
             .widthPercent(1f)
             .shrink(0f)
             .gap(6f)
             .alignItems(FlexAlign.CENTER)
-            .children(disconnectBtn, themeButton);
+            .children(disconnectBtn);
 
-        // Synchronize live controls whenever state changes (mute toggle, slider, theme toggle).
+        // Synchronize live controls whenever state changes (mute toggle, slider).
         state.setViewSyncCallback(() -> {
             if (syncing[0]) {
                 return;
@@ -383,13 +370,6 @@ public final class PauseScreenView {
                     .leadingIcon(muted ? IconId.VOLUME_MUTE : IconId.VOLUME)
                     .label(muteTip)
                     .tooltip(muteTip);
-
-                boolean dark = state.themeMode().get() == ThemeMode.DARK;
-                String themeTip = dark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-                themeButton
-                    .icon(dark ? IconId.THEME_LIGHT : IconId.THEME_DARK)
-                    .label(themeTip)
-                    .tooltip(themeTip);
             } finally {
                 syncing[0] = false;
             }

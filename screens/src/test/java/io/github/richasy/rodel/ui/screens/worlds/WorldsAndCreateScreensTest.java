@@ -17,12 +17,16 @@ import io.github.richasy.rodel.ui.core.widget.ComboBox;
 import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.Label;
 import io.github.richasy.rodel.ui.core.widget.ModalDialog;
+import io.github.richasy.rodel.ui.core.widget.NavRail;
+import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -174,6 +178,83 @@ final class WorldsAndCreateScreensTest {
             new CreateWorldState.WorldTypeOption("minecraft:amplified", "Amplified", false, true),
             new CreateWorldState.WorldTypeOption("minecraft:single_biome_surface", "Single Biome", true, false)
         );
+        AtomicBoolean keepInv = new AtomicBoolean(false);
+        AtomicBoolean mobGrief = new AtomicBoolean(true);
+        AtomicBoolean advanceTime = new AtomicBoolean(true);
+        AtomicReference<String> tickSpeed = new AtomicReference<>("3");
+        AtomicBoolean structuresRef = new AtomicBoolean(true);
+        AtomicBoolean villageSpawn = new AtomicBoolean(false);
+        AtomicInteger modClimateIdx = new AtomicInteger(0);
+        AtomicInteger modActionClicks = new AtomicInteger(0);
+
+        List<GameRuleEntryModel> rules = List.of(
+            GameRuleEntryModel.boolRule(
+                "keep_inventory", "player", "Player", "Keep inventory after death",
+                "Retain items and experience after death", true, false,
+                keepInv::get, keepInv::set, () -> !keepInv.get(), () -> keepInv.set(false),
+                "keep_inventory keepInventory player"
+            ),
+            GameRuleEntryModel.boolRule(
+                "mob_griefing", "mobs", "Mobs", "Allow destructive mob actions",
+                "Allow creepers, endermen, and villagers to modify blocks", true, true,
+                mobGrief::get, mobGrief::set, mobGrief::get, () -> mobGrief.set(true),
+                "mob_griefing mobGriefing mobs"
+            ),
+            GameRuleEntryModel.boolRule(
+                "advance_time", "updates", "World Updates", "Advance in-game time",
+                "Enable daylight cycle progression", true, true,
+                advanceTime::get, advanceTime::set, advanceTime::get, () -> advanceTime.set(true),
+                "advance_time doDaylightCycle updates"
+            ),
+            GameRuleEntryModel.intRule(
+                "random_tick_speed", "updates", "World Updates", "Random tick speed",
+                "Rate of plant growth and leaf decay", false, 3,
+                tickSpeed::get,
+                txt -> {
+                    try {
+                        return Integer.parseInt(txt.trim()) >= 0 ? null : "Must be >= 0";
+                    } catch (NumberFormatException e) {
+                        return "Enter a valid integer.";
+                    }
+                },
+                txt -> tickSpeed.set(txt.trim()),
+                () -> "3".equals(tickSpeed.get()),
+                () -> tickSpeed.set("3"),
+                "random_tick_speed randomTickSpeed updates"
+            )
+        );
+
+        List<ModOptionEntryModel> modOptions = List.of(
+            ModOptionEntryModel.toggle(
+                "worldreroll_village",
+                CreateWorldSection.WORLD,
+                "Spawn near a village",
+                "Move player spawn near a village. Requires structures.",
+                structuresRef::get,
+                () -> structuresRef.get() && villageSpawn.get(),
+                val -> villageSpawn.set(structuresRef.get() && val)
+            ),
+            ModOptionEntryModel.cycle(
+                "mod_climate",
+                CreateWorldSection.WORLD,
+                "Climate Bias",
+                "Mod-injected climate option",
+                () -> true,
+                List.of("Balanced", "Cold", "Warm"),
+                modClimateIdx::get,
+                modClimateIdx::set
+            ),
+            ModOptionEntryModel.action(
+                "mod_extra_more",
+                CreateWorldSection.MORE,
+                "Mod World Presets",
+                "Third-party mod action in More tab",
+                () -> true,
+                () -> "Open",
+                modActionClicks::incrementAndGet
+            )
+        );
+
         return new CreateWorldState(
             "New World",
             "New World",
@@ -190,6 +271,8 @@ final class WorldsAndCreateScreensTest {
             false,
             1,
             true,
+            rules,
+            modOptions,
             themeMode,
             null,
             null,
@@ -197,12 +280,18 @@ final class WorldsAndCreateScreensTest {
             null,
             null,
             null,
-            null,
+            structuresRef::set,
             null,
             null,
             null,
             customizeCount != null ? customizeCount::incrementAndGet : null,
             gameRulesCount != null ? gameRulesCount::incrementAndGet : null,
+            () -> {
+                keepInv.set(false);
+                mobGrief.set(true);
+                advanceTime.set(true);
+                tickSpeed.set("3");
+            },
             dataPacksCount != null ? dataPacksCount::incrementAndGet : null,
             experimentsCount != null ? experimentsCount::incrementAndGet : null,
             createdCount != null ? createdCount::incrementAndGet : null,
@@ -472,10 +561,46 @@ final class WorldsAndCreateScreensTest {
             }
             assertFalse(ui.motion().isAnimating());
             assertFalse(canvas.commands().isEmpty());
-            assertNotNull(ui.findById("create-world-backdrop"));
+            LivingBackdropNode backdrop = assertInstanceOf(LivingBackdropNode.class, ui.findById("create-world-backdrop"));
+            assertEquals(LivingBackdropNode.Style.FULLSCREEN_EXPAND, backdrop.style());
             assertNotNull(ui.findById("create-world-mode-survival"));
             assertNotNull(ui.findById("create-world-mode-hardcore"));
             assertNotNull(ui.findById("create-world-mode-creative"));
+            assertNull(ui.findById("create-world-theme-toggle"), "Corner theme toggle must appear only on the main Title Screen");
+
+            // Selected = Filled icon discipline & theme-derived Survival (Blue/info) accent on initial selected mode card.
+            assertTrue(canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Icon ic
+                    && ic.icon() == io.github.richasy.rodel.ui.core.scene.IconId.GAMEPAD
+                    && ic.filled()
+                    && (theme.isHighContrast() || ic.color() == theme.semantics().info())
+            ), "Selected Survival mode card must render filled GAMEPAD icon in theme info blue");
+            assertTrue(canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Icon ic
+                    && ic.icon() == io.github.richasy.rodel.ui.core.scene.IconId.SHIELD
+                    && !ic.filled()
+            ), "Unselected Hardcore mode card must render regular SHIELD icon");
+            assertTrue(canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Icon ic
+                    && ic.icon() == io.github.richasy.rodel.ui.core.scene.IconId.SPARKLE
+                    && !ic.filled()
+            ), "Unselected Creative mode card must render regular SPARKLE icon");
+
+            // Title-Screen-aligned left rail + edge-flush right ScrollArea + strict 90-degree corners.
+            UiNode<?> leftRail = ui.findById("create-world-left-rail");
+            ScrollArea stageScroll = assertInstanceOf(ScrollArea.class, ui.findById("create-world-scroll"));
+            assertEquals(44f, leftRail.bounds().x(), 0.5f);
+            assertEquals(304f, leftRail.bounds().width(), 0.5f);
+            assertEquals(1280f, stageScroll.bounds().right(), 0.5f);
+            for (DrawCommand cmd : canvas.commands()) {
+                if (cmd instanceof DrawCommand.Surface s) {
+                    assertEquals(0f, s.cornerRadius(), 1e-4f, "Create World must strictly use 90-degree corners");
+                } else if (cmd instanceof DrawCommand.Reveal rev) {
+                    assertEquals(0f, rev.cornerRadius(), 1e-4f, "Create World Reveal must strictly use 90-degree corners");
+                } else if (cmd instanceof DrawCommand.Acrylic ac) {
+                    assertEquals(0f, ac.cornerRadius(), 1e-4f, "Create World Acrylic must strictly use 90-degree corners");
+                }
+            }
             if (theme.isHighContrast()) {
                 assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Shadow.class::isInstance));
                 assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Acrylic.class::isInstance));
@@ -488,6 +613,7 @@ final class WorldsAndCreateScreensTest {
         Box root = CreateWorldView.compose(state, 1280f, 720f);
         UiRoot ui = new UiRoot(root);
         ui.setTheme(RodelThemes.DARK);
+        CreateWorldView.playEntrance(root, ui.motion(), true);
         RecordingCanvas canvas = new RecordingCanvas();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
 
@@ -502,6 +628,15 @@ final class WorldsAndCreateScreensTest {
         ToggleSwitch bonusChestToggle = assertInstanceOf(
             ToggleSwitch.class, ui.findById("create-world-bonus-chest-toggle")
         );
+
+        // Quick Common Game Rule on Basics & Mode section stays bidirectionally synced with full Game Rules section.
+        ToggleSwitch quickKeepInv = assertInstanceOf(ToggleSwitch.class, ui.findById("quick-rule-ctrl-keep_inventory"));
+        ToggleSwitch fullKeepInv = assertInstanceOf(ToggleSwitch.class, ui.findById("rule-ctrl-keep_inventory"));
+        assertFalse(quickKeepInv.isChecked());
+        assertFalse(fullKeepInv.isChecked());
+        quickKeepInv.toggle();
+        assertTrue(fullKeepInv.isChecked(), "Toggling quick keep_inventory must sync full Game Rules toggle immediately");
+        assertEquals(1, state.modifiedGameRuleCount());
 
         // Initially Survival + Normal + Commands Off; switching to Hardcore locks Difficulty to Hard & Commands Off.
         assertEquals(CreateWorldState.MODE_SURVIVAL, modeControl.value());
@@ -530,6 +665,50 @@ final class WorldsAndCreateScreensTest {
         assertFalse(state.hardcoreLocked().get());
         assertTrue(commandsToggle.isChecked());
 
+        // Switch to World Generation section via NavRail -> verify Seed randomizer & Superflat Customize!
+        @SuppressWarnings("unchecked")
+        NavRail<CreateWorldSection> nav = assertInstanceOf(NavRail.class, ui.findById("create-world-nav"));
+        ui.focus(nav);
+        assertTrue(ui.keyDown(KeyCode.DOWN, 0));
+        assertEquals(CreateWorldSection.WORLD, state.activeSection().get());
+        for (int i = 0; i < 20; i++) {
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        }
+        assertTrue(ui.findById("create-world-section-world").isVisible());
+        assertFalse(ui.findById("create-world-section-general").isVisible());
+
+        // Randomize Seed button populates a non-empty numeric seed and enables Copy Seed button.
+        EditorialButton randomSeedBtn = assertInstanceOf(EditorialButton.class, ui.findById("create-world-seed-random"));
+        EditorialButton copySeedBtn = assertInstanceOf(EditorialButton.class, ui.findById("create-world-seed-copy"));
+        assertFalse(copySeedBtn.isEnabled());
+        randomSeedBtn.triggerClick();
+        assertFalse(state.seed().get().isEmpty());
+        assertTrue(copySeedBtn.isEnabled());
+
+        // Mod-injected WorldTab option ("Spawn near a village") renders natively and reacts live to Generate Structures!
+        ToggleSwitch villageToggle = assertInstanceOf(ToggleSwitch.class, ui.findById("create-world-mod-ctrl-worldreroll_village"));
+        ToggleSwitch structuresToggle = assertInstanceOf(ToggleSwitch.class, ui.findById("create-world-structures-toggle"));
+        assertTrue(villageToggle.isFocusable());
+        assertFalse(villageToggle.isChecked());
+        villageToggle.toggle();
+        assertTrue(villageToggle.isChecked());
+
+        structuresToggle.toggle(); // turn off Generate Structures -> village spawn auto-disables & unchecks
+        assertFalse(state.effectiveGenerateStructures());
+        assertFalse(villageToggle.isFocusable());
+        assertFalse(villageToggle.isChecked());
+        villageToggle.toggle(); // ignored while disabled
+        assertFalse(villageToggle.isChecked());
+        structuresToggle.toggle(); // restore structures
+        assertTrue(villageToggle.isFocusable());
+
+        // No confusing bare "ESC · ENTER" footer text anywhere on Create World.
+        canvas.clear();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(canvas.commands().stream().noneMatch(
+            cmd -> cmd instanceof DrawCommand.Text t && "ESC · ENTER".equals(t.text())
+        ), "Create World footer must not display unexplained bare 'ESC · ENTER' hint");
+
         // Selecting Superflat reveals the conditional Customize button and invokes callback.
         BevelButton customizeBtn = assertInstanceOf(BevelButton.class, ui.findById("create-world-customize-btn"));
         assertFalse(customizeBtn.isVisible(), "Default preset must hide Customize button");
@@ -548,19 +727,52 @@ final class WorldsAndCreateScreensTest {
         customizeBtn.triggerClick();
         assertEquals(1, customizeCount.get());
 
-        // Live summary updates world terrain and name.
-        Label terrainSummary = assertInstanceOf(Label.class, ui.findById("create-world-summary-terrain"));
-        assertEquals("Superflat", terrainSummary.text());
+        // Live compact dossier in left rail reflects Superflat terrain & seed.
+        Label dossierMeta = assertInstanceOf(Label.class, ui.findById("create-world-summary-meta"));
+        assertTrue(dossierMeta.text().contains("Superflat"), "Live dossier must reflect selected terrain: " + dossierMeta.text());
 
-        // Advanced configuration callbacks fire cleanly.
-        assertInstanceOf(BevelButton.class, ui.findById("create-world-gamerules-btn")).triggerClick();
+        // Switch to Game Rules section -> verify search, integer rule validation, and Reset All!
+        state.activeSection().set(CreateWorldSection.RULES);
+        state.syncView();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(ui.findById("create-world-section-rules").isVisible());
+        TextInput ruleSearch = assertInstanceOf(TextInput.class, ui.findById("create-world-rules-filter"));
+        ui.focus(ruleSearch);
+        for (char c : "tick".toCharArray()) {
+            assertTrue(ui.charTyped(c));
+        }
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(ui.findById("rule-row-random_tick_speed").isVisible());
+        assertFalse(ui.findById("rule-row-keep_inventory").isVisible());
+
+        TextInput tickInput = assertInstanceOf(TextInput.class, ui.findById("rule-ctrl-random_tick_speed"));
+        ui.focus(tickInput);
+        tickInput.selectAll();
+        assertTrue(ui.keyDown(KeyCode.BACKSPACE, 0));
+        for (char c : "12".toCharArray()) {
+            assertTrue(ui.charTyped(c));
+        }
+        assertEquals(2, state.modifiedGameRuleCount());
+
+        BevelButton resetAllBtn = assertInstanceOf(BevelButton.class, ui.findById("create-world-rules-reset-all"));
+        assertTrue(resetAllBtn.isEnabled());
+        resetAllBtn.triggerClick();
+        assertEquals(0, state.modifiedGameRuleCount());
+        assertFalse(quickKeepInv.isChecked());
+
+        // Switch to Data Packs & Experiments section -> callbacks fire cleanly.
+        state.activeSection().set(CreateWorldSection.MORE);
+        state.syncView();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
         assertInstanceOf(BevelButton.class, ui.findById("create-world-datapacks-btn")).triggerClick();
         assertInstanceOf(BevelButton.class, ui.findById("create-world-experiments-btn")).triggerClick();
-        assertEquals(1, gameRulesCount.get());
         assertEquals(1, dataPacksCount.get());
         assertEquals(1, experimentsCount.get());
 
         // Blank world name disables Create CTA; non-blank enables and fires onCreateWorld.
+        state.activeSection().set(CreateWorldSection.GENERAL);
+        state.syncView();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
         TextInput nameInput = assertInstanceOf(TextInput.class, ui.findById("create-world-name-input"));
         EditorialButton submitBtn = assertInstanceOf(EditorialButton.class, ui.findById("create-world-submit"));
         ui.focus(nameInput);

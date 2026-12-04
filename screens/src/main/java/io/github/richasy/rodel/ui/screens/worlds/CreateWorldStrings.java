@@ -1,7 +1,10 @@
 package io.github.richasy.rodel.ui.screens.worlds;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 /**
- * Localized static UI chrome strings for the Single-Page Create World Workbench.
+ * Localized static UI chrome strings for the Living Game UI Create World Workbench.
  */
 public record CreateWorldStrings(
     String title,
@@ -11,8 +14,10 @@ public record CreateWorldStrings(
     String themeToDarkTooltip,
     String toggleOn,
     String toggleOff,
-    String coreCardTitle,
-    String coreCardSubtitle,
+    String identitySectionTitle,
+    String coreRulesSectionTitle,
+    String quickRulesSectionTitle,
+    String quickRulesViewAllLabel,
     String worldNameLabel,
     String worldNamePlaceholder,
     String worldNameErrorEmpty,
@@ -25,6 +30,7 @@ public record CreateWorldStrings(
     String gameModeHardcoreDesc,
     String gameModeCreativeDesc,
     String gameModeDebugDesc,
+    String debugModeNoticeTitle,
     String difficultyLabel,
     String difficultyDesc,
     String difficultyLockedHardcoreDesc,
@@ -35,11 +41,15 @@ public record CreateWorldStrings(
     String allowCommandsLabel,
     String allowCommandsDesc,
     String allowCommandsLockedHardcoreDesc,
-    String worldGenCardTitle,
-    String worldGenCardSubtitle,
+    String terrainSectionTitle,
+    String featuresSectionTitle,
     String seedLabel,
+    String seedDesc,
     String seedPlaceholder,
     String seedRandomLabel,
+    String seedGenerateTooltip,
+    String seedCopyTooltip,
+    String seedCopiedTooltip,
     String worldTypeLabel,
     String worldTypeDesc,
     String customizePresetLabel,
@@ -47,34 +57,54 @@ public record CreateWorldStrings(
     String generateStructuresDesc,
     String bonusChestLabel,
     String bonusChestDesc,
-    String summaryCardTitle,
-    String summaryCardSubtitle,
-    String summaryNameKey,
-    String summaryFolderKey,
-    String summaryModeKey,
-    String summaryDifficultyKey,
-    String summaryCommandsKey,
-    String summaryTerrainKey,
-    String summarySeedKey,
-    String summaryDataPacksKey,
-    String summaryDataPacksFormat,
-    String advancedCardTitle,
-    String gameRulesLabel,
-    String gameRulesDesc,
+    String bonusChestLockedHardcoreDesc,
+    String rulesAllCategories,
+    String rulesFilterPlaceholder,
+    String rulesResetAllLabel,
+    String rulesResetTooltip,
+    String rulesModifiedBadge,
+    String rulesDefaultFormat,
+    String rulesInvalidInteger,
+    String rulesNoResultsTitle,
+    String rulesNoResultsDesc,
+    String rulesClearFilterLabel,
+    String rulesLegacyFallbackLabel,
+    String rulesLegacyFallbackDesc,
+    String extensionsSectionTitle,
     String dataPacksLabel,
     String dataPacksDesc,
+    String dataPacksCountFormat,
     String experimentsLabel,
     String experimentsDesc,
     String configureButtonLabel,
     String createWorldCta,
-    String comboFilterPlaceholder
+    String comboFilterPlaceholder,
+    Map<CreateWorldSection, String> sectionLabels,
+    Map<CreateWorldSection, String> sectionSubtitles
 ) {
+    public CreateWorldStrings {
+        sectionLabels = copySectionMap(sectionLabels);
+        sectionSubtitles = copySectionMap(sectionSubtitles);
+    }
+
+    public String sectionLabel(CreateWorldSection section) {
+        return sectionLabels.getOrDefault(section, section.name());
+    }
+
+    public String sectionSubtitle(CreateWorldSection section) {
+        return sectionSubtitles.getOrDefault(section, "");
+    }
+
     public String formatFolderBadge(String targetFolder) {
         return String.format(folderBadgeFormat, targetFolder);
     }
 
     public String formatDataPackCount(int count) {
-        return String.format(summaryDataPacksFormat, count);
+        return String.format(dataPacksCountFormat, count);
+    }
+
+    public String formatRuleDefault(String defaultVal) {
+        return String.format(rulesDefaultFormat, defaultVal);
     }
 
     public String gameModeDisplayName(String gameModeId) {
@@ -104,20 +134,42 @@ public record CreateWorldStrings(
         };
     }
 
+    private static Map<CreateWorldSection, String> copySectionMap(Map<CreateWorldSection, String> source) {
+        EnumMap<CreateWorldSection, String> copy = new EnumMap<>(CreateWorldSection.class);
+        if (source != null) {
+            copy.putAll(source);
+        }
+        return Map.copyOf(copy);
+    }
+
     /**
      * Clean English defaults for headless unit tests and SDK previews.
      */
     public static CreateWorldStrings englishDefaults() {
+        EnumMap<CreateWorldSection, String> labels = new EnumMap<>(CreateWorldSection.class);
+        labels.put(CreateWorldSection.GENERAL, "Basics & Mode");
+        labels.put(CreateWorldSection.WORLD, "World Generation");
+        labels.put(CreateWorldSection.RULES, "Game Rules");
+        labels.put(CreateWorldSection.MORE, "Packs & Experiments");
+
+        EnumMap<CreateWorldSection, String> subtitles = new EnumMap<>(CreateWorldSection.class);
+        subtitles.put(CreateWorldSection.GENERAL, "Name your world, choose gameplay rules, and toggle common mechanics");
+        subtitles.put(CreateWorldSection.WORLD, "World seed, terrain preset, natural structures, and starter chest");
+        subtitles.put(CreateWorldSection.RULES, "Search and customize all vanilla and mod-registered world game rules");
+        subtitles.put(CreateWorldSection.MORE, "Manage world data packs and preview upcoming experimental features");
+
         return new CreateWorldStrings(
             "Create New World",
-            "Cancel",
+            "Back",
             "saves/%s",
             "Switch to light theme",
             "Switch to dark theme",
             "On",
             "Off",
-            "World Identity & Mode",
-            "Name your world and configure core gameplay rules",
+            "World Identity",
+            "Gameplay Rules",
+            "Quick Game Rules",
+            "All Game Rules",
             "World Name",
             "New World",
             "World name cannot be empty.",
@@ -126,10 +178,11 @@ public record CreateWorldStrings(
             "Hardcore",
             "Creative",
             "Debug",
-            "Search for resources, crafting, gain levels, health and hunger",
-            "Same as Survival Mode, locked at hardest difficulty, and one life only",
-            "Unlimited resources, free flying and destroy blocks instantly",
+            "Gather resources, craft, earn levels, and manage health & hunger",
+            "Survival locked at Hard difficulty with one life only",
+            "Unlimited resources, free flight, and instant block breaking",
             "Debug world displaying all block states in an inspection grid",
+            "Debug World Preset Active",
             "Difficulty",
             "Controls hostile mob damage, hunger drain, and survival challenge",
             "Locked to Hard in Hardcore mode",
@@ -140,11 +193,15 @@ public record CreateWorldStrings(
             "Allow Commands",
             "Enable commands like /gamemode, /tp, and /give",
             "Disabled in Hardcore mode",
-            "World Generation",
-            "Seed, terrain preset, and natural world features",
+            "Terrain & Seed",
+            "Natural Features",
             "World Seed",
+            "Leave blank to generate a fresh random seed automatically",
             "Leave blank for a random seed",
-            "Random",
+            "Random Seed",
+            "Generate Random Seed",
+            "Copy Seed",
+            "Copied",
             "World Type",
             "Choose terrain generation preset and customize flat or single-biome worlds",
             "Customize",
@@ -152,27 +209,30 @@ public record CreateWorldStrings(
             "Villages, strongholds, temples, and other natural structures",
             "Bonus Chest",
             "Spawn near a starter chest containing basic supplies and tools",
-            "World Summary",
-            "Live overview before creating your world",
-            "World Name",
-            "Save Folder",
-            "Game Mode",
-            "Difficulty",
-            "Commands",
-            "World Type",
-            "Seed",
-            "Data Packs",
-            "%d active",
-            "Advanced Configuration",
+            "Disabled in Hardcore mode",
+            "All Categories",
+            "Search game rules…",
+            "Reset All",
+            "Reset to default",
+            "Modified",
+            "Default: %s",
+            "Enter a valid integer.",
+            "No Matching Game Rules",
+            "Try a different rule name, identifier, or category filter.",
+            "Clear Filter",
             "Game Rules",
-            "Customize mob spawning, daylight cycle, keepInventory, and world mechanics",
+            "Open Minecraft's classic game rules screen",
+            "Extensions & Experiments",
             "Data Packs",
             "Manage built-in and custom world data packs",
+            "%d active",
             "Experiments",
             "Preview upcoming Minecraft gameplay features in this world",
             "Configure",
             "Create New World",
-            "Filter world types…"
+            "Filter options…",
+            labels,
+            subtitles
         );
     }
 }

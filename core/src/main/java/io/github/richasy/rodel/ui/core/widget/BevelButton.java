@@ -268,7 +268,7 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
                 float drawSize = Math.min(iconSize, Math.min(bounds().width(), bounds().height()) - 12f);
                 float ix = bounds().x() + (bounds().width() - drawSize) * 0.5f;
                 float iy = bounds().y() + (bounds().height() - drawSize) * 0.5f + pressShiftY;
-                canvas.icon(leadingIcon, ix, iy, drawSize, ink);
+                canvas.icon(leadingIcon, ix, iy, drawSize, ink, false);
             }
         } else {
             float innerLeft = bounds().x() + horizontalPadding;
@@ -281,7 +281,7 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
             if (alignLeft) {
                 float cursorX = innerLeft;
                 if (leadingIcon != null) {
-                    canvas.icon(leadingIcon, cursorX, centerY - iconSize * 0.5f, iconSize, ink);
+                    canvas.icon(leadingIcon, cursorX, centerY - iconSize * 0.5f, iconSize, ink, false);
                     cursorX += iconSize + 11f;
                 }
                 float trailingReserve = trailingIcon != null ? 14f + 8f : 0f;
@@ -302,14 +302,14 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
                     float arrowSize = 14f;
                     float arrowNudge = theme.isHighContrast() ? 0f : hoverAnim.value() * 3f;
                     int arrowColor = ColorUtil.withAlpha(ink, 0.55f + hoverAnim.value() * 0.35f);
-                    canvas.icon(trailingIcon, innerRight - arrowSize + arrowNudge, centerY - arrowSize * 0.5f, arrowSize, arrowColor);
+                    canvas.icon(trailingIcon, innerRight - arrowSize + arrowNudge, centerY - arrowSize * 0.5f, arrowSize, arrowColor, false);
                 }
             } else {
                 float iconReserve = leadingIcon != null ? iconSize + 10f : 0f;
                 float totalW = Math.min(innerWidth, iconReserve + textWidth);
                 float startX = innerLeft + (innerWidth - totalW) * 0.5f;
                 if (leadingIcon != null) {
-                    canvas.icon(leadingIcon, startX, centerY - iconSize * 0.5f, iconSize, ink);
+                    canvas.icon(leadingIcon, startX, centerY - iconSize * 0.5f, iconSize, ink, false);
                     startX += iconReserve;
                 }
                 float availableTextW = Math.max(0f, innerRight - startX);

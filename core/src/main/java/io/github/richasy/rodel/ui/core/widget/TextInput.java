@@ -898,7 +898,7 @@ public final class TextInput extends UiNode<TextInput> {
         float cy = bounds().y() + bounds().height() * 0.5f;
         if (leadingIcon != null) {
             int iconCol = !enabled ? theme.quiet() : (isFocused() ? theme.ink() : theme.muted());
-            canvas.icon(leadingIcon, bounds().x() + PAD_X, cy - iconSize * 0.5f, iconSize, iconCol);
+            canvas.icon(leadingIcon, bounds().x() + PAD_X, cy - iconSize * 0.5f, iconSize, iconCol, false);
         }
 
         float tLeft = textLeft();
@@ -990,7 +990,8 @@ public final class TextInput extends UiNode<TextInput> {
                 clearRect.x() + (clearRect.width() - clearIcon) * 0.5f,
                 clearRect.y() + (clearRect.height() - clearIcon) * 0.5f,
                 clearIcon,
-                overClear ? theme.ink() : theme.muted()
+                overClear ? theme.ink() : theme.muted(),
+                false
             );
         } else if (shortcutHint != null && !shortcutHint.isBlank()) {
             float hintSize = 10.5f;

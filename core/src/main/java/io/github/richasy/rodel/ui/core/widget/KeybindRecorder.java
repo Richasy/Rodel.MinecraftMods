@@ -377,7 +377,7 @@ public final class KeybindRecorder extends UiNode<KeybindRecorder> {
             float warnSize = 13f;
             float maxTextW = Math.max(0f, cap.width() - 32f);
             textTruncated = ctx.textMeasurer().measureWidth(displayText, role, fontSize) > maxTextW + 0.5f;
-            canvas.icon(IconId.WARNING, cap.x() + 8f, cy - warnSize * 0.5f, warnSize, sem.critical());
+            canvas.icon(IconId.WARNING, cap.x() + 8f, cy - warnSize * 0.5f, warnSize, sem.critical(), false);
             canvas.text(
                 displayText,
                 cap.x() + 24f,
@@ -415,7 +415,7 @@ public final class KeybindRecorder extends UiNode<KeybindRecorder> {
             int rBorder = overReset ? theme.edge() : sem.inputBorder();
             canvas.surface(reset, radius, rBg, rBg, 1f, rBorder, BevelStyle.FLAT, 0, 0, 0);
             float ic = 14f;
-            canvas.icon(IconId.RESET, reset.x() + (reset.width() - ic) * 0.5f, reset.y() + (reset.height() - ic) * 0.5f, ic, overReset ? theme.ink() : theme.muted());
+            canvas.icon(IconId.RESET, reset.x() + (reset.width() - ic) * 0.5f, reset.y() + (reset.height() - ic) * 0.5f, ic, overReset ? theme.ink() : theme.muted(), false);
             if (overReset) {
                 Rect transformedReset = new Rect(
                     reset.x() + totalVisualOffsetX(),

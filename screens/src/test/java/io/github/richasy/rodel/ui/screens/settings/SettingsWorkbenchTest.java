@@ -526,15 +526,12 @@ final class SettingsWorkbenchTest {
         assertEquals(1920f, wideScroll.bounds().right(), 0.5f, "Wide viewport ScrollArea must sit flush at right edge");
         assertEquals(860f, wideVsyncRow.bounds().width(), 0.5f, "Wide viewport cards must cap cleanly at 860px");
 
-        // Search box fills left column width cleanly; theme toggle matches Title Screen 36x36.
+        // Search box fills left column width cleanly; theme toggle lives strictly on the Title Screen (not sub-screens).
         UiNode<?> search = ui.findById("settings-search");
-        UiNode<?> themeBtn = ui.findById("settings-theme-toggle");
         assertNotNull(search);
-        assertNotNull(themeBtn);
+        assertNull(ui.findById("settings-theme-toggle"), "Corner theme toggle must appear only on the main Title Screen");
         assertEquals(304f, search.bounds().width(), 0.5f);
         assertEquals(36f, search.bounds().height(), 0.5f);
-        assertEquals(36f, themeBtn.bounds().width(), 0.5f);
-        assertEquals(36f, themeBtn.bounds().height(), 0.5f);
 
         // Borderless Settings stage emits ZERO enclosing Acrylic sheet and ZERO nested cards!
         long stageAcrylics = canvas.commands().stream()

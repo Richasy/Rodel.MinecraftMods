@@ -212,7 +212,7 @@ public final class LanguageRowNode extends UiNode<LanguageRowNode> {
         if (selected) {
             float checkSize = compact ? 15f : 16f;
             int checkColor = theme.isHighContrast() ? theme.selectionInk() : theme.primary();
-            canvas.icon(IconId.CHECK, rightLimit - checkSize, cy - checkSize * 0.5f, checkSize, checkColor);
+            canvas.icon(IconId.CHECK, rightLimit - checkSize, cy - checkSize * 0.5f, checkSize, checkColor, true);
             rightLimit -= checkSize + (compact ? 8f : 10f);
 
             if (!activeBadgeText.isBlank() && (!compact || r.width() >= 300f)) {

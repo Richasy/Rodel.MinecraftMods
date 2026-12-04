@@ -17,6 +17,7 @@ import java.util.function.Function;
 public final class IconView extends UiNode<IconView> {
     private IconId icon;
     private float iconSize = 18f;
+    private boolean filled;
     private Function<UiTheme, Integer> colorResolver = UiTheme::ink;
 
     public IconView(IconId icon) {
@@ -25,6 +26,11 @@ public final class IconView extends UiNode<IconView> {
 
     public IconView icon(IconId icon) {
         this.icon = icon;
+        return this;
+    }
+
+    public IconView filled(boolean filled) {
+        this.filled = filled;
         return this;
     }
 
@@ -63,6 +69,6 @@ public final class IconView extends UiNode<IconView> {
         float drawSize = Math.min(iconSize, Math.min(bounds().width(), bounds().height()));
         float x = bounds().x() + (bounds().width() - drawSize) * 0.5f;
         float y = bounds().y() + (bounds().height() - drawSize) * 0.5f;
-        canvas.icon(icon, x, y, drawSize, colorResolver.apply(ctx.theme()));
+        canvas.icon(icon, x, y, drawSize, colorResolver.apply(ctx.theme()), filled);
     }
 }

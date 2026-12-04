@@ -113,7 +113,8 @@ public final class EmptyState extends UiNode<EmptyState> {
                     bounds().x() + (bounds().width() - size) * 0.5f,
                     bounds().y() + (bounds().height() - size) * 0.5f,
                     size,
-                    theme.muted()
+                    theme.muted(),
+                    false
                 );
             }
         }

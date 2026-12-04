@@ -4,12 +4,14 @@ import io.github.richasy.rodel.ui.core.state.Signal;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 
 /**
- * Pure-Java presentation state for the Single-Page Create World Workbench.
+ * Pure-Java presentation state for the Living Game UI Create World Workbench.
  * Intentionally decoupled from layout and widget nodes (enforced by ArchUnit).
  */
 public final class CreateWorldState {
@@ -23,12 +25,18 @@ public final class CreateWorldState {
     public static final String DIFFICULTY_NORMAL = "normal";
     public static final String DIFFICULTY_HARD = "hard";
 
+    public static final String RULE_CATEGORY_ALL = "all";
+
     public record WorldTypeOption(String id, String label, boolean hasCustomizer, boolean amplified) {
         public WorldTypeOption {
             id = id != null ? id : "";
             label = label != null ? label : id;
         }
     }
+
+    private final Signal<CreateWorldSection> activeSection = new Signal<>(CreateWorldSection.GENERAL);
+    private final Signal<String> ruleCategoryFilter = new Signal<>(RULE_CATEGORY_ALL);
+    private final Signal<String> ruleFilterQuery = new Signal<>("");
 
     private final Signal<String> worldName;
     private final Signal<String> targetFolder;
@@ -47,6 +55,9 @@ public final class CreateWorldState {
     private final Signal<Boolean> experimentsAvailable;
     private final Signal<ThemeMode> themeMode;
 
+    private final List<GameRuleEntryModel> gameRules;
+    private final List<ModOptionEntryModel> modOptions;
+
     private final @Nullable Consumer<String> onWorldNameChanged;
     private final @Nullable Consumer<String> onGameModeChanged;
     private final @Nullable Consumer<String> onDifficultyChanged;
@@ -59,6 +70,7 @@ public final class CreateWorldState {
     private final @Nullable Runnable onToggleTheme;
     private final @Nullable Runnable onCustomizePreset;
     private final @Nullable Runnable onOpenGameRules;
+    private final @Nullable Runnable onResetAllGameRules;
     private final @Nullable Runnable onOpenDataPacks;
     private final @Nullable Runnable onOpenExperiments;
     private final @Nullable Runnable onCreateWorld;
@@ -83,6 +95,8 @@ public final class CreateWorldState {
         boolean initialDebugMode,
         int initialDataPackCount,
         boolean initialExperimentsAvailable,
+        List<GameRuleEntryModel> gameRules,
+        List<ModOptionEntryModel> modOptions,
         ThemeMode initialTheme,
         @Nullable Consumer<String> onWorldNameChanged,
         @Nullable Consumer<String> onGameModeChanged,
@@ -96,6 +110,7 @@ public final class CreateWorldState {
         @Nullable Runnable onToggleTheme,
         @Nullable Runnable onCustomizePreset,
         @Nullable Runnable onOpenGameRules,
+        @Nullable Runnable onResetAllGameRules,
         @Nullable Runnable onOpenDataPacks,
         @Nullable Runnable onOpenExperiments,
         @Nullable Runnable onCreateWorld,
@@ -121,6 +136,8 @@ public final class CreateWorldState {
         this.debugMode = new Signal<>(initialDebugMode);
         this.dataPackCount = new Signal<>(Math.max(0, initialDataPackCount));
         this.experimentsAvailable = new Signal<>(initialExperimentsAvailable);
+        this.gameRules = gameRules != null ? List.copyOf(gameRules) : List.of();
+        this.modOptions = modOptions != null ? List.copyOf(modOptions) : List.of();
         this.themeMode = new Signal<>(initialTheme != null ? initialTheme : ThemeMode.DARK);
 
         this.onWorldNameChanged = onWorldNameChanged;
@@ -135,10 +152,23 @@ public final class CreateWorldState {
         this.onToggleTheme = onToggleTheme;
         this.onCustomizePreset = onCustomizePreset;
         this.onOpenGameRules = onOpenGameRules;
+        this.onResetAllGameRules = onResetAllGameRules;
         this.onOpenDataPacks = onOpenDataPacks;
         this.onOpenExperiments = onOpenExperiments;
         this.onCreateWorld = onCreateWorld;
         this.strings = Objects.requireNonNull(strings, "strings");
+    }
+
+    public Signal<CreateWorldSection> activeSection() {
+        return activeSection;
+    }
+
+    public Signal<String> ruleCategoryFilter() {
+        return ruleCategoryFilter;
+    }
+
+    public Signal<String> ruleFilterQuery() {
+        return ruleFilterQuery;
     }
 
     public Signal<String> worldName() {
@@ -199,6 +229,44 @@ public final class CreateWorldState {
 
     public Signal<Boolean> experimentsAvailable() {
         return experimentsAvailable;
+    }
+
+    public List<GameRuleEntryModel> gameRules() {
+        return gameRules;
+    }
+
+    public List<ModOptionEntryModel> modOptions() {
+        return modOptions;
+    }
+
+    public List<ModOptionEntryModel> modOptionsForSection(CreateWorldSection section) {
+        List<ModOptionEntryModel> result = new ArrayList<>();
+        for (ModOptionEntryModel opt : modOptions) {
+            if (opt.section() == section) {
+                result.add(opt);
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    public List<GameRuleEntryModel> featuredGameRules() {
+        List<GameRuleEntryModel> featured = new ArrayList<>();
+        for (GameRuleEntryModel rule : gameRules) {
+            if (rule.featured()) {
+                featured.add(rule);
+            }
+        }
+        return List.copyOf(featured);
+    }
+
+    public int modifiedGameRuleCount() {
+        int count = 0;
+        for (GameRuleEntryModel rule : gameRules) {
+            if (!rule.isDefault().getAsBoolean()) {
+                count++;
+            }
+        }
+        return count;
     }
 
     public Signal<ThemeMode> themeMode() {
@@ -313,6 +381,14 @@ public final class CreateWorldState {
         syncView();
     }
 
+    public void randomizeSeedFromUser() {
+        long val = ThreadLocalRandom.current().nextLong();
+        if (val == 0L) {
+            val = 1L;
+        }
+        updateSeedFromUser(Long.toString(val));
+    }
+
     public void updateWorldTypeFromUser(String nextTypeId) {
         if (nextTypeId == null || nextTypeId.isBlank()) {
             return;
@@ -350,6 +426,17 @@ public final class CreateWorldState {
         bonusChest.set(enabled);
         if (onBonusChestChanged != null) {
             onBonusChestChanged.accept(enabled);
+        }
+        syncView();
+    }
+
+    public void invokeResetAllGameRules() {
+        if (onResetAllGameRules != null) {
+            onResetAllGameRules.run();
+        } else {
+            for (GameRuleEntryModel rule : gameRules) {
+                rule.onReset().run();
+            }
         }
         syncView();
     }

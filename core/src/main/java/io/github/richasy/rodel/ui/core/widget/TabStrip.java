@@ -327,7 +327,7 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
 
             if (tab.icon() != null) {
                 int iconInk = selected ? (theme.isHighContrast() ? theme.focus() : theme.primary()) : ink;
-                canvas.icon(tab.icon(), cx, cy - iconSize * 0.5f, iconSize, iconInk);
+                canvas.icon(tab.icon(), cx, cy - iconSize * 0.5f, iconSize, iconInk, selected);
                 cx += iconSize + 7f;
             }
 

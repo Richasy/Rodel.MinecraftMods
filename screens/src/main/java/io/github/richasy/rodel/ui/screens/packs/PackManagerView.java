@@ -15,7 +15,6 @@ import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
-import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.Box;
@@ -107,15 +106,6 @@ public final class PackManagerView {
             .shrink(0f)
             .onClick(state::invokeRefresh);
 
-        boolean initialDark = state.themeMode().get() == ThemeMode.DARK;
-        String initialThemeTip = initialDark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-        EditorialButton themeButton = EditorialHeader.createThemeToggle(
-            "packs-theme-toggle",
-            initialDark,
-            initialThemeTip,
-            state::invokeToggleTheme
-        );
-
         EditorialButton applyButton = Ui.editorialButton(strings.applyLabel())
             .id("packs-apply")
             .variant(Variant.PRIMARY_SOLID)
@@ -133,7 +123,7 @@ public final class PackManagerView {
             .compact(compact)
             .horizontalPadding(outerPadX)
             .backButton("packs-back", strings.backLabel(), state::invokeBack)
-            .rightContent(searchBox, openFolderBtn, refreshBtn, themeButton, applyButton);
+            .rightContent(searchBox, openFolderBtn, refreshBtn, applyButton);
 
         if (!state.subtitle().isBlank()) {
             headerBuilder.badge(
@@ -271,10 +261,6 @@ public final class PackManagerView {
             }
             syncing[0] = true;
             try {
-                boolean dark = state.themeMode().get() == ThemeMode.DARK;
-                String tip = dark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-                EditorialHeader.syncThemeToggle(themeButton, dark, tip);
-
                 boolean searching = !state.searchQuery().get().trim().isEmpty();
                 List<PackEntryModel> avail = state.filteredAvailablePacks();
                 List<PackEntryModel> sel = state.filteredSelectedPacks();

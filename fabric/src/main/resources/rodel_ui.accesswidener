@@ -21,6 +21,19 @@ accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScre
 accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen createWorldCallback Lnet/minecraft/client/gui/screens/worldselection/CreateWorldCallback;
 accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen recreated Z
 accessible field net/minecraft/client/gui/screens/worldselection/CreateWorldScreen tempDataPackDir Ljava/nio/file/Path;
+accessible class net/minecraft/client/gui/screens/worldselection/CreateWorldScreen$GameTab
+accessible method net/minecraft/client/gui/screens/worldselection/CreateWorldScreen$GameTab <init> (Lnet/minecraft/client/gui/screens/worldselection/CreateWorldScreen;)V
+accessible class net/minecraft/client/gui/screens/worldselection/CreateWorldScreen$WorldTab
+accessible method net/minecraft/client/gui/screens/worldselection/CreateWorldScreen$WorldTab <init> (Lnet/minecraft/client/gui/screens/worldselection/CreateWorldScreen;)V
+accessible class net/minecraft/client/gui/screens/worldselection/CreateWorldScreen$MoreTab
+accessible method net/minecraft/client/gui/screens/worldselection/CreateWorldScreen$MoreTab <init> (Lnet/minecraft/client/gui/screens/worldselection/CreateWorldScreen;)V
+accessible field net/minecraft/client/gui/components/CycleButton name Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/components/CycleButton values Lnet/minecraft/client/gui/components/CycleButton$ValueListSupplier;
+accessible field net/minecraft/client/gui/components/CycleButton valueStringifier Ljava/util/function/Function;
+accessible field net/minecraft/client/gui/components/CycleButton onValueChange Lnet/minecraft/client/gui/components/CycleButton$OnValueChange;
+accessible field net/minecraft/client/gui/components/CycleButton tooltipSupplier Lnet/minecraft/client/OptionInstance$TooltipSupplier;
+accessible field net/minecraft/client/gui/components/AbstractWidget tooltip Lnet/minecraft/client/gui/components/WidgetTooltipHolder;
+accessible field net/minecraft/client/gui/components/Button onPress Lnet/minecraft/client/gui/components/Button$OnPress;
 accessible field net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen lastScreen Lnet/minecraft/client/gui/screens/Screen;
 accessible field net/minecraft/client/gui/screens/packs/PackSelectionScreen model Lnet/minecraft/client/gui/screens/packs/PackSelectionModel;
 accessible field net/minecraft/client/gui/screens/packs/PackSelectionScreen packDir Ljava/nio/file/Path;

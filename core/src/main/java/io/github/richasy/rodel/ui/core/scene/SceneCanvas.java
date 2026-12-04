@@ -78,8 +78,8 @@ public interface SceneCanvas {
         emit(new DrawCommand.Text(text, x, y, maxWidth, role, size, color, align, ellipsis));
     }
 
-    default void icon(IconId icon, float x, float y, float size, int color) {
-        emit(new DrawCommand.Icon(icon, x, y, size, color));
+    default void icon(IconId icon, float x, float y, float size, int color, boolean filled) {
+        emit(new DrawCommand.Icon(icon, x, y, size, color, filled));
     }
 
     default void texture(Rect bounds, TextureHandle handle, int tintColor) {

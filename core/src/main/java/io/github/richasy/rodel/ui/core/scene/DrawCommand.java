@@ -79,7 +79,8 @@ public sealed interface DrawCommand {
         float x,
         float y,
         float size,
-        int color
+        int color,
+        boolean filled
     ) implements DrawCommand {}
 
     record Texture(

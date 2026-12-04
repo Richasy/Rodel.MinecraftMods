@@ -262,7 +262,8 @@ public final class Checkbox extends UiNode<Checkbox> {
                 boxRect.x() + (BOX_SIZE - iconSize) * 0.5f,
                 boxRect.y() + (BOX_SIZE - iconSize) * 0.5f,
                 iconSize,
-                theme.isHighContrast() ? markColor : ColorUtil.withAlpha(theme.primaryInk(), Math.max(0.35f, fT))
+                theme.isHighContrast() ? markColor : ColorUtil.withAlpha(theme.primaryInk(), Math.max(0.35f, fT)),
+                true
             );
         }
 

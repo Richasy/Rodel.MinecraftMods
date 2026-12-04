@@ -15,7 +15,6 @@ import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
-import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
@@ -67,15 +66,6 @@ public final class WorldOptionsView {
             .id("world-options-backdrop");
 
         // --- 1. Frameless Floating Editorial Header ---
-        boolean initialDark = state.themeMode().get() == ThemeMode.DARK;
-        String initialThemeTip = initialDark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-        EditorialButton themeButton = EditorialHeader.createThemeToggle(
-            "world-options-theme-toggle",
-            initialDark,
-            initialThemeTip,
-            state::invokeToggleTheme
-        );
-
         String worldName = state.worldName();
         Badge hardcoreBadge = state.isHardcore()
             ? Ui.badge(strings.hardcoreBadge(), Badge.Tone.CRITICAL)
@@ -92,7 +82,6 @@ public final class WorldOptionsView {
             .compact(compact)
             .horizontalPadding(horizPad)
             .backButton("world-options-back", strings.backLabel(), state::invokeBack)
-            .rightAction(themeButton)
             .build();
 
         // --- 2. General World Card ---
@@ -441,10 +430,6 @@ public final class WorldOptionsView {
             }
             syncing[0] = true;
             try {
-                boolean dark = state.themeMode().get() == ThemeMode.DARK;
-                String tip = dark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-                EditorialHeader.syncThemeToggle(themeButton, dark, tip);
-
                 // Difficulty & lock button
                 boolean diffEditable = state.canEditDifficulty();
                 difficultyControl.select(state.wantedDifficulty()).enabled(diffEditable);

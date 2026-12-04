@@ -370,7 +370,7 @@ public final class SegmentedControl<T> extends UiNode<SegmentedControl<T>> {
             float cy = bounds().y() + bounds().height() * 0.5f;
 
             if (item.icon() != null) {
-                canvas.icon(item.icon(), startX, cy - iconSize * 0.5f, iconSize, ink);
+                canvas.icon(item.icon(), startX, cy - iconSize * 0.5f, iconSize, ink, active);
                 startX += iconSize + 6f;
             }
             boolean textTruncated = false;

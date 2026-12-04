@@ -16,7 +16,6 @@ import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
-import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
@@ -128,15 +127,6 @@ public final class WorldHubView {
             .shrink(0f)
             .onClick(state::invokeCreateNewWorld);
 
-        boolean initialDark = state.themeMode().get() == ThemeMode.DARK;
-        String initialThemeTip = initialDark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-        EditorialButton themeButton = EditorialHeader.createThemeToggle(
-            "world-hub-theme-toggle",
-            initialDark,
-            initialThemeTip,
-            state::invokeToggleTheme
-        );
-
         Box headerBar = EditorialHeader.builder(strings.title())
             .id("world-hub-header")
             .titleId("world-hub-title")
@@ -145,7 +135,7 @@ public final class WorldHubView {
             .horizontalPadding(outerPadX)
             .badge(totalCountBadge)
             .backButton("world-hub-back", strings.backLabel(), state::invokeBack)
-            .rightContent(searchBox, sortCombo, refreshButton, createButton, themeButton)
+            .rightContent(searchBox, sortCombo, refreshButton, createButton)
             .build();
 
         // --- 2. Floating Filter Strip ---
@@ -576,10 +566,6 @@ public final class WorldHubView {
                 if (!searchBox.text().equals(state.searchQuery().get())) {
                     searchBox.text(state.searchQuery().get());
                 }
-
-                boolean dark = state.themeMode().get() == ThemeMode.DARK;
-                String tip = dark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-                EditorialHeader.syncThemeToggle(themeButton, dark, tip);
 
                 loadingPanel.visible(isLoading);
                 errorBar.message(state.loadError().get());

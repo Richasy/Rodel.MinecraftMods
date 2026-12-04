@@ -12,7 +12,6 @@ import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
-import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
@@ -32,7 +31,6 @@ import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
 import io.github.richasy.rodel.ui.core.widget.Ui;
-import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
 import io.github.richasy.rodel.ui.screens.common.LanguageRowNode;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
@@ -527,32 +525,6 @@ public final class SettingsWorkbenchView {
             .minHeight(0f)
             .children(navRail);
 
-        boolean initialDark = state.themeMode().get() == ThemeMode.DARK;
-        String initialThemeTip = initialDark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-        EditorialButton themeButton = Ui.editorialButton(initialThemeTip)
-            .id("settings-theme-toggle")
-            .variant(EditorialButton.Variant.MINIMAL_ICON)
-            .icon(initialDark ? IconId.THEME_LIGHT : IconId.THEME_DARK)
-            .tooltip(initialThemeTip)
-            .size(36f, 36f)
-            .iconSize(17f)
-            .shrink(0f)
-            .onClick(state::invokeToggleTheme);
-
-        Box leftFooter = Ui.row()
-            .id("settings-left-footer")
-            .widthPercent(1f)
-            .shrink(0f)
-            .alignItems(FlexAlign.CENTER)
-            .justifyContent(Justify.SPACE_BETWEEN)
-            .children(
-                themeButton,
-                Ui.label("ESC · CTRL+F")
-                    .fontRole(FontRole.UI_REGULAR)
-                    .fontSize(10.5f)
-                    .color(t -> t.isHighContrast() ? t.muted() : t.semantics().editorialMeta())
-            );
-
         Box leftRail = Ui.column()
             .id("settings-left-rail")
             .absolute()
@@ -566,8 +538,7 @@ public final class SettingsWorkbenchView {
                 metaHeader,
                 globalSearch,
                 navTopRule,
-                navScroll,
-                leftFooter
+                navScroll
             );
 
         // --- 6. Visibility, Search, and Live Control Sync Coordinator ---
@@ -792,9 +763,6 @@ public final class SettingsWorkbenchView {
                 for (Runnable syncer : controlSyncers) {
                     syncer.run();
                 }
-                boolean dark = state.themeMode().get() == ThemeMode.DARK;
-                String tip = dark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-                EditorialHeader.syncThemeToggle(themeButton, dark, tip);
                 syncVisibility.run();
             } finally {
                 syncing[0] = false;

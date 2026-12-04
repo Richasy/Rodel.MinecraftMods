@@ -434,7 +434,7 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
             float glide = (frameless && !theme.isHighContrast()) ? hT * 3.5f : 0f;
             float cy = r.y() + r.height() * 0.5f;
             float cx = r.x() + (frameless ? 15f : 14f) + glide;
-            canvas.icon(item.icon(), cx, cy - iconSize * 0.5f, iconSize, iconInk);
+            canvas.icon(item.icon(), cx, cy - iconSize * 0.5f, iconSize, iconInk, selected);
             cx += iconSize + (frameless ? 12f : 10f);
 
             float rightLimit = r.right() - 10f;

@@ -227,7 +227,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
             if (!metaRight.isEmpty()) {
                 float cx = r.x() + 20f;
                 if (icon != null) {
-                    canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, ink);
+                    canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, ink, selected);
                     cx += iconSize + 10f;
                 }
                 canvas.text(label, cx, cy - lineH * 0.5f, r.width() - 124f, FontRole.UI_BOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
@@ -278,7 +278,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         if (!metaRight.isEmpty()) {
             float cx = r.x() + 20f + hT * 2.5f;
             if (icon != null) {
-                canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, ink);
+                canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, ink, selected);
                 cx += iconSize + 10f;
             }
             float availLabelW = Math.max(0f, r.width() - 124f);
@@ -418,7 +418,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         }
 
         if (icon != null) {
-            canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, iconCol);
+            canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, iconCol, selected);
             cx += iconSize + 13f;
         }
         float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, fontSize);
@@ -454,7 +454,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
                 ? ColorUtil.lerp(sem.editorialInk(), sem.editorialInkActive(), hT)
                 : ColorUtil.withAlpha(sem.editorialInk(), 0.42f);
             float s = Math.min(iconSize + (enabled ? hT * 1.0f : 0f), shifted.width() - 12f);
-            canvas.icon(icon, shifted.x() + (shifted.width() - s) * 0.5f, shifted.y() + (shifted.height() - s) * 0.5f, s, icCol);
+            canvas.icon(icon, shifted.x() + (shifted.width() - s) * 0.5f, shifted.y() + (shifted.height() - s) * 0.5f, s, icCol, selected);
         }
     }
 
@@ -506,7 +506,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         float startX = r.x() + (r.width() - Math.min(availW, totalW)) * 0.5f;
 
         if (icon != null) {
-            canvas.icon(icon, startX, cy - iconSize * 0.5f, iconSize, iconCol);
+            canvas.icon(icon, startX, cy - iconSize * 0.5f, iconSize, iconCol, selected);
             startX += iconSize + gap;
         }
         float maxTextW = Math.max(0f, r.right() - 10f - startX);
@@ -526,7 +526,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         canvas.surface(r, 0f, fill, fill, 1.5f, border, BevelStyle.FLAT, 0, 0, 0);
         if (variant == Variant.MINIMAL_ICON && icon != null) {
             float s = Math.min(iconSize, r.width() - 12f);
-            canvas.icon(icon, r.x() + (r.width() - s) * 0.5f, r.y() + (r.height() - s) * 0.5f, s, ink);
+            canvas.icon(icon, r.x() + (r.width() - s) * 0.5f, r.y() + (r.height() - s) * 0.5f, s, ink, selected);
         } else {
             drawCenteredIconAndText(canvas, ctx, r, r.y() + r.height() * 0.5f, FontRole.UI_BOLD, ink, ink);
         }

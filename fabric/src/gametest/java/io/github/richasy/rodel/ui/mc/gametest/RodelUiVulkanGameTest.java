@@ -27,6 +27,7 @@ import io.github.richasy.rodel.ui.screens.settings.SettingsCategory;
 import io.github.richasy.rodel.ui.screens.settings.SettingsWorkbenchState;
 import io.github.richasy.rodel.ui.screens.title.TitleLayoutVariant;
 import io.github.richasy.rodel.ui.screens.title.TitleScreenView;
+import io.github.richasy.rodel.ui.screens.worlds.CreateWorldSection;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
@@ -678,9 +679,76 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         context.waitForScreen(RodelCreateWorldScreen.class);
         context.getInput().setCursorPos(640, 20);
+        context.waitTicks(14);
+        // Hover Hardcore mode card to inspect Fluent Reveal & 3-card layout on Basics & Mode (Dark)
+        Rect hcCard = context.computeOnClient(mc ->
+            ((RodelCreateWorldScreen) mc.gui.screen()).uiRoot().findById("create-world-mode-hardcore").transformedBounds()
+        );
+        context.getInput().setCursorPos(
+            (hcCard.x() + hcCard.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (hcCard.y() + hcCard.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
         context.waitTicks(8);
         Path sCreateDark = context.takeScreenshot("11_create_world_dark");
         LOGGER.info("Captured: {}", sCreateDark);
+
+        // World Generation section (Dark): randomize seed via real SDL3 click
+        context.runOnClient(mc -> ((RodelCreateWorldScreen) mc.gui.screen()).selectSection(CreateWorldSection.WORLD));
+        context.waitTicks(10);
+        Rect randSeedBtn = context.computeOnClient(mc ->
+            ((RodelCreateWorldScreen) mc.gui.screen()).uiRoot().findById("create-world-seed-random").transformedBounds()
+        );
+        context.getInput().setCursorPos(
+            (randSeedBtn.x() + randSeedBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (randSeedBtn.y() + randSeedBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(6);
+        String generatedSeed = context.computeOnClient(mc ->
+            ((RodelCreateWorldScreen) mc.gui.screen()).state().seed().get()
+        );
+        if (generatedSeed == null || generatedSeed.isBlank()) {
+            throw new AssertionError("Expected Randomize Seed button to generate a non-empty seed");
+        }
+        context.getInput().setCursorPos(640, 20);
+        context.waitTicks(4);
+        LOGGER.info("Captured: {}", context.takeScreenshot("11b_create_world_worldgen_dark"));
+
+        // Embedded Game Rules section (Dark): verify 50+ real MC 26.3 rules projected & live toggle + badge
+        context.runOnClient(mc -> {
+            RodelCreateWorldScreen cw = (RodelCreateWorldScreen) mc.gui.screen();
+            if (cw.state().gameRules().size() < 40) {
+                throw new AssertionError("Expected 40+ projected MC 26.3 game rules, found " + cw.state().gameRules().size());
+            }
+            if (!cw.state().featuredGameRules().isEmpty()) {
+                cw.state().featuredGameRules().getFirst().booleanSetter().accept(true);
+            }
+            cw.selectSection(CreateWorldSection.RULES);
+        });
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("11c_create_world_rules_dark"));
+
+        // Packs & Experiments section (Dark) + Light theme Basics & Mode
+        context.runOnClient(mc -> ((RodelCreateWorldScreen) mc.gui.screen()).selectSection(CreateWorldSection.MORE));
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("11d_create_world_more_dark"));
+
+        context.runOnClient(mc -> {
+            RodelCreateWorldScreen cw = (RodelCreateWorldScreen) mc.gui.screen();
+            cw.selectSection(CreateWorldSection.GENERAL);
+            cw.setThemeMode(ThemeMode.LIGHT);
+        });
+        context.waitTicks(14);
+        LOGGER.info("Captured: {}", context.takeScreenshot("11e_create_world_general_light"));
+
+        context.runOnClient(mc -> {
+            RodelCreateWorldScreen cw = (RodelCreateWorldScreen) mc.gui.screen();
+            cw.setThemeMode(ThemeMode.DARK);
+            cw.state().invokeResetAllGameRules();
+            cw.state().updateSeedFromUser("");
+        });
+        context.waitTicks(12);
 
         // Click Create World CTA to enter a REAL live 3D Minecraft 26.3 world on Vulkan 1.4!
         Rect submitCreate = context.computeOnClient(mc ->

@@ -17,7 +17,6 @@ import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.SemanticPalette;
-import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
@@ -433,15 +432,6 @@ public final class MultiplayerHubView {
             .shrink(0f)
             .onClick(() -> openAddServerDialog(root, state));
 
-        boolean initialDark = state.themeMode().get() == ThemeMode.DARK;
-        String initialThemeTip = initialDark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-        EditorialButton themeButton = EditorialHeader.createThemeToggle(
-            "mp-theme-toggle",
-            initialDark,
-            initialThemeTip,
-            state::invokeToggleTheme
-        );
-
         Box headerBar = EditorialHeader.builder(strings.title())
             .id("mp-header")
             .titleId("mp-title")
@@ -449,7 +439,7 @@ public final class MultiplayerHubView {
             .compact(compact)
             .horizontalPadding(outerPadX)
             .backButton("mp-back", strings.backLabel(), state::invokeBack)
-            .rightContent(searchBox, refreshBtn, directConnectBtn, addServerBtn, themeButton)
+            .rightContent(searchBox, refreshBtn, directConnectBtn, addServerBtn)
             .build();
 
         SegmentedControl<ServerFilterMode> filterControl = Ui.segmented(
@@ -491,10 +481,6 @@ public final class MultiplayerHubView {
             }
             syncing[0] = true;
             try {
-                boolean dark = state.themeMode().get() == ThemeMode.DARK;
-                String tip = dark ? strings.themeToLightTooltip() : strings.themeToDarkTooltip();
-                EditorialHeader.syncThemeToggle(themeButton, dark, tip);
-
                 filterControl.select(state.filterMode().get());
                 lanScanningBadge.visible(Boolean.TRUE.equals(state.scanningLan().get()));
 

@@ -160,7 +160,7 @@ public final class Badge extends UiNode<Badge> {
         float startX = bounds().x() + (bounds().width() - totalW) * 0.5f;
 
         if (icon != null) {
-            canvas.icon(icon, startX, cy - iconSize * 0.5f, iconSize, ink);
+            canvas.icon(icon, startX, cy - iconSize * 0.5f, iconSize, ink, false);
             startX += iconSize + 5f;
         }
         if (!text.isEmpty()) {

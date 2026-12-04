@@ -113,7 +113,8 @@ public final class ImageView extends UiNode<ImageView> {
                 r.x() + (r.width() - iconSize) * 0.5f,
                 r.y() + (r.height() - iconSize) * 0.5f,
                 iconSize,
-                theme.muted()
+                theme.muted(),
+                false
             );
         }
     }

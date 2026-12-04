@@ -419,7 +419,7 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
         if (selected != null) {
             int ink = !enabled ? theme.quiet() : theme.ink();
             if (selected.icon() != null) {
-                canvas.icon(selected.icon(), cx, cy - iconSize * 0.5f, iconSize, !enabled ? theme.quiet() : theme.muted());
+                canvas.icon(selected.icon(), cx, cy - iconSize * 0.5f, iconSize, !enabled ? theme.quiet() : theme.muted(), false);
                 cx += iconSize + 8f;
             }
             float availW = Math.max(0f, rightLimit - cx);
@@ -455,7 +455,7 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
 
         IconId chevron = open ? IconId.CHEVRON_UP : IconId.CHEVRON_DOWN;
         int chevronCol = !enabled ? theme.quiet() : (open ? theme.ink() : theme.muted());
-        canvas.icon(chevron, bounds().right() - PAD_X - CHEVRON_SIZE, cy - CHEVRON_SIZE * 0.5f, CHEVRON_SIZE, chevronCol);
+        canvas.icon(chevron, bounds().right() - PAD_X - CHEVRON_SIZE, cy - CHEVRON_SIZE * 0.5f, CHEVRON_SIZE, chevronCol, false);
 
         if (isFocused() && ctx.focusVisible()) {
             canvas.focusRing(bounds(), theme.focus(), 2f, 2f);
@@ -628,7 +628,7 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
             float cy = r.y() + r.height() * 0.5f;
             if (item.icon() != null) {
                 int icCol = !item.enabled() ? theme.quiet() : (selected ? (theme.isHighContrast() ? theme.selectionInk() : theme.primary()) : theme.muted());
-                canvas.icon(item.icon(), cx, cy - iconSize * 0.5f, iconSize, icCol);
+                canvas.icon(item.icon(), cx, cy - iconSize * 0.5f, iconSize, icCol, selected);
                 cx += iconSize + 8f;
             }
 
@@ -653,7 +653,7 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
             if (selected) {
                 float ck = 14f;
                 int ckCol = theme.isHighContrast() ? theme.selectionInk() : theme.primary();
-                canvas.icon(IconId.CHECK, r.right() - 10f - ck, cy - ck * 0.5f, ck, ckCol);
+                canvas.icon(IconId.CHECK, r.right() - 10f - ck, cy - ck * 0.5f, ck, ckCol, false);
             }
 
             if (isFocused() && ctx.focusVisible()) {

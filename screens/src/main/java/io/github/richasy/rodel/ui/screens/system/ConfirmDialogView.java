@@ -271,7 +271,8 @@ public final class ConfirmDialogView {
                 bounds().x() + (bounds().width() - s) * 0.5f,
                 bounds().y() + (bounds().height() - s) * 0.5f,
                 s,
-                accent
+                accent,
+                false
             );
         }
     }

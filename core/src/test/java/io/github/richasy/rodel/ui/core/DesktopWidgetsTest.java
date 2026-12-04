@@ -717,6 +717,14 @@ final class DesktopWidgetsTest {
             .count();
         assertEquals(1L, pillCount, "Frameless NavRail must render 3px left Selection Indicator on selected item only");
 
+        // Selected = Filled icon discipline: selected "video" (DISPLAY) is filled, unselected "audio" (VOLUME) is regular.
+        assertTrue(hoverCanvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Icon ic && ic.icon() == IconId.DISPLAY && ic.filled()
+        ), "Selected NavRail item icon must render as filled");
+        assertTrue(hoverCanvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Icon ic && ic.icon() == IconId.VOLUME && !ic.filled()
+        ), "Unselected NavRail item icon must render as regular (not filled)");
+
         // Narrow frameless NavRail (< 205px) automatically hides metaRight for compact responsiveness.
         nav.width(180f);
         RecordingCanvas narrowCanvas = new RecordingCanvas();

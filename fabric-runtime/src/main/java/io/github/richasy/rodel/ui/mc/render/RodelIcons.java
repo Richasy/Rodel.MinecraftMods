@@ -27,16 +27,31 @@ public final class RodelIcons {
 
     private RodelIcons() {}
 
-    public static void draw(GuiGraphicsExtractor graphics, IconId icon, float x, float y, float size, int color, float designScale) {
+    public static void draw(
+        GuiGraphicsExtractor graphics,
+        IconId icon,
+        float x,
+        float y,
+        float size,
+        int color,
+        boolean filled,
+        float designScale
+    ) {
         if (icon == null || size <= 0f || ((color >>> 24) & 0xFF) == 0) {
             return;
         }
         RodelFontEngine ft = RodelFontEngine.get();
         if (ft.fluentIconsAvailable()) {
-            int cp = fluentCodePoint(icon);
-            boolean filled = useFilledFluentGlyph(icon);
-            if (cp > 0 && ft.emitFluentIcon(graphics, cp, filled, x, y, size, color, ft.currentDeviceScale(designScale))) {
+            boolean useFilled = filled || icon == IconId.PLAY;
+            int cp = useFilled ? fluentFilledCodePoint(icon) : fluentRegularCodePoint(icon);
+            if (cp > 0 && ft.emitFluentIcon(graphics, cp, useFilled, x, y, size, color, ft.currentDeviceScale(designScale))) {
                 return;
+            }
+            if (useFilled) {
+                int regCp = fluentRegularCodePoint(icon);
+                if (regCp > 0 && ft.emitFluentIcon(graphics, regCp, false, x, y, size, color, ft.currentDeviceScale(designScale))) {
+                    return;
+                }
             }
         }
         if (RodelPipelines.iconAvailable()) {
@@ -60,13 +75,9 @@ public final class RodelIcons {
         drawFallback(graphics, icon, x, y, size, color);
     }
 
-    private static boolean useFilledFluentGlyph(IconId icon) {
-        return icon == IconId.PLAY;
-    }
-
-    private static int fluentCodePoint(IconId icon) {
+    private static int fluentRegularCodePoint(IconId icon) {
         return switch (icon) {
-            case PLAY -> 0xF610;           // ic_fluent_play_24_filled
+            case PLAY -> 0xF606;           // ic_fluent_play_24_regular
             case SERVER -> 0xF76C;         // ic_fluent_server_24_regular
             case WORLD -> 0xF3DB;          // ic_fluent_earth_24_regular
             case PEOPLE -> 0xF5A9;         // ic_fluent_people_24_regular
@@ -140,7 +151,87 @@ public final class RodelIcons {
             case LIST -> 0xF4EE;
             case HOME -> 0xF481;
             case OPEN_EXTERNAL -> 0xF583;
-            case LOCATE -> 0xF55F;          // ic_fluent_my_location_24_regular
+            case LOCATE -> 0xF55F;         // ic_fluent_my_location_24_regular
+        };
+    }
+
+    private static int fluentFilledCodePoint(IconId icon) {
+        return switch (icon) {
+            case PLAY -> 0xF610;           // ic_fluent_play_24_filled
+            case SERVER -> 0xF784;         // ic_fluent_server_24_filled
+            case WORLD -> 0xF3DA;          // ic_fluent_earth_24_filled
+            case PEOPLE -> 0xF5B3;         // ic_fluent_people_24_filled
+            case SETTINGS -> 0xF6B3;       // ic_fluent_settings_24_filled
+            case EXIT -> 0xF6E3;           // ic_fluent_sign_out_24_filled
+            case ARROW_RIGHT -> 0xF182;    // ic_fluent_arrow_right_24_filled
+            case ARROW_LEFT -> 0xF15C;     // ic_fluent_arrow_left_24_filled
+            case THEME_LIGHT -> 0xF8BA;    // ic_fluent_weather_sunny_24_filled
+            case THEME_DARK -> 0xF896;     // ic_fluent_weather_moon_24_filled
+            case ACCESSIBILITY -> 0xF104;  // ic_fluent_accessibility_24_filled
+            case LANGUAGE -> 0xF84C;       // ic_fluent_translate_24_filled
+            case LAYOUT -> 0xE8BF;         // ic_fluent_panel_left_24_filled
+            case PACK -> 0xF336;           // ic_fluent_cube_24_filled
+            case CHECK -> 0xF295;          // ic_fluent_checkmark_24_filled
+            case CLOSE -> 0xF36A;          // ic_fluent_dismiss_24_filled
+            case INFO -> 0xF4AB;           // ic_fluent_info_24_filled
+            case SEARCH -> 0xF69A;
+            case CHEVRON_DOWN -> 0xF2A4;
+            case CHEVRON_UP -> 0xF2B7;
+            case CHEVRON_RIGHT -> 0xF2B1;
+            case CHEVRON_LEFT -> 0xF2AB;
+            case ADD -> 0xF10A;
+            case SUBTRACT -> 0xEBCB;
+            case DELETE -> 0xF34D;
+            case EDIT -> 0xF3DD;
+            case COPY -> 0xF32C;
+            case REFRESH -> 0xF13E;
+            case SYNC -> 0xF191;
+            case FOLDER -> 0xF41D;
+            case FOLDER_OPEN -> 0xF433;
+            case VOLUME -> 0xEB4C;
+            case VOLUME_MUTE -> 0xEB54;
+            case MUSIC -> 0xE863;
+            case KEYBOARD -> 0xF4C3;
+            case DISPLAY -> 0xF35A;
+            case CHAT -> 0xF287;
+            case PERSON -> 0xF5C8;
+            case SHIELD -> 0xF6C8;
+            case SORT -> 0xF18B;
+            case FILTER -> 0xF406;
+            case BACKUP -> 0xF13A;
+            case SAVE -> 0xF68A;
+            case WIFI -> 0xF8C5;
+            case GLOBE -> 0xF45F;
+            case LOCK -> 0xE79E;
+            case UNLOCK -> 0xE7A4;
+            case WARNING -> 0xF882;
+            case ERROR -> 0xF3F1;
+            case SUCCESS -> 0xF299;
+            case STAR -> 0xF719;
+            case PLUG -> 0xE9AC;
+            case LINK -> 0xF4EF;
+            case MORE -> 0xE833;
+            case RESET -> 0xF1A0;
+            case UNDO -> 0xF19A;
+            case SPARKLE -> 0xEB3D;
+            case TROPHY -> 0xF84F;
+            case STATS -> 0xF340;
+            case GAMEPAD -> 0xF455;
+            case EYE -> 0xE600;
+            case EYE_OFF -> 0xE603;
+            case WRENCH -> 0xF8D9;
+            case SLIDERS -> 0xF592;
+            case FONT -> 0xF7FD;
+            case FLASH -> 0xE626;
+            case CLOUD -> 0xF2E5;
+            case ARROW_UP -> 0xF19C;
+            case ARROW_DOWN -> 0xF149;
+            case DISMISS_CIRCLE -> 0xF36E;
+            case GRID -> 0xF467;
+            case LIST -> 0xF4F8;
+            case HOME -> 0xF488;
+            case OPEN_EXTERNAL -> 0xF58D;
+            case LOCATE -> 0xF569;         // ic_fluent_my_location_24_filled
         };
     }
 
