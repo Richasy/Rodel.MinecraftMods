@@ -313,7 +313,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         float hT,
         UiTheme theme
     ) {
-        if (!enabled || !isWithinRevealRange(ctx, 140f)) {
+        if (!enabled || !isWithinRevealRange(ctx, 66f)) {
             return;
         }
         SemanticPalette sem = theme.semantics();
@@ -322,7 +322,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
             : (theme.isLight() ? theme.primary() : sem.selectionIndicator());
         int borderColor = ColorUtil.withAlpha(
             lightBase,
-            theme.isLight() ? (critical ? 0.65f : 0.55f) : (critical ? 0.78f : 0.72f)
+            theme.isLight() ? (critical ? 0.65f : 0.56f) : (critical ? 0.78f : 0.74f)
         );
         float fillFactor = Math.max(hT, pressBloom * 0.45f);
         int fillColor = ColorUtil.withAlpha(
@@ -334,8 +334,8 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
             radius,
             toLocalPointerX(ctx),
             toLocalPointerY(ctx),
-            140f,
-            185f,
+            66f,
+            115f,
             1.1f,
             borderColor,
             fillColor,

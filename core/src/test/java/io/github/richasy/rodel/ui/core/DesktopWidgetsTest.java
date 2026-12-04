@@ -986,6 +986,7 @@ final class DesktopWidgetsTest {
 
     @Test
     void fluentRevealIlluminatesHoveredCardAdjacentBordersAndSuppressesInHighContrastAndReducedMotion() {
+        SettingRow twoAboveCard = Ui.settingRow("Two Above Card").id("rev-two-above").cardStyle(true).control(Ui.toggle(false));
         SettingRow aboveCard = Ui.settingRow("Above Card").id("rev-above").cardStyle(true).control(Ui.toggle(true));
         SettingRow hoveredCard = Ui.settingRow("Hovered Card").id("rev-hover").cardStyle(true).control(Ui.toggle(false));
         SettingRow belowCard = Ui.settingRow("Below Card").id("rev-below").cardStyle(true).control(Ui.toggle(true));
@@ -1002,10 +1003,11 @@ final class DesktopWidgetsTest {
             .widthPercent(1f)
             .gap(6f)
             .children(
+                twoAboveCard,
                 aboveCard,
                 hoveredCard,
                 belowCard,
-                Ui.box().widthPercent(1f).height(240f).shrink(0f),
+                Ui.box().widthPercent(1f).height(180f).shrink(0f),
                 distantCard,
                 navBtn
             );
@@ -1041,6 +1043,10 @@ final class DesktopWidgetsTest {
             .filter(rev -> rev.bounds().equals(belowCard.bounds()))
             .findFirst()
             .orElse(null);
+        boolean twoAboveHasReveal = canvas.commands().stream()
+            .filter(DrawCommand.Reveal.class::isInstance)
+            .map(DrawCommand.Reveal.class::cast)
+            .anyMatch(rev -> rev.bounds().equals(twoAboveCard.bounds()));
         boolean distantHasReveal = canvas.commands().stream()
             .filter(DrawCommand.Reveal.class::isInstance)
             .map(DrawCommand.Reveal.class::cast)
@@ -1050,15 +1056,16 @@ final class DesktopWidgetsTest {
         assertTrue(((hoveredRev.borderColor() >>> 24) & 0xFF) > 0, "Hovered card must have non-zero border light alpha");
         assertTrue(((hoveredRev.fillColor() >>> 24) & 0xFF) > 0, "Hovered card must have non-zero interior spotlight alpha");
 
-        assertNotNull(aboveRev, "Adjacent card above within 150px must emit proximity DrawCommand.Reveal");
+        assertNotNull(aboveRev, "Immediately adjacent card above must emit proximity DrawCommand.Reveal");
         assertTrue(((aboveRev.borderColor() >>> 24) & 0xFF) > 0, "Adjacent card above must illuminate its border");
         assertEquals(0, (aboveRev.fillColor() >>> 24) & 0xFF, "Un-hovered neighbor must NOT illuminate interior fill");
 
-        assertNotNull(belowRev, "Adjacent card below within 150px must emit proximity DrawCommand.Reveal");
+        assertNotNull(belowRev, "Immediately adjacent card below must emit proximity DrawCommand.Reveal");
         assertTrue(((belowRev.borderColor() >>> 24) & 0xFF) > 0, "Adjacent card below must illuminate its border");
         assertEquals(0, (belowRev.fillColor() >>> 24) & 0xFF, "Un-hovered neighbor must NOT illuminate interior fill");
 
-        assertFalse(distantHasReveal, "Distant card > 200px away must emit ZERO DrawCommand.Reveal commands");
+        assertFalse(twoAboveHasReveal, "Card two rows away must emit ZERO Reveal (light stays localized to adjacent edges)");
+        assertFalse(distantHasReveal, "Distant card must emit ZERO DrawCommand.Reveal commands");
 
         // Ancestor visual transform offsets keep pointer coordinates strictly localized to card bounds.
         stack.visual().offsetY(24f);

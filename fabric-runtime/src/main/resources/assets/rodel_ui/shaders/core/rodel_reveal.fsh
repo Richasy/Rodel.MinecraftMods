@@ -55,12 +55,12 @@ void main() {
     vec4 surfaceLight = vec4(0.0);
     if (fillCol.a > 0.001) {
         float t = 1.0 - clamp(dist / fillR, 0.0, 1.0);
-        float fillFalloff = t * t * (3.0 - 2.0 * t);
+        float fillFalloff = t > 0.0001 ? pow(t, 2.1) : 0.0;
 
         float pulseBoost = 0.0;
         if (pressBloom > 0.01) {
             float ringRadius = fillR * (0.22 + 0.58 * (1.0 - pressBloom));
-            float ringBand = max(14.0, fillR * 0.18);
+            float ringBand = max(12.0, fillR * 0.16);
             float ringDist = abs(dist - ringRadius);
             float ringMask = 1.0 - smoothstep(0.0, ringBand, ringDist);
             pulseBoost = pressBloom * (0.35 * fillFalloff + 0.55 * ringMask);
@@ -85,7 +85,7 @@ void main() {
 
         if (borderMask > 0.001) {
             float b = 1.0 - clamp(dist / borderR, 0.0, 1.0);
-            float bFalloff = b > 0.0001 ? pow(b, 1.85) : 0.0;
+            float bFalloff = b > 0.0001 ? pow(b, 2.5) : 0.0;
             if (pressBloom > 0.01) {
                 bFalloff = min(1.0, bFalloff * (1.0 + pressBloom * 0.35));
             }

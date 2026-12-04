@@ -1301,10 +1301,10 @@ public final class SettingsWorkbenchView {
             float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
             canvas.surface(r, radius, fill, fill, 1f, border, BevelStyle.FLAT, 0, 0, 0);
 
-            if (isWithinRevealRange(ctx, 140f)) {
+            if (isWithinRevealRange(ctx, 74f)) {
                 int revealBorder = theme.isLight()
-                    ? ColorUtil.withAlpha(theme.primary(), 0.56f)
-                    : ColorUtil.withAlpha(theme.semantics().selectionIndicator(), 0.72f);
+                    ? ColorUtil.withAlpha(theme.primary(), 0.58f)
+                    : ColorUtil.withAlpha(theme.semantics().selectionIndicator(), 0.76f);
                 int revealFill = theme.isLight()
                     ? ColorUtil.withAlpha(theme.primary(), hT * 0.075f)
                     : ColorUtil.withAlpha(theme.semantics().editorialWash(), hT * 0.13f);
@@ -1313,8 +1313,8 @@ public final class SettingsWorkbenchView {
                     radius,
                     toLocalPointerX(ctx),
                     toLocalPointerY(ctx),
-                    140f,
-                    190f,
+                    74f,
+                    125f,
                     1.15f,
                     revealBorder,
                     revealFill,

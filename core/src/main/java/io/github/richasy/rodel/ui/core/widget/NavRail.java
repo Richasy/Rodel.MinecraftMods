@@ -382,17 +382,17 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
                 canvas.surface(r, radius, fill, fill, bw, border, BevelStyle.FLAT, 0, 0, 0);
             }
 
-            if (frameless && item.enabled() && isWithinRevealRange(ctx, 130f)) {
+            if (frameless && item.enabled() && isWithinRevealRange(ctx, 64f)) {
                 int revealBase = theme.isLight() ? theme.primary() : sem.selectionIndicator();
-                int revealBorder = ColorUtil.withAlpha(revealBase, theme.isLight() ? 0.48f : 0.62f);
+                int revealBorder = ColorUtil.withAlpha(revealBase, theme.isLight() ? 0.50f : 0.66f);
                 int revealFill = ColorUtil.withAlpha(revealBase, hT * (theme.isLight() ? 0.07f : 0.12f));
                 canvas.reveal(
                     r,
                     radius,
                     toLocalPointerX(ctx),
                     toLocalPointerY(ctx),
-                    130f,
-                    175f,
+                    64f,
+                    110f,
                     1.0f,
                     revealBorder,
                     revealFill,

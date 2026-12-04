@@ -237,10 +237,10 @@ public final class SettingRow extends UiNode<SettingRow> {
             }
             canvas.surface(r, radius, fill, fill, 1f, border, BevelStyle.FLAT, 0, 0, 0);
 
-            if (isWithinRevealRange(ctx, 150f)) {
+            if (isWithinRevealRange(ctx, 76f)) {
                 int revealBorder = theme.isLight()
-                    ? ColorUtil.withAlpha(theme.primary(), 0.56f)
-                    : ColorUtil.withAlpha(theme.semantics().selectionIndicator(), 0.72f);
+                    ? ColorUtil.withAlpha(theme.primary(), 0.58f)
+                    : ColorUtil.withAlpha(theme.semantics().selectionIndicator(), 0.76f);
                 int revealFill = theme.isLight()
                     ? ColorUtil.withAlpha(theme.primary(), hT * 0.075f)
                     : ColorUtil.withAlpha(theme.semantics().editorialWash(), hT * 0.13f);
@@ -249,8 +249,8 @@ public final class SettingRow extends UiNode<SettingRow> {
                     radius,
                     toLocalPointerX(ctx),
                     toLocalPointerY(ctx),
-                    150f,
-                    210f,
+                    76f,
+                    125f,
                     1.15f,
                     revealBorder,
                     revealFill,
