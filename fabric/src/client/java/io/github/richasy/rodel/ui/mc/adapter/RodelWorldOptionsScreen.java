@@ -420,20 +420,6 @@ public final class RodelWorldOptionsScreen extends RodelBackdropScreen
         );
     }
 
-    private static String cleanCaption(String raw) {
-        if (raw == null) {
-            return "";
-        }
-        String trimmed = raw.strip();
-        if (trimmed.endsWith("...")) {
-            return trimmed.substring(0, trimmed.length() - 3).stripTrailing();
-        }
-        if (trimmed.endsWith("…")) {
-            return trimmed.substring(0, trimmed.length() - 1).stripTrailing();
-        }
-        return trimmed;
-    }
-
     private void playClickSound() {
         if (minecraft != null) {
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));

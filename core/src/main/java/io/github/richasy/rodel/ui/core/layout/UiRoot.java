@@ -176,6 +176,10 @@ public final class UiRoot {
         this.layoutDirty = true;
     }
 
+    public boolean isLayoutDirty() {
+        return layoutDirty;
+    }
+
     public long layoutCount() {
         return layoutCount;
     }
@@ -420,8 +424,8 @@ public final class UiRoot {
         for (String line : lines) {
             widestLine = Math.max(widestLine, ctx.textMeasurer().measureWidth(line, FontRole.UI_REGULAR, fontSize));
         }
-        float boxW = Math.min(viewportWidth - 16f, widestLine + padX * 2f);
-        float boxH = Math.min(maxBoxH, totalTextH + padY * 2f);
+        float boxW = Math.min(viewportWidth - 16f, (float) Math.ceil(widestLine) + padX * 2f + 1f);
+        float boxH = Math.min(maxBoxH, (float) Math.ceil(totalTextH) + padY * 2f);
 
         // Center cleanly above the hovered control, clamped within viewport margins.
         Rect anchor = tooltip.anchor();
@@ -440,7 +444,7 @@ public final class UiRoot {
             y = 8f;
         }
 
-        Rect box = new Rect(Math.round(x), Math.round(y), Math.round(boxW), Math.round(boxH));
+        Rect box = new Rect(Math.round(x), Math.round(y), (float) Math.ceil(boxW), (float) Math.ceil(boxH));
         canvas.nextStratum();
         boolean animated = reveal < 0.999f;
         if (animated) {

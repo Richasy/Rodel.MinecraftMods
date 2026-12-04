@@ -15,7 +15,10 @@ import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.StylizedBackdropRenderer;
 import io.github.richasy.rodel.ui.mc.render.TitleEffectsRegistrar;
 import io.github.richasy.rodel.ui.mc.render.TitlePipelines;
+import io.github.richasy.rodel.ui.screens.settings.LanguageEntryModel;
+import io.github.richasy.rodel.ui.screens.settings.SettingsCategory;
 import io.github.richasy.rodel.ui.screens.title.TitleAction;
+import io.github.richasy.rodel.ui.screens.title.TitleLanguageStrings;
 import io.github.richasy.rodel.ui.screens.title.TitleLayoutVariant;
 import io.github.richasy.rodel.ui.screens.title.TitleScreenState;
 import io.github.richasy.rodel.ui.screens.title.TitleScreenView;
@@ -28,7 +31,6 @@ import net.minecraft.client.gui.screens.friends.FriendsOverlayScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
 import net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen;
-import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
 import net.minecraft.client.gui.screens.options.OnlineOptionsScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
@@ -36,6 +38,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.PreeditEvent;
+import net.minecraft.client.resources.language.LanguageInfo;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -45,6 +48,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Thin standalone replacement Title Screen extending {@link TitleScreen} for mod compatibility
@@ -266,8 +270,7 @@ public final class RodelTitleScreen extends TitleScreen {
         String layoutTip = Component.translatable("rodel_ui.layout.toggle").getString();
 
         List<TitleAction> utilities = List.of(
-            new TitleAction("language", langLabel, IconId.LANGUAGE, false, true, langLabel,
-                () -> openScreen(new LanguageSelectScreen(this, minecraft.options, minecraft.getLanguageManager()))),
+            new TitleAction("language", langLabel, IconId.LANGUAGE, false, true, langLabel, this::playClickSound),
             new TitleAction("accessibility", accLabel, IconId.ACCESSIBILITY, false, true, accLabel,
                 () -> openScreen(new AccessibilityOptionsScreen(this, minecraft.options))),
             new TitleAction("theme", themeTip, dark ? IconId.THEME_LIGHT : IconId.THEME_DARK, false, true, themeTip,
@@ -276,9 +279,85 @@ public final class RodelTitleScreen extends TitleScreen {
                 () -> { playClickSound(); setLayoutVariant(layoutVariant().next(), true); })
         );
 
+        List<LanguageEntryModel> languages = buildLanguageEntries();
+        String selectedLang = minecraft != null ? minecraft.getLanguageManager().getSelected() : "en_us";
+        TitleLanguageStrings languageStrings = new TitleLanguageStrings(
+            langLabel,
+            Component.translatable("rodel_ui.settings.language.filter_placeholder").getString(),
+            Component.translatable("rodel_ui.settings.language.locate_current").getString(),
+            Component.translatable("rodel_ui.settings.language.active").getString(),
+            Component.translatable("rodel_ui.title.language.more_settings").getString(),
+            Component.translatable("rodel_ui.title.language.no_results.title").getString(),
+            Component.translatable("rodel_ui.title.language.no_results.desc").getString()
+        );
+
         String versionLine = SharedConstants.getCurrentVersion().name() + "  ·  Fabric  ·  " + detectBackendLabel();
         TitleLayoutVariant initialVariant = TitleLayoutVariant.parseOrDefault(RodelUiConfig.get().layoutVariant(), TitleLayoutVariant.SIDEBAR);
-        return new TitleScreenState("JAVA EDITION", "Minecraft", "", versionLine, "", hero, side, utilities, initialTheme, isHighContrast(), initialVariant);
+        return new TitleScreenState(
+            "JAVA EDITION",
+            "Minecraft",
+            "",
+            versionLine,
+            "",
+            hero,
+            side,
+            utilities,
+            languages,
+            selectedLang,
+            this::applyLanguageSelection,
+            () -> openScreen(new RodelSettingsScreen(this, SettingsCategory.LANGUAGE)),
+            languageStrings,
+            initialTheme,
+            isHighContrast(),
+            initialVariant
+        );
+    }
+
+    private List<LanguageEntryModel> buildLanguageEntries() {
+        if (minecraft == null) {
+            return List.of();
+        }
+        List<LanguageEntryModel> entries = new ArrayList<>();
+        Map<String, LanguageInfo> languages = minecraft.getLanguageManager().getLanguages();
+        for (Map.Entry<String, LanguageInfo> entry : languages.entrySet()) {
+            String code = entry.getKey();
+            LanguageInfo info = entry.getValue();
+            entries.add(new LanguageEntryModel(
+                code,
+                info.name(),
+                info.region(),
+                info.bidirectional(),
+                code + " " + info.name() + " " + info.region()
+            ));
+        }
+        return entries;
+    }
+
+    private void applyLanguageSelection(String code) {
+        if (minecraft == null || code == null || code.isBlank()) {
+            return;
+        }
+        playClickSound();
+        if (code.equals(minecraft.getLanguageManager().getSelected())) {
+            return;
+        }
+        minecraft.getLanguageManager().setSelected(code);
+        minecraft.options.languageCode = code;
+        minecraft.options.save();
+        minecraft.reloadResourcePacks().thenRun(() -> minecraft.execute(() -> {
+            if (minecraft.gui.screen() == this) {
+                reloadLocalizedTitleScreen();
+            }
+        }));
+    }
+
+    private void reloadLocalizedTitleScreen() {
+        TitleLayoutVariant currentVariant = layoutVariant();
+        ThemeMode currentTheme = preferredMode();
+        state = buildState(currentTheme);
+        state.layoutVariant().set(currentVariant);
+        playedEntrance = true;
+        rebuildView(Math.max(1f, width / DESIGN_SCALE), Math.max(1f, height / DESIGN_SCALE), false);
     }
 
     private void openScreen(Screen target) {
@@ -431,17 +510,7 @@ public final class RodelTitleScreen extends TitleScreen {
     }
 
     private static String cleanCaption(String raw) {
-        if (raw == null) {
-            return "";
-        }
-        String trimmed = raw.strip();
-        if (trimmed.endsWith("...")) {
-            return trimmed.substring(0, trimmed.length() - 3).stripTrailing();
-        }
-        if (trimmed.endsWith("…")) {
-            return trimmed.substring(0, trimmed.length() - 1).stripTrailing();
-        }
-        return trimmed;
+        return RodelBackdropScreen.cleanCaption(raw);
     }
 
     private static String detectBackendLabel() {

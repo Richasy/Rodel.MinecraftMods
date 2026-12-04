@@ -1,18 +1,12 @@
 package io.github.richasy.rodel.ui.screens.settings;
 
-import io.github.richasy.rodel.ui.core.input.CursorShape;
-import io.github.richasy.rodel.ui.core.input.KeyCode;
-import io.github.richasy.rodel.ui.core.input.TooltipRequest;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
 import io.github.richasy.rodel.ui.core.motion.MotionController;
-import io.github.richasy.rodel.ui.core.motion.SpringMotion;
-import io.github.richasy.rodel.ui.core.motion.SpringSpec;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
-import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
@@ -39,6 +33,7 @@ import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.LanguageRowNode;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 import org.jspecify.annotations.Nullable;
@@ -264,9 +259,13 @@ public final class SettingsWorkbenchView {
             keybindGroups.add(new KeybindGroupEntry(catId, section, rows));
         }
 
-        // --- 3. Language section (inline filterable de-boxed list with Fluent Selection Indicator) ---
+        // --- 3. Language section (inline filterable de-boxed list with flags & Locate Current button) ---
+        ScrollArea[] contentScrollRef = new ScrollArea[1];
+        List<IndexedLanguageRow> languageRows = new ArrayList<>();
+
         TextInput languageFilterInput = Ui.searchBox(strings.languageFilterPlaceholder())
             .id("settings-language-filter")
+            .frosted(true)
             .text(state.languageFilterQuery().get())
             .width(compact ? 168f : 224f)
             .height(32f)
@@ -277,14 +276,49 @@ public final class SettingsWorkbenchView {
                 }
             });
 
+        EditorialButton locateLanguageButton = Ui.editorialButton(strings.languageLocateCurrentTooltip())
+            .id("settings-language-locate")
+            .variant(EditorialButton.Variant.MINIMAL_ICON)
+            .icon(IconId.LOCATE)
+            .tooltip(strings.languageLocateCurrentTooltip())
+            .size(32f, 32f)
+            .iconSize(16f)
+            .shrink(0f)
+            .onClick(() -> {
+                IndexedLanguageRow activeRow = findActiveLanguageRow(languageRows, state.selectedLanguageCode().get());
+                if (activeRow == null || contentScrollRef[0] == null) {
+                    return;
+                }
+                if (!activeRow.node().isVisible() || !state.languageFilterQuery().get().isEmpty()) {
+                    languageFilterInput.clear();
+                    state.languageFilterQuery().set("");
+                    if (syncVisibilityRef[0] != null) {
+                        syncVisibilityRef[0].run();
+                    }
+                }
+                contentScrollRef[0].scrollIntoViewCentered(activeRow.node(), true, 240f);
+            });
+
+        Box languageToolbar = Ui.row()
+            .id("settings-language-toolbar")
+            .alignItems(FlexAlign.CENTER)
+            .shrink(0f)
+            .gap(6f)
+            .children(languageFilterInput, locateLanguageButton);
+
         EditorialSection languageSection = new EditorialSection(strings.languageCardTitle())
             .id("settings-language-card")
             .subtitle(strings.languageCardSubtitle())
-            .headerAction(languageFilterInput);
+            .headerAction(languageToolbar);
 
-        List<IndexedLanguageRow> languageRows = new ArrayList<>();
         for (LanguageEntryModel lang : state.languages()) {
-            LanguageRowNode rowNode = new LanguageRowNode(lang, state, strings.languageActiveBadge());
+            LanguageRowNode rowNode = new LanguageRowNode(
+                lang,
+                state.selectedLanguageCode()::get,
+                state::invokeSelectLanguage,
+                strings.languageActiveBadge(),
+                false
+            );
             rowNode.id("language-row-" + sanitizeId(lang.code()));
             languageSection.row(rowNode);
             languageRows.add(new IndexedLanguageRow(lang, rowNode));
@@ -326,8 +360,6 @@ public final class SettingsWorkbenchView {
             .children(restartBanner);
         restartBanner.visible(state.restartRequired().get());
         restartBannerWrap.visible(state.restartRequired().get());
-
-        ScrollArea[] contentScrollRef = new ScrollArea[1];
 
         TabStrip<String> controlsTabs = Ui.tabStrip(
             buildControlsTabs(strings, state.conflictCount()),
@@ -576,7 +608,7 @@ public final class SettingsWorkbenchView {
                 stageHeaderRule.visible(true);
                 keybindToolbar.visible(false);
                 keybindConflictBar.visible(false);
-                languageFilterInput.visible(false);
+                languageToolbar.visible(false);
 
                 int totalMatches = 0;
 
@@ -702,7 +734,7 @@ public final class SettingsWorkbenchView {
                 boolean isLanguage = activeCat == SettingsCategory.LANGUAGE;
                 languageSection.categoryTag(null);
                 languageSection.visible(isLanguage && !languageRows.isEmpty());
-                languageFilterInput.visible(isLanguage);
+                languageToolbar.visible(isLanguage);
                 if (isLanguage) {
                     String langFilter = state.languageFilterQuery().get().trim().toLowerCase(Locale.ROOT);
                     for (IndexedLanguageRow row : languageRows) {
@@ -1186,276 +1218,18 @@ public final class SettingsWorkbenchView {
         }
     }
 
-    /**
-     * Interactive language list row honoring strict Fluent Selection Indicator discipline:
-     * the 3px vertical left pill and checkmark render strictly on the active selected language,
-     * while hover and search matches apply subtle surface tints only.
-     */
-    private static final class LanguageRowNode extends UiNode<LanguageRowNode> {
-        private final LanguageEntryModel model;
-        private final SettingsWorkbenchState state;
-        private final String activeBadgeText;
-        private final SpringMotion hoverAnim = new SpringMotion(0f, SpringSpec.STIFF);
-        private boolean highlighted;
-
-        private LanguageRowNode(
-            LanguageEntryModel model,
-            SettingsWorkbenchState state,
-            String activeBadgeText
-        ) {
-            this.model = model;
-            this.state = state;
-            this.activeBadgeText = activeBadgeText;
-            widthPercent(1f);
-            height(48f);
-            shrink(0f);
+    private static @Nullable IndexedLanguageRow findActiveLanguageRow(
+            List<IndexedLanguageRow> rows,
+            @Nullable String selectedCode
+    ) {
+            if (selectedCode == null || selectedCode.isBlank()) {
+                return null;
         }
-
-        private void highlighted(boolean highlighted) {
-            this.highlighted = highlighted;
-        }
-
-        private boolean isSelected() {
-            return Objects.equals(state.selectedLanguageCode().get(), model.code());
-        }
-
-        @Override
-        public boolean isInteractive() {
-            return true;
-        }
-
-        @Override
-        public boolean isFocusable() {
-            return true;
-        }
-
-        @Override
-        public CursorShape preferredCursor() {
-            return CursorShape.POINTER;
-        }
-
-        @Override
-        public void tick(float deltaSeconds, boolean instant) {
-            hoverAnim.setTarget(isHovered() ? 1f : 0f);
-            hoverAnim.advance(deltaSeconds, instant);
-        }
-
-        @Override
-        public boolean onPointerDown(float x, float y, int button) {
-            return button == 0;
-        }
-
-        @Override
-        public boolean onPointerUp(float x, float y, int button, boolean inside) {
-            if (button == 0 && inside) {
-                state.invokeSelectLanguage(model.code());
-                return true;
-            }
-            return false;
-        }
-
-        @Override
-        public boolean onKeyDown(int keyCode, int modifiers) {
-            if (keyCode == KeyCode.ENTER || keyCode == KeyCode.KP_ENTER || keyCode == KeyCode.SPACE) {
-                state.invokeSelectLanguage(model.code());
-                return true;
-            }
-            return false;
-        }
-
-        @Override
-        protected void render(SceneCanvas canvas, UiContext ctx) {
-            UiTheme theme = ctx.theme();
-            boolean selected = isSelected();
-            float hT = hoverAnim.value();
-            Rect r = bounds();
-
-            int fill;
-            int border;
-            if (theme.isHighContrast()) {
-                fill = selected ? theme.selectionSurface() : ((isHovered() || highlighted) ? theme.surfaceHover() : theme.surface());
-                border = selected ? theme.focus() : theme.edge();
-            } else if (selected) {
-                fill = ColorUtil.lerp(
-                    ColorUtil.withAlpha(theme.selectionSurface(), theme.isLight() ? 0.56f : 0.54f),
-                    ColorUtil.withAlpha(theme.surfaceHover(), 0.68f),
-                    hT
-                );
-                border = ColorUtil.withAlpha(theme.primary(), theme.isLight() ? 0.44f : 0.46f);
-            } else if (highlighted) {
-                fill = ColorUtil.lerp(
-                    ColorUtil.withAlpha(theme.selectionSurface(), 0.46f),
-                    ColorUtil.withAlpha(theme.surfaceHover(), 0.58f),
-                    hT
-                );
-                border = ColorUtil.withAlpha(theme.primary(), 0.40f);
-            } else {
-                int restFill = theme.isLight()
-                    ? ColorUtil.withAlpha(theme.surface(), 0.52f)
-                    : ColorUtil.withAlpha(theme.surface(), 0.38f);
-                int hoverFill = theme.isLight()
-                    ? ColorUtil.withAlpha(theme.surfaceTopSheen(), 0.78f)
-                    : ColorUtil.withAlpha(theme.surfaceHover(), 0.54f);
-                fill = ColorUtil.lerp(restFill, hoverFill, hT);
-                int restBorder = ColorUtil.withAlpha(theme.edge(), theme.isLight() ? 0.22f : 0.20f);
-                int hoverBorder = ColorUtil.withAlpha(theme.edge(), theme.isLight() ? 0.46f : 0.44f);
-                border = ColorUtil.lerp(restBorder, hoverBorder, hT);
-            }
-
-            float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
-            canvas.surface(r, radius, fill, fill, 1f, border, BevelStyle.FLAT, 0, 0, 0);
-
-            if (isWithinRevealRange(ctx, 74f)) {
-                int revealBorder = theme.isLight()
-                    ? ColorUtil.withAlpha(theme.primary(), 0.58f)
-                    : ColorUtil.withAlpha(theme.semantics().selectionIndicator(), 0.76f);
-                int revealFill = theme.isLight()
-                    ? ColorUtil.withAlpha(theme.primary(), hT * 0.075f)
-                    : ColorUtil.withAlpha(theme.semantics().editorialWash(), hT * 0.13f);
-                canvas.reveal(
-                    r,
-                    radius,
-                    toLocalPointerX(ctx),
-                    toLocalPointerY(ctx),
-                    74f,
-                    125f,
-                    1.15f,
-                    revealBorder,
-                    revealFill,
-                    0f
-                );
-            }
-
-            // Strict Fluent Selection Indicator: 3px vertical left pill ONLY when selected == true.
-            if (selected) {
-                float barH = Math.max(16f, r.height() * 0.50f);
-                Rect indicator = new Rect(r.x() + 1f, r.y() + (r.height() - barH) * 0.5f, 3f, barH);
-                int pillColor = theme.isHighContrast() ? theme.focus() : theme.semantics().selectionIndicator();
-                canvas.surface(indicator, 0f, pillColor, pillColor, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
-            }
-
-            float cy = r.y() + r.height() * 0.5f;
-            float leftX = r.x() + 12f;
-            float rightLimit = r.right() - 12f;
-
-            if (selected) {
-                float checkSize = 16f;
-                int checkColor = theme.isHighContrast() ? theme.selectionInk() : theme.primary();
-                canvas.icon(IconId.CHECK, rightLimit - checkSize, cy - checkSize * 0.5f, checkSize, checkColor);
-                rightLimit -= checkSize + 10f;
-
-                if (!activeBadgeText.isBlank()) {
-                    float bFont = 10.5f;
-                    float bw = ctx.textMeasurer().measureWidth(activeBadgeText, FontRole.UI_SEMIBOLD, bFont) + 12f;
-                    float bh = 18f;
-                    Rect badgeRect = new Rect(rightLimit - bw, cy - bh * 0.5f, bw, bh);
-                    int bBg = theme.isHighContrast()
-                        ? theme.surface()
-                        : ColorUtil.withAlpha(theme.primary(), theme.isLight() ? 0.14f : 0.18f);
-                    int bInk = theme.isHighContrast()
-                        ? theme.selectionInk()
-                        : (theme.isLight() ? theme.primary() : theme.primaryHighlight());
-                    canvas.surface(badgeRect, 0f, bBg, bBg, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
-                    float blh = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, bFont);
-                    canvas.text(
-                        activeBadgeText,
-                        badgeRect.x(),
-                        badgeRect.y() + (bh - blh) * 0.5f,
-                        bw,
-                        FontRole.UI_SEMIBOLD,
-                        bFont,
-                        bInk,
-                        DrawCommand.TextAlign.CENTER,
-                        false
-                    );
-                    rightLimit = badgeRect.x() - 10f;
-                }
-            }
-
-            // Locale code subtle tag on the right
-            float codeFont = 11.5f;
-            float codeW = ctx.textMeasurer().measureWidth(model.code(), FontRole.UI_REGULAR, codeFont);
-            float codeLineH = ctx.textMeasurer().lineHeight(FontRole.UI_REGULAR, codeFont);
-            int codeInk = selected && theme.isHighContrast() ? theme.selectionInk() : theme.quiet();
-            canvas.text(
-                model.code(),
-                rightLimit - codeW,
-                cy - codeLineH * 0.5f,
-                codeW + 2f,
-                FontRole.UI_REGULAR,
-                codeFont,
-                codeInk,
-                DrawCommand.TextAlign.RIGHT,
-                false
-            );
-            rightLimit -= codeW + 14f;
-
-            // Primary native language name + region subtitle
-            FontRole nameRole = selected ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;
-            float nameFont = 13.5f;
-            float nameLineH = ctx.textMeasurer().lineHeight(nameRole, nameFont);
-            int nameInk = selected && theme.isHighContrast() ? theme.selectionInk() : theme.ink();
-            String subtitle = model.region();
-            float textMaxW = Math.max(0f, rightLimit - leftX);
-
-            float nameW = ctx.textMeasurer().measureWidth(model.name(), nameRole, nameFont);
-            boolean nameTruncated = nameW > textMaxW + 0.5f;
-            boolean subTruncated = false;
-
-            if (subtitle.isBlank()) {
-                canvas.text(
-                    model.name(),
-                    leftX,
-                    cy - nameLineH * 0.5f,
-                    textMaxW,
-                    nameRole,
-                    nameFont,
-                    nameInk,
-                    DrawCommand.TextAlign.LEFT,
-                    true
-                );
-            } else {
-                float subFont = 11.5f;
-                float subLineH = ctx.textMeasurer().lineHeight(FontRole.UI_REGULAR, subFont);
-                float subW = ctx.textMeasurer().measureWidth(subtitle, FontRole.UI_REGULAR, subFont);
-                subTruncated = subW > textMaxW + 0.5f;
-                float totalH = nameLineH + 2f + subLineH;
-                float topY = cy - totalH * 0.5f;
-                int subInk = selected && theme.isHighContrast() ? theme.selectionInk() : theme.muted();
-                canvas.text(
-                    model.name(),
-                    leftX,
-                    topY,
-                    textMaxW,
-                    nameRole,
-                    nameFont,
-                    nameInk,
-                    DrawCommand.TextAlign.LEFT,
-                    true
-                );
-                canvas.text(
-                    subtitle,
-                    leftX,
-                    topY + nameLineH + 2f,
-                    textMaxW,
-                    FontRole.UI_REGULAR,
-                    subFont,
-                    subInk,
-                    DrawCommand.TextAlign.LEFT,
-                    true
-                );
-            }
-
-            if (isFocused() && ctx.focusVisible()) {
-                canvas.focusRing(r, theme.focus(), 2f, 2f);
-            }
-
-            if ((isHovered() || (isFocused() && ctx.focusVisible())) && (nameTruncated || subTruncated)) {
-                String full = subtitle.isBlank() ? model.name() : (model.name() + " · " + subtitle);
-                if (!full.isBlank()) {
-                    ctx.requestTooltip(new TooltipRequest(full, transformedBounds()));
-                }
+            for (IndexedLanguageRow row : rows) {
+                if (Objects.equals(row.model().code(), selectedCode)) {
+                    return row;
             }
         }
+            return null;
     }
 }

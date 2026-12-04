@@ -1205,6 +1205,81 @@ final class DesktopWidgetsTest {
         }
     }
 
+    @Test
+    void scrollAreaSmoothCenteringAndDeferredAutoLocateWorkCleanly() {
+        ScrollArea scroller = Ui.scrollArea().size(240f, 160f).gap(4f);
+        List<UiNode<?>> rows = new ArrayList<>();
+        for (int i = 0; i < 30; i++) {
+            UiNode<?> row = Ui.button("Row " + i).height(36f).widthPercent(1f).shrink(0f);
+            rows.add(row);
+            scroller.add(row);
+        }
+
+        // Request centering BEFORE the first layout pass (e.g. right after mounting a Flyout).
+        UiNode<?> row20 = rows.get(20);
+        scroller.scrollIntoViewCentered(row20, true, 120f);
+
+        UiRoot ui = new UiRoot(Ui.box().fillSize().padding(16f).children(scroller));
+        ui.setTheme(RodelThemes.DARK);
+        RecordingCanvas canvas = new RecordingCanvas();
+
+        // First frame lays out and begins smooth glide without overshoot.
+        ui.render(canvas, 400f, 300f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        float targetY = scroller.targetScrollY();
+        assertTrue(targetY > 500f, "Deferred center must target row 20 cleanly");
+        assertTrue(scroller.scrollY() <= targetY + 0.5f, "Smooth glide must not overshoot target");
+
+        for (int i = 0; i < 45; i++) {
+            ui.render(canvas, 400f, 300f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertTrue(scroller.scrollY() <= targetY + 0.5f, "Critically-damped scroll must never overshoot");
+        }
+        assertEquals(targetY, scroller.scrollY(), 0.5f);
+        float viewportCenter = scroller.bounds().y() + scroller.bounds().height() * 0.5f;
+        float row20Center = row20.bounds().y() + row20.bounds().height() * 0.5f;
+        assertEquals(viewportCenter, row20Center, 1.5f, "Row 20 must settle centered in ScrollArea viewport");
+
+        // High-Contrast snaps instantaneously on smooth centering request.
+        ui.setTheme(RodelThemes.HIGH_CONTRAST);
+        UiNode<?> row4 = rows.get(4);
+        scroller.scrollIntoViewCentered(row4, true, 120f);
+        assertEquals(scroller.targetScrollY(), scroller.scrollY(), 0.01f, "High-Contrast must snap scroll instantaneously");
+
+        // Tooltip sizing must ceiling-round fractional measured widths so short labels never suffer phantom ellipsis.
+        TextMeasurer fractionalMeasurer = new TextMeasurer() {
+            @Override
+            public float measureWidth(String text, io.github.richasy.rodel.ui.core.scene.FontRole role, float size) {
+                return text.length() * 12.2f;
+            }
+
+            @Override
+            public float lineHeight(io.github.richasy.rodel.ui.core.scene.FontRole role, float size) {
+                return size * 1.2f;
+            }
+        };
+        EditorialButton tipBtn = Ui.editorialButton("文")
+            .variant(EditorialButton.Variant.MINIMAL_ICON)
+            .icon(IconId.LANGUAGE)
+            .tooltip("文言")
+            .size(36f, 36f);
+        UiRoot tipUi = new UiRoot(Ui.box().fillSize().padding(40f).children(tipBtn));
+        tipUi.setTheme(RodelThemes.DARK);
+        RecordingCanvas tipCanvas = new RecordingCanvas();
+        tipUi.render(tipCanvas, 400f, 300f, 0.016f, fractionalMeasurer);
+        tipUi.pointerMoved(tipBtn.bounds().x() + 18f, tipBtn.bounds().y() + 18f);
+        for (int i = 0; i < 12; i++) {
+            tipCanvas.clear();
+            tipUi.render(tipCanvas, 400f, 300f, 0.016f, fractionalMeasurer);
+        }
+        DrawCommand.Text tipText = tipCanvas.commands().stream()
+            .filter(cmd -> cmd instanceof DrawCommand.Text t && "文言".equals(t.text()))
+            .map(DrawCommand.Text.class::cast)
+            .findFirst()
+            .orElseThrow();
+        float measuredTipW = fractionalMeasurer.measureWidth("文言", io.github.richasy.rodel.ui.core.scene.FontRole.UI_REGULAR, 12f);
+        assertTrue(tipText.maxWidth() >= measuredTipW,
+            "Tooltip textMaxW (" + tipText.maxWidth() + ") must never shrink below measured width (" + measuredTipW + ")");
+    }
+
     private static @Nullable BevelButton findButtonByLabel(UiNode<?> node, String label) {
         if (node instanceof BevelButton btn && label.equals(btn.label())) {
             return btn;

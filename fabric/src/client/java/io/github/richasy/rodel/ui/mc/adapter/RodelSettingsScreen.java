@@ -1137,6 +1137,7 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
             cleanCaption(tr("options.language")),
             tr("rodel_ui.settings.language.subtitle"),
             tr("rodel_ui.settings.language.filter_placeholder"),
+            tr("rodel_ui.settings.language.locate_current"),
             tr("rodel_ui.settings.language.active"),
             tr("rodel_ui.settings.combo.filter_placeholder"),
             labels,
@@ -1158,20 +1159,6 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
 
     private static String cleanHeader(String raw) {
         return raw != null ? raw.strip() : "";
-    }
-
-    private static String cleanCaption(String raw) {
-        if (raw == null) {
-            return "";
-        }
-        String trimmed = raw.strip();
-        if (trimmed.endsWith("...")) {
-            return trimmed.substring(0, trimmed.length() - 3).stripTrailing();
-        }
-        if (trimmed.endsWith("…")) {
-            return trimmed.substring(0, trimmed.length() - 1).stripTrailing();
-        }
-        return trimmed;
     }
 
     private static String detectBackendLabel() {

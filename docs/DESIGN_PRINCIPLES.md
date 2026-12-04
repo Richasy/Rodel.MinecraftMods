@@ -26,7 +26,7 @@ These principles were forged through iterative live 4K hardware review and are *
   - **Zero duplicate row icons**: Never stamp the same generic icon down every row of a list (e.g., identical monitor/keyboard icons on every setting or keybind row). Reserve icons strictly for distinct identity (left navigation categories, unique action entries, status semantics, and icon-only controls).
 - **Clean metadata & captions**:
   - Display only essential, honest runtime metadata (e.g., `26.3 · FABRIC · VULKAN` or `OPENGL` reflecting the real active RenderPearl backend, under a thin hairline rule).
-  - Strip vanilla sub-screen trailing ellipses (`...` / `…`) via `cleanCaption(...)` when promoting vanilla button strings (such as `options.mouse_settings`) into section headers or titles.
+  - Strip vanilla sub-screen trailing ellipses (`...` / `…` `U+2026` / `⋯` `U+22EF`, including `lzh` Classical Chinese) via `RodelBackdropScreen.cleanCaption(...)` when promoting vanilla button strings (such as `options.mouse_settings` or `options.language`) into section headers, titles, or tooltips.
 
 ## 3. Spatial Continuity, Cards, Fluent Reveal & Control Craftsmanship
 

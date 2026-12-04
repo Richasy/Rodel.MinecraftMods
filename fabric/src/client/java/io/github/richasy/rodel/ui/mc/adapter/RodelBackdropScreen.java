@@ -122,4 +122,26 @@ public abstract class RodelBackdropScreen extends RodelScreen {
         // When minecraft.level != null (in-game pause flow), leave background as NO-OP so the
         // live 3D Minecraft world breathes vibrantly behind Vulkan Acrylic frosted glass panels.
     }
+
+    /**
+     * Strips trailing sub-screen ellipses from promoted vanilla Minecraft button captions across
+     * all locales, including ASCII {@code "..."}, horizontal ellipsis {@code U+2026 (…)}, and
+     * Classical Chinese ({@code lzh}) midline horizontal ellipsis {@code U+22EF (⋯)}.
+     */
+    public static String cleanCaption(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String trimmed = raw.strip();
+        while (true) {
+            if (trimmed.endsWith("...")) {
+                trimmed = trimmed.substring(0, trimmed.length() - 3).stripTrailing();
+            } else if (trimmed.endsWith("\u2026") || trimmed.endsWith("\u22EF")) {
+                trimmed = trimmed.substring(0, trimmed.length() - 1).stripTrailing();
+            } else {
+                break;
+            }
+        }
+        return trimmed;
+    }
 }

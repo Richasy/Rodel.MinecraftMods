@@ -33,6 +33,9 @@ public final class ScrollArea extends UiNode<ScrollArea> {
     private float scrollVelocity;
     private boolean draggingThumb;
     private float dragGrabOffsetY;
+    private @Nullable UiNode<?> pendingCenterTarget;
+    private boolean pendingCenterAnimate;
+    private float pendingCenterMaxGlide;
     private final SpringMotion thumbHoverAnim = new SpringMotion(0f, SpringSpec.STIFF);
 
     public float scrollY() {
@@ -68,6 +71,37 @@ public final class ScrollArea extends UiNode<ScrollArea> {
         }
     }
 
+    /**
+     * Smoothly scrolls toward {@code next} using the critically-damped inertial spring.
+     * When {@code maxGlideDistance > 0} and the distance exceeds it, pre-positions cleanly
+     * within {@code maxGlideDistance} before gliding so long-list jumps remain crisp and calm.
+     */
+    public void smoothScrollTo(float next, float maxGlideDistance) {
+        float clamped = Math.max(0f, Math.min(maxScrollY(), next));
+        UiRoot r = root();
+        boolean instant = r != null && (r.theme().isHighContrast() || r.motion().isReducedMotion());
+        if (instant) {
+            setScrollY(clamped);
+            return;
+        }
+        float delta = clamped - scrollY;
+        if (Math.abs(delta) <= 0.5f) {
+            setScrollY(clamped);
+            return;
+        }
+        if (maxGlideDistance > 0f && Math.abs(delta) > maxGlideDistance) {
+            float startY = clamped - Math.signum(delta) * maxGlideDistance;
+            scrollY = Math.max(0f, Math.min(maxScrollY(), startY));
+            scrollVelocity = 0f;
+            if (r != null) {
+                r.refreshLayoutOffsets();
+            }
+            delta = clamped - scrollY;
+        }
+        targetScrollY = clamped;
+        scrollVelocity = delta * SCROLL_IMPULSE_SCALE;
+    }
+
     public void scrollIntoView(UiNode<?> target) {
         if (target == null || !target.isDescendantOf(this)) {
             return;
@@ -77,6 +111,36 @@ public final class ScrollArea extends UiNode<ScrollArea> {
             if (r != null) {
                 r.refreshLayoutOffsets();
             }
+        }
+    }
+
+    /**
+     * Scrolls so {@code target} is centered vertically inside this viewport.
+     * If layout has not been computed yet (e.g. immediately after opening an anchored popup),
+     * defers centering until the first laid-out frame.
+     */
+    public void scrollIntoViewCentered(UiNode<?> target, boolean animate, float maxGlideDistance) {
+        if (target == null || !target.isDescendantOf(this)) {
+            return;
+        }
+        if (!target.isVisible()) {
+            return;
+        }
+        UiRoot r = root();
+        boolean layoutPending = r != null && r.isLayoutDirty();
+        if (layoutPending || bounds().height() <= 1f || target.bounds().isEmpty()) {
+            pendingCenterTarget = target;
+            pendingCenterAnimate = animate;
+            pendingCenterMaxGlide = maxGlideDistance;
+            return;
+        }
+        pendingCenterTarget = null;
+        float unScrolledRelY = (target.bounds().y() - bounds().y()) + scrollY;
+        float desired = unScrolledRelY - (bounds().height() - target.bounds().height()) * 0.5f;
+        if (animate) {
+            smoothScrollTo(desired, maxGlideDistance);
+        } else {
+            setScrollY(desired);
         }
     }
 
@@ -191,6 +255,21 @@ public final class ScrollArea extends UiNode<ScrollArea> {
 
     @Override
     public void tick(float deltaSeconds, boolean instant) {
+        if (pendingCenterTarget != null && bounds().height() > 1f) {
+            UiNode<?> target = pendingCenterTarget;
+            if (!target.isDescendantOf(this) || !target.isVisible()) {
+                pendingCenterTarget = null;
+            } else if (!target.bounds().isEmpty()) {
+                pendingCenterTarget = null;
+                float unScrolledRelY = (target.bounds().y() - bounds().y()) + scrollY;
+                float desired = unScrolledRelY - (bounds().height() - target.bounds().height()) * 0.5f;
+                if (pendingCenterAnimate && !instant) {
+                    smoothScrollTo(desired, pendingCenterMaxGlide);
+                } else {
+                    setScrollY(desired);
+                }
+            }
+        }
         float beforeScroll = scrollY;
         float max = maxScrollY();
         if (scrollY > max) {

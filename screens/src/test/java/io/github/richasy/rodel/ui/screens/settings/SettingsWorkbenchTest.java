@@ -17,16 +17,19 @@ import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.ComboBox;
 import io.github.richasy.rodel.ui.core.widget.KeybindRecorder;
 import io.github.richasy.rodel.ui.core.widget.NavRail;
+import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
 import io.github.richasy.rodel.ui.core.widget.SettingRow;
 import io.github.richasy.rodel.ui.core.widget.Slider;
 import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
+import io.github.richasy.rodel.ui.screens.common.LanguageBadgeCatalog;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.title.ProgressiveAtmosphereNode;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -639,5 +642,79 @@ final class SettingsWorkbenchTest {
         assertTrue(canvas.commands().stream().anyMatch(
             cmd -> cmd instanceof DrawCommand.Text t && "2".equals(t.text())
         ));
+    }
+
+    @Test
+    void settingsLanguagePageRendersFlagsAndLocateCurrentButtonScrollsToActiveRow() {
+        List<LanguageEntryModel> manyLanguages = new ArrayList<>();
+        manyLanguages.add(new LanguageEntryModel("en_us", "English", "US", false, "en_us english us"));
+        manyLanguages.add(new LanguageEntryModel("en_pt", "Pirate Speak", "The Seven Seas", false, "en_pt pirate"));
+        for (int i = 0; i < 24; i++) {
+            String code = "loc_" + i;
+            manyLanguages.add(new LanguageEntryModel(code, "Locale " + i, "Region " + i, false, code + " locale " + i));
+        }
+        manyLanguages.add(new LanguageEntryModel("zh_cn", "简体中文", "中国大陆", false, "zh_cn chinese"));
+
+        SettingsWorkbenchState state = new SettingsWorkbenchState(
+            SettingsCategory.LANGUAGE,
+            ThemeMode.DARK,
+            "Vulkan",
+            false,
+            "",
+            "zh_cn",
+            List.of(),
+            List.of(),
+            manyLanguages,
+            () -> {},
+            () -> {},
+            ignored -> {},
+            () -> {},
+            () -> {},
+            id -> true,
+            SettingsStrings.englishDefaults()
+        );
+
+        Box root = SettingsWorkbenchView.compose(state, 1280f, 720f);
+        UiRoot ui = new UiRoot(root);
+        ui.setTheme(RodelThemes.DARK);
+        SettingsWorkbenchView.playEntrance(root, ui.motion(), true);
+
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        // Shared emblem atlas texture (for en_pt) and architectural code plates (for en_us) both render cleanly.
+        assertTrue(canvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Texture tex
+                && LanguageBadgeCatalog.ATLAS_HANDLE.equals(tex.handle())
+        ), "Settings Language page must render curated special language emblems");
+        assertTrue(canvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Text t && "US".equals(t.text())
+        ), "Settings Language page must render apolitical architectural code plates for standard locales");
+
+        // Filter out zh_cn, then click Locate Current Language button -> clears filter & smoothly centers zh_cn!
+        TextInput langFilter = assertInstanceOf(TextInput.class, ui.findById("settings-language-filter"));
+        ui.focus(langFilter);
+        for (char c : "pirate".toCharArray()) {
+            assertTrue(ui.charTyped(c));
+        }
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        UiNode<?> zhRow = ui.findById("language-row-zh_cn");
+        assertNotNull(zhRow);
+        assertFalse(zhRow.isVisible());
+
+        UiNode<?> locateBtn = ui.findById("settings-language-locate");
+        assertNotNull(locateBtn);
+        assertTrue(ui.pointerDown(locateBtn.bounds().x() + 10f, locateBtn.bounds().y() + 10f, 0));
+        assertTrue(ui.pointerUp(locateBtn.bounds().x() + 10f, locateBtn.bounds().y() + 10f, 0));
+        for (int i = 0; i < 45; i++) {
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        }
+
+        ScrollArea scroll = assertInstanceOf(ScrollArea.class, ui.findById("settings-scroll"));
+        assertEquals("", langFilter.text());
+        assertTrue(zhRow.isVisible());
+        assertTrue(scroll.scrollY() > 400f, "Locate button must scroll down to active language zh_cn");
+        assertTrue(zhRow.bounds().y() >= scroll.bounds().y() - 1f && zhRow.bounds().bottom() <= scroll.bounds().bottom() + 1f,
+            "Active language row must be centered inside Settings ScrollArea");
     }
 }

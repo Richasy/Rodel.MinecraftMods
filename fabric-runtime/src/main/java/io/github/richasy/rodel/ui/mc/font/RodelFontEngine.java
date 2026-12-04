@@ -153,11 +153,12 @@ public final class RodelFontEngine {
         String windir = System.getenv("WINDIR");
         if (windir != null && !windir.isBlank()) {
             Path fontsDir = Path.of(windir, "Fonts");
-            List<FT_Face> regFallbacks = loadExtraFaces(fontsDir, "malgun.ttf", "seguisym.ttf");
-            List<FT_Face> boldFallbacks = loadExtraFaces(fontsDir, "malgunbd.ttf", "seguisym.ttf");
-            FaceSet regular = loadFaceSet(fontsDir, "segoeui.ttf", "msyh.ttc", regFallbacks);
-            FaceSet semibold = loadFaceSet(fontsDir, "seguisb.ttf", "msyhbd.ttc", boldFallbacks);
-            FaceSet bold = loadFaceSet(fontsDir, "segoeuib.ttf", "msyhbd.ttc", boldFallbacks);
+            Map<Path, ByteBuffer> loadedBuffers = new HashMap<>();
+            List<FT_Face> regFallbacks = loadWindowsFallbacks(fontsDir, loadedBuffers, false);
+            List<FT_Face> boldFallbacks = loadWindowsFallbacks(fontsDir, loadedBuffers, true);
+            FaceSet regular = loadFaceSet(fontsDir, loadedBuffers, "segoeui.ttf", "msyh.ttc", regFallbacks);
+            FaceSet semibold = loadFaceSet(fontsDir, loadedBuffers, "seguisb.ttf", "msyhbd.ttc", boldFallbacks);
+            FaceSet bold = loadFaceSet(fontsDir, loadedBuffers, "segoeuib.ttf", "msyhbd.ttc", boldFallbacks);
             if (regular != null) {
                 faces.put(FontRole.UI_REGULAR, regular);
                 faces.put(FontRole.UI_SEMIBOLD, semibold != null ? semibold : regular);
@@ -166,6 +167,7 @@ public final class RodelFontEngine {
             }
         }
         // Cross-platform macOS & Linux fallbacks.
+        Map<Path, ByteBuffer> loadedBuffers = new HashMap<>();
         for (String[] pair : new String[][] {
             {"/System/Library/Fonts", "SFNS.ttf", "PingFang.ttc"},
             {"/System/Library/Fonts", "Helvetica.ttc", "STHeiti Medium.ttc"},
@@ -174,7 +176,7 @@ public final class RodelFontEngine {
         }) {
             Path dir = Path.of(pair[0]);
             if (Files.isDirectory(dir)) {
-                FaceSet fallback = loadFaceSet(dir, pair[1], pair[2], List.of());
+                FaceSet fallback = loadFaceSet(dir, loadedBuffers, pair[1], pair[2], List.of());
                 if (fallback != null) {
                     faces.put(FontRole.UI_REGULAR, fallback);
                     faces.put(FontRole.UI_SEMIBOLD, fallback);
@@ -185,18 +187,64 @@ public final class RodelFontEngine {
         }
     }
 
-    private List<FT_Face> loadExtraFaces(Path fontsDir, String... fileNames) {
+    /**
+     * Loads Windows system fallback fonts covering Hangul (Malgun Gothic), Indic scripts
+     * (Nirmala UI: Tamil, Hindi, Kannada, etc.), Thai/Lao (Leelawadee UI), Canadian/special
+     * Latin glyphs such as upside-down English (Gadugi), Symbols, and Historic scripts
+     * (Segoe UI Historic: Gothic SMP), reusing shared memory buffers across weights.
+     */
+    private List<FT_Face> loadWindowsFallbacks(Path fontsDir, Map<Path, ByteBuffer> bufferCache, boolean bold) {
         List<FT_Face> loaded = new ArrayList<>();
-        for (String name : fileNames) {
-            ByteBuffer mem = readFontToDirectBuffer(fontsDir.resolve(name));
-            if (mem != null) {
-                FT_Face face = createTrackedFace(mem);
-                if (face != null) {
-                    loaded.add(face);
-                }
+        // Hangul
+        addFirstAvailableFace(loaded, fontsDir, bufferCache,
+            bold ? new Object[][] {{"malgunbd.ttf", 0L}, {"malgun.ttf", 0L}}
+                : new Object[][] {{"malgun.ttf", 0L}});
+        // Indic (Tamil ta_in, Hindi hi_in, Kannada kn_in, etc.): Win11 uses Nirmala.ttc [0=Regular, 1=Bold]; Win10 uses Nirmala.ttf / NirmalaB.ttf
+        addFirstAvailableFace(loaded, fontsDir, bufferCache,
+            bold ? new Object[][] {{"Nirmala.ttc", 1L}, {"NirmalaB.ttf", 0L}, {"Nirmala.ttc", 0L}, {"Nirmala.ttf", 0L}}
+                : new Object[][] {{"Nirmala.ttc", 0L}, {"Nirmala.ttf", 0L}});
+        // Thai & Lao (th_th, lo_la)
+        addFirstAvailableFace(loaded, fontsDir, bufferCache,
+            bold ? new Object[][] {{"LeelaUIb.ttf", 0L}, {"LeelawUI.ttf", 0L}, {"LEELAWDB.TTF", 0L}, {"LEELAWAD.TTF", 0L}}
+                : new Object[][] {{"LeelawUI.ttf", 0L}, {"LEELAWAD.TTF", 0L}});
+        // Gadugi (special flipped glyphs in en_ud such as U+15E1)
+        addFirstAvailableFace(loaded, fontsDir, bufferCache,
+            bold ? new Object[][] {{"gadugib.ttf", 0L}, {"gadugi.ttf", 0L}}
+                : new Object[][] {{"gadugi.ttf", 0L}});
+        // Symbols & Historic scripts (Gothic SMP got_de in seguihis.ttf)
+        addFirstAvailableFace(loaded, fontsDir, bufferCache, new Object[][] {{"seguisym.ttf", 0L}});
+        addFirstAvailableFace(loaded, fontsDir, bufferCache, new Object[][] {{"seguihis.ttf", 0L}});
+        return List.copyOf(loaded);
+    }
+
+    private void addFirstAvailableFace(
+        List<FT_Face> out,
+        Path fontsDir,
+        Map<Path, ByteBuffer> bufferCache,
+        Object[][] candidates
+    ) {
+        for (Object[] cand : candidates) {
+            String fileName = (String) cand[0];
+            long faceIndex = (Long) cand[1];
+            FT_Face face = loadCachedFace(fontsDir.resolve(fileName), bufferCache, faceIndex);
+            if (face != null) {
+                out.add(face);
+                return;
             }
         }
-        return List.copyOf(loaded);
+    }
+
+    private FT_Face loadCachedFace(Path path, Map<Path, ByteBuffer> bufferCache, long faceIndex) {
+        ByteBuffer mem = bufferCache.get(path);
+        if (mem == null) {
+            mem = readFontToDirectBuffer(path);
+            if (mem == null) {
+                return null;
+            }
+            ownedBuffers.add(mem);
+            bufferCache.put(path, mem);
+        }
+        return createTrackedFaceFromOwnedBuffer(mem, faceIndex);
     }
 
     private static ByteBuffer readResourceToDirectBuffer(String resourcePath) {
@@ -213,14 +261,22 @@ public final class RodelFontEngine {
         }
     }
 
-    private FaceSet loadFaceSet(Path fontsDir, String latinFile, String cjkFile, List<FT_Face> fallbacks) {
-        ByteBuffer latinMem = readFontToDirectBuffer(fontsDir.resolve(latinFile));
-        ByteBuffer cjkMem = readFontToDirectBuffer(fontsDir.resolve(cjkFile));
-        FT_Face latinFace = latinMem != null ? createTrackedFace(latinMem) : null;
-        FT_Face cjkFace = cjkMem != null ? createTrackedFace(cjkMem) : null;
+    private FaceSet loadFaceSet(
+        Path fontsDir,
+        Map<Path, ByteBuffer> bufferCache,
+        String latinFile,
+        String cjkFile,
+        List<FT_Face> fallbacks
+    ) {
+        Path latinPath = fontsDir.resolve(latinFile);
+        Path cjkPath = fontsDir.resolve(cjkFile);
+        FT_Face latinFace = loadCachedFace(latinPath, bufferCache, 0L);
+        FT_Face cjkFace = loadCachedFace(cjkPath, bufferCache, 0L);
         if (latinFace == null && cjkFace == null) {
             return null;
         }
+        ByteBuffer latinMem = bufferCache.get(latinPath);
+        ByteBuffer cjkMem = bufferCache.get(cjkPath);
         return new FaceSet(
             latinFace != null ? latinFace : cjkFace,
             latinFace != null ? latinMem : cjkMem,
@@ -232,9 +288,13 @@ public final class RodelFontEngine {
 
     private FT_Face createTrackedFace(ByteBuffer memory) {
         ownedBuffers.add(memory);
+        return createTrackedFaceFromOwnedBuffer(memory, 0L);
+    }
+
+    private FT_Face createTrackedFaceFromOwnedBuffer(ByteBuffer memory, long faceIndex) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             PointerBuffer ptr = stack.mallocPointer(1);
-            int err = FreeType.FT_New_Memory_Face(ftLibrary, memory, 0L, ptr);
+            int err = FreeType.FT_New_Memory_Face(ftLibrary, memory, faceIndex, ptr);
             if (err != 0) {
                 return null;
             }

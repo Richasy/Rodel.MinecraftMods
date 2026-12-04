@@ -1,6 +1,9 @@
 {
   "rodel_ui.title.tagline": "拾起方块，继续你的世界。",
   "rodel_ui.title.actions": "探索与设置",
+  "rodel_ui.title.language.more_settings": "更多语言与字体设置…",
+  "rodel_ui.title.language.no_results.title": "未找到匹配的语言",
+  "rodel_ui.title.language.no_results.desc": "尝试按语言名称、地区或语言代码搜索。",
   "rodel_ui.theme.light": "切换到浅色主题",
   "rodel_ui.theme.dark": "切换到深色主题",
   "rodel_ui.layout.toggle": "切换首页风格 (F8)",
@@ -47,6 +50,7 @@
   "rodel_ui.settings.keybinds.listening": "请按下任意键…",
   "rodel_ui.settings.language.subtitle": "点击语言条目即可立即切换并重新加载界面文本",
   "rodel_ui.settings.language.filter_placeholder": "筛选语言…",
+  "rodel_ui.settings.language.locate_current": "定位当前语言",
   "rodel_ui.settings.language.active": "当前",
   "rodel_ui.settings.combo.filter_placeholder": "筛选选项…",
   "rodel_ui.settings.appearance.theme": "界面主题",

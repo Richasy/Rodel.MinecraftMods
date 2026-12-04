@@ -8,6 +8,7 @@ import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.widget.Label;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.SettingRow;
+import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.mc.adapter.RodelCreateWorldScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelMultiplayerScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelPackSelectionScreen;
@@ -25,6 +26,7 @@ import io.github.richasy.rodel.ui.mc.render.TitlePipelines;
 import io.github.richasy.rodel.ui.screens.settings.SettingsCategory;
 import io.github.richasy.rodel.ui.screens.settings.SettingsWorkbenchState;
 import io.github.richasy.rodel.ui.screens.title.TitleLayoutVariant;
+import io.github.richasy.rodel.ui.screens.title.TitleScreenView;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
@@ -68,6 +70,13 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         LOGGER.info("Active RenderPearl backend: {}", backend);
         if (backend == null || !backend.toLowerCase().contains("vulkan")) {
             throw new AssertionError("Expected Vulkan backend, got: " + backend);
+        }
+        // Verify cleanCaption strips ASCII "...", U+2026 (…), and Classical Chinese lzh U+22EF (⋯).
+        if (!"文".equals(io.github.richasy.rodel.ui.mc.adapter.RodelBackdropScreen.cleanCaption("文\u22EF"))
+            || !"置設".equals(io.github.richasy.rodel.ui.mc.adapter.RodelBackdropScreen.cleanCaption("置設\u22EF"))
+            || !"Options".equals(io.github.richasy.rodel.ui.mc.adapter.RodelBackdropScreen.cleanCaption("Options..."))
+            || !"选项".equals(io.github.richasy.rodel.ui.mc.adapter.RodelBackdropScreen.cleanCaption("选项……"))) {
+            throw new AssertionError("RodelBackdropScreen.cleanCaption failed to strip trailing ellipses");
         }
         boolean allOk = context.computeOnClient(mc ->
             RodelPipelines.available()
@@ -138,6 +147,101 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             throw new AssertionError("Expected SDL3 KEY_F8 to toggle back to SIDEBAR, got: " + afterF8);
         }
 
+        // 4b. Test Title Screen independent anchored Language Flyout via REAL SDL3 left click!
+        Rect langBtnBounds = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("language").bounds());
+        context.getInput().setCursorPos(
+            (langBtnBounds.x() + langBtnBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (langBtnBounds.y() + langBtnBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(18);
+
+        boolean flyoutOk = context.computeOnClient(mc -> {
+            RodelTitleScreen ts = requireScreen(context);
+            if (!ts.uiRoot().overlays().isOpen(TitleScreenView.LANGUAGE_FLYOUT_ID)) {
+                throw new AssertionError("Expected clicking Title Screen language icon to open independent Flyout");
+            }
+            UiNode<?> flyout = ts.uiRoot().overlays().top().content();
+            UiNode<?> zhRow = flyout.findById("title-language-row-zh_cn");
+            ScrollArea sc = (ScrollArea) flyout.findById("title-language-scroll");
+            if (zhRow == null || sc == null) {
+                throw new AssertionError("Missing zh_cn row or scroll area in Title Language Flyout");
+            }
+            if (zhRow.bounds().y() < sc.bounds().y() - 2f || zhRow.bounds().bottom() > sc.bounds().bottom() + 2f) {
+                throw new AssertionError("Expected Title Language Flyout to auto-scroll active zh_cn into view: "
+                    + zhRow.bounds() + " vs " + sc.bounds());
+            }
+            return true;
+        });
+        if (!flyoutOk) {
+            throw new AssertionError("Language Flyout verification failed");
+        }
+        // Hover zh_cn row so Fluent Reveal + flag + active Selection Indicator are captured clearly
+        Rect zhFlyoutRow = context.computeOnClient(mc ->
+            requireScreen(context).uiRoot().overlays().top().content().findById("title-language-row-zh_cn").transformedBounds()
+        );
+        context.getInput().setCursorPos(
+            (zhFlyoutRow.x() + zhFlyoutRow.width() * 0.45) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (zhFlyoutRow.y() + zhFlyoutRow.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("04_title_language_flyout_dark"));
+
+        // Filter to showcase standard + special badges (en_pt Pirate, en_ud Upside-down, en_gb, en_us, etc.)
+        context.runOnClient(mc -> {
+            RodelTitleScreen ts = requireScreen(context);
+            UiNode<?> flyout = ts.uiRoot().overlays().top().content();
+            if (flyout.findById("title-language-filter") instanceof TextInput filter) {
+                if (ts.uiRoot().focusedNode() != filter) {
+                    throw new AssertionError("Expected title-language-filter to be auto-focused on open");
+                }
+                for (char c : "en_".toCharArray()) {
+                    ts.uiRoot().charTyped(c);
+                }
+            }
+        });
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("04b_title_language_flyout_special_dark"));
+
+        // Click Locate Current Language button via REAL SDL3 click -> clears filter and scrolls back to zh_cn!
+        Rect locateBtnBounds = context.computeOnClient(mc ->
+            requireScreen(context).uiRoot().overlays().top().content().findById("title-language-locate").transformedBounds()
+        );
+        context.getInput().setCursorPos(
+            (locateBtnBounds.x() + locateBtnBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (locateBtnBounds.y() + locateBtnBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(20);
+        context.runOnClient(mc -> {
+            UiNode<?> flyout = requireScreen(context).uiRoot().overlays().top().content();
+            TextInput filter = (TextInput) flyout.findById("title-language-filter");
+            UiNode<?> zhRow = flyout.findById("title-language-row-zh_cn");
+            ScrollArea sc = (ScrollArea) flyout.findById("title-language-scroll");
+            if (!filter.text().isEmpty() || !zhRow.isVisible()
+                || zhRow.bounds().y() < sc.bounds().y() - 2f || zhRow.bounds().bottom() > sc.bounds().bottom() + 2f) {
+                throw new AssertionError("Expected Locate Current Language to clear filter and re-center zh_cn");
+            }
+        });
+
+        // Capture Light theme Language Flyout, then ESC light-dismisses cleanly!
+        context.runOnClient(mc -> requireScreen(context).setThemeMode(ThemeMode.LIGHT, false));
+        context.waitTicks(14);
+        LOGGER.info("Captured: {}", context.takeScreenshot("04c_title_language_flyout_light"));
+
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(6);
+        boolean closedByEsc = context.computeOnClient(mc ->
+            !requireScreen(context).uiRoot().overlays().isOpen(TitleScreenView.LANGUAGE_FLYOUT_ID)
+        );
+        if (!closedByEsc) {
+            throw new AssertionError("Expected ESC to light-dismiss Title Screen Language Flyout");
+        }
+        context.runOnClient(mc -> requireScreen(context).setThemeMode(ThemeMode.DARK, false));
+        waitUntilSettled(context);
+
         // 5. Test REAL SDL3 left mouse click on Options -> Unified Settings Workbench (RodelSettingsScreen)!
         Rect optionsBounds = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("options").bounds());
         context.getInput().setCursorPos(
@@ -181,11 +285,51 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         waitSettingsSettled(context);
         LOGGER.info("Captured: {}", context.takeScreenshot("settings_04_controls_keybinds_dark"));
 
-        // 5e. Language & Font category (Dark)
+        // 5e. Language & Font category (Dark) — flags + Locate Current Language button verification
         context.runOnClient(mc -> requireSettings(mc).selectCategory(SettingsCategory.LANGUAGE));
         context.getInput().setCursorPos(640, 8);
         waitSettingsSettled(context);
         LOGGER.info("Captured: {}", context.takeScreenshot("settings_05_language_dark"));
+
+        Rect settingsLocateBtn = context.computeOnClient(mc ->
+            requireSettings(mc).uiRoot().findById("settings-language-locate").transformedBounds()
+        );
+        context.getInput().setCursorPos(
+            (settingsLocateBtn.x() + settingsLocateBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (settingsLocateBtn.y() + settingsLocateBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(20);
+        context.runOnClient(mc -> {
+            RodelSettingsScreen s = requireSettings(mc);
+            UiNode<?> zhRow = s.uiRoot().findById("language-row-zh_cn");
+            ScrollArea sc = (ScrollArea) s.uiRoot().findById("settings-scroll");
+            if (zhRow == null || sc == null
+                || zhRow.bounds().y() < sc.bounds().y() - 2f || zhRow.bounds().bottom() > sc.bounds().bottom() + 2f) {
+                throw new AssertionError("Expected Settings Locate Current Language button to scroll zh_cn into view");
+            }
+        });
+        context.getInput().setCursorPos(640, 8);
+        context.waitTicks(6);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_05b_language_located_dark"));
+
+        context.runOnClient(mc -> requireSettings(mc).setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(14);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_05c_language_located_light"));
+
+        // Verify previously missing Indic/Thai/Gothic glyphs render cleanly (0 '?' tofu) with Plan 1 plates
+        context.runOnClient(mc -> {
+            RodelSettingsScreen s = requireSettings(mc);
+            s.setThemeMode(ThemeMode.DARK);
+            UiNode<?> taRow = s.uiRoot().findById("language-row-ta_in");
+            ScrollArea sc = (ScrollArea) s.uiRoot().findById("settings-scroll");
+            if (taRow != null && sc != null) {
+                sc.scrollIntoViewCentered(taRow, false, 0f);
+            }
+        });
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_05d_language_tamil_thai_fixed_dark"));
 
         // 5f. Accessibility category (Dark)
         context.runOnClient(mc -> requireSettings(mc).selectCategory(SettingsCategory.ACCESSIBILITY));

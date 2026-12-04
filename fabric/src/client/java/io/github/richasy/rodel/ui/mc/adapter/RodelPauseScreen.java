@@ -661,16 +661,6 @@ public final class RodelPauseScreen extends PauseScreen {
     }
 
     private static String cleanCaption(String raw) {
-        if (raw == null) {
-            return "";
-        }
-        String trimmed = raw.strip();
-        if (trimmed.endsWith("...")) {
-            return trimmed.substring(0, trimmed.length() - 3).stripTrailing();
-        }
-        if (trimmed.endsWith("…")) {
-            return trimmed.substring(0, trimmed.length() - 1).stripTrailing();
-        }
-        return trimmed;
+        return RodelBackdropScreen.cleanCaption(raw);
     }
 }

@@ -1,6 +1,9 @@
 {
   "rodel_ui.title.tagline": "Pick up a block. Make this world yours.",
   "rodel_ui.title.actions": "Explore & settings",
+  "rodel_ui.title.language.more_settings": "More Language & Font Settings…",
+  "rodel_ui.title.language.no_results.title": "No Matching Languages",
+  "rodel_ui.title.language.no_results.desc": "Try searching by language name, region, or locale code.",
   "rodel_ui.theme.light": "Switch to light theme",
   "rodel_ui.theme.dark": "Switch to dark theme",
   "rodel_ui.layout.toggle": "Switch home layout (F8)",
@@ -47,6 +50,7 @@
   "rodel_ui.settings.keybinds.listening": "Press any key…",
   "rodel_ui.settings.language.subtitle": "Select a display language to apply immediately across the interface",
   "rodel_ui.settings.language.filter_placeholder": "Filter languages…",
+  "rodel_ui.settings.language.locate_current": "Locate Current Language",
   "rodel_ui.settings.language.active": "Active",
   "rodel_ui.settings.combo.filter_placeholder": "Filter options…",
   "rodel_ui.settings.appearance.theme": "Interface Theme",

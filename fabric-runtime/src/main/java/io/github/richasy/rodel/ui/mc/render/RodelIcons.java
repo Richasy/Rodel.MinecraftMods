@@ -140,6 +140,7 @@ public final class RodelIcons {
             case LIST -> 0xF4EE;
             case HOME -> 0xF481;
             case OPEN_EXTERNAL -> 0xF583;
+            case LOCATE -> 0xF55F;          // ic_fluent_my_location_24_regular
         };
     }
 
@@ -239,6 +240,14 @@ public final class RodelIcons {
                 ring(out, 12f, 12f, 8.5f, 8.5f, STROKE_HALF);
                 disc(out, 12f, 7.8f, 1.1f);
                 seg(out, 12f, 11.2f, 12f, 16.8f, STROKE_HALF);
+            }
+            case LOCATE -> {
+                ring(out, 12f, 12f, 6.2f, 6.2f, STROKE_HALF);
+                disc(out, 12f, 12f, 2.0f);
+                seg(out, 12f, 2.8f, 12f, 5.8f, STROKE_HALF);
+                seg(out, 12f, 18.2f, 12f, 21.2f, STROKE_HALF);
+                seg(out, 2.8f, 12f, 5.8f, 12f, STROKE_HALF);
+                seg(out, 18.2f, 12f, 21.2f, 12f, STROKE_HALF);
             }
             case DELETE, EDIT, COPY, REFRESH, SYNC, FOLDER, FOLDER_OPEN, VOLUME, VOLUME_MUTE,
                 MUSIC, KEYBOARD, DISPLAY, CHAT, SHIELD, SORT, FILTER, BACKUP, SAVE, WIFI,

@@ -77,5 +77,6 @@ public enum IconId {
     GRID,
     LIST,
     HOME,
-    OPEN_EXTERNAL
+    OPEN_EXTERNAL,
+    LOCATE
 }
