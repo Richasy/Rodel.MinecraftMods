@@ -57,7 +57,7 @@ public final class UiInspector {
             float tagY = b.y() >= 26f ? b.y() - 24f : b.bottom() + 4f;
             float tagX = Math.max(8f, Math.min(ctx.viewportWidth() - tagW - 8f, b.x()));
             Rect badge = new Rect(tagX, tagY, tagW, 20f);
-            canvas.surface(badge, 3f, 0xEE0F172A, 0xEE0F172A, 1f, 0xFF38BDF8, BevelStyle.FLAT, 0, 0, 0);
+            canvas.surface(badge, 0f, 0xEE0F172A, 0xEE0F172A, 1f, 0xFF38BDF8, BevelStyle.FLAT, 0, 0, 0);
             canvas.text(tag, tagX + 7f, tagY + 4f, tagW - 14f, FontRole.UI_SEMIBOLD, 11f, 0xFFF8FAFC, DrawCommand.TextAlign.LEFT, true);
         }
 
@@ -79,7 +79,7 @@ public final class UiInspector {
         );
         float cardW = Math.min(ctx.viewportWidth() - 24f, Math.max(300f, maxW + 24f));
         Rect card = new Rect(14f, 14f, cardW, 66f);
-        canvas.surface(card, 4f, 0xE60B1317, 0xE60F1A20, 1f, 0xCC38BDF8, BevelStyle.FLAT, 0, 0, 0);
+        canvas.surface(card, 0f, 0xE60B1317, 0xE60F1A20, 1f, 0xCC38BDF8, BevelStyle.FLAT, 0, 0, 0);
         canvas.text(line1, card.x() + 12f, card.y() + 8f, cardW - 24f, FontRole.UI_BOLD, 12f, 0xFF38BDF8, DrawCommand.TextAlign.LEFT, true);
         canvas.text(line2, card.x() + 12f, card.y() + 27f, cardW - 24f, FontRole.UI_REGULAR, 11.5f, 0xFFE2E8F0, DrawCommand.TextAlign.LEFT, true);
         canvas.text(line3, card.x() + 12f, card.y() + 44f, cardW - 24f, FontRole.UI_REGULAR, 11.5f, 0xFF94A3B8, DrawCommand.TextAlign.LEFT, true);

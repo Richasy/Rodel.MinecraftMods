@@ -451,9 +451,9 @@ public final class UiRoot {
             canvas.surface(box, 0f, theme.surface(), theme.surface(), 1.5f, theme.focus(), BevelStyle.FLAT, 0, 0, 0);
             textColor = theme.ink();
         } else {
-            // Sleek rounded smoked-glass Fluent tooltip resolved strictly from UiTheme semantic tokens!
+            // Sharp 90-degree architectural smoked-glass tooltip resolved strictly from UiTheme tokens.
             var sem = theme.semantics();
-            float radius = 6f;
+            float radius = theme.cornerRadius();
             canvas.shadow(box, radius, 10f, 0f, 0f, 2f, ColorUtil.withAlpha(theme.shadow(), 0.65f), false, false);
             canvas.surface(box, radius, sem.tooltipTop(), sem.tooltipBottom(), 0.85f, sem.tooltipBorder(), BevelStyle.FLAT, 0, 0, 0);
             textColor = sem.tooltipInk();

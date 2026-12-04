@@ -1165,6 +1165,44 @@ final class DesktopWidgetsTest {
                 && Math.abs(s.bounds().height() - 2f) < 0.01f
                 && Math.abs(s.bounds().bottom() - navBtn.bounds().bottom()) < 0.1f
         ), "Opt-in hoverUnderline(true) TYPO_HORIZONTAL button must draw 2px hover underline");
+
+        // Unified Minecraft 90-degree sharp corners: ALL EditorialButton variants, frameless NavRail,
+        // and tooltips under default RodelThemes must strictly emit cornerRadius == 0f!
+        EditorialButton vertBtn = Ui.editorialButton("Singleplayer")
+            .variant(EditorialButton.Variant.TYPO_VERTICAL)
+            .selected(true)
+            .icon(IconId.PLAY)
+            .size(200f, 44f);
+        EditorialButton iconBtn = Ui.editorialButton("Back")
+            .variant(EditorialButton.Variant.MINIMAL_ICON)
+            .icon(IconId.ARROW_LEFT)
+            .tooltip("Back")
+            .size(36f, 36f);
+        NavRail<String> nav = Ui.navRail(List.of(
+            NavRail.Item.of("a", "Display", IconId.DISPLAY, "DISPLAY"),
+            NavRail.Item.of("b", "Audio", IconId.VOLUME, "AUDIO")
+        ), "a").frameless(true).width(220f);
+        UiRoot sharpUi = new UiRoot(Ui.column().fillSize().padding(12f).gap(8f).children(vertBtn, iconBtn, nav));
+        sharpUi.setTheme(RodelThemes.DARK);
+        RecordingCanvas sharpCanvas = new RecordingCanvas();
+        sharpUi.render(sharpCanvas, 480f, 360f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        sharpUi.pointerMoved(iconBtn.bounds().x() + 16f, iconBtn.bounds().y() + 16f);
+        for (int i = 0; i < 12; i++) {
+            sharpCanvas.clear();
+            sharpUi.render(sharpCanvas, 480f, 360f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        }
+        assertNotNull(sharpUi.activeTooltip(), "Icon-only EditorialButton must emit tooltip");
+        for (DrawCommand cmd : sharpCanvas.commands()) {
+            if (cmd instanceof DrawCommand.Surface s) {
+                assertEquals(0f, s.cornerRadius(), 1e-4f, "All surfaces must use strict 90-degree sharp corners");
+            } else if (cmd instanceof DrawCommand.Reveal rev) {
+                assertEquals(0f, rev.cornerRadius(), 1e-4f, "All Reveal highlights must use strict 90-degree sharp corners");
+            } else if (cmd instanceof DrawCommand.Shadow sh) {
+                assertEquals(0f, sh.cornerRadius(), 1e-4f, "All shadows must use strict 90-degree sharp corners");
+            } else if (cmd instanceof DrawCommand.Acrylic ac) {
+                assertEquals(0f, ac.cornerRadius(), 1e-4f, "All Acrylic sheets must use strict 90-degree sharp corners");
+            }
+        }
     }
 
     private static @Nullable BevelButton findButtonByLabel(UiNode<?> node, String label) {

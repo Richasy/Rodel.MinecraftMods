@@ -340,7 +340,7 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
             Item<T> item = item();
             boolean selected = isSelected();
             float hT = hoverAnim.value();
-            float radius = theme.isHighContrast() ? 0f : (frameless ? 5f : theme.cornerRadius());
+            float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
             Rect r = bounds();
 
             int fill = 0;
@@ -407,8 +407,7 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
                 int pillCol = theme.isHighContrast()
                     ? theme.focus()
                     : (frameless ? sem.selectionIndicator() : theme.primary());
-                float pillRadius = frameless && !theme.isHighContrast() ? 1.5f : 0f;
-                canvas.surface(indicator, pillRadius, pillCol, pillCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                canvas.surface(indicator, 0f, pillCol, pillCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             }
 
             int textInk;

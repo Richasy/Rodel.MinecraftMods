@@ -40,7 +40,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
     private @Nullable IconId icon;
     private float fontSize = 15f;
     private float iconSize = 16f;
-    private float cornerRadius = 4f;
+    private @Nullable Float cornerRadiusOverride;
     private boolean selected;
     private boolean critical;
     private boolean hoverUnderline;
@@ -87,8 +87,15 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
     }
 
     public EditorialButton cornerRadius(float radius) {
-        this.cornerRadius = radius;
+        this.cornerRadiusOverride = radius;
         return this;
+    }
+
+    private float resolvedRadius(UiTheme theme) {
+        if (theme.isHighContrast()) {
+            return 0f;
+        }
+        return cornerRadiusOverride != null ? cornerRadiusOverride : theme.cornerRadius();
     }
 
     public EditorialButton selected(boolean selected) {
@@ -351,12 +358,13 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
 
     private void renderTypoHorizontal(SceneCanvas canvas, UiContext ctx, Rect r, float hT, UiTheme theme) {
         SemanticPalette sem = theme.semantics();
+        float radius = resolvedRadius(theme);
         if (hT > 0.02f) {
             int washBase = critical ? sem.critical() : sem.editorialWash();
             int wash = ColorUtil.withAlpha(washBase, hT * (critical ? 0.10f : 0.06f));
-            canvas.surface(r, cornerRadius, wash, wash, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            canvas.surface(r, radius, wash, wash, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
         }
-        emitEditorialReveal(canvas, ctx, r, cornerRadius, hT, theme);
+        emitEditorialReveal(canvas, ctx, r, radius, hT, theme);
         int ink = ColorUtil.lerp(sem.editorialInk(), sem.editorialInkActive(), hT);
         int iconCol = critical
             ? ColorUtil.lerp(sem.critical(), sem.criticalHover(), hT)
@@ -377,6 +385,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
 
     private void renderTypoVertical(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, UiTheme theme) {
         SemanticPalette sem = theme.semantics();
+        float radius = resolvedRadius(theme);
         float sT = selectAnim.value();
         float bgT = Math.max(hT, sT * 0.72f);
 
@@ -384,15 +393,15 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
             int washBase = critical ? sem.critical() : sem.editorialWash();
             int wash = ColorUtil.withAlpha(washBase, bgT * (critical ? (0.07f + pT * 0.05f) : (0.05f + pT * 0.04f)));
             int border = ColorUtil.withAlpha(critical ? sem.critical() : sem.editorialBorder(), bgT * (critical ? 0.18f : 0.09f));
-            canvas.surface(r, 5f, wash, wash, 0.75f, border, BevelStyle.FLAT, 0, 0, 0);
+            canvas.surface(r, radius, wash, wash, 0.75f, border, BevelStyle.FLAT, 0, 0, 0);
         }
-        emitEditorialReveal(canvas, ctx, r, 5f, hT, theme);
+        emitEditorialReveal(canvas, ctx, r, radius, hT, theme);
 
         if (sT > 0.01f) {
             float barH = r.height() * (0.46f * sT);
             Rect indicator = new Rect(r.x() + 1f, r.y() + (r.height() - barH) * 0.5f, 3f, barH);
             int barCol = ColorUtil.withAlpha(sem.selectionIndicator(), sT);
-            canvas.surface(indicator, 1.5f, barCol, barCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            canvas.surface(indicator, 0f, barCol, barCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
         }
 
         float slide = hT * 3.5f - pT * 1.0f;
@@ -431,14 +440,15 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
 
     private void renderMinimalIcon(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, UiTheme theme) {
         SemanticPalette sem = theme.semantics();
+        float radius = resolvedRadius(theme);
         float liftY = enabled ? (-hT * 1.0f + pT * 1.5f) : 0f;
         Rect shifted = new Rect(r.x(), r.y() + liftY, r.width(), r.height());
         if (enabled && hT > 0.02f) {
             int wash = ColorUtil.withAlpha(sem.editorialWash(), hT * (0.09f + pT * 0.05f));
             int border = ColorUtil.withAlpha(sem.editorialBorder(), hT * 0.22f);
-            canvas.surface(shifted, 6f, wash, wash, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            canvas.surface(shifted, radius, wash, wash, 1f, border, BevelStyle.FLAT, 0, 0, 0);
         }
-        emitEditorialReveal(canvas, ctx, shifted, 6f, hT, theme);
+        emitEditorialReveal(canvas, ctx, shifted, radius, hT, theme);
         if (icon != null) {
             int icCol = enabled
                 ? ColorUtil.lerp(sem.editorialInk(), sem.editorialInkActive(), hT)

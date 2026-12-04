@@ -28,7 +28,8 @@ These principles were forged through iterative live 4K hardware review and are *
 - **Fluent Selection Indicator Discipline**:
   - A 3px vertical left pill indicator is **strictly a Selection Indicator** — render it ONLY on genuinely `selected == true` navigation tabs/items, **NEVER** on non-selected hover action buttons.
 - **Tooltips**:
-  - Rounded (`6px`) smoked-glass surfaces with 1px hairline borders, soft grounded drop shadows, and critically damped non-overshooting reveal (zero Acrylic bright-flash or strobe when moving between adjacent icons). Always localize tooltip text.
+  - **Strict unified 90° sharp corners (`cornerRadius = 0`) everywhere** — matching Minecraft's voxel architecture. Never mix rounded corners (`4px`–`6px`) with sharp rectangles across navigation rails, icon buttons, cards, selection bars, tooltips, popovers, or inspector HUDs.
+  - Sharp 90° smoked-glass tooltips with 1px hairline borders, soft grounded drop shadows, and critically damped non-overshooting reveal (zero Acrylic bright-flash or strobe when moving between adjacent icons). Always localize tooltip text.
 
 ## 4. Motion Choreography & Interaction Responsiveness
 

@@ -541,6 +541,17 @@ final class SettingsWorkbenchTest {
             .count();
         assertEquals(0L, stageAcrylics, "Borderless Settings stage must emit ZERO rectangular Acrylic box passes");
 
+        // Unified sharp 90-degree geometry: zero rounded corners anywhere across the Settings screen.
+        for (DrawCommand cmd : canvas.commands()) {
+            if (cmd instanceof DrawCommand.Surface s) {
+                assertEquals(0f, s.cornerRadius(), 1e-4f, "Settings surfaces must strictly use 90-degree corners");
+            } else if (cmd instanceof DrawCommand.Reveal rev) {
+                assertEquals(0f, rev.cornerRadius(), 1e-4f, "Settings Reveal glow must strictly use 90-degree corners");
+            } else if (cmd instanceof DrawCommand.Acrylic ac) {
+                assertEquals(0f, ac.cornerRadius(), 1e-4f, "Settings Acrylic must strictly use 90-degree corners");
+            }
+        }
+
         // Regular Video rows emit ZERO repeated decorative leading icons inside stagePane.
         long iconsInVideoStage = canvas.commands().stream()
             .filter(DrawCommand.Icon.class::isInstance)
