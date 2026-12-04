@@ -14,6 +14,8 @@ public final class UiContext {
     private final InputMode inputMode;
     private final float viewportWidth;
     private final float viewportHeight;
+    private final float pointerX;
+    private final float pointerY;
     private final float pointerNormX;
     private final float pointerNormY;
     private final float deltaSeconds;
@@ -28,6 +30,8 @@ public final class UiContext {
         InputMode inputMode,
         float viewportWidth,
         float viewportHeight,
+        float pointerX,
+        float pointerY,
         float pointerNormX,
         float pointerNormY,
         float deltaSeconds,
@@ -39,11 +43,25 @@ public final class UiContext {
         this.inputMode = inputMode;
         this.viewportWidth = viewportWidth;
         this.viewportHeight = viewportHeight;
+        this.pointerX = pointerX;
+        this.pointerY = pointerY;
         this.pointerNormX = pointerNormX;
         this.pointerNormY = pointerNormY;
         this.deltaSeconds = deltaSeconds;
         this.platform = platform;
         this.overlays = overlays;
+    }
+
+    public float pointerX() {
+        return pointerX;
+    }
+
+    public float pointerY() {
+        return pointerY;
+    }
+
+    public boolean hasPointer() {
+        return pointerX >= 0f && pointerY >= 0f;
     }
 
     public float pointerNormX() {

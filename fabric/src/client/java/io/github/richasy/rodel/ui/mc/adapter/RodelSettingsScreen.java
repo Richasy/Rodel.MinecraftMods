@@ -11,6 +11,7 @@ import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.KeybindRecorder;
 import io.github.richasy.rodel.ui.core.widget.NavRail;
+import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
@@ -141,6 +142,9 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
             NavRail<SettingsCategory> nav = (NavRail<SettingsCategory>) rawNav;
             nav.select(category);
         }
+        if (uiRoot().findById("settings-scroll") instanceof ScrollArea scroll) {
+            scroll.setScrollY(0f);
+        }
         state.syncView();
     }
 
@@ -153,6 +157,9 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
             @SuppressWarnings("unchecked")
             TabStrip<String> tabs = (TabStrip<String>) rawTabs;
             tabs.select(tabId);
+        }
+        if (uiRoot().findById("settings-scroll") instanceof ScrollArea scroll) {
+            scroll.setScrollY(0f);
         }
         state.syncView();
     }
@@ -435,76 +442,76 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
         // Fullscreen Resolution selector from Monitor video modes
         items.add(buildFullscreenResolutionItem(displayGroup, notifyChange));
 
-        items.add(OptionInstanceAdapter.adapt("video_fullscreen", SettingsCategory.VIDEO, displayGroup, IconId.DISPLAY,
+        items.add(OptionInstanceAdapter.adapt("video_fullscreen", SettingsCategory.VIDEO, displayGroup, null,
             opts.fullscreen(), true, null, null, "fullscreen window display", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_exclusive_fullscreen", SettingsCategory.VIDEO, displayGroup, IconId.DISPLAY,
+        items.add(OptionInstanceAdapter.adapt("video_exclusive_fullscreen", SettingsCategory.VIDEO, displayGroup, null,
             opts.exclusiveFullscreen(), true, null, null, "exclusive borderless fullscreen", notifyChange));
         if (MacosUtil.IS_MACOS) {
-            items.add(OptionInstanceAdapter.adapt("video_mac_fullscreen_menu", SettingsCategory.VIDEO, displayGroup, IconId.DISPLAY,
+            items.add(OptionInstanceAdapter.adapt("video_mac_fullscreen_menu", SettingsCategory.VIDEO, displayGroup, null,
                 opts.macFullscreenMenuVisibility(), true, null, null, "macos menu bar fullscreen", notifyChange));
         }
-        items.add(OptionInstanceAdapter.adapt("video_graphics_backend", SettingsCategory.VIDEO, displayGroup, IconId.FLASH,
+        items.add(OptionInstanceAdapter.adapt("video_graphics_backend", SettingsCategory.VIDEO, displayGroup, null,
             opts.preferredGraphicsBackend(), true, null, null, "vulkan opengl renderpearl backend api gpu", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_framerate", SettingsCategory.VIDEO, displayGroup, IconId.FLASH,
+        items.add(OptionInstanceAdapter.adapt("video_framerate", SettingsCategory.VIDEO, displayGroup, null,
             opts.framerateLimit(), true, null, null, "fps framerate limit max unlimited", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_vsync", SettingsCategory.VIDEO, displayGroup, IconId.SYNC,
+        items.add(OptionInstanceAdapter.adapt("video_vsync", SettingsCategory.VIDEO, displayGroup, null,
             opts.enableVsync(), true, null, null, "vsync vertical sync tear", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_inactivity_fps", SettingsCategory.VIDEO, displayGroup, IconId.FLASH,
+        items.add(OptionInstanceAdapter.adapt("video_inactivity_fps", SettingsCategory.VIDEO, displayGroup, null,
             opts.inactivityFpsLimit(), true, null, null, "inactivity afk minimized fps limit", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_gui_scale", SettingsCategory.VIDEO, displayGroup, IconId.LAYOUT,
+        items.add(OptionInstanceAdapter.adapt("video_gui_scale", SettingsCategory.VIDEO, displayGroup, null,
             opts.guiScale(), true, null, null, "gui scale interface size dpi", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_gamma", SettingsCategory.VIDEO, displayGroup, IconId.THEME_LIGHT,
+        items.add(OptionInstanceAdapter.adapt("video_gamma", SettingsCategory.VIDEO, displayGroup, null,
             opts.gamma(), true, null, null, "brightness gamma moody bright", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_fov", SettingsCategory.VIDEO, displayGroup, IconId.EYE,
+        items.add(OptionInstanceAdapter.adapt("video_fov", SettingsCategory.VIDEO, displayGroup, null,
             opts.fov(), true, null, null, "fov field of view quake pro", notifyChange));
 
         // Quality group
-        items.add(OptionInstanceAdapter.adapt("video_graphics_preset", SettingsCategory.VIDEO, qualityGroup, IconId.SPARKLE,
+        items.add(OptionInstanceAdapter.adapt("video_graphics_preset", SettingsCategory.VIDEO, qualityGroup, null,
             opts.graphicsPreset(), true, null, null, "graphics preset fast fancy fabulous custom quality", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_render_distance", SettingsCategory.VIDEO, qualityGroup, IconId.WORLD,
+        items.add(OptionInstanceAdapter.adapt("video_render_distance", SettingsCategory.VIDEO, qualityGroup, null,
             opts.renderDistance(), true, null, null, "render distance chunks fog view", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_simulation_distance", SettingsCategory.VIDEO, qualityGroup, IconId.WORLD,
+        items.add(OptionInstanceAdapter.adapt("video_simulation_distance", SettingsCategory.VIDEO, qualityGroup, null,
             opts.simulationDistance(), true, null, null, "simulation distance tick chunks", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_chunk_updates", SettingsCategory.VIDEO, qualityGroup, IconId.REFRESH,
+        items.add(OptionInstanceAdapter.adapt("video_chunk_updates", SettingsCategory.VIDEO, qualityGroup, null,
             opts.prioritizeChunkUpdates(), true, null, null, "chunk builder threaded updates", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_ambient_occlusion", SettingsCategory.VIDEO, qualityGroup, IconId.SPARKLE,
+        items.add(OptionInstanceAdapter.adapt("video_ambient_occlusion", SettingsCategory.VIDEO, qualityGroup, null,
             opts.ambientOcclusion(), true, null, null, "smooth lighting ambient occlusion", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_clouds", SettingsCategory.VIDEO, qualityGroup, IconId.CLOUD,
+        items.add(OptionInstanceAdapter.adapt("video_clouds", SettingsCategory.VIDEO, qualityGroup, null,
             opts.cloudStatus(), true, null, null, "clouds fast fancy off", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_cloud_range", SettingsCategory.VIDEO, qualityGroup, IconId.CLOUD,
+        items.add(OptionInstanceAdapter.adapt("video_cloud_range", SettingsCategory.VIDEO, qualityGroup, null,
             opts.cloudRange(), true, null, null, "cloud distance range", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_particles", SettingsCategory.VIDEO, qualityGroup, IconId.SPARKLE,
+        items.add(OptionInstanceAdapter.adapt("video_particles", SettingsCategory.VIDEO, qualityGroup, null,
             opts.particles(), true, null, null, "particles all decreased minimal", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_biome_blend", SettingsCategory.VIDEO, qualityGroup, IconId.WORLD,
+        items.add(OptionInstanceAdapter.adapt("video_biome_blend", SettingsCategory.VIDEO, qualityGroup, null,
             opts.biomeBlendRadius(), true, null, null, "biome blend smooth grass", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_entity_shadows", SettingsCategory.VIDEO, qualityGroup, IconId.EYE,
+        items.add(OptionInstanceAdapter.adapt("video_entity_shadows", SettingsCategory.VIDEO, qualityGroup, null,
             opts.entityShadows(), true, null, null, "entity shadows ground", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_entity_distance", SettingsCategory.VIDEO, qualityGroup, IconId.EYE,
+        items.add(OptionInstanceAdapter.adapt("video_entity_distance", SettingsCategory.VIDEO, qualityGroup, null,
             opts.entityDistanceScaling(), true, null, null, "entity distance scaling mob view", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_cutout_leaves", SettingsCategory.VIDEO, qualityGroup, IconId.WORLD,
+        items.add(OptionInstanceAdapter.adapt("video_cutout_leaves", SettingsCategory.VIDEO, qualityGroup, null,
             opts.cutoutLeaves(), true, null, null, "leaves cutout transparent foliage", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_improved_transparency", SettingsCategory.VIDEO, qualityGroup, IconId.SPARKLE,
+        items.add(OptionInstanceAdapter.adapt("video_improved_transparency", SettingsCategory.VIDEO, qualityGroup, null,
             opts.improvedTransparency(), true, null, null, "improved transparency fabulous translucent", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_weather_radius", SettingsCategory.VIDEO, qualityGroup, IconId.CLOUD,
+        items.add(OptionInstanceAdapter.adapt("video_weather_radius", SettingsCategory.VIDEO, qualityGroup, null,
             opts.weatherRadius(), true, null, null, "weather rain snow radius", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_mipmaps", SettingsCategory.VIDEO, qualityGroup, IconId.DISPLAY,
+        items.add(OptionInstanceAdapter.adapt("video_mipmaps", SettingsCategory.VIDEO, qualityGroup, null,
             opts.mipmapLevels(), true, null, null, "mipmap levels texture anti aliasing", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_texture_filtering", SettingsCategory.VIDEO, qualityGroup, IconId.DISPLAY,
+        items.add(OptionInstanceAdapter.adapt("video_texture_filtering", SettingsCategory.VIDEO, qualityGroup, null,
             opts.textureFiltering(), true, null, null, "texture filtering rgss anisotropic", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_max_anisotropy", SettingsCategory.VIDEO, qualityGroup, IconId.DISPLAY,
+        items.add(OptionInstanceAdapter.adapt("video_max_anisotropy", SettingsCategory.VIDEO, qualityGroup, null,
             opts.maxAnisotropyBit(), true,
             null, null, "anisotropic filtering af level", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_menu_blur", SettingsCategory.VIDEO, qualityGroup, IconId.EYE,
+        items.add(OptionInstanceAdapter.adapt("video_menu_blur", SettingsCategory.VIDEO, qualityGroup, null,
             opts.menuBackgroundBlurriness(), true, null, null, "menu background blurriness", notifyChange));
 
         // Preferences group
-        items.add(OptionInstanceAdapter.adapt("video_autosave_indicator", SettingsCategory.VIDEO, prefGroup, IconId.SAVE,
+        items.add(OptionInstanceAdapter.adapt("video_autosave_indicator", SettingsCategory.VIDEO, prefGroup, null,
             opts.showAutosaveIndicator(), true, null, null, "autosave indicator icon", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_vignette", SettingsCategory.VIDEO, prefGroup, IconId.EYE,
+        items.add(OptionInstanceAdapter.adapt("video_vignette", SettingsCategory.VIDEO, prefGroup, null,
             opts.vignette(), true, null, null, "vignette dark corners", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_attack_indicator", SettingsCategory.VIDEO, prefGroup, IconId.FLASH,
+        items.add(OptionInstanceAdapter.adapt("video_attack_indicator", SettingsCategory.VIDEO, prefGroup, null,
             opts.attackIndicator(), true, null, null, "attack indicator crosshair hotbar", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("video_chunk_fade", SettingsCategory.VIDEO, prefGroup, IconId.WORLD,
+        items.add(OptionInstanceAdapter.adapt("video_chunk_fade", SettingsCategory.VIDEO, prefGroup, null,
             opts.chunkSectionFadeInTime(), true, null, null, "chunk fade in animation", notifyChange));
     }
 
@@ -541,7 +548,7 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
             title,
             tooltip,
             null,
-            IconId.DISPLAY,
+            null,
             fullscreenMonitor != null,
             choices.size() > 6,
             choices,
@@ -579,14 +586,11 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
         String outputGroup = tr("rodel_ui.settings.group.audio_output");
 
         for (SoundSource source : SoundSource.values()) {
-            IconId icon = (source == SoundSource.MUSIC || source == SoundSource.RECORDS)
-                ? IconId.MUSIC
-                : IconId.VOLUME;
             items.add(OptionInstanceAdapter.adapt(
                 "audio_vol_" + source.getName(),
                 SettingsCategory.AUDIO,
                 mixerGroup,
-                icon,
+                null,
                 opts.getSoundSourceOptionInstance(source),
                 true,
                 null,
@@ -596,15 +600,15 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
             ));
         }
 
-        items.add(OptionInstanceAdapter.adaptAsCombo("audio_device", SettingsCategory.AUDIO, outputGroup, IconId.VOLUME,
+        items.add(OptionInstanceAdapter.adaptAsCombo("audio_device", SettingsCategory.AUDIO, outputGroup, null,
             opts.soundDevice(), true, null, null, "sound device audio output speaker headphones", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("audio_subtitles", SettingsCategory.AUDIO, outputGroup, IconId.CHAT,
+        items.add(OptionInstanceAdapter.adapt("audio_subtitles", SettingsCategory.AUDIO, outputGroup, null,
             opts.showSubtitles(), true, null, null, "subtitles closed captions audio", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("audio_directional", SettingsCategory.AUDIO, outputGroup, IconId.VOLUME,
+        items.add(OptionInstanceAdapter.adapt("audio_directional", SettingsCategory.AUDIO, outputGroup, null,
             opts.directionalAudio(), true, null, null, "directional audio hrtf 3d spatial", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("audio_music_frequency", SettingsCategory.AUDIO, outputGroup, IconId.MUSIC,
+        items.add(OptionInstanceAdapter.adapt("audio_music_frequency", SettingsCategory.AUDIO, outputGroup, null,
             opts.musicFrequency(), true, null, null, "music frequency delay interval", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("audio_music_toast", SettingsCategory.AUDIO, outputGroup, IconId.MUSIC,
+        items.add(OptionInstanceAdapter.adapt("audio_music_toast", SettingsCategory.AUDIO, outputGroup, null,
             opts.musicToast(), true, null, null, "music toast now playing notification", notifyChange));
     }
 
@@ -612,46 +616,46 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
         String mouseGroup = tr("options.mouse_settings");
         String gameplayGroup = tr("controls.title");
 
-        items.add(OptionInstanceAdapter.adapt("controls_sensitivity", SettingsCategory.CONTROLS, mouseGroup, IconId.SLIDERS,
+        items.add(OptionInstanceAdapter.adapt("controls_sensitivity", SettingsCategory.CONTROLS, mouseGroup, null,
             opts.sensitivity(), true, null, null, "mouse sensitivity aim dpi", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("controls_scroll_sensitivity", SettingsCategory.CONTROLS, mouseGroup, IconId.SLIDERS,
+        items.add(OptionInstanceAdapter.adapt("controls_scroll_sensitivity", SettingsCategory.CONTROLS, mouseGroup, null,
             opts.mouseWheelSensitivity(), true, null, null, "mouse wheel scroll sensitivity", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("controls_discrete_scroll", SettingsCategory.CONTROLS, mouseGroup, IconId.SLIDERS,
+        items.add(OptionInstanceAdapter.adapt("controls_discrete_scroll", SettingsCategory.CONTROLS, mouseGroup, null,
             opts.discreteMouseScroll(), true, null, null, "discrete mouse scroll wheel", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("controls_invert_x", SettingsCategory.CONTROLS, mouseGroup, IconId.SLIDERS,
+        items.add(OptionInstanceAdapter.adapt("controls_invert_x", SettingsCategory.CONTROLS, mouseGroup, null,
             opts.invertMouseX(), true, null, null, "invert mouse horizontal x", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("controls_invert_y", SettingsCategory.CONTROLS, mouseGroup, IconId.SLIDERS,
+        items.add(OptionInstanceAdapter.adapt("controls_invert_y", SettingsCategory.CONTROLS, mouseGroup, null,
             opts.invertMouseY(), true, null, null, "invert mouse vertical y", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("controls_cursor_changes", SettingsCategory.CONTROLS, mouseGroup, IconId.SLIDERS,
+        items.add(OptionInstanceAdapter.adapt("controls_cursor_changes", SettingsCategory.CONTROLS, mouseGroup, null,
             opts.allowCursorChanges(), true, null, null, "allow cursor changes pointer", notifyChange));
 
-        items.add(OptionInstanceAdapter.adapt("controls_toggle_crouch", SettingsCategory.CONTROLS, gameplayGroup, IconId.GAMEPAD,
+        items.add(OptionInstanceAdapter.adapt("controls_toggle_crouch", SettingsCategory.CONTROLS, gameplayGroup, null,
             opts.toggleCrouch(), true, null, null, "sneak crouch hold toggle", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("controls_toggle_sprint", SettingsCategory.CONTROLS, gameplayGroup, IconId.GAMEPAD,
+        items.add(OptionInstanceAdapter.adapt("controls_toggle_sprint", SettingsCategory.CONTROLS, gameplayGroup, null,
             opts.toggleSprint(), true, null, null, "sprint run hold toggle", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("controls_toggle_attack", SettingsCategory.CONTROLS, gameplayGroup, IconId.GAMEPAD,
+        items.add(OptionInstanceAdapter.adapt("controls_toggle_attack", SettingsCategory.CONTROLS, gameplayGroup, null,
             opts.toggleAttack(), true, null, null, "attack destroy hold toggle", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("controls_toggle_use", SettingsCategory.CONTROLS, gameplayGroup, IconId.GAMEPAD,
+        items.add(OptionInstanceAdapter.adapt("controls_toggle_use", SettingsCategory.CONTROLS, gameplayGroup, null,
             opts.toggleUse(), true, null, null, "use place item hold toggle", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("controls_auto_jump", SettingsCategory.CONTROLS, gameplayGroup, IconId.GAMEPAD,
+        items.add(OptionInstanceAdapter.adapt("controls_auto_jump", SettingsCategory.CONTROLS, gameplayGroup, null,
             opts.autoJump(), true, null, null, "auto jump movement", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("controls_sprint_window", SettingsCategory.CONTROLS, gameplayGroup, IconId.GAMEPAD,
+        items.add(OptionInstanceAdapter.adapt("controls_sprint_window", SettingsCategory.CONTROLS, gameplayGroup, null,
             opts.sprintWindow(), true, null, null, "double tap sprint window", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("controls_quit_shortcuts", SettingsCategory.CONTROLS, gameplayGroup, IconId.KEYBOARD,
+        items.add(OptionInstanceAdapter.adapt("controls_quit_shortcuts", SettingsCategory.CONTROLS, gameplayGroup, null,
             opts.quitShortcuts(), true, null, null, "quit shortcuts alt f4 cmd q", notifyChange));
         if (InputQuirks.EMULATE_RIGHT_CLICK_WITH_CTRL_KEY) {
-            items.add(OptionInstanceAdapter.adapt("controls_ctrl_right_click", SettingsCategory.CONTROLS, gameplayGroup, IconId.KEYBOARD,
+            items.add(OptionInstanceAdapter.adapt("controls_ctrl_right_click", SettingsCategory.CONTROLS, gameplayGroup, null,
                 opts.ctrlClickEmulatesRightClick(), true, null, null, "ctrl click right click macos", notifyChange));
         }
-        items.add(OptionInstanceAdapter.adapt("controls_operator_tab", SettingsCategory.CONTROLS, gameplayGroup, IconId.WRENCH,
+        items.add(OptionInstanceAdapter.adapt("controls_operator_tab", SettingsCategory.CONTROLS, gameplayGroup, null,
             opts.operatorItemsTab(), true, null, null, "operator items creative tab", notifyChange));
     }
 
     private void buildLanguageItems(List<SettingItemModel> items, Options opts, Runnable notifyChange) {
         String fontGroup = tr("options.font.title");
-        items.add(OptionInstanceAdapter.adapt("lang_force_unicode", SettingsCategory.LANGUAGE, fontGroup, IconId.FONT,
+        items.add(OptionInstanceAdapter.adapt("lang_force_unicode", SettingsCategory.LANGUAGE, fontGroup, null,
             opts.forceUnicodeFont(), true, null, null, "force unicode font text", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("lang_japanese_glyphs", SettingsCategory.LANGUAGE, fontGroup, IconId.FONT,
+        items.add(OptionInstanceAdapter.adapt("lang_japanese_glyphs", SettingsCategory.LANGUAGE, fontGroup, null,
             opts.japaneseGlyphVariants(), true, null, null, "japanese glyph variants cjk font", notifyChange));
     }
 
@@ -663,42 +667,42 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
         boolean minecartAvailable = minecraft.level != null
             && minecraft.level.enabledFeatures().contains(FeatureFlags.MINECART_IMPROVEMENTS);
 
-        items.add(OptionInstanceAdapter.adapt("accessibility_narrator", SettingsCategory.ACCESSIBILITY, contrastGroup, IconId.VOLUME,
+        items.add(OptionInstanceAdapter.adapt("accessibility_narrator", SettingsCategory.ACCESSIBILITY, contrastGroup, null,
             opts.narrator(), true, null, null, "narrator text to speech tts", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_narrator_hotkey", SettingsCategory.ACCESSIBILITY, contrastGroup, IconId.KEYBOARD,
+        items.add(OptionInstanceAdapter.adapt("accessibility_narrator_hotkey", SettingsCategory.ACCESSIBILITY, contrastGroup, null,
             opts.narratorHotkey(), true, null, null, "narrator hotkey ctrl b", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_high_contrast", SettingsCategory.ACCESSIBILITY, contrastGroup, IconId.ACCESSIBILITY,
+        items.add(OptionInstanceAdapter.adapt("accessibility_high_contrast", SettingsCategory.ACCESSIBILITY, contrastGroup, null,
             opts.highContrast(), hcAvailable, null,
             hcAvailable ? null : tr("options.accessibility.high_contrast.error.tooltip"),
             "high contrast accessibility theme", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_hc_block_outline", SettingsCategory.ACCESSIBILITY, contrastGroup, IconId.ACCESSIBILITY,
+        items.add(OptionInstanceAdapter.adapt("accessibility_hc_block_outline", SettingsCategory.ACCESSIBILITY, contrastGroup, null,
             opts.highContrastBlockOutline(), true, null, null, "high contrast block outline selection", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_dark_mojang", SettingsCategory.ACCESSIBILITY, contrastGroup, IconId.THEME_DARK,
+        items.add(OptionInstanceAdapter.adapt("accessibility_dark_mojang", SettingsCategory.ACCESSIBILITY, contrastGroup, null,
             opts.darkMojangStudiosBackground(), true, null, null, "monochrome dark mojang logo loading", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_hide_splash", SettingsCategory.ACCESSIBILITY, contrastGroup, IconId.EYE_OFF,
+        items.add(OptionInstanceAdapter.adapt("accessibility_hide_splash", SettingsCategory.ACCESSIBILITY, contrastGroup, null,
             opts.hideSplashTexts(), true, null, null, "hide splash texts title screen", notifyChange));
 
-        items.add(OptionInstanceAdapter.adapt("accessibility_bob_view", SettingsCategory.ACCESSIBILITY, comfortGroup, IconId.EYE,
+        items.add(OptionInstanceAdapter.adapt("accessibility_bob_view", SettingsCategory.ACCESSIBILITY, comfortGroup, null,
             opts.bobView(), true, null, null, "view bobbing camera shake walk", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_screen_effects", SettingsCategory.ACCESSIBILITY, comfortGroup, IconId.EYE,
+        items.add(OptionInstanceAdapter.adapt("accessibility_screen_effects", SettingsCategory.ACCESSIBILITY, comfortGroup, null,
             opts.screenEffectScale(), true, null, null, "distortion effects nausea portal", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_fov_effects", SettingsCategory.ACCESSIBILITY, comfortGroup, IconId.EYE,
+        items.add(OptionInstanceAdapter.adapt("accessibility_fov_effects", SettingsCategory.ACCESSIBILITY, comfortGroup, null,
             opts.fovEffectScale(), true, null, null, "fov effects speed sprint bow", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_darkness_effects", SettingsCategory.ACCESSIBILITY, comfortGroup, IconId.EYE_OFF,
+        items.add(OptionInstanceAdapter.adapt("accessibility_darkness_effects", SettingsCategory.ACCESSIBILITY, comfortGroup, null,
             opts.darknessEffectScale(), true, null, null, "darkness pulsing warden effect", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_damage_tilt", SettingsCategory.ACCESSIBILITY, comfortGroup, IconId.EYE,
+        items.add(OptionInstanceAdapter.adapt("accessibility_damage_tilt", SettingsCategory.ACCESSIBILITY, comfortGroup, null,
             opts.damageTiltStrength(), true, null, null, "damage tilt camera shake", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_glint_speed", SettingsCategory.ACCESSIBILITY, comfortGroup, IconId.SPARKLE,
+        items.add(OptionInstanceAdapter.adapt("accessibility_glint_speed", SettingsCategory.ACCESSIBILITY, comfortGroup, null,
             opts.glintSpeed(), true, null, null, "enchantment glint speed", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_glint_strength", SettingsCategory.ACCESSIBILITY, comfortGroup, IconId.SPARKLE,
+        items.add(OptionInstanceAdapter.adapt("accessibility_glint_strength", SettingsCategory.ACCESSIBILITY, comfortGroup, null,
             opts.glintStrength(), true, null, null, "enchantment glint strength", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_hide_lightning", SettingsCategory.ACCESSIBILITY, comfortGroup, IconId.FLASH,
+        items.add(OptionInstanceAdapter.adapt("accessibility_hide_lightning", SettingsCategory.ACCESSIBILITY, comfortGroup, null,
             opts.hideLightningFlash(), true, null, null, "hide lightning flashes storm", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_panorama_speed", SettingsCategory.ACCESSIBILITY, comfortGroup, IconId.WORLD,
+        items.add(OptionInstanceAdapter.adapt("accessibility_panorama_speed", SettingsCategory.ACCESSIBILITY, comfortGroup, null,
             opts.panoramaSpeed(), true, null, null, "panorama scroll speed", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_notification_time", SettingsCategory.ACCESSIBILITY, comfortGroup, IconId.INFO,
+        items.add(OptionInstanceAdapter.adapt("accessibility_notification_time", SettingsCategory.ACCESSIBILITY, comfortGroup, null,
             opts.notificationDisplayTime(), true, null, null, "notification toast display time", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("accessibility_rotate_minecart", SettingsCategory.ACCESSIBILITY, comfortGroup, IconId.GAMEPAD,
+        items.add(OptionInstanceAdapter.adapt("accessibility_rotate_minecart", SettingsCategory.ACCESSIBILITY, comfortGroup, null,
             opts.rotateWithMinecart(), minecartAvailable, null, null, "rotate camera minecart", notifyChange));
     }
 
@@ -706,42 +710,42 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
         String visGroup = tr("rodel_ui.settings.group.chat_visibility");
         String layoutGroup = tr("rodel_ui.settings.group.chat_layout");
 
-        items.add(OptionInstanceAdapter.adapt("chat_visibility", SettingsCategory.CHAT, visGroup, IconId.CHAT,
+        items.add(OptionInstanceAdapter.adapt("chat_visibility", SettingsCategory.CHAT, visGroup, null,
             opts.chatVisibility(), true, null, null, "chat shown commands only hidden", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_colors", SettingsCategory.CHAT, visGroup, IconId.CHAT,
+        items.add(OptionInstanceAdapter.adapt("chat_colors", SettingsCategory.CHAT, visGroup, null,
             opts.chatColors(), true, null, null, "chat colors formatting", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_links", SettingsCategory.CHAT, visGroup, IconId.LINK,
+        items.add(OptionInstanceAdapter.adapt("chat_links", SettingsCategory.CHAT, visGroup, null,
             opts.chatLinks(), true, null, null, "web links urls clickable", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_links_prompt", SettingsCategory.CHAT, visGroup, IconId.SHIELD,
+        items.add(OptionInstanceAdapter.adapt("chat_links_prompt", SettingsCategory.CHAT, visGroup, null,
             opts.chatLinksPrompt(), true, null, null, "prompt on links confirm", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_auto_suggestions", SettingsCategory.CHAT, visGroup, IconId.EDIT,
+        items.add(OptionInstanceAdapter.adapt("chat_auto_suggestions", SettingsCategory.CHAT, visGroup, null,
             opts.autoSuggestions(), true, null, null, "command suggestions autocomplete", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_hide_matched_names", SettingsCategory.CHAT, visGroup, IconId.PEOPLE,
+        items.add(OptionInstanceAdapter.adapt("chat_hide_matched_names", SettingsCategory.CHAT, visGroup, null,
             opts.hideMatchedNames(), true, null, null, "hide matched names social", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_only_secure", SettingsCategory.CHAT, visGroup, IconId.SHIELD,
+        items.add(OptionInstanceAdapter.adapt("chat_only_secure", SettingsCategory.CHAT, visGroup, null,
             opts.onlyShowSecureChat(), true, null, null, "only show secure chat signed", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_save_drafts", SettingsCategory.CHAT, visGroup, IconId.SAVE,
+        items.add(OptionInstanceAdapter.adapt("chat_save_drafts", SettingsCategory.CHAT, visGroup, null,
             opts.saveChatDrafts(), true, null, null, "save chat drafts", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_reduced_debug", SettingsCategory.CHAT, visGroup, IconId.INFO,
+        items.add(OptionInstanceAdapter.adapt("chat_reduced_debug", SettingsCategory.CHAT, visGroup, null,
             opts.reducedDebugInfo(), true, null, null, "reduced debug info f3", notifyChange));
 
-        items.add(OptionInstanceAdapter.adapt("chat_opacity", SettingsCategory.CHAT, layoutGroup, IconId.CHAT,
+        items.add(OptionInstanceAdapter.adapt("chat_opacity", SettingsCategory.CHAT, layoutGroup, null,
             opts.chatOpacity(), true, null, null, "chat text opacity transparency", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_text_bg_opacity", SettingsCategory.CHAT, layoutGroup, IconId.CHAT,
+        items.add(OptionInstanceAdapter.adapt("chat_text_bg_opacity", SettingsCategory.CHAT, layoutGroup, null,
             opts.textBackgroundOpacity(), true, null, null, "text background opacity", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_bg_chat_only", SettingsCategory.CHAT, layoutGroup, IconId.CHAT,
+        items.add(OptionInstanceAdapter.adapt("chat_bg_chat_only", SettingsCategory.CHAT, layoutGroup, null,
             opts.backgroundForChatOnly(), true, null, null, "text background chat everywhere", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_scale", SettingsCategory.CHAT, layoutGroup, IconId.FONT,
+        items.add(OptionInstanceAdapter.adapt("chat_scale", SettingsCategory.CHAT, layoutGroup, null,
             opts.chatScale(), true, null, null, "chat scale size", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_line_spacing", SettingsCategory.CHAT, layoutGroup, IconId.LIST,
+        items.add(OptionInstanceAdapter.adapt("chat_line_spacing", SettingsCategory.CHAT, layoutGroup, null,
             opts.chatLineSpacing(), true, null, null, "chat line spacing", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_delay", SettingsCategory.CHAT, layoutGroup, IconId.CHAT,
+        items.add(OptionInstanceAdapter.adapt("chat_delay", SettingsCategory.CHAT, layoutGroup, null,
             opts.chatDelay(), true, null, null, "chat delay seconds", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_width", SettingsCategory.CHAT, layoutGroup, IconId.LAYOUT,
+        items.add(OptionInstanceAdapter.adapt("chat_width", SettingsCategory.CHAT, layoutGroup, null,
             opts.chatWidth(), true, null, null, "chat width pixels", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_height_focused", SettingsCategory.CHAT, layoutGroup, IconId.LAYOUT,
+        items.add(OptionInstanceAdapter.adapt("chat_height_focused", SettingsCategory.CHAT, layoutGroup, null,
             opts.chatHeightFocused(), true, null, null, "chat focused height", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("chat_height_unfocused", SettingsCategory.CHAT, layoutGroup, IconId.LAYOUT,
+        items.add(OptionInstanceAdapter.adapt("chat_height_unfocused", SettingsCategory.CHAT, layoutGroup, null,
             opts.chatHeightUnfocused(), true, null, null, "chat unfocused height", notifyChange));
     }
 
@@ -749,7 +753,7 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
         String skinGroup = tr("options.skinCustomisation.title");
         String onlineGroup = tr("options.online.title");
 
-        items.add(OptionInstanceAdapter.adapt("skin_main_hand", SettingsCategory.ONLINE_SKIN, skinGroup, IconId.PERSON,
+        items.add(OptionInstanceAdapter.adapt("skin_main_hand", SettingsCategory.ONLINE_SKIN, skinGroup, null,
             opts.mainHand(), true, null, null, "main hand left right arm", notifyChange));
 
         for (PlayerModelPart part : PlayerModelPart.values()) {
@@ -761,7 +765,7 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
                 partName,
                 null,
                 null,
-                IconId.PERSON,
+                null,
                 true,
                 () -> opts.isModelPartEnabled(part),
                 enabled -> {
@@ -773,13 +777,13 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
             ));
         }
 
-        items.add(OptionInstanceAdapter.adapt("online_server_listing", SettingsCategory.ONLINE_SKIN, onlineGroup, IconId.SERVER,
+        items.add(OptionInstanceAdapter.adapt("online_server_listing", SettingsCategory.ONLINE_SKIN, onlineGroup, null,
             opts.allowServerListing(), true, null, null, "allow server listing online privacy", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("online_realms_notifications", SettingsCategory.ONLINE_SKIN, onlineGroup, IconId.WORLD,
+        items.add(OptionInstanceAdapter.adapt("online_realms_notifications", SettingsCategory.ONLINE_SKIN, onlineGroup, null,
             opts.realmsNotifications(), true, null, null, "realms notifications news invites", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("online_ingame_notifications", SettingsCategory.ONLINE_SKIN, onlineGroup, IconId.PEOPLE,
+        items.add(OptionInstanceAdapter.adapt("online_ingame_notifications", SettingsCategory.ONLINE_SKIN, onlineGroup, null,
             opts.inGameNotification(), true, null, null, "friends in-game notifications", notifyChange));
-        items.add(OptionInstanceAdapter.adapt("online_share_presence", SettingsCategory.ONLINE_SKIN, onlineGroup, IconId.PEOPLE,
+        items.add(OptionInstanceAdapter.adapt("online_share_presence", SettingsCategory.ONLINE_SKIN, onlineGroup, null,
             opts.sharePresence(), true, null, null, "presence sharing friends status", notifyChange));
 
         items.add(new SettingItemModel.ActionItem(
@@ -811,7 +815,7 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
             tr("rodel_ui.settings.appearance.theme"),
             tr("rodel_ui.settings.appearance.theme.desc"),
             null,
-            IconId.THEME_DARK,
+            null,
             true,
             List.of(
                 OptionChoice.of("dark", tr("rodel_ui.settings.appearance.theme.dark"), null, IconId.THEME_DARK),
@@ -830,7 +834,7 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
             tr("rodel_ui.settings.appearance.title_layout"),
             tr("rodel_ui.settings.appearance.title_layout.desc"),
             null,
-            IconId.LAYOUT,
+            null,
             true,
             List.of(
                 OptionChoice.of(TitleLayoutVariant.SIDEBAR.name(), tr("rodel_ui.settings.appearance.title_layout.sidebar")),
@@ -856,7 +860,7 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
             tr("rodel_ui.settings.appearance.vista"),
             tr("rodel_ui.settings.appearance.vista.desc"),
             null,
-            IconId.SPARKLE,
+            null,
             true,
             cfg::useStylizedBackdrop,
             val -> {

@@ -41,10 +41,15 @@ final class CommonStageTest {
             assertEquals(ProgressiveAtmosphereNode.EFFECT_ID, custom.effectId());
             ProgressiveAtmosphereNode.Payload payload = assertInstanceOf(ProgressiveAtmosphereNode.Payload.class, custom.payload());
             assertFalse(payload.lightTheme());
-            assertEquals(style == LivingBackdropNode.Style.LEFT_RAIL ? 1f : 2f, payload.styleMode());
+            float expectedMode = switch (style) {
+                case LEFT_RAIL -> 1f;
+                case CINEMATIC_STAGE -> 2f;
+                case FULLSCREEN_EXPAND -> 3f;
+            };
+            assertEquals(expectedMode, payload.styleMode());
             assertTrue(payload.timeSeconds() > 0f);
 
-            // LEFT_RAIL must preserve 100% unobstructed upper-right sky (ZERO full-width top ShadeGradient veil),
+            // LEFT_RAIL and FULLSCREEN_EXPAND must emit ZERO full-width top ShadeGradient veil,
             // whereas CINEMATIC_STAGE renders the top atmospheric veil behind frameless top headers.
             boolean hasTopVeil = canvas.commands().stream().anyMatch(DrawCommand.ShadeGradient.class::isInstance);
             assertEquals(
@@ -93,6 +98,39 @@ final class CommonStageTest {
                     && g.endColor() == RodelThemes.HIGH_CONTRAST.surface()
             ));
         }
+    }
+
+    @Test
+    void fullscreenExpandCurtainAnimatesMonotonicallyWithoutOvershootAndSnapsInHighContrast() {
+        LivingBackdropNode backdrop = LivingBackdropNode.fullscreenExpand().id("expand-bg");
+        UiRoot ui = new UiRoot(Ui.box().fillSize().children(backdrop));
+        ui.setTheme(RodelThemes.DARK);
+
+        backdrop.playCurtainEntrance(false);
+        assertEquals(0f, backdrop.curtainProgress(), 1e-4f);
+
+        RecordingCanvas canvas = new RecordingCanvas();
+        float prev = 0f;
+        for (int i = 0; i < 35; i++) {
+            canvas.clear();
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            ProgressiveAtmosphereNode.Payload payload = canvas.commands().stream()
+                .filter(DrawCommand.Custom.class::isInstance)
+                .map(c -> (ProgressiveAtmosphereNode.Payload) ((DrawCommand.Custom) c).payload())
+                .findFirst()
+                .orElseThrow();
+            assertEquals(3f, payload.styleMode());
+            assertTrue(payload.curtainProgress() >= prev - 1e-4f, "Curtain expansion must be monotonic");
+            assertTrue(payload.curtainProgress() <= 1.0001f, "Critically damped curtain must never overshoot 1.0");
+            prev = payload.curtainProgress();
+        }
+        assertEquals(1f, backdrop.curtainProgress(), 0.005f, "Curtain must settle to 1.0 cleanly");
+
+        // High Contrast immediately snaps curtain to 1.0.
+        backdrop.playCurtainEntrance(false);
+        ui.setTheme(RodelThemes.HIGH_CONTRAST);
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertEquals(1f, backdrop.curtainProgress(), 1e-4f);
     }
 
     @Test

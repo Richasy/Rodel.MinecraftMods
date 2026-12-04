@@ -107,7 +107,7 @@ public final class AtmosphereRenderState implements GuiElementRenderState {
             .setUv3(payload.timeSeconds(), aspect)
             .setUv1(px, py)
             .setUv2(0, 0)
-            .setLineWidth(1f)
+            .setLineWidth(Math.max(0f, Math.min(1f, payload.curtainProgress())))
             .setNormal(ar, ag, ab);
     }
 }

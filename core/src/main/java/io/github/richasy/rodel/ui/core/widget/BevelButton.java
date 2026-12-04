@@ -10,6 +10,7 @@ import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
+import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
@@ -326,12 +327,13 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
         // Tooltip discipline: icon-only buttons, explicit disabled/custom tooltips, or actually truncated labels.
         boolean showAnchor = isHovered() || (isFocused() && ctx.focusVisible());
         if (showAnchor) {
+            Rect tipAnchor = transformedBounds();
             if (tooltip != null && !tooltip.isBlank() && (iconOnly || !enabled)) {
-                ctx.requestTooltip(new TooltipRequest(tooltip, bounds()));
+                ctx.requestTooltip(new TooltipRequest(tooltip, tipAnchor));
             } else if (iconOnly && !label.isBlank()) {
-                ctx.requestTooltip(new TooltipRequest(label, bounds()));
+                ctx.requestTooltip(new TooltipRequest(label, tipAnchor));
             } else if (textTruncated && !label.isBlank()) {
-                ctx.requestTooltip(new TooltipRequest(label, bounds()));
+                ctx.requestTooltip(new TooltipRequest(label, tipAnchor));
             }
         }
     }

@@ -33,18 +33,32 @@ public final class LivingBackdropNode extends UiNode<LivingBackdropNode> {
          * Gentle edge-anchored atmospheric depth vignette + subtle progressive veil leaving
          * the living 4K alpine sky/peaks or live 3D world glowing vividly behind floating Acrylic cards.
          */
-        CINEMATIC_STAGE
+        CINEMATIC_STAGE,
+
+        /**
+         * Starts seamlessly aligned with {@link #LEFT_RAIL} at {@code curtainProgress == 0} and
+         * expands smoothly across the entire viewport into a unified borderless frosted backdrop
+         * as {@code curtainProgress} animates to {@code 1}.
+         */
+        FULLSCREEN_EXPAND
     }
+
+    /** Critically damped (~300ms, zero overshoot) spring for full-screen blur curtain expansion. */
+    private static final SpringSpec CURTAIN_EXPAND_SPRING = new SpringSpec(320f, 1.0f, 0.002f);
 
     private Style style;
     private float elapsedSeconds;
     private boolean reducedMotion;
     private final SpringMotion parallaxX = new SpringMotion(0f, SpringSpec.GENTLE);
     private final SpringMotion parallaxY = new SpringMotion(0f, SpringSpec.GENTLE);
-    private final SpringMotion curtainAnim = new SpringMotion(1f, SpringSpec.GENTLE);
+    private final SpringMotion curtainAnim;
 
     public LivingBackdropNode(Style style) {
         this.style = Objects.requireNonNull(style, "style");
+        this.curtainAnim = new SpringMotion(
+            1f,
+            style == Style.FULLSCREEN_EXPAND ? CURTAIN_EXPAND_SPRING : SpringSpec.GENTLE
+        );
         fillSize().absolute().left(0f).right(0f).top(0f).bottom(0f);
     }
 
@@ -54,6 +68,10 @@ public final class LivingBackdropNode extends UiNode<LivingBackdropNode> {
 
     public static LivingBackdropNode cinematicStage() {
         return new LivingBackdropNode(Style.CINEMATIC_STAGE);
+    }
+
+    public static LivingBackdropNode fullscreenExpand() {
+        return new LivingBackdropNode(Style.FULLSCREEN_EXPAND);
     }
 
     public Style style() {
@@ -67,6 +85,10 @@ public final class LivingBackdropNode extends UiNode<LivingBackdropNode> {
 
     public float elapsedSeconds() {
         return elapsedSeconds;
+    }
+
+    public float curtainProgress() {
+        return Math.max(0f, Math.min(1f, curtainAnim.value()));
     }
 
     public void playCurtainEntrance(boolean instant) {
@@ -115,12 +137,16 @@ public final class LivingBackdropNode extends UiNode<LivingBackdropNode> {
         }
 
         boolean light = theme.isLight();
-        float styleMode = style == Style.LEFT_RAIL ? 1f : 2f;
+        float styleMode = switch (style) {
+            case LEFT_RAIL -> 1f;
+            case CINEMATIC_STAGE -> 2f;
+            case FULLSCREEN_EXPAND -> 3f;
+        };
         int themeRgb = light
             ? (theme.semantics().tooltipTop() & 0x00FFFFFF)
             : (theme.semantics().overlayScrim() & 0x00FFFFFF);
         int baseAlpha = switch (style) {
-            case LEFT_RAIL -> light ? 0xEE : 0xEA;
+            case LEFT_RAIL, FULLSCREEN_EXPAND -> light ? 0xEE : 0xEA;
             case CINEMATIC_STAGE -> light ? 0xCC : 0xC6;
         };
         int baseTint = (baseAlpha << 24) | themeRgb;
@@ -136,14 +162,14 @@ public final class LivingBackdropNode extends UiNode<LivingBackdropNode> {
                 elapsedSeconds,
                 reducedMotion ? 0f : parallaxX.value(),
                 reducedMotion ? 0f : parallaxY.value(),
-                Math.max(0f, Math.min(1f, curtainAnim.value())),
+                curtainProgress(),
                 light
             )
         );
 
         // Only draw the full-width top atmospheric veil in CINEMATIC_STAGE where frameless
-        // headers span across the top. In LEFT_RAIL mode, keep the upper-right 4K Alpine Fjord
-        // peaks and sunlit sky at 100% identical luminosity and clarity to TitleScreenView.
+        // headers span across the top. LEFT_RAIL keeps the right vista untouched and
+        // FULLSCREEN_EXPAND relies on the unified seamless full-viewport progressive blur.
         if (style == Style.CINEMATIC_STAGE) {
             float topBandH = Math.min(156f, r.height() * 0.25f);
             if (topBandH > 1f) {

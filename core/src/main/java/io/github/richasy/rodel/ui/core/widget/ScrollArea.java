@@ -47,8 +47,15 @@ public final class ScrollArea extends UiNode<ScrollArea> {
 
     public void setScrollY(float next) {
         float clamped = Math.max(0f, Math.min(maxScrollY(), next));
+        boolean changed = Math.abs(clamped - scrollY) > 0.001f;
         scrollY = clamped;
         targetScrollY = clamped;
+        if (changed) {
+            UiRoot r = root();
+            if (r != null) {
+                r.refreshLayoutOffsets();
+            }
+        }
     }
 
     public void scrollIntoView(UiNode<?> target) {

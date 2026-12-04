@@ -3,6 +3,7 @@ package io.github.richasy.rodel.ui.core.widget;
 import io.github.richasy.rodel.ui.core.input.TooltipRequest;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.LayoutConstraint;
+import io.github.richasy.rodel.ui.core.layout.OverlayEntry;
 import io.github.richasy.rodel.ui.core.layout.Size2f;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
@@ -23,6 +24,7 @@ public final class Label extends UiNode<Label> {
     private Function<UiTheme, Integer> colorResolver = UiTheme::ink;
     private DrawCommand.TextAlign align = DrawCommand.TextAlign.LEFT;
     private boolean ellipsis = true;
+    private boolean lastRenderedTruncated;
 
     public Label(String text) {
         this.text = text != null ? text : "";
@@ -80,6 +82,23 @@ public final class Label extends UiNode<Label> {
         return this;
     }
 
+    /**
+     * Returns whether this label's text overflowed its layout width during the most recent render frame.
+     */
+    public boolean isTruncated() {
+        return lastRenderedTruncated;
+    }
+
+    /**
+     * Evaluates whether this label's text currently overflows its layout width using {@code measurer}.
+     */
+    public boolean isTruncated(TextMeasurer measurer) {
+        if (!ellipsis || text.isEmpty() || measurer == null) {
+            return false;
+        }
+        return measurer.measureWidth(text, fontRole, fontSize) > bounds().width() + 0.5f;
+    }
+
     @Override
     public boolean hasIntrinsicMeasure() {
         return true;
@@ -104,6 +123,7 @@ public final class Label extends UiNode<Label> {
     @Override
     protected void render(SceneCanvas canvas, UiContext ctx) {
         if (text.isEmpty()) {
+            lastRenderedTruncated = false;
             return;
         }
         float fullWidth = ctx.textMeasurer().measureWidth(text, fontRole, fontSize);
@@ -120,8 +140,32 @@ public final class Label extends UiNode<Label> {
             align,
             ellipsis
         );
-        if (ellipsis && isHovered() && fullWidth > bounds().width() + 0.5f) {
-            ctx.requestTooltip(new TooltipRequest(text, bounds()));
+        boolean truncated = ellipsis && fullWidth > bounds().width() + 0.5f;
+        lastRenderedTruncated = truncated;
+        if (!truncated) {
+            return;
+        }
+        boolean blockedByOverlay = false;
+        if (ctx.overlays().hasOverlays()) {
+            OverlayEntry topModal = ctx.overlays().topModal();
+            if (topModal != null && !isDescendantOf(topModal.content())) {
+                blockedByOverlay = true;
+            } else if (ctx.hasPointer()) {
+                for (OverlayEntry entry : ctx.overlays().entries()) {
+                    if (!isDescendantOf(entry.content())
+                        && entry.content().containsTransformedPoint(ctx.pointerX(), ctx.pointerY())
+                    ) {
+                        blockedByOverlay = true;
+                        break;
+                    }
+                }
+            }
+        }
+        boolean pointerOver = ctx.hasPointer()
+            && !blockedByOverlay
+            && containsTransformedPoint(ctx.pointerX(), ctx.pointerY());
+        if (pointerOver || (isFocused() && ctx.focusVisible())) {
+            ctx.requestTooltip(new TooltipRequest(text, transformedBounds()));
         }
     }
 }

@@ -373,14 +373,22 @@ public final class SegmentedControl<T> extends UiNode<SegmentedControl<T>> {
                 canvas.icon(item.icon(), startX, cy - iconSize * 0.5f, iconSize, ink);
                 startX += iconSize + 6f;
             }
+            boolean textTruncated = false;
             if (!item.label().isEmpty()) {
                 float lineH = ctx.textMeasurer().lineHeight(role, fontSize);
                 float maxTextW = Math.max(0f, bounds().right() - 6f - startX);
+                textTruncated = textW > maxTextW + 0.5f;
                 canvas.text(item.label(), startX, cy - lineH * 0.5f, maxTextW, role, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
             }
 
-            if (isHovered() && item.tooltip() != null && !item.tooltip().isBlank()) {
-                ctx.requestTooltip(new TooltipRequest(item.tooltip(), bounds()));
+            if (isHovered()) {
+                if (!itemEnabled && item.tooltip() != null && !item.tooltip().isBlank()) {
+                    ctx.requestTooltip(new TooltipRequest(item.tooltip(), transformedBounds()));
+                } else if (item.label().isEmpty() && item.tooltip() != null && !item.tooltip().isBlank()) {
+                    ctx.requestTooltip(new TooltipRequest(item.tooltip(), transformedBounds()));
+                } else if (textTruncated) {
+                    ctx.requestTooltip(new TooltipRequest(item.label(), transformedBounds()));
+                }
             }
         }
     }

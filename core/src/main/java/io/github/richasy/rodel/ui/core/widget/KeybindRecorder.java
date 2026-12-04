@@ -372,14 +372,17 @@ public final class KeybindRecorder extends UiNode<KeybindRecorder> {
         float lineH = ctx.textMeasurer().lineHeight(role, fontSize);
         float cy = cap.y() + cap.height() * 0.5f;
 
+        boolean textTruncated;
         if (conflict && !recording) {
             float warnSize = 13f;
+            float maxTextW = Math.max(0f, cap.width() - 32f);
+            textTruncated = ctx.textMeasurer().measureWidth(displayText, role, fontSize) > maxTextW + 0.5f;
             canvas.icon(IconId.WARNING, cap.x() + 8f, cy - warnSize * 0.5f, warnSize, sem.critical());
             canvas.text(
                 displayText,
                 cap.x() + 24f,
                 cy - lineH * 0.5f,
-                Math.max(0f, cap.width() - 32f),
+                maxTextW,
                 role,
                 fontSize,
                 ink,
@@ -387,11 +390,13 @@ public final class KeybindRecorder extends UiNode<KeybindRecorder> {
                 true
             );
         } else {
+            float maxTextW = Math.max(0f, cap.width() - 16f);
+            textTruncated = ctx.textMeasurer().measureWidth(displayText, role, fontSize) > maxTextW + 0.5f;
             canvas.text(
                 displayText,
                 cap.x() + 8f,
                 cy - lineH * 0.5f,
-                Math.max(0f, cap.width() - 16f),
+                maxTextW,
                 role,
                 fontSize,
                 ink,
@@ -400,18 +405,25 @@ public final class KeybindRecorder extends UiNode<KeybindRecorder> {
             );
         }
 
+        boolean overReset = false;
         if (showResetButton() && bounds().width() > RESET_BUTTON_W + RESET_GAP + 64f) {
             Rect reset = resetRect();
-            float px = (ctx.pointerNormX() + 1f) * 0.5f * ctx.viewportWidth() - totalVisualOffsetX();
-            float py = (ctx.pointerNormY() + 1f) * 0.5f * ctx.viewportHeight() - totalVisualOffsetY();
-            boolean overReset = isHovered() && reset.contains(px, py);
+            overReset = isHovered()
+                && ctx.hasPointer()
+                && reset.contains(ctx.pointerX() - totalVisualOffsetX(), ctx.pointerY() - totalVisualOffsetY());
             int rBg = overReset ? theme.surfaceHover() : sem.inputSurface();
             int rBorder = overReset ? theme.edge() : sem.inputBorder();
             canvas.surface(reset, radius, rBg, rBg, 1f, rBorder, BevelStyle.FLAT, 0, 0, 0);
             float ic = 14f;
             canvas.icon(IconId.RESET, reset.x() + (reset.width() - ic) * 0.5f, reset.y() + (reset.height() - ic) * 0.5f, ic, overReset ? theme.ink() : theme.muted());
             if (overReset) {
-                ctx.requestTooltip(new TooltipRequest("Reset keybind", reset));
+                Rect transformedReset = new Rect(
+                    reset.x() + totalVisualOffsetX(),
+                    reset.y() + totalVisualOffsetY(),
+                    reset.width(),
+                    reset.height()
+                );
+                ctx.requestTooltip(new TooltipRequest("Reset keybind", transformedReset));
             }
         }
 
@@ -419,10 +431,18 @@ public final class KeybindRecorder extends UiNode<KeybindRecorder> {
             canvas.focusRing(cap, theme.focus(), 2f, 2f);
         }
 
-        if (conflict && !recording && (isHovered() || (isFocused() && ctx.focusVisible()))
-            && conflictTooltip != null && !conflictTooltip.isBlank()
-        ) {
-            ctx.requestTooltip(new TooltipRequest(conflictTooltip, cap));
+        if (!overReset && !recording && (isHovered() || (isFocused() && ctx.focusVisible()))) {
+            Rect transformedCap = new Rect(
+                cap.x() + totalVisualOffsetX(),
+                cap.y() + totalVisualOffsetY(),
+                cap.width(),
+                cap.height()
+            );
+            if (conflict && conflictTooltip != null && !conflictTooltip.isBlank()) {
+                ctx.requestTooltip(new TooltipRequest(conflictTooltip, transformedCap));
+            } else if (textTruncated && !displayText.isBlank()) {
+                ctx.requestTooltip(new TooltipRequest(displayText, transformedCap));
+            }
         }
     }
 

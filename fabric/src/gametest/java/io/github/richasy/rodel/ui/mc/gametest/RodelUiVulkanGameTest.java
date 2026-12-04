@@ -1,10 +1,13 @@
 package io.github.richasy.rodel.ui.mc.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.richasy.rodel.ui.core.input.TooltipRequest;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
+import io.github.richasy.rodel.ui.core.widget.Label;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
+import io.github.richasy.rodel.ui.core.widget.SettingRow;
 import io.github.richasy.rodel.ui.mc.adapter.RodelCreateWorldScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelMultiplayerScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelPackSelectionScreen;
@@ -149,45 +152,148 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             s.setThemeMode(ThemeMode.DARK);
             s.selectCategory(SettingsCategory.VIDEO);
         });
-        context.getInput().setCursorPos(640, 20);
+        context.getInput().setCursorPos(640, 8);
         waitSettingsSettled(context);
-        Path sSettingsVideoDark = context.takeScreenshot("03b_settings_video_dark");
-        LOGGER.info("Captured: {}", sSettingsVideoDark);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_01_video_dark"));
 
         // 5b. Audio category (Dark)
         context.runOnClient(mc -> requireSettings(mc).selectCategory(SettingsCategory.AUDIO));
+        context.getInput().setCursorPos(640, 8);
         waitSettingsSettled(context);
-        Path sSettingsAudioDark = context.takeScreenshot("03c_settings_audio_dark");
-        LOGGER.info("Captured: {}", sSettingsAudioDark);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_02_audio_dark"));
 
-        // 5c. Controls -> Key Binds sub-tab (Dark)
+        // 5c. Controls -> General & Mouse sub-tab (Dark)
         context.runOnClient(mc -> {
             RodelSettingsScreen s = requireSettings(mc);
             s.selectCategory(SettingsCategory.CONTROLS);
-            s.selectControlsSubTab(SettingsWorkbenchState.CONTROLS_TAB_KEYBINDS);
+            s.selectControlsSubTab(SettingsWorkbenchState.CONTROLS_TAB_GENERAL);
         });
+        context.getInput().setCursorPos(640, 8);
         waitSettingsSettled(context);
-        Path sSettingsKeybindsDark = context.takeScreenshot("03d_settings_controls_keybinds_dark");
-        LOGGER.info("Captured: {}", sSettingsKeybindsDark);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_03_controls_general_dark"));
 
-        // 5d. Global real-time cross-category search active
+        // 5d. Controls -> Key Binds sub-tab (Dark)
+        context.runOnClient(mc -> requireSettings(mc).selectControlsSubTab(SettingsWorkbenchState.CONTROLS_TAB_KEYBINDS));
+        context.getInput().setCursorPos(640, 8);
+        waitSettingsSettled(context);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_04_controls_keybinds_dark"));
+
+        // 5e. Language & Font category (Dark)
+        context.runOnClient(mc -> requireSettings(mc).selectCategory(SettingsCategory.LANGUAGE));
+        context.getInput().setCursorPos(640, 8);
+        waitSettingsSettled(context);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_05_language_dark"));
+
+        // 5f. Accessibility category (Dark)
+        context.runOnClient(mc -> requireSettings(mc).selectCategory(SettingsCategory.ACCESSIBILITY));
+        context.getInput().setCursorPos(640, 8);
+        waitSettingsSettled(context);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_06_accessibility_dark"));
+
+        // 5g. Chat & Social category (Dark)
+        context.runOnClient(mc -> requireSettings(mc).selectCategory(SettingsCategory.CHAT));
+        context.getInput().setCursorPos(640, 8);
+        waitSettingsSettled(context);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_07_chat_dark"));
+
+        // 5h. Skin & Online category (Dark)
+        context.runOnClient(mc -> requireSettings(mc).selectCategory(SettingsCategory.ONLINE_SKIN));
+        context.getInput().setCursorPos(640, 8);
+        waitSettingsSettled(context);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_08_online_skin_dark"));
+
+        // 5i. Rodel UI & Resources category (Dark)
+        context.runOnClient(mc -> requireSettings(mc).selectCategory(SettingsCategory.APPEARANCE));
+        context.getInput().setCursorPos(640, 8);
+        waitSettingsSettled(context);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_09_appearance_dark"));
+
+        // 5j. Global real-time cross-category search active (Dark)
         context.runOnClient(mc -> requireSettings(mc).setSearchQuery("音量"));
+        context.getInput().setCursorPos(640, 8);
         waitSettingsSettled(context);
-        Path sSettingsSearch = context.takeScreenshot("03e_settings_global_search");
-        LOGGER.info("Captured: {}", sSettingsSearch);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_10_global_search_dark"));
 
-        // 5e. Light theme (Video category)
+        // 5k. Video category (Light)
         context.runOnClient(mc -> {
             RodelSettingsScreen s = requireSettings(mc);
             s.setSearchQuery("");
             s.selectCategory(SettingsCategory.VIDEO);
             s.setThemeMode(ThemeMode.LIGHT);
         });
+        context.getInput().setCursorPos(640, 8);
         waitSettingsSettled(context);
-        Path sSettingsLight = context.takeScreenshot("03f_settings_video_light");
-        LOGGER.info("Captured: {}", sSettingsLight);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_11_video_light"));
 
-        // 5f. Toggle a real MC OptionInstance (entityShadows) via real SDL3 click, verify mutation, and restore!
+        // 5l. Overflow-only tooltip verification (Dark):
+        //     (1) Hovering a short non-overflowing title must produce ZERO tooltip.
+        //     (2) Hovering a genuinely truncated Video description must display its full multi-line tooltip.
+        context.runOnClient(mc -> {
+            RodelSettingsScreen s = requireSettings(mc);
+            s.setThemeMode(ThemeMode.DARK);
+            s.selectCategory(SettingsCategory.VIDEO);
+        });
+        context.getInput().setCursorPos(640, 8);
+        waitSettingsSettled(context);
+
+        Rect shortTitleRect = context.computeOnClient(mc -> {
+            RodelSettingsScreen s = requireSettings(mc);
+            if (!(s.uiRoot().findById("setting-row-video_fullscreen") instanceof SettingRow row)) {
+                throw new AssertionError("Missing setting-row-video_fullscreen");
+            }
+            if (row.titleLabel().isTruncated()) {
+                throw new AssertionError("Expected video_fullscreen title to fit without truncation");
+            }
+            return row.titleLabel().transformedBounds();
+        });
+        context.getInput().setCursorPos(
+            (shortTitleRect.x() + shortTitleRect.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (shortTitleRect.y() + shortTitleRect.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(6);
+        TooltipRequest shortTip = context.computeOnClient(mc -> requireSettings(mc).uiRoot().activeTooltip());
+        if (shortTip != null) {
+            throw new AssertionError("Non-overflowing setting title must NOT emit a tooltip, got: " + shortTip.text());
+        }
+
+        String truncatedRowId = context.computeOnClient(mc -> {
+            RodelSettingsScreen s = requireSettings(mc);
+            SettingRow truncatedRow = findFirstTruncatedDescriptionRow(s.uiRoot().findById("settings-items-container"));
+            if (truncatedRow == null) {
+                throw new AssertionError("Expected at least one truncated Video setting description in zh_cn");
+            }
+            if (s.uiRoot().findById("settings-scroll") instanceof ScrollArea sc) {
+                Rect descR = truncatedRow.descriptionLabel().transformedBounds();
+                if (descR.y() < sc.bounds().y() + 88f || descR.bottom() > sc.bounds().bottom() - 20f) {
+                    sc.scrollIntoView(truncatedRow);
+                }
+            }
+            return truncatedRow.id();
+        });
+        waitSettingsSettled(context);
+        Rect truncatedDescRect = context.computeOnClient(mc -> {
+            SettingRow row = (SettingRow) requireSettings(mc).uiRoot().findById(truncatedRowId);
+            return row.descriptionLabel().transformedBounds();
+        });
+        String expectedDescText = context.computeOnClient(mc -> {
+            SettingRow row = (SettingRow) requireSettings(mc).uiRoot().findById(truncatedRowId);
+            return row.descriptionLabel().text();
+        });
+        context.getInput().setCursorPos(
+            (truncatedDescRect.x() + Math.min(truncatedDescRect.width() * 0.5, 140.0)) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (truncatedDescRect.y() + truncatedDescRect.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(10);
+        TooltipRequest overflowTip = context.computeOnClient(mc -> requireSettings(mc).uiRoot().activeTooltip());
+        if (overflowTip == null || !expectedDescText.equals(overflowTip.text())) {
+            throw new AssertionError(
+                "Expected overflowing Video description to emit full tooltip \"" + expectedDescText
+                    + "\", got: " + (overflowTip != null ? overflowTip.text() : "null")
+            );
+        }
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_12_overflow_tooltip_dark"));
+
+        // 5m. Toggle a real MC OptionInstance (entityShadows) via real SDL3 click, verify mutation, and restore!
         context.runOnClient(mc -> {
             RodelSettingsScreen s = requireSettings(mc);
             s.setThemeMode(ThemeMode.DARK);
@@ -517,6 +623,26 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             throw new AssertionError("Expected standalone RodelTitleScreen to be active");
         }
         return screen;
+    }
+
+    private static SettingRow findFirstTruncatedDescriptionRow(UiNode<?> node) {
+        if (node == null || !node.isVisible()) {
+            return null;
+        }
+        if (node instanceof SettingRow row) {
+            Label desc = row.descriptionLabel();
+            if (desc.isVisible() && desc.isTruncated()) {
+                return row;
+            }
+            return null;
+        }
+        for (UiNode<?> child : node.children()) {
+            SettingRow found = findFirstTruncatedDescriptionRow(child);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
     }
 
     private static RodelSettingsScreen requireSettings(net.minecraft.client.Minecraft mc) {

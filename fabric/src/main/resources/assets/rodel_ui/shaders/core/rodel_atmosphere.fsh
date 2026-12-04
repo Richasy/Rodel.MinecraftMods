@@ -48,15 +48,21 @@ void main() {
     float vignette = smoothstep(0.38, 1.25, distCenter) * 0.42;
 
     float directional = 0.0;
-    if (mode < 0.5) {
+    if (mode > 2.5) {
+        // Mode 3 (FULLSCREEN_EXPAND): smoothly expands the left editorial veil across the entire viewport.
+        float e = clamp(atmosParams.w, 0.0, 1.0);
+        float leftScrim = (1.0 - smoothstep(0.0, 0.54, uv.x)) * 0.80 + smoothstep(0.78, 1.0, uv.y) * 0.18;
+        float fullScrim = mix(0.80, 0.66, smoothstep(0.22, 0.60, uv.x));
+        directional = mix(leftScrim, fullScrim, e);
+    } else if (mode < 0.5) {
         // Mode 0 (MONUMENT_CENTER): soft bottom & top theatrical framing, open luminous center sky.
-        directional = smoothstep(0.45, 1.0, uv.y) * 0.68 + smoothstep(0.24, 0.0, uv.y) * 0.22;
+        directional = smoothstep(0.45, 1.0, uv.y) * 0.68 + (1.0 - smoothstep(0.0, 0.24, uv.y)) * 0.22;
     } else if (mode < 1.5) {
         // Mode 1 (SWISS_EDITORIAL): smooth soft-feathered left editorial veil fading cleanly to 0 by x=0.52.
-        directional = smoothstep(0.54, 0.0, uv.x) * 0.80 + smoothstep(0.78, 1.0, uv.y) * 0.18;
+        directional = (1.0 - smoothstep(0.0, 0.54, uv.x)) * 0.80 + smoothstep(0.78, 1.0, uv.y) * 0.18;
     } else {
         // Mode 2 (GALLERY_STAGE): almost completely untouched upper gallery vista, subtle bottom grounding.
-        directional = smoothstep(0.68, 1.0, uv.y) * 0.42 + smoothstep(0.20, 0.0, uv.y) * 0.16;
+        directional = smoothstep(0.68, 1.0, uv.y) * 0.42 + (1.0 - smoothstep(0.0, 0.20, uv.y)) * 0.16;
     }
 
     float alpha = clamp(vignette + directional, 0.0, 0.86) * tintColor.a;

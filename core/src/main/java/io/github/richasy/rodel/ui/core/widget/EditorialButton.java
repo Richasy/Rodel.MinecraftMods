@@ -48,6 +48,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
     private final SpringMotion selectAnim = new SpringMotion(0f, SpringSpec.SNAPPY);
     private float sheenProgress = 1f;
     private boolean wasHovered;
+    private boolean lastTextTruncated;
 
     public EditorialButton(String label) {
         super(label);
@@ -140,6 +141,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         float hT = hoverAnim.value();
         float pT = pressAnim.value();
         Rect r = bounds();
+        lastTextTruncated = false;
 
         if (theme.isHighContrast()) {
             renderHighContrast(canvas, ctx, r, theme);
@@ -158,8 +160,15 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         }
 
         boolean showTip = isHovered() || (isFocused() && ctx.focusVisible());
-        if (showTip && (variant == Variant.MINIMAL_ICON || !enabled) && tooltip != null && !tooltip.isBlank()) {
-            ctx.requestTooltip(new TooltipRequest(tooltip, r));
+        if (showTip) {
+            Rect tipAnchor = transformedBounds();
+            if ((variant == Variant.MINIMAL_ICON || !enabled) && tooltip != null && !tooltip.isBlank()) {
+                ctx.requestTooltip(new TooltipRequest(tooltip, tipAnchor));
+            } else if (variant == Variant.MINIMAL_ICON && !label.isBlank()) {
+                ctx.requestTooltip(new TooltipRequest(label, tipAnchor));
+            } else if (lastTextTruncated && !label.isBlank()) {
+                ctx.requestTooltip(new TooltipRequest(label, tipAnchor));
+            }
         }
     }
 
@@ -233,7 +242,10 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
                 canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, ink);
                 cx += iconSize + 10f;
             }
-            canvas.text(label, cx, cy - lineH * 0.5f, r.width() - 124f, FontRole.UI_BOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
+            float availLabelW = Math.max(0f, r.width() - 124f);
+            lastTextTruncated = !label.isEmpty()
+                && ctx.textMeasurer().measureWidth(label, FontRole.UI_BOLD, fontSize) > availLabelW + 0.5f;
+            canvas.text(label, cx, cy - lineH * 0.5f, availLabelW, FontRole.UI_BOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
             float metaH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, 10.5f);
             float metaW = ctx.textMeasurer().measureWidth(metaRight, FontRole.UI_SEMIBOLD, 10.5f);
             canvas.text(metaRight, r.right() - 20f - hT * 2.5f - metaW, cy - metaH * 0.5f, metaW + 4f, FontRole.UI_SEMIBOLD, 10.5f, metaInk, DrawCommand.TextAlign.LEFT, false);
@@ -329,7 +341,10 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
             cx += iconSize + 13f;
         }
         float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, fontSize);
-        canvas.text(label, cx, cy - lineH * 0.5f, r.right() - 92f - cx, FontRole.UI_SEMIBOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
+        float availLabelW = Math.max(0f, r.right() - 92f - cx);
+        lastTextTruncated = !label.isEmpty()
+            && ctx.textMeasurer().measureWidth(label, FontRole.UI_SEMIBOLD, fontSize) > availLabelW + 0.5f;
+        canvas.text(label, cx, cy - lineH * 0.5f, availLabelW, FontRole.UI_SEMIBOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
 
         if (!metaRight.isEmpty()) {
             float metaH = ctx.textMeasurer().lineHeight(FontRole.UI_REGULAR, 10.5f);
@@ -412,6 +427,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
             startX += iconSize + gap;
         }
         float maxTextW = Math.max(0f, r.right() - 10f - startX);
+        lastTextTruncated = !label.isEmpty() && textW > maxTextW + 0.5f;
         canvas.text(label, startX, cy - lineH * 0.5f, maxTextW, role, fontSize, textCol, DrawCommand.TextAlign.LEFT, true);
     }
 

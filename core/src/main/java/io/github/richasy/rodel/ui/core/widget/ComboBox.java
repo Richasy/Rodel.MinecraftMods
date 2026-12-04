@@ -327,19 +327,6 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
         }
     }
 
-    private Rect transformedBounds() {
-        float dx = 0f;
-        float dy = 0f;
-        UiNode<?> cur = this;
-        while (cur != null) {
-            dx += cur.visual().offsetX();
-            dy += cur.visual().offsetY();
-            cur = cur.parent();
-        }
-        Rect b = bounds();
-        return new Rect(b.x() + dx, b.y() + dy, b.width(), b.height());
-    }
-
     @Override
     public boolean isInteractive() {
         return true;
@@ -427,18 +414,24 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
         float rightLimit = bounds().right() - PAD_X - CHEVRON_SIZE - 8f;
 
         Item<T> selected = selectedItem();
+        boolean labelTruncated = false;
+        @Nullable String activeLabel = null;
         if (selected != null) {
             int ink = !enabled ? theme.quiet() : theme.ink();
             if (selected.icon() != null) {
                 canvas.icon(selected.icon(), cx, cy - iconSize * 0.5f, iconSize, !enabled ? theme.quiet() : theme.muted());
                 cx += iconSize + 8f;
             }
+            float availW = Math.max(0f, rightLimit - cx);
+            activeLabel = selected.label();
+            float textW = ctx.textMeasurer().measureWidth(activeLabel, FontRole.UI_SEMIBOLD, fontSize);
+            labelTruncated = !activeLabel.isEmpty() && textW > availW + 0.5f;
             float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, fontSize);
             canvas.text(
-                selected.label(),
+                activeLabel,
                 cx,
                 cy - lineH * 0.5f,
-                Math.max(0f, rightLimit - cx),
+                availW,
                 FontRole.UI_SEMIBOLD,
                 fontSize,
                 ink,
@@ -468,8 +461,15 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
             canvas.focusRing(bounds(), theme.focus(), 2f, 2f);
         }
 
-        if ((isHovered() || (isFocused() && ctx.focusVisible())) && tooltip != null && !tooltip.isBlank()) {
-            ctx.requestTooltip(new TooltipRequest(tooltip, bounds()));
+        boolean showAnchor = !open && (isHovered() || (isFocused() && ctx.focusVisible()));
+        if (showAnchor) {
+            if (!enabled && tooltip != null && !tooltip.isBlank()) {
+                ctx.requestTooltip(new TooltipRequest(tooltip, transformedBounds()));
+            } else if (labelTruncated && activeLabel != null && !activeLabel.isBlank()) {
+                ctx.requestTooltip(new TooltipRequest(activeLabel, transformedBounds()));
+            } else if (tooltip != null && !tooltip.isBlank()) {
+                ctx.requestTooltip(new TooltipRequest(tooltip, transformedBounds()));
+            }
         }
     }
 
@@ -637,6 +637,9 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
             FontRole role = selected ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;
             String sub = item.subtitle();
             float lineH = ctx.textMeasurer().lineHeight(role, 13f);
+            boolean labelTrunc = ctx.textMeasurer().measureWidth(item.label(), role, 13f) > availW + 0.5f;
+            boolean subTrunc = sub != null && !sub.isBlank()
+                && ctx.textMeasurer().measureWidth(sub, FontRole.UI_REGULAR, 11f) > availW + 0.5f;
             if (sub != null && !sub.isBlank()) {
                 float subH = ctx.textMeasurer().lineHeight(FontRole.UI_REGULAR, 11f);
                 float topY = r.y() + (r.height() - (lineH + subH + 2f)) * 0.5f;
@@ -655,6 +658,15 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
 
             if (isFocused() && ctx.focusVisible()) {
                 canvas.focusRing(r, theme.focus(), 1.5f, 1f);
+            }
+
+            if ((isHovered() || (isFocused() && ctx.focusVisible())) && (labelTrunc || subTrunc)) {
+                String fullText = (sub != null && !sub.isBlank() && subTrunc)
+                    ? (item.label() + " — " + sub)
+                    : item.label();
+                if (!fullText.isBlank()) {
+                    ctx.requestTooltip(new TooltipRequest(fullText, transformedBounds()));
+                }
             }
         }
     }

@@ -2,10 +2,12 @@ package io.github.richasy.rodel.ui.screens.settings;
 
 import io.github.richasy.rodel.ui.core.input.CursorShape;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
+import io.github.richasy.rodel.ui.core.input.TooltipRequest;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
+import io.github.richasy.rodel.ui.core.layout.UiRoot;
 import io.github.richasy.rodel.ui.core.motion.MotionController;
 import io.github.richasy.rodel.ui.core.motion.SpringMotion;
 import io.github.richasy.rodel.ui.core.motion.SpringSpec;
@@ -49,10 +51,10 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Declarative Unified Settings Workbench composed as the architectural sibling of
- * {@code TitleScreenView.SIDEBAR}: an anchored Title-Screen-aligned left column floating
- * over 4-level Vulkan progressive blur paired with a single serene floating Vulkan Acrylic
- * glass sheet on the right leaving the golden sunlit alpine sky crown unobstructed.
+ * Declarative Unified Settings Workbench composed as the seamless architectural sibling of
+ * {@code TitleScreenView.SIDEBAR}: an anchored Title-Screen-aligned left rail paired with a
+ * completely borderless right settings column floating directly over the expanded full-screen
+ * 4-level Vulkan progressive frosted blur.
  */
 public final class SettingsWorkbenchView {
     private SettingsWorkbenchView() {}
@@ -67,12 +69,11 @@ public final class SettingsWorkbenchView {
         float bottomPad = ultraNarrow ? 12f : (compact ? 18f : 28f);
         float colW = ultraNarrow
             ? Math.max(128f, Math.min(180f, logicalWidth * 0.30f))
-            : (compact ? Math.min(248f, Math.max(176f, logicalWidth * 0.30f)) : (dense ? 276f : 312f));
+            : (compact ? Math.min(244f, Math.max(176f, logicalWidth * 0.30f)) : (dense ? 276f : 304f));
 
-        float stageGap = ultraNarrow ? 10f : (compact ? 18f : 36f);
-        float stageTop = ultraNarrow ? 14f : (compact ? 24f : 56f);
-        float rightPad = ultraNarrow ? 12f : (compact ? 18f : 40f);
-        float sheetPadX = ultraNarrow ? 14f : (compact ? 18f : 26f);
+        float stageGap = ultraNarrow ? 14f : (compact ? 28f : 52f);
+        float stageTop = topPad;
+        float rightPad = ultraNarrow ? 12f : (compact ? 20f : 44f);
 
         SettingsStrings strings = state.strings();
 
@@ -80,7 +81,7 @@ public final class SettingsWorkbenchView {
             .id("settings-root")
             .fillSize();
 
-        LivingBackdropNode backdrop = LivingBackdropNode.leftRail()
+        LivingBackdropNode backdrop = LivingBackdropNode.fullscreenExpand()
             .id("settings-backdrop");
 
         List<Runnable> controlSyncers = new ArrayList<>();
@@ -131,6 +132,7 @@ public final class SettingsWorkbenchView {
         )
             .id("settings-keybind-conflicts")
             .closable(false)
+            .margin(8f, 0f, 8f, 0f)
             .action(strings.keybindResetAll(), state::invokeResetAllKeybinds);
         keybindConflictBar.visible(false);
 
@@ -234,9 +236,8 @@ public final class SettingsWorkbenchView {
 
                 SettingRow row = Ui.settingRow(kb.actionLabel())
                     .id("keybind-row-" + kb.id())
-                    .icon(IconId.KEYBOARD)
-                    .minHeight(54f)
-                    .padding(8f, 11f, 8f, 11f)
+                    .minHeight(52f)
+                    .padding(8f, 10f, 8f, 10f)
                     .control(recorder);
 
                 controlSyncers.add(() -> {
@@ -279,7 +280,7 @@ public final class SettingsWorkbenchView {
             languageRows.add(new IndexedLanguageRow(lang, rowNode));
         }
 
-        // --- 4. Pinned Editorial Stage Header inside the Right Floating Glass Sheet ---
+        // --- 4. Pinned Borderless Editorial Category Header & Scrollable Stage Column ---
         Label stageEyebrow = Ui.label(formatStageEyebrow(strings.title(), categoryMetaHint(state.activeCategory().get())))
             .id("settings-eyebrow")
             .fontRole(FontRole.UI_SEMIBOLD)
@@ -290,7 +291,7 @@ public final class SettingsWorkbenchView {
         Label sectionHeaderTitle = Ui.label(strings.categoryLabel(state.activeCategory().get()))
             .id("settings-section-title")
             .fontRole(FontRole.UI_BOLD)
-            .fontSize(compact ? 19f : 22f)
+            .fontSize(compact ? 20f : 24f)
             .color(UiTheme::ink)
             .widthPercent(1f);
 
@@ -316,30 +317,31 @@ public final class SettingsWorkbenchView {
         restartBanner.visible(state.restartRequired().get());
         restartBannerWrap.visible(state.restartRequired().get());
 
+        ScrollArea[] contentScrollRef = new ScrollArea[1];
+
         TabStrip<String> controlsTabs = Ui.tabStrip(
             buildControlsTabs(strings, state.conflictCount()),
             state.controlsSubTab().get()
         )
             .id("settings-controls-tabs")
-            .padding(sheetPadX, 0f, sheetPadX, 0f)
+            .padding(0f, 0f, 14f, 0f)
             .onSelect(tab -> {
                 state.controlsSubTab().set(tab);
+                if (contentScrollRef[0] != null) {
+                    contentScrollRef[0].setScrollY(0f);
+                }
                 if (syncVisibilityRef[0] != null) {
                     syncVisibilityRef[0].run();
                 }
             });
 
-        Box stageHeaderRule = Ui.box()
-            .widthPercent(1f)
-            .height(1f)
-            .shrink(0f)
-            .background(t -> t.isHighContrast() ? t.edge() : t.semantics().divider());
+        SectionRule stageHeaderRule = new SectionRule(8f, 22f, 0.72f);
 
         Box stageHeaderText = Ui.column()
             .id("settings-section-header")
             .widthPercent(1f)
             .shrink(0f)
-            .padding(sheetPadX, compact ? 16f : 22f, sheetPadX, compact ? 12f : 16f)
+            .padding(8f, 0f, 22f, compact ? 10f : 14f)
             .gap(4f)
             .children(stageEyebrow, sectionHeaderTitle, sectionHeaderSubtitle, restartBannerWrap);
 
@@ -360,7 +362,7 @@ public final class SettingsWorkbenchView {
             .id("settings-content-column")
             .widthPercent(1f)
             .shrink(0f)
-            .padding(sheetPadX, 18f, sheetPadX, 24f)
+            .padding(0f, 18f, 14f, 24f)
             .gap(26f)
             .children(
                 itemsContainer,
@@ -375,11 +377,12 @@ public final class SettingsWorkbenchView {
             .grow(1f)
             .minHeight(0f)
             .children(contentColumn);
+        contentScrollRef[0] = contentScroll;
 
-        FrostedStageSheet stageSheet = new FrostedStageSheet()
-            .id("settings-stage-sheet")
+        Box stagePane = Ui.column()
+            .id("settings-stage-pane")
             .grow(1f)
-            .maxWidth(920f)
+            .maxWidth(860f)
             .minWidth(0f)
             .heightPercent(1f)
             .minHeight(0f)
@@ -392,7 +395,7 @@ public final class SettingsWorkbenchView {
             .top(stageTop)
             .right(rightPad)
             .bottom(bottomPad)
-            .children(stageSheet);
+            .children(stagePane);
 
         // --- 5. Left Title-Screen-Aligned Floating Architectural Column ---
         EditorialButton backButton = Ui.editorialButton(strings.backLabel())
@@ -520,6 +523,9 @@ public final class SettingsWorkbenchView {
             );
 
         // --- 6. Visibility, Search, and Live Control Sync Coordinator ---
+        SettingsCategory[] lastRenderedCategory = {state.activeCategory().get()};
+        String[] lastRenderedControlsTab = {state.controlsSubTab().get()};
+
         Runnable syncVisibility = () -> {
             String rawQuery = state.searchQuery().get().trim();
             String query = rawQuery.toLowerCase(Locale.ROOT);
@@ -682,6 +688,15 @@ public final class SettingsWorkbenchView {
                         row.node().highlighted(false);
                     }
                 }
+
+                String activeSubTab = state.controlsSubTab().get();
+                boolean categoryChanged = activeCat != lastRenderedCategory[0];
+                boolean controlsTabChanged = isControls && !Objects.equals(activeSubTab, lastRenderedControlsTab[0]);
+                lastRenderedCategory[0] = activeCat;
+                lastRenderedControlsTab[0] = activeSubTab;
+                if (categoryChanged || controlsTabChanged) {
+                    playPageSwitchTransition(root, stageHeader, contentColumn);
+                }
             }
         };
         syncVisibilityRef[0] = syncVisibility;
@@ -739,17 +754,40 @@ public final class SettingsWorkbenchView {
         boolean snap = instant || motion.isReducedMotion();
         ScreenMotion.playBackdropCurtain(root.findById("settings-backdrop"), snap);
         UiNode<?> leftRail = root.findById("settings-left-rail");
-        UiNode<?> stageSheet = root.findById("settings-stage-sheet");
+        UiNode<?> stagePane = root.findById("settings-stage-pane");
+        UiNode<?> stageHeader = root.findById("settings-stage-header");
+        UiNode<?> contentColumn = root.findById("settings-content-column");
         if (snap) {
             motion.clear();
             snapToIdentity(leftRail);
-            snapToIdentity(stageSheet);
+            snapToIdentity(stagePane);
+            snapToIdentity(stageHeader);
+            snapToIdentity(contentColumn);
             return;
         }
-        // Keep the Title-Screen-aligned left column anchored steadily (-6px fade)
-        // while the right floating glass sheet unfolds smoothly from the right (+18px X).
-        motion.animateEntrance(leftRail, -6f, 0f, 0.20f, 0.000f);
-        motion.animateEntrance(stageSheet, 18f, 0f, 0.26f, 0.025f);
+        // Left rail stays softly anchored on Title Screen's axis while borderless Settings
+        // details float gently upward into place as the progressive blur expands full-screen.
+        motion.animateEntrance(leftRail, -4f, 0f, 0.18f, 0.000f);
+        motion.animateEntrance(stagePane, 0f, 14f, 0.26f, 0.045f);
+    }
+
+    private static void playPageSwitchTransition(
+        UiNode<?> root,
+        UiNode<?> stageHeader,
+        UiNode<?> contentColumn
+    ) {
+        UiRoot uiRoot = root.root();
+        if (uiRoot == null) {
+            return;
+        }
+        MotionController motion = uiRoot.motion();
+        if (motion.isReducedMotion() || uiRoot.theme().isHighContrast()) {
+            snapToIdentity(stageHeader);
+            snapToIdentity(contentColumn);
+            return;
+        }
+        motion.animateEntrance(stageHeader, 0f, 4f, 0.16f, 0.000f);
+        motion.animateEntrance(contentColumn, 0f, 10f, 0.20f, 0.015f);
     }
 
     private static void snapToIdentity(@Nullable UiNode<?> node) {
@@ -794,8 +832,8 @@ public final class SettingsWorkbenchView {
         SettingRow row = Ui.settingRow(model.title(), model.description())
             .id("setting-row-" + sanitizeId(model.id()))
             .icon(model.icon())
-            .minHeight(54f)
-            .padding(8f, 11f, 8f, 11f);
+            .minHeight(52f)
+            .padding(8f, 10f, 8f, 10f);
 
         String badgeText = model.badgeText();
         if (badgeText != null && !badgeText.isBlank()) {
@@ -1013,67 +1051,9 @@ public final class SettingsWorkbenchView {
     private record IndexedLanguageRow(LanguageEntryModel model, LanguageRowNode node) {}
 
     /**
-     * Single serene floating Vulkan Acrylic stage sheet framing the Settings content column
-     * with grounded elevation shadow, crisp 1px edge, and subtle top inner specular highlight.
-     */
-    private static final class FrostedStageSheet extends UiNode<FrostedStageSheet> {
-        private FrostedStageSheet() {
-            column();
-        }
-
-        @Override
-        protected void render(SceneCanvas canvas, UiContext ctx) {
-            UiTheme theme = ctx.theme();
-            Rect r = bounds();
-            if (r.isEmpty()) {
-                return;
-            }
-            if (theme.isHighContrast()) {
-                canvas.surface(r, 0f, theme.surface(), theme.surface(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
-                return;
-            }
-            float radius = theme.cornerRadius();
-            canvas.shadow(
-                r,
-                radius,
-                18f,
-                0f,
-                0f,
-                6f,
-                ColorUtil.withAlpha(theme.shadow(), 0.42f),
-                false,
-                false
-            );
-            int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.80f : 0.72f);
-            if (theme.acrylicBlurRadius() > 0f) {
-                canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
-            } else {
-                canvas.surface(r, radius, glassTint, glassTint, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
-            }
-            int border = ColorUtil.withAlpha(theme.edge(), 0.70f);
-            canvas.surface(r, radius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
-            if (r.width() > 2f && r.height() > 2f) {
-                int topSpecular = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.72f : 0.30f);
-                canvas.surface(
-                    new Rect(r.x() + 1f, r.y() + 1f, r.width() - 2f, 1f),
-                    0f,
-                    topSpecular,
-                    topSpecular,
-                    0f,
-                    0,
-                    BevelStyle.FLAT,
-                    0,
-                    0,
-                    0
-                );
-            }
-        }
-    }
-
-    /**
-     * De-boxed editorial section grouping settings directly inside {@link FrostedStageSheet}:
+     * De-boxed editorial section floating directly over the expanded progressive blur:
      * tracked bold section header + delicate 1px horizontal rule + hairline-separated rows
-     * with zero nested box borders.
+     * with zero enclosing cards or box borders.
      */
     private static final class EditorialSection extends UiNode<EditorialSection> {
         private final Label titleLabel;
@@ -1139,7 +1119,7 @@ public final class SettingsWorkbenchView {
                 .widthPercent(1f);
 
             add(headerRow);
-            add(new SectionRule());
+            add(new SectionRule(8f, 8f, 0.68f));
             add(rowsContainer);
         }
 
@@ -1177,7 +1157,7 @@ public final class SettingsWorkbenchView {
             UiTheme theme = ctx.theme();
             int divCol = theme.isHighContrast()
                 ? theme.edge()
-                : ColorUtil.withAlpha(theme.semantics().divider(), 0.55f);
+                : ColorUtil.withAlpha(theme.semantics().divider(), 0.40f);
             boolean seenVisible = false;
             for (UiNode<?> row : items) {
                 if (!row.isVisible() || row.bounds().isEmpty()) {
@@ -1208,7 +1188,14 @@ public final class SettingsWorkbenchView {
     }
 
     private static final class SectionRule extends UiNode<SectionRule> {
-        private SectionRule() {
+        private final float leftInset;
+        private final float rightInset;
+        private final float alpha;
+
+        private SectionRule(float leftInset, float rightInset, float alpha) {
+            this.leftInset = leftInset;
+            this.rightInset = rightInset;
+            this.alpha = alpha;
             widthPercent(1f);
             height(1f);
             shrink(0f);
@@ -1220,11 +1207,12 @@ public final class SettingsWorkbenchView {
             Rect r = bounds();
             int color = theme.isHighContrast()
                 ? theme.edge()
-                : ColorUtil.withAlpha(theme.semantics().divider(), 0.85f);
-            float inset = theme.isHighContrast() ? 0f : 8f;
-            float lineW = Math.max(0f, r.width() - inset * 2f);
+                : ColorUtil.withAlpha(theme.semantics().divider(), alpha);
+            float li = theme.isHighContrast() ? 0f : leftInset;
+            float ri = theme.isHighContrast() ? 0f : rightInset;
+            float lineW = Math.max(0f, r.width() - li - ri);
             if (lineW > 0f) {
-                canvas.surface(new Rect(r.x() + inset, r.y(), lineW, r.height()), 0f, color, color, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                canvas.surface(new Rect(r.x() + li, r.y(), lineW, r.height()), 0f, color, color, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             }
         }
     }
@@ -1412,6 +1400,10 @@ public final class SettingsWorkbenchView {
             String subtitle = model.region();
             float textMaxW = Math.max(0f, rightLimit - leftX);
 
+            float nameW = ctx.textMeasurer().measureWidth(model.name(), nameRole, nameFont);
+            boolean nameTruncated = nameW > textMaxW + 0.5f;
+            boolean subTruncated = false;
+
             if (subtitle.isBlank()) {
                 canvas.text(
                     model.name(),
@@ -1427,6 +1419,8 @@ public final class SettingsWorkbenchView {
             } else {
                 float subFont = 11.5f;
                 float subLineH = ctx.textMeasurer().lineHeight(FontRole.UI_REGULAR, subFont);
+                float subW = ctx.textMeasurer().measureWidth(subtitle, FontRole.UI_REGULAR, subFont);
+                subTruncated = subW > textMaxW + 0.5f;
                 float totalH = nameLineH + 2f + subLineH;
                 float topY = cy - totalH * 0.5f;
                 int subInk = selected && theme.isHighContrast() ? theme.selectionInk() : theme.muted();
@@ -1456,6 +1450,13 @@ public final class SettingsWorkbenchView {
 
             if (isFocused() && ctx.focusVisible()) {
                 canvas.focusRing(r, theme.focus(), 2f, 2f);
+            }
+
+            if ((isHovered() || (isFocused() && ctx.focusVisible())) && (nameTruncated || subTruncated)) {
+                String full = subtitle.isBlank() ? model.name() : (model.name() + " · " + subtitle);
+                if (!full.isBlank()) {
+                    ctx.requestTooltip(new TooltipRequest(full, transformedBounds()));
+                }
             }
         }
     }

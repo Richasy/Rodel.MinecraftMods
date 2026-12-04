@@ -199,6 +199,10 @@ public final class UiRoot {
         return lastCursorShape;
     }
 
+    public @Nullable TooltipRequest activeTooltip() {
+        return lastTooltip;
+    }
+
     public boolean capturesTextInput() {
         return focusedNode != null && focusedNode.isVisible() && focusedNode.acceptsTextInput();
     }
@@ -305,7 +309,8 @@ public final class UiRoot {
             ? Math.max(-1f, Math.min(1f, (lastPointerY / viewportHeight) * 2f - 1f))
             : 0f;
         UiContext ctx = new UiContext(
-            activeTheme, measurer, inputMode, viewportWidth, viewportHeight, normX, normY, deltaSeconds,
+            activeTheme, measurer, inputMode, viewportWidth, viewportHeight,
+            lastPointerX, lastPointerY, normX, normY, deltaSeconds,
             platform, overlays
         );
         rootNode.renderTree(canvas, ctx);
@@ -377,11 +382,34 @@ public final class UiRoot {
     private void renderTooltip(SceneCanvas canvas, UiContext ctx, UiTheme theme, TooltipRequest tooltip, float reveal) {
         float fontSize = 12f;
         float padX = 11f;
-        float padY = 6f;
-        float textWidth = ctx.textMeasurer().measureWidth(tooltip.text(), FontRole.UI_REGULAR, fontSize);
+        float maxContentW = Math.max(80f, Math.min(380f, viewportWidth - 38f));
+        List<String> lines = wrapTooltipLines(
+            tooltip.text(),
+            ctx.textMeasurer(),
+            FontRole.UI_REGULAR,
+            fontSize,
+            maxContentW
+        );
+        if (lines.isEmpty()) {
+            return;
+        }
+        float padY = lines.size() > 1 ? 8f : 6f;
+        float lineGap = 3f;
         float textHeight = ctx.textMeasurer().lineHeight(FontRole.UI_REGULAR, fontSize);
-        float boxW = Math.min(viewportWidth - 16f, textWidth + padX * 2f);
-        float boxH = textHeight + padY * 2f;
+        float maxBoxH = Math.max(24f, viewportHeight - 16f);
+        float totalTextH = lines.size() * textHeight + Math.max(0, lines.size() - 1) * lineGap;
+        if (totalTextH + padY * 2f > maxBoxH && viewportWidth - 38f > maxContentW + 24f) {
+            maxContentW = Math.max(maxContentW, viewportWidth - 38f);
+            lines = wrapTooltipLines(tooltip.text(), ctx.textMeasurer(), FontRole.UI_REGULAR, fontSize, maxContentW);
+            padY = lines.size() > 1 ? 8f : 6f;
+            totalTextH = lines.size() * textHeight + Math.max(0, lines.size() - 1) * lineGap;
+        }
+        float widestLine = 0f;
+        for (String line : lines) {
+            widestLine = Math.max(widestLine, ctx.textMeasurer().measureWidth(line, FontRole.UI_REGULAR, fontSize));
+        }
+        float boxW = Math.min(viewportWidth - 16f, widestLine + padX * 2f);
+        float boxH = Math.min(maxBoxH, totalTextH + padY * 2f);
 
         // Center cleanly above the hovered control, clamped within viewport margins.
         Rect anchor = tooltip.anchor();
@@ -396,6 +424,9 @@ public final class UiRoot {
         if (y < 8f) {
             y = Math.min(viewportHeight - 8f - boxH, anchor.bottom() + 8f);
         }
+        if (y < 8f) {
+            y = 8f;
+        }
 
         Rect box = new Rect(Math.round(x), Math.round(y), Math.round(boxW), Math.round(boxH));
         canvas.nextStratum();
@@ -403,40 +434,129 @@ public final class UiRoot {
         if (animated) {
             canvas.pushTransform(0f, (1f - reveal) * 4f, reveal);
         }
+        int textColor;
         if (theme.isHighContrast()) {
             canvas.surface(box, 0f, theme.surface(), theme.surface(), 1.5f, theme.focus(), BevelStyle.FLAT, 0, 0, 0);
-            canvas.text(
-                tooltip.text(),
-                box.x() + padX,
-                box.y() + (box.height() - textHeight) * 0.5f,
-                box.width() - padX * 2f,
-                FontRole.UI_REGULAR,
-                fontSize,
-                theme.ink(),
-                DrawCommand.TextAlign.LEFT,
-                true
-            );
+            textColor = theme.ink();
         } else {
             // Sleek rounded smoked-glass Fluent tooltip resolved strictly from UiTheme semantic tokens!
             var sem = theme.semantics();
             float radius = 6f;
             canvas.shadow(box, radius, 10f, 0f, 0f, 2f, ColorUtil.withAlpha(theme.shadow(), 0.65f), false, false);
             canvas.surface(box, radius, sem.tooltipTop(), sem.tooltipBottom(), 0.85f, sem.tooltipBorder(), BevelStyle.FLAT, 0, 0, 0);
+            textColor = sem.tooltipInk();
+        }
+
+        float textY = (totalTextH + padY * 2f > box.height())
+            ? (box.y() + padY)
+            : (box.y() + (box.height() - totalTextH) * 0.5f);
+        float textMaxW = Math.max(0f, box.width() - padX * 2f);
+        canvas.pushClip(new Rect(box.x() + padX, box.y() + padY, textMaxW, Math.max(0f, box.height() - padY * 2f)));
+        for (int i = 0; i < lines.size(); i++) {
             canvas.text(
-                tooltip.text(),
+                lines.get(i),
                 box.x() + padX,
-                box.y() + (box.height() - textHeight) * 0.5f,
-                box.width() - padX * 2f,
+                textY + i * (textHeight + lineGap),
+                textMaxW,
                 FontRole.UI_REGULAR,
                 fontSize,
-                sem.tooltipInk(),
+                textColor,
                 DrawCommand.TextAlign.LEFT,
                 true
             );
         }
+        canvas.popClip();
         if (animated) {
             canvas.popTransform();
         }
+    }
+
+    private static List<String> wrapTooltipLines(
+        String rawText,
+        TextMeasurer measurer,
+        FontRole role,
+        float fontSize,
+        float maxLineWidth
+    ) {
+        List<String> result = new ArrayList<>();
+        if (rawText == null || rawText.isBlank()) {
+            return result;
+        }
+        String normalized = rawText.replace("\r\n", "\n").replace('\r', '\n');
+        String[] paragraphs = normalized.split("\n", -1);
+        for (String paragraph : paragraphs) {
+            String para = paragraph.strip();
+            if (para.isEmpty()) {
+                continue;
+            }
+            if (measurer.measureWidth(para, role, fontSize) <= maxLineWidth) {
+                result.add(para);
+                continue;
+            }
+            int len = para.length();
+            int lineStart = 0;
+            while (lineStart < len) {
+                while (lineStart < len && Character.isWhitespace(para.charAt(lineStart))) {
+                    lineStart++;
+                }
+                if (lineStart >= len) {
+                    break;
+                }
+                int i = lineStart;
+                int lastBreak = -1;
+                while (i < len) {
+                    int cp = para.codePointAt(i);
+                    int next = i + Character.charCount(cp);
+                    float width = measurer.measureWidth(para.substring(lineStart, next), role, fontSize);
+                    if (width > maxLineWidth && i > lineStart) {
+                        int split = lastBreak > lineStart ? lastBreak : i;
+                        String piece = para.substring(lineStart, split).stripTrailing();
+                        if (!piece.isEmpty()) {
+                            result.add(piece);
+                        }
+                        lineStart = split;
+                        lastBreak = -1;
+                        break;
+                    }
+                    if (Character.isWhitespace(cp)) {
+                        lastBreak = next;
+                    } else if (isAfterCharBreakable(cp)
+                        && (next >= len || !isClosingPunctuation(para.codePointAt(next)))
+                    ) {
+                        lastBreak = next;
+                    }
+                    i = next;
+                    if (i >= len) {
+                        String tail = para.substring(lineStart, len).stripTrailing();
+                        if (!tail.isEmpty()) {
+                            result.add(tail);
+                        }
+                        lineStart = len;
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    private static boolean isAfterCharBreakable(int cp) {
+        if (cp == '-' || cp == '/' || cp == '·' || cp == '—') {
+            return true;
+        }
+        // CJK Unified Ideographs, punctuation, Kana, Hangul, fullwidth forms.
+        return (cp >= 0x2E80 && cp <= 0x9FFF)
+            || (cp >= 0xAC00 && cp <= 0xD7AF)
+            || (cp >= 0xF900 && cp <= 0xFAFF)
+            || (cp >= 0xFE30 && cp <= 0xFE6F)
+            || (cp >= 0xFF00 && cp <= 0xFFEF)
+            || (cp >= 0x20000 && cp <= 0x2FA1F);
+    }
+
+    private static boolean isClosingPunctuation(int cp) {
+        return cp == '.' || cp == ',' || cp == ';' || cp == ':' || cp == '!' || cp == '?'
+            || cp == ')' || cp == ']' || cp == '}'
+            || cp == '，' || cp == '。' || cp == '、' || cp == '；' || cp == '：'
+            || cp == '！' || cp == '？' || cp == '）' || cp == '》' || cp == '】' || cp == '”' || cp == '’';
     }
 
     // --- Pointer & keyboard dispatch ---

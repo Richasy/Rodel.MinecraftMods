@@ -3,6 +3,7 @@ package io.github.richasy.rodel.ui.core.widget;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.Justify;
+import io.github.richasy.rodel.ui.core.layout.OverlayEntry;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.motion.SpringMotion;
 import io.github.richasy.rodel.ui.core.motion.SpringSpec;
@@ -51,7 +52,7 @@ public final class SettingRow extends UiNode<SettingRow> {
         widthPercent(1f);
         minHeight(52f);
         shrink(0f);
-        padding(16f, 10f, 16f, 10f);
+        padding(12f, 10f, 12f, 10f);
         gap(16f);
         alignItems(FlexAlign.CENTER);
         justifyContent(Justify.SPACE_BETWEEN);
@@ -132,6 +133,14 @@ public final class SettingRow extends UiNode<SettingRow> {
         return control;
     }
 
+    public Label titleLabel() {
+        return titleLabel;
+    }
+
+    public Label descriptionLabel() {
+        return descriptionLabel;
+    }
+
     public boolean isHighlighted() {
         return highlighted;
     }
@@ -172,9 +181,11 @@ public final class SettingRow extends UiNode<SettingRow> {
 
     @Override
     protected void render(SceneCanvas canvas, UiContext ctx) {
-        float px = (ctx.pointerNormX() + 1f) * 0.5f * ctx.viewportWidth();
-        float py = (ctx.pointerNormY() + 1f) * 0.5f * ctx.viewportHeight();
-        pointerInside = !ctx.overlays().hasModal() && containsTransformedPoint(px, py);
+        OverlayEntry topOverlay = ctx.overlays().top();
+        boolean blockedByOverlay = topOverlay != null && !isDescendantOf(topOverlay.content());
+        pointerInside = ctx.hasPointer()
+            && !blockedByOverlay
+            && containsTransformedPoint(ctx.pointerX(), ctx.pointerY());
 
         UiTheme theme = ctx.theme();
         float hT = hoverAnim.value();
@@ -188,7 +199,9 @@ public final class SettingRow extends UiNode<SettingRow> {
         } else if (hT > 0.01f) {
             int wash = theme.isHighContrast()
                 ? theme.surfaceHover()
-                : ColorUtil.withAlpha(theme.surfaceHover(), hT * 0.34f);
+                : (theme.isLight()
+                    ? ColorUtil.withAlpha(theme.semantics().editorialWash(), hT * 0.065f)
+                    : ColorUtil.withAlpha(theme.surfaceHover(), hT * 0.34f));
             canvas.surface(r, 0f, wash, wash, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
         }
     }

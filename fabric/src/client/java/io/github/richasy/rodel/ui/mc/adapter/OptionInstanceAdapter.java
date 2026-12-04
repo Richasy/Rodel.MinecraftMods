@@ -87,7 +87,7 @@ public final class OptionInstanceAdapter {
         String id,
         SettingsCategory category,
         String groupTitle,
-        IconId icon,
+        @Nullable IconId icon,
         OptionInstance<T> option,
         boolean enabled,
         @Nullable String badgeText,
@@ -114,7 +114,7 @@ public final class OptionInstanceAdapter {
         String id,
         SettingsCategory category,
         String groupTitle,
-        IconId icon,
+        @Nullable IconId icon,
         OptionInstance<T> option,
         boolean enabled,
         @Nullable String badgeText,
@@ -142,7 +142,7 @@ public final class OptionInstanceAdapter {
         String id,
         SettingsCategory category,
         String groupTitle,
-        IconId icon,
+        @Nullable IconId icon,
         OptionInstance<T> option,
         boolean enabled,
         @Nullable String badgeText,
@@ -306,7 +306,7 @@ public final class OptionInstanceAdapter {
         String title,
         @Nullable String description,
         @Nullable String badgeText,
-        IconId icon,
+        @Nullable IconId icon,
         boolean enabled,
         OptionInstance<T> option,
         List<T> rawValues,
@@ -321,8 +321,9 @@ public final class OptionInstanceAdapter {
         for (int i = 0; i < values.size(); i++) {
             T val = values.get(i);
             String label = extractValueOnly(option, val);
-            String choiceTooltip = extractTooltipForValue(option, val);
-            choices.add(new OptionChoice(String.valueOf(i), label, null, null, true, choiceTooltip));
+            // Avoid attaching redundant tooltips to discrete option choices when the option
+            // description is already displayed inline in SettingRow; overflow tooltips remain automatic.
+            choices.add(new OptionChoice(String.valueOf(i), label, null, null, true, null));
             choiceKeywords.append(' ').append(label);
         }
 

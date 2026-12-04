@@ -2,6 +2,7 @@ package io.github.richasy.rodel.ui.core.widget;
 
 import io.github.richasy.rodel.ui.core.input.CursorShape;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
+import io.github.richasy.rodel.ui.core.input.TooltipRequest;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.LayoutConstraint;
 import io.github.richasy.rodel.ui.core.layout.Size2f;
@@ -318,6 +319,9 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
             float textW = ctx.textMeasurer().measureWidth(tab.label(), role, fontSize);
             float maxTextW = Math.max(0f, r.right() - 14f - cx);
             canvas.text(tab.label(), cx, cy - lineH * 0.5f, maxTextW, role, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
+            if (isHovered() && !tab.label().isBlank() && textW > maxTextW + 0.5f) {
+                ctx.requestTooltip(new TooltipRequest(tab.label(), transformedBounds()));
+            }
 
             String badge = tab.badgeText();
             if (badge != null && !badge.isBlank()) {

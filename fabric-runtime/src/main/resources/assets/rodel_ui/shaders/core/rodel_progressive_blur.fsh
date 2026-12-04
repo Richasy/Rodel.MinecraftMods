@@ -7,7 +7,7 @@ uniform sampler2D Blur2; // 1/4-res medium creamy blur (~12px)
 uniform sampler2D Blur3; // 1/8->1/4 deep frosted glass blur (~30px)
 
 layout(std140) uniform ProgressiveParams {
-    vec4 ModeAndAnim; // x = styleMode (0=Monument, 1=Swiss, 2=Gallery), y = curtainProgress (0..1), z = lightTheme, w = time
+    vec4 ModeAndAnim; // x = styleMode (0=Monument, 1=Swiss, 2=Gallery, 3=FullscreenExpand), y = curtainProgress (0..1), z = lightTheme, w = time
     vec4 TintParams;  // xyz = tint color, w = max tint opacity
 };
 
@@ -38,7 +38,19 @@ void main() {
     float blurAmount = 0.0;
     float tintAmount = 0.0;
 
-    if (mode > 0.5 && mode < 1.5) {
+    if (mode > 2.5) {
+        // FULLSCREEN_EXPAND: Seamlessly expands SWISS_EDITORIAL's left progressive blur
+        // (fullEnd=0.22, zeroStart=0.58 at curtain=0.0) across the entire viewport as curtain -> 1.0,
+        // preserving subtle organic tonal depth with zero hard vertical border or seam.
+        float e = quintic(curtain);
+        float fullEnd = mix(0.22, 1.05, e);
+        float zeroStart = mix(0.58, 1.45, e);
+        float raw = 1.0 - clamp((texCoord.x - fullEnd) / max(0.001, zeroStart - fullEnd), 0.0, 1.0);
+        float rightSoft = mix(1.0, 0.90, smoothstep(0.24, 0.85, texCoord.x));
+        blurAmount = quintic(raw) * mix(1.0, rightSoft, e);
+        float tonalDepth = mix(1.0, 0.86, smoothstep(0.22, 0.55, texCoord.x) * e);
+        tintAmount = pow(blurAmount, 0.85) * tonalDepth;
+    } else if (mode > 0.5 && mode < 1.5) {
         // SWISS_EDITORIAL: True progressive variable-radius side blur gradient!
         // Blur radius smoothly ramps from ~30px on the left navigation rail (x <= 0.22)
         // continuously down to 0px crystal-sharp vista across x in [0.22 .. 0.58].
@@ -88,7 +100,10 @@ void main() {
 
         // Smooth refractive glass tint ramp ensuring effortless editorial typography contrast.
         vec3 glassTint = isLight > 0.5 ? vec3(0.95, 0.96, 0.98) : TintParams.rgb;
-        float maxTint = isLight > 0.5 ? 0.68 : TintParams.w;
+        float expandEase = mode > 2.5 ? quintic(curtain) : 0.0;
+        float maxTint = isLight > 0.5
+            ? mix(0.68, 0.74, expandEase)
+            : mix(TintParams.w, max(TintParams.w, 0.74), expandEase);
         col = mix(col, glassTint, clamp(tintAmount * maxTint, 0.0, 0.82));
 
         // Subtle dark atmospheric depth framing on far corners only (never washes out the right vista!).

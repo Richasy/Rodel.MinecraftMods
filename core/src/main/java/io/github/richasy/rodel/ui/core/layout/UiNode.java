@@ -518,7 +518,10 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         return false;
     }
 
-    public @Nullable Rect textInputBounds() {
+    /**
+     * Returns this node's layout bounds shifted by all ancestor visual transform offsets.
+     */
+    public Rect transformedBounds() {
         float dx = 0f;
         float dy = 0f;
         UiNode<?> cur = this;
@@ -531,6 +534,10 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
             return bounds;
         }
         return new Rect(bounds.x() + dx, bounds.y() + dy, bounds.width(), bounds.height());
+    }
+
+    public @Nullable Rect textInputBounds() {
+        return transformedBounds();
     }
 
     public CursorShape preferredCursor() {

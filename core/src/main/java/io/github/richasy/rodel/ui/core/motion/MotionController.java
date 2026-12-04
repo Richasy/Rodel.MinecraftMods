@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Centralized frame scheduler for entrance choreography and custom node animations,
@@ -18,7 +19,9 @@ public final class MotionController {
         boolean tick(float deltaSeconds, boolean instant);
     }
 
-    private final List<AnimationTask> tasks = new ArrayList<>();
+    private record ScheduledTask(@Nullable UiNode<?> owner, AnimationTask task) {}
+
+    private final List<ScheduledTask> tasks = new ArrayList<>();
     private boolean reducedMotion;
 
     public boolean isReducedMotion() {
@@ -39,12 +42,13 @@ public final class MotionController {
 
     public void schedule(AnimationTask task) {
         if (task != null) {
-            tasks.add(task);
+            tasks.add(new ScheduledTask(null, task));
         }
     }
 
     /**
      * Animates a node's visual offset and opacity smoothly into place without triggering layout.
+     * Replaces any in-flight entrance task already targeting the same node.
      */
     public void animateEntrance(
         @Nullable UiNode<?> node,
@@ -56,6 +60,7 @@ public final class MotionController {
         if (node == null) {
             return;
         }
+        tasks.removeIf(entry -> Objects.equals(entry.owner, node));
         if (reducedMotion || durationSeconds <= 0f) {
             node.visual().offsetX(0f).offsetY(0f).opacity(1f);
             return;
@@ -63,7 +68,7 @@ public final class MotionController {
         TweenMotion progress = new TweenMotion(0f);
         progress.start(0f, 1f, durationSeconds, delaySeconds, Easing.FLUENT_DECELERATE);
         node.visual().offsetX(fromOffsetX).offsetY(fromOffsetY).opacity(0f);
-        tasks.add((dt, instant) -> {
+        tasks.add(new ScheduledTask(node, (dt, instant) -> {
             progress.advance(dt, instant || reducedMotion);
             float p = progress.value();
             float inv = 1f - p;
@@ -72,7 +77,7 @@ public final class MotionController {
                 .offsetY(fromOffsetY * inv)
                 .opacity(p);
             return progress.isActive();
-        });
+        }));
     }
 
     public boolean tick(float deltaSeconds, boolean instant) {
@@ -81,10 +86,10 @@ public final class MotionController {
         }
         boolean effectiveInstant = instant || reducedMotion;
         boolean anyActive = false;
-        Iterator<AnimationTask> it = tasks.iterator();
+        Iterator<ScheduledTask> it = tasks.iterator();
         while (it.hasNext()) {
-            AnimationTask task = it.next();
-            if (task.tick(deltaSeconds, effectiveInstant)) {
+            ScheduledTask entry = it.next();
+            if (entry.task.tick(deltaSeconds, effectiveInstant)) {
                 anyActive = true;
             } else {
                 it.remove();

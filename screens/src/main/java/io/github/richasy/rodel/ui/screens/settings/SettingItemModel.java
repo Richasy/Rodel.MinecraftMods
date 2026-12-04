@@ -35,7 +35,7 @@ public sealed interface SettingItemModel permits
 
     @Nullable String badgeText();
 
-    IconId icon();
+    @Nullable IconId icon();
 
     boolean enabled();
 
@@ -105,7 +105,7 @@ public sealed interface SettingItemModel permits
         String title,
         @Nullable String description,
         @Nullable String badgeText,
-        IconId icon,
+        @Nullable IconId icon,
         boolean enabled,
         Supplier<Boolean> getter,
         Consumer<Boolean> setter,
@@ -117,7 +117,6 @@ public sealed interface SettingItemModel permits
             Objects.requireNonNull(category, "category");
             groupTitle = groupTitle != null ? groupTitle : "";
             title = title != null ? title : "";
-            Objects.requireNonNull(icon, "icon");
             Objects.requireNonNull(getter, "getter");
             Objects.requireNonNull(setter, "setter");
             searchKeywords = searchKeywords != null ? searchKeywords : "";
@@ -131,7 +130,7 @@ public sealed interface SettingItemModel permits
         String title,
         @Nullable String description,
         @Nullable String badgeText,
-        IconId icon,
+        @Nullable IconId icon,
         boolean enabled,
         List<OptionChoice> choices,
         Supplier<String> getter,
@@ -143,7 +142,6 @@ public sealed interface SettingItemModel permits
             Objects.requireNonNull(category, "category");
             groupTitle = groupTitle != null ? groupTitle : "";
             title = title != null ? title : "";
-            Objects.requireNonNull(icon, "icon");
             choices = choices != null ? List.copyOf(choices) : List.of();
             Objects.requireNonNull(getter, "getter");
             Objects.requireNonNull(setter, "setter");
@@ -158,7 +156,7 @@ public sealed interface SettingItemModel permits
         String title,
         @Nullable String description,
         @Nullable String badgeText,
-        IconId icon,
+        @Nullable IconId icon,
         boolean enabled,
         boolean searchable,
         List<OptionChoice> choices,
@@ -171,7 +169,6 @@ public sealed interface SettingItemModel permits
             Objects.requireNonNull(category, "category");
             groupTitle = groupTitle != null ? groupTitle : "";
             title = title != null ? title : "";
-            Objects.requireNonNull(icon, "icon");
             choices = choices != null ? List.copyOf(choices) : List.of();
             Objects.requireNonNull(getter, "getter");
             Objects.requireNonNull(setter, "setter");
@@ -186,7 +183,7 @@ public sealed interface SettingItemModel permits
         String title,
         @Nullable String description,
         @Nullable String badgeText,
-        IconId icon,
+        @Nullable IconId icon,
         boolean enabled,
         double min,
         double max,
@@ -203,7 +200,6 @@ public sealed interface SettingItemModel permits
             Objects.requireNonNull(category, "category");
             groupTitle = groupTitle != null ? groupTitle : "";
             title = title != null ? title : "";
-            Objects.requireNonNull(icon, "icon");
             Objects.requireNonNull(getter, "getter");
             Objects.requireNonNull(setter, "setter");
             Objects.requireNonNull(formatter, "formatter");
@@ -218,7 +214,7 @@ public sealed interface SettingItemModel permits
         String title,
         @Nullable String description,
         @Nullable String badgeText,
-        IconId icon,
+        @Nullable IconId icon,
         String buttonLabel,
         boolean accent,
         boolean enabled,
@@ -230,7 +226,6 @@ public sealed interface SettingItemModel permits
             Objects.requireNonNull(category, "category");
             groupTitle = groupTitle != null ? groupTitle : "";
             title = title != null ? title : "";
-            Objects.requireNonNull(icon, "icon");
             buttonLabel = buttonLabel != null ? buttonLabel : "";
             Objects.requireNonNull(onInvoke, "onInvoke");
             searchKeywords = searchKeywords != null ? searchKeywords : "";

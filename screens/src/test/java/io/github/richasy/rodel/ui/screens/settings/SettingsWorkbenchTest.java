@@ -23,6 +23,8 @@ import io.github.richasy.rodel.ui.core.widget.Slider;
 import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
+import io.github.richasy.rodel.ui.screens.title.ProgressiveAtmosphereNode;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -59,12 +61,12 @@ final class SettingsWorkbenchTest {
                 new SettingItemModel.ToggleItem(
                     "vsync", SettingsCategory.VIDEO, "Display", "VSync",
                     "Synchronize frame presentation with monitor refresh rate", null,
-                    IconId.FLASH, true, vsync::get, vsync::set, true, "vsync vertical sync display"
+                    null, true, vsync::get, vsync::set, true, "vsync vertical sync display"
                 ),
                 new SettingItemModel.SegmentedItem(
                     "graphics_preset", SettingsCategory.VIDEO, "Quality", "Graphics Preset",
                     "Choose overall visual fidelity preset", null,
-                    IconId.SPARKLE, true,
+                    null, true,
                     List.of(
                         SettingItemModel.OptionChoice.of("fast", "Fast"),
                         SettingItemModel.OptionChoice.of("fancy", "Fancy"),
@@ -87,7 +89,7 @@ final class SettingsWorkbenchTest {
                 new SettingItemModel.SliderItem(
                     "render_distance", SettingsCategory.VIDEO, "Quality", "Render Distance",
                     "Maximum terrain chunk visibility radius", null,
-                    IconId.WORLD, true, 2.0, 32.0, 1.0, true, 16.0,
+                    null, true, 2.0, 32.0, 1.0, true, 16.0,
                     renderDistance::get,
                     v -> {
                         renderDistance.set(v);
@@ -99,19 +101,19 @@ final class SettingsWorkbenchTest {
                 new SettingItemModel.ToggleItem(
                     "entity_shadows", SettingsCategory.VIDEO, "Quality", "Entity Shadows",
                     "Render soft ground shadows underneath entities", null,
-                    IconId.EYE, true, shadows::get, shadows::set, true, "entity shadows"
+                    null, true, shadows::get, shadows::set, true, "entity shadows"
                 ),
                 new SettingItemModel.SliderItem(
                     "anisotropy", SettingsCategory.VIDEO, "Quality", "Anisotropic Filtering",
                     "Improves texture sharpness at grazing angles", null,
-                    IconId.DISPLAY, false, 0.0, 4.0, 1.0, true, 0.0,
+                    null, false, 0.0, 4.0, 1.0, true, 0.0,
                     () -> 0.0, v -> {}, v -> v <= 0.5 ? "Off" : (1 << (int) Math.round(v)) + "x",
                     "anisotropic filtering"
                 ),
                 new SettingItemModel.SliderItem(
                     "master_volume", SettingsCategory.AUDIO, "Volume Mixer", "Master Volume",
                     "Global game audio output level", null,
-                    IconId.VOLUME, true, 0.0, 1.0, 0.05, false, 1.0,
+                    null, true, 0.0, 1.0, 0.05, false, 1.0,
                     masterVolume::get, masterVolume::set,
                     v -> Math.round(v * 100.0) + "%",
                     "master volume audio sound"
@@ -119,7 +121,7 @@ final class SettingsWorkbenchTest {
                 new SettingItemModel.ComboItem(
                     "sound_device", SettingsCategory.AUDIO, "Audio Output", "Sound Device",
                     "Select active audio playback device", null,
-                    IconId.VOLUME, true, true,
+                    null, true, true,
                     List.of(
                         SettingItemModel.OptionChoice.of("default", "System Default"),
                         SettingItemModel.OptionChoice.of("headphones", "Studio Headphones"),
@@ -132,27 +134,27 @@ final class SettingsWorkbenchTest {
                 new SettingItemModel.ToggleItem(
                     "auto_jump", SettingsCategory.CONTROLS, "Gameplay Controls", "Auto-Jump",
                     "Automatically jump over single-block ledges", null,
-                    IconId.GAMEPAD, true, autoJump::get, autoJump::set, false, "auto jump movement"
+                    null, true, autoJump::get, autoJump::set, false, "auto jump movement"
                 ),
                 new SettingItemModel.ToggleItem(
                     "force_unicode", SettingsCategory.LANGUAGE, "Font Settings", "Force Unicode Font",
                     "Always render using the high-coverage Unicode glyph sheet", null,
-                    IconId.FONT, true, forceUnicode::get, forceUnicode::set, false, "unicode font glyph"
+                    null, true, forceUnicode::get, forceUnicode::set, false, "unicode font glyph"
                 ),
                 new SettingItemModel.ToggleItem(
                     "high_contrast", SettingsCategory.ACCESSIBILITY, "Visual Comfort", "High Contrast",
                     "Enhance UI borders and contrast for legibility", null,
-                    IconId.ACCESSIBILITY, true, highContrast::get, highContrast::set, false, "high contrast accessibility"
+                    null, true, highContrast::get, highContrast::set, false, "high contrast accessibility"
                 ),
                 new SettingItemModel.ToggleItem(
                     "chat_colors", SettingsCategory.CHAT, "Chat Formatting", "Chat Colors",
                     "Display colored formatting codes in chat messages", null,
-                    IconId.CHAT, true, chatColors::get, chatColors::set, true, "chat colors formatting"
+                    null, true, chatColors::get, chatColors::set, true, "chat colors formatting"
                 ),
                 new SettingItemModel.ToggleItem(
                     "skin_cape", SettingsCategory.ONLINE_SKIN, "Skin Layers", "Cape",
                     "Show equipped character cape", null,
-                    IconId.PERSON, true, capeVisible::get, capeVisible::set, true, "skin cape layer"
+                    null, true, capeVisible::get, capeVisible::set, true, "skin cape layer"
                 ),
                 new SettingItemModel.ActionItem(
                     "resource_packs", SettingsCategory.APPEARANCE, "Resource Packs & Info", "Resource Packs",
@@ -436,58 +438,132 @@ final class SettingsWorkbenchTest {
     }
 
     @Test
-    void settingsMatchesTitleSidebarAlignmentSingleGlassSheetDeBoxedBodyAndChoreography() {
+    void settingsUsesBorderlessFullscreenExpandStageZeroDuplicateIconsAndRestrainedPageTransitions() {
         Fixture fixture = new Fixture();
         SettingsWorkbenchState state = fixture.build(SettingsCategory.VIDEO, ThemeMode.DARK);
         Box root = SettingsWorkbenchView.compose(state, 1280f, 720f);
         UiRoot ui = new UiRoot(root);
         ui.setTheme(RodelThemes.DARK);
 
-        // Verify Title-to-Settings entrance choreography offsets (-6px left rail, +18px glass sheet).
+        // Backdrop expands seamlessly from left progressive blur to full-screen frosted background.
+        LivingBackdropNode backdrop = assertInstanceOf(LivingBackdropNode.class, ui.findById("settings-backdrop"));
+        assertEquals(LivingBackdropNode.Style.FULLSCREEN_EXPAND, backdrop.style());
+
+        // Verify Title-to-Settings entrance choreography (-4px left rail, +14px Y floating borderless details).
         SettingsWorkbenchView.playEntrance(root, ui.motion(), false);
         UiNode<?> leftRail = ui.findById("settings-left-rail");
-        UiNode<?> stageSheet = ui.findById("settings-stage-sheet");
+        UiNode<?> stagePane = ui.findById("settings-stage-pane");
+        UiNode<?> stageHeader = ui.findById("settings-stage-header");
+        UiNode<?> contentColumn = ui.findById("settings-content-column");
         assertNotNull(leftRail);
-        assertNotNull(stageSheet);
-        assertEquals(-6f, leftRail.visual().offsetX(), 1e-4f);
-        assertEquals(18f, stageSheet.visual().offsetX(), 1e-4f);
+        assertNotNull(stagePane);
+        assertNotNull(stageHeader);
+        assertNotNull(contentColumn);
+        assertEquals(-4f, leftRail.visual().offsetX(), 1e-4f);
+        assertEquals(0f, stagePane.visual().offsetX(), 1e-4f);
+        assertEquals(14f, stagePane.visual().offsetY(), 1e-4f);
+        assertEquals(0f, backdrop.curtainProgress(), 1e-4f);
 
         // Snap and render full layout.
         SettingsWorkbenchView.playEntrance(root, ui.motion(), true);
         RecordingCanvas canvas = new RecordingCanvas();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
 
-        // Exact Title-Screen left column alignment (leftPad=44, top=34, bottom=28, colW=312).
+        // Backdrop emits styleMode 3.0 (FULLSCREEN_EXPAND) and settled curtainProgress 1.0.
+        ProgressiveAtmosphereNode.Payload atmos = canvas.commands().stream()
+            .filter(DrawCommand.Custom.class::isInstance)
+            .map(c -> (ProgressiveAtmosphereNode.Payload) ((DrawCommand.Custom) c).payload())
+            .findFirst()
+            .orElseThrow();
+        assertEquals(3f, atmos.styleMode(), 1e-4f);
+        assertEquals(1f, atmos.curtainProgress(), 1e-4f);
+
+        // Exact Title-Screen-aligned left column (leftPad=44, top=34, bottom=28, colW=304)
+        // + generous 52px open breathing gutter + top-aligned borderless settings column.
         assertEquals(44f, leftRail.bounds().x(), 0.5f);
         assertEquals(34f, leftRail.bounds().y(), 0.5f);
-        assertEquals(312f, leftRail.bounds().width(), 0.5f);
+        assertEquals(304f, leftRail.bounds().width(), 0.5f);
         assertEquals(720f - 28f, leftRail.bounds().bottom(), 0.5f);
+        assertEquals(44f + 304f + 52f, stagePane.bounds().x(), 0.5f);
+        assertEquals(34f, stagePane.bounds().y(), 0.5f);
+        assertEquals(720f - 28f, stagePane.bounds().bottom(), 0.5f);
 
-        // Search box fills left column width cleanly (never hardcoded 310px), theme toggle matches Title Screen 36x36.
+        // Search box fills left column width cleanly; theme toggle matches Title Screen 36x36.
         UiNode<?> search = ui.findById("settings-search");
         UiNode<?> themeBtn = ui.findById("settings-theme-toggle");
         assertNotNull(search);
         assertNotNull(themeBtn);
-        assertEquals(312f, search.bounds().width(), 0.5f);
+        assertEquals(304f, search.bounds().width(), 0.5f);
         assertEquals(36f, search.bounds().height(), 0.5f);
         assertEquals(36f, themeBtn.bounds().width(), 0.5f);
         assertEquals(36f, themeBtn.bounds().height(), 0.5f);
 
-        // Right floating glass sheet preserves open 56px alpine sky crown and uses ONE unified Acrylic pass
-        // (zero nested Acrylic cards inside settings-scroll!).
-        assertEquals(56f, stageSheet.bounds().y(), 0.5f);
-        assertEquals(720f - 28f, stageSheet.bounds().bottom(), 0.5f);
-        assertTrue(canvas.commands().stream().anyMatch(
-            cmd -> cmd instanceof DrawCommand.Acrylic ac && ac.bounds().equals(stageSheet.bounds())
-        ), "Right floating glass sheet must emit Acrylic pass");
-        long innerCardAcrylics = canvas.commands().stream()
+        // Borderless Settings stage emits ZERO enclosing Acrylic sheet and ZERO nested cards!
+        long stageAcrylics = canvas.commands().stream()
             .filter(DrawCommand.Acrylic.class::isInstance)
             .map(DrawCommand.Acrylic.class::cast)
-            .filter(ac -> !ac.bounds().equals(stageSheet.bounds()) && !ac.bounds().equals(search.bounds()))
+            .filter(ac -> !ac.bounds().equals(search.bounds()))
             .count();
-        assertEquals(0L, innerCardAcrylics, "De-boxed settings body must emit ZERO nested Acrylic cards inside the glass sheet");
+        assertEquals(0L, stageAcrylics, "Borderless Settings stage must emit ZERO rectangular Acrylic box passes");
 
-        // NavRail displays Title-Screen-style uppercase whisper metaRight hints ("DISPLAY", "AUDIO", "LOCALE")
+        // Regular Video rows emit ZERO repeated decorative leading icons inside stagePane.
+        long iconsInVideoStage = canvas.commands().stream()
+            .filter(DrawCommand.Icon.class::isInstance)
+            .map(DrawCommand.Icon.class::cast)
+            .filter(ic -> stagePane.bounds().contains(ic.x(), ic.y()))
+            .count();
+        assertEquals(0L, iconsInVideoStage, "Icon-less Video settings rows must emit zero decorative leading icons");
+
+        // Switching category triggers restrained page transition (+4px header, +10px content) without layout recompute!
+        @SuppressWarnings("unchecked")
+        NavRail<SettingsCategory> nav = assertInstanceOf(NavRail.class, ui.findById("settings-nav"));
+        ui.focus(nav);
+        assertTrue(ui.keyDown(KeyCode.DOWN, 0));
+        assertEquals(SettingsCategory.AUDIO, state.activeCategory().get());
+        assertTrue(ui.motion().isAnimating(), "Switching category must trigger restrained page transition");
+        assertEquals(4f, stageHeader.visual().offsetY(), 1e-4f);
+        assertEquals(10f, contentColumn.visual().offsetY(), 1e-4f);
+        for (int i = 0; i < 20; i++) {
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        }
+        assertFalse(ui.motion().isAnimating());
+        assertTrue(stageHeader.visual().isIdentity());
+        assertTrue(contentColumn.visual().isIdentity());
+
+        // Switching Controls sub-tab (General -> Key Binds) triggers restrained transition & zero repeated keyboard icons.
+        state.activeCategory().set(SettingsCategory.CONTROLS);
+        state.syncView();
+        for (int i = 0; i < 20; i++) {
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        }
+        @SuppressWarnings("unchecked")
+        TabStrip<String> tabs = assertInstanceOf(TabStrip.class, ui.findById("settings-controls-tabs"));
+        ui.focus(tabs);
+        assertTrue(ui.keyDown(KeyCode.RIGHT, 0));
+        assertEquals(SettingsWorkbenchState.CONTROLS_TAB_KEYBINDS, state.controlsSubTab().get());
+        assertTrue(ui.motion().isAnimating(), "Switching Controls sub-tab must trigger restrained transition");
+        assertEquals(4f, stageHeader.visual().offsetY(), 1e-4f);
+        assertEquals(10f, contentColumn.visual().offsetY(), 1e-4f);
+        for (int i = 0; i < 20; i++) {
+            canvas.clear();
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        }
+        long keybindRowKeyboardIcons = canvas.commands().stream()
+            .filter(DrawCommand.Icon.class::isInstance)
+            .map(DrawCommand.Icon.class::cast)
+            .filter(ic -> ic.icon() == IconId.KEYBOARD
+                && stagePane.bounds().contains(ic.x(), ic.y())
+                && ic.y() > stageHeader.bounds().bottom())
+            .count();
+        assertEquals(0L, keybindRowKeyboardIcons, "Keybind rows must NOT repeat identical keyboard icons on every row");
+
+        // Typing in SearchBox must NEVER trigger page-switch bounce!
+        TextInput searchInput = assertInstanceOf(TextInput.class, search);
+        ui.focus(searchInput);
+        assertTrue(ui.charTyped('v'));
+        assertFalse(ui.motion().isAnimating(), "Typing in search box must never trigger page-switch transition");
+
+        // NavRail still displays Title-Screen-style uppercase whisper metaRight hints ("DISPLAY", "AUDIO")
         // while Controls replaces "INPUT" with its critical conflict badge when conflicts > 0.
         assertTrue(canvas.commands().stream().anyMatch(
             cmd -> cmd instanceof DrawCommand.Text t && "DISPLAY".equals(t.text())

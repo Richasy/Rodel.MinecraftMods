@@ -25,6 +25,7 @@ import io.github.richasy.rodel.ui.core.widget.Flyout;
 import io.github.richasy.rodel.ui.core.widget.ImageView;
 import io.github.richasy.rodel.ui.core.widget.InfoBar;
 import io.github.richasy.rodel.ui.core.widget.KeybindRecorder;
+import io.github.richasy.rodel.ui.core.widget.Label;
 import io.github.richasy.rodel.ui.core.widget.ModalDialog;
 import io.github.richasy.rodel.ui.core.widget.NavRail;
 import io.github.richasy.rodel.ui.core.widget.ProgressBar;
@@ -855,6 +856,132 @@ final class DesktopWidgetsTest {
         assertTrue(canvas.commands().stream().anyMatch(
             cmd -> cmd instanceof DrawCommand.Text t && "Play World".equals(t.text()) && t.color() == expectedInk
         ), "Disabled PRIMARY_SOLID must use crisp 45% ink");
+    }
+
+    @Test
+    void overflowOnlyTooltipsWrapMultiLineAndRespectClipAndOverlayOcclusion() {
+        String longCjkAndLatin = "开启独占全屏模式后将直接交由显示器驱动呈现画面，可有效降低输入延迟并提升 Vulkan 1.4 帧率稳定性，但切换桌面窗口时屏幕可能会短暂闪烁。";
+        Label shortLabel = Ui.label("VSync").id("short-lbl").width(180f);
+        Label truncatedLabel = Ui.label(longCjkAndLatin).id("trunc-lbl").width(180f);
+
+        ScrollArea scroll = Ui.scrollArea().id("tip-scroll").size(220f, 60f).gap(6f);
+        Label scrolledFirst = Ui.label("A very long truncated first row text inside scroll area that definitely overflows width")
+            .id("scrolled-first")
+            .width(180f)
+            .height(28f)
+            .shrink(0f);
+        for (int i = 0; i < 4; i++) {
+            scroll.add(i == 0 ? scrolledFirst : Ui.label("Item " + i).width(180f).height(28f).shrink(0f));
+        }
+
+        ComboBox<String> narrowCombo = Ui.comboBox(
+            List.of(
+                ComboBox.Item.of("long", "Super Long Graphics Device Descriptor That Truncates"),
+                ComboBox.Item.of("short", "Auto")
+            ),
+            "long"
+        ).id("narrow-combo").width(120f);
+
+        SegmentedControl<String> seg = Ui.segmented(
+            List.of(
+                new SegmentedControl.Item<>("fit", "Fast", null, true, "Redundant description tooltip"),
+                new SegmentedControl.Item<>("locked", "Off", null, false, "Requires Vulkan")
+            ),
+            "fit"
+        ).id("audit-seg").width(180f);
+
+        UiRoot ui = new UiRoot(Ui.column().fillSize().padding(24f).gap(12f).children(
+            shortLabel, truncatedLabel, scroll, narrowCombo, seg
+        ));
+        ui.setTheme(RodelThemes.DARK);
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 600f, 460f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        assertFalse(shortLabel.isTruncated());
+        assertTrue(truncatedLabel.isTruncated());
+
+        // 1. Hovering non-overflowing Label emits ZERO tooltip.
+        ui.pointerMoved(shortLabel.bounds().x() + 12f, shortLabel.bounds().y() + 6f);
+        canvas.clear();
+        ui.render(canvas, 600f, 460f, 0.05f, TextMeasurer.MONOSPACE_TEST);
+        assertNull(ui.activeTooltip(), "Non-overflowing Label must emit ZERO tooltip");
+        assertTrue(canvas.commands().stream().noneMatch(DrawCommand.NextStratum.class::isInstance));
+
+        // 2. Hovering truncated CJK+Latin Label emits a multi-line wrapped NextStratum tooltip with full text.
+        ui.pointerMoved(truncatedLabel.bounds().x() + 20f, truncatedLabel.bounds().y() + 6f);
+        canvas.clear();
+        ui.render(canvas, 600f, 460f, 0.05f, TextMeasurer.MONOSPACE_TEST);
+        assertNotNull(ui.activeTooltip());
+        assertEquals(longCjkAndLatin, ui.activeTooltip().text());
+        assertTrue(canvas.commands().stream().anyMatch(DrawCommand.NextStratum.class::isInstance));
+        int stratumIdx = -1;
+        for (int i = 0; i < canvas.commands().size(); i++) {
+            if (canvas.commands().get(i) instanceof DrawCommand.NextStratum) {
+                stratumIdx = i;
+                break;
+            }
+        }
+        assertTrue(stratumIdx >= 0);
+        List<DrawCommand.Text> tipLines = new ArrayList<>();
+        for (int i = stratumIdx + 1; i < canvas.commands().size(); i++) {
+            if (canvas.commands().get(i) instanceof DrawCommand.Text t) {
+                tipLines.add(t);
+            }
+        }
+        assertTrue(tipLines.size() >= 2, "Long CJK+Latin tooltip must wrap into multiple lines, got " + tipLines.size());
+        String joined = String.join("", tipLines.stream().map(DrawCommand.Text::text).toList());
+        assertTrue(joined.contains("开启独占全屏") && joined.contains("短暂闪烁"), "Wrapped tooltip must preserve full text");
+
+        // 3. Truncated Label scrolled outside ScrollArea clip bounds must NEVER trigger a tooltip!
+        scroll.setScrollY(50f);
+        ui.render(canvas, 600f, 460f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(scrolledFirst.bounds().bottom() <= scroll.bounds().y() + 2f);
+        ui.pointerMoved(scrolledFirst.bounds().x() + 20f, scrolledFirst.bounds().y() + 6f);
+        canvas.clear();
+        ui.render(canvas, 600f, 460f, 0.05f, TextMeasurer.MONOSPACE_TEST);
+        assertNull(ui.activeTooltip(), "Clipped off-screen scrolled Label must NOT emit a tooltip");
+
+        // 4. Unrelated non-modal popup elsewhere does NOT block uncovered Label, while an occluding popup or modal DOES!
+        Flyout distantFlyout = Ui.flyout().title("Popup").body(Ui.label("Short"));
+        distantFlyout.showAnchored(ui, "tip-distant", new Rect(350f, 200f, 120f, 32f), false, null);
+        ui.pointerMoved(truncatedLabel.bounds().x() + 20f, truncatedLabel.bounds().y() + 6f);
+        canvas.clear();
+        ui.render(canvas, 600f, 460f, 0.05f, TextMeasurer.MONOSPACE_TEST);
+        assertNotNull(ui.activeTooltip(), "Uncovered truncated Label must keep tooltip when distant non-modal popup is open");
+        ui.overlays().dismiss("tip-distant");
+
+        ModalDialog blockingModal = Ui.modalDialog("Modal").body(Ui.label("Blocking"));
+        blockingModal.openOn(ui, "tip-blocker", true, null);
+        canvas.clear();
+        ui.render(canvas, 600f, 460f, 0.05f, TextMeasurer.MONOSPACE_TEST);
+        assertNull(ui.activeTooltip(), "Background truncated Label must be suppressed while a modal overlay is open");
+        ui.overlays().dismiss("tip-blocker");
+
+        // 5. ComboBox emits overflow tooltip when selected label truncates, and ZERO when it fits.
+        ui.pointerMoved(narrowCombo.bounds().x() + 20f, narrowCombo.bounds().y() + 14f);
+        canvas.clear();
+        ui.render(canvas, 600f, 460f, 0.05f, TextMeasurer.MONOSPACE_TEST);
+        assertNotNull(ui.activeTooltip());
+        assertEquals("Super Long Graphics Device Descriptor That Truncates", ui.activeTooltip().text());
+
+        narrowCombo.select("short");
+        canvas.clear();
+        ui.render(canvas, 600f, 460f, 0.05f, TextMeasurer.MONOSPACE_TEST);
+        assertNull(ui.activeTooltip(), "ComboBox whose selected label fits must emit ZERO tooltip");
+
+        // 6. SegmentedControl suppresses redundant tooltip on fitting enabled segment, keeps disabled-reason tooltip.
+        UiNode<?> fitSeg = seg.children().get(0);
+        UiNode<?> lockedSeg = seg.children().get(1);
+        ui.pointerMoved(fitSeg.bounds().x() + 14f, fitSeg.bounds().y() + 14f);
+        canvas.clear();
+        ui.render(canvas, 600f, 460f, 0.05f, TextMeasurer.MONOSPACE_TEST);
+        assertNull(ui.activeTooltip(), "Fitting enabled SegmentedControl segment must NOT emit redundant tooltip");
+
+        ui.pointerMoved(lockedSeg.bounds().x() + 14f, lockedSeg.bounds().y() + 14f);
+        canvas.clear();
+        ui.render(canvas, 600f, 460f, 0.05f, TextMeasurer.MONOSPACE_TEST);
+        assertNotNull(ui.activeTooltip());
+        assertEquals("Requires Vulkan", ui.activeTooltip().text());
     }
 
     private static @Nullable BevelButton findButtonByLabel(UiNode<?> node, String label) {

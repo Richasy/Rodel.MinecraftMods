@@ -2,6 +2,7 @@ package io.github.richasy.rodel.ui.core.widget;
 
 import io.github.richasy.rodel.ui.core.input.CursorShape;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
+import io.github.richasy.rodel.ui.core.input.TooltipRequest;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
@@ -477,17 +478,22 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
 
             FontRole role = selected ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;
             float lineH = ctx.textMeasurer().lineHeight(role, fontSize);
+            float availLabelW = Math.max(0f, rightLimit - cx);
+            float fullLabelW = ctx.textMeasurer().measureWidth(item.label(), role, fontSize);
             canvas.text(
                 item.label(),
                 cx,
                 cy - lineH * 0.5f,
-                Math.max(0f, rightLimit - cx),
+                availLabelW,
                 role,
                 fontSize,
                 textInk,
                 DrawCommand.TextAlign.LEFT,
                 true
             );
+            if (isHovered() && !item.label().isBlank() && fullLabelW > availLabelW + 0.5f) {
+                ctx.requestTooltip(new TooltipRequest(item.label(), transformedBounds()));
+            }
         }
     }
 
