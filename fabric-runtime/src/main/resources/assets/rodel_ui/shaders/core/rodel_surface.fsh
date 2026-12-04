@@ -64,12 +64,12 @@ void main() {
     if (insideBorder && abs(bevelMode) > 0.1 && radius <= 10.0) {
         bool accent = abs(bevelMode) > 0.75;
         bool raised = bevelMode > 0.0;
-        float topDepth = accent ? (raised ? 2.0 : 4.0) : (raised ? 1.5 : 3.0);
-        float sideDepth = accent ? 2.0 : 1.5;
-        float bottomDepth = accent ? (raised ? 4.0 : 1.5) : (raised ? 2.0 : 1.0);
+        float topDepth = raised ? 1.5 : 2.5;
+        float sideDepth = 1.5;
+        float bottomDepth = accent ? (raised ? 2.5 : 1.5) : (raised ? 2.0 : 1.0);
 
-        vec4 lightEdge = vec4(bevelCol.rgb, bevelCol.a);
-        vec4 darkEdge = vec4(0.04, 0.08, 0.09, shadowAlpha);
+        vec4 lightEdge = vec4(bevelCol.rgb, bevelCol.a * 0.80);
+        vec4 darkEdge = vec4(0.06, 0.08, 0.10, min(shadowAlpha, 0.34));
 
         if (raised) {
             if (distTop < topDepth) {

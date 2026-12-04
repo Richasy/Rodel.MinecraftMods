@@ -236,8 +236,7 @@ public final class SettingsWorkbenchView {
 
                 SettingRow row = Ui.settingRow(kb.actionLabel())
                     .id("keybind-row-" + kb.id())
-                    .minHeight(52f)
-                    .padding(8f, 10f, 8f, 10f)
+                    .cardStyle(true)
                     .control(recorder);
 
                 controlSyncers.add(() -> {
@@ -832,8 +831,7 @@ public final class SettingsWorkbenchView {
         SettingRow row = Ui.settingRow(model.title(), model.description())
             .id("setting-row-" + sanitizeId(model.id()))
             .icon(model.icon())
-            .minHeight(52f)
-            .padding(8f, 10f, 8f, 10f);
+            .cardStyle(true);
 
         String badgeText = model.badgeText();
         if (badgeText != null && !badgeText.isBlank()) {
@@ -970,6 +968,7 @@ public final class SettingsWorkbenchView {
         return Ui.button(label)
             .id("settings-keybind-filter-" + sanitizeId(categoryId))
             .role(active ? BevelButton.Role.ACCENT : BevelButton.Role.SUBTLE)
+            .flat(true)
             .fontSize(12.5f)
             .height(30f)
             .horizontalPadding(12f)
@@ -1061,7 +1060,6 @@ public final class SettingsWorkbenchView {
         private final Label categoryTagLabel;
         private final Box headerActionSlot;
         private final Box rowsContainer;
-        private final List<UiNode<?>> items = new ArrayList<>();
 
         private EditorialSection(String title) {
             column();
@@ -1108,7 +1106,7 @@ public final class SettingsWorkbenchView {
             Box headerRow = new Box()
                 .row()
                 .widthPercent(1f)
-                .padding(8f, 0f, 8f, 8f)
+                .padding(2f, 0f, 2f, 8f)
                 .gap(12f)
                 .alignItems(FlexAlign.CENTER)
                 .justifyContent(Justify.SPACE_BETWEEN)
@@ -1116,10 +1114,10 @@ public final class SettingsWorkbenchView {
 
             this.rowsContainer = new Box()
                 .column()
-                .widthPercent(1f);
+                .widthPercent(1f)
+                .gap(6f);
 
             add(headerRow);
-            add(new SectionRule(8f, 8f, 0.68f));
             add(rowsContainer);
         }
 
@@ -1147,43 +1145,8 @@ public final class SettingsWorkbenchView {
         }
 
         private EditorialSection row(UiNode<?> row) {
-            items.add(row);
             rowsContainer.add(row);
             return this;
-        }
-
-        @Override
-        protected void renderAfterChildren(SceneCanvas canvas, UiContext ctx) {
-            UiTheme theme = ctx.theme();
-            int divCol = theme.isHighContrast()
-                ? theme.edge()
-                : ColorUtil.withAlpha(theme.semantics().divider(), 0.40f);
-            boolean seenVisible = false;
-            for (UiNode<?> row : items) {
-                if (!row.isVisible() || row.bounds().isEmpty()) {
-                    continue;
-                }
-                if (seenVisible) {
-                    Rect b = row.bounds();
-                    float inset = theme.isHighContrast() ? 0f : 8f;
-                    float lineW = Math.max(0f, b.width() - inset * 2f);
-                    if (lineW > 0f) {
-                        canvas.surface(
-                            new Rect(b.x() + inset, b.y(), lineW, 1f),
-                            0f,
-                            divCol,
-                            divCol,
-                            0f,
-                            0,
-                            BevelStyle.FLAT,
-                            0,
-                            0,
-                            0
-                        );
-                    }
-                }
-                seenVisible = true;
-            }
         }
     }
 
@@ -1301,32 +1264,39 @@ public final class SettingsWorkbenchView {
             float hT = hoverAnim.value();
             Rect r = bounds();
 
-            int fill = 0;
+            int fill;
+            int border;
             if (theme.isHighContrast()) {
-                if (selected) {
-                    fill = theme.selectionSurface();
-                } else if (isHovered() || highlighted) {
-                    fill = theme.surfaceHover();
-                }
+                fill = selected ? theme.selectionSurface() : ((isHovered() || highlighted) ? theme.surfaceHover() : theme.surface());
+                border = selected ? theme.focus() : theme.edge();
             } else if (selected) {
                 fill = ColorUtil.lerp(
-                    ColorUtil.withAlpha(theme.selectionSurface(), theme.isLight() ? 0.42f : 0.48f),
-                    ColorUtil.withAlpha(theme.surfaceHover(), 0.65f),
+                    ColorUtil.withAlpha(theme.selectionSurface(), theme.isLight() ? 0.56f : 0.54f),
+                    ColorUtil.withAlpha(theme.surfaceHover(), 0.68f),
                     hT
                 );
+                border = ColorUtil.withAlpha(theme.primary(), theme.isLight() ? 0.44f : 0.46f);
             } else if (highlighted) {
                 fill = ColorUtil.lerp(
-                    ColorUtil.withAlpha(theme.selectionSurface(), 0.28f),
-                    ColorUtil.withAlpha(theme.surfaceHover(), 0.50f),
+                    ColorUtil.withAlpha(theme.selectionSurface(), 0.46f),
+                    ColorUtil.withAlpha(theme.surfaceHover(), 0.58f),
                     hT
                 );
-            } else if (hT > 0.01f) {
-                fill = ColorUtil.withAlpha(theme.surfaceHover(), hT * 0.36f);
+                border = ColorUtil.withAlpha(theme.primary(), 0.40f);
+            } else {
+                int restFill = theme.isLight()
+                    ? ColorUtil.withAlpha(theme.surface(), 0.52f)
+                    : ColorUtil.withAlpha(theme.surface(), 0.38f);
+                int hoverFill = theme.isLight()
+                    ? ColorUtil.withAlpha(theme.surfaceTopSheen(), 0.78f)
+                    : ColorUtil.withAlpha(theme.surfaceHover(), 0.54f);
+                fill = ColorUtil.lerp(restFill, hoverFill, hT);
+                int restBorder = ColorUtil.withAlpha(theme.edge(), theme.isLight() ? 0.22f : 0.20f);
+                int hoverBorder = ColorUtil.withAlpha(theme.edge(), theme.isLight() ? 0.46f : 0.44f);
+                border = ColorUtil.lerp(restBorder, hoverBorder, hT);
             }
 
-            if ((fill >>> 24) > 0) {
-                canvas.surface(r, 0f, fill, fill, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
-            }
+            canvas.surface(r, 0f, fill, fill, 1f, border, BevelStyle.FLAT, 0, 0, 0);
 
             // Strict Fluent Selection Indicator: 3px vertical left pill ONLY when selected == true.
             if (selected) {

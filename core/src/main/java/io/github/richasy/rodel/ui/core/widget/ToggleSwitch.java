@@ -170,7 +170,11 @@ public final class ToggleSwitch extends UiNode<ToggleSwitch> {
         float t = thumbProgress.value();
         float hT = hoverAnim.value();
         float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
-        Rect switchRect = new Rect(bounds().x(), bounds().y(), Math.min(SWITCH_W, bounds().width()), bounds().height());
+        float switchW = Math.min(SWITCH_W, bounds().width());
+        boolean drawText = showStateText && bounds().width() > switchW + TEXT_GAP + 4f;
+        // Anchor switch track strictly to the right edge so state text sits on its left for clean right alignment.
+        float switchX = drawText ? (bounds().right() - switchW) : bounds().x();
+        Rect switchRect = new Rect(switchX, bounds().y(), switchW, bounds().height());
 
         int track;
         int thumb;
@@ -208,20 +212,20 @@ public final class ToggleSwitch extends UiNode<ToggleSwitch> {
         Rect thumbRect = new Rect(switchRect.x() + pad + travel * t, switchRect.y() + pad, thumbSize, thumbSize);
         canvas.surface(thumbRect, radius, thumb, thumb, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
 
-        if (showStateText && bounds().width() > SWITCH_W + TEXT_GAP + 4f) {
+        if (drawText) {
             String stateText = checked ? onText : offText;
             float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, STATE_TEXT_SIZE);
-            float tx = switchRect.right() + TEXT_GAP;
+            float labelW = Math.max(0f, switchRect.x() - TEXT_GAP - bounds().x());
             int textInk = !enabled ? theme.quiet() : (checked ? theme.ink() : theme.muted());
             canvas.text(
                 stateText,
-                tx,
+                bounds().x(),
                 bounds().y() + (bounds().height() - lineH) * 0.5f,
-                Math.max(0f, bounds().right() - tx),
+                labelW,
                 FontRole.UI_SEMIBOLD,
                 STATE_TEXT_SIZE,
                 textInk,
-                DrawCommand.TextAlign.LEFT,
+                DrawCommand.TextAlign.RIGHT,
                 true
             );
         }

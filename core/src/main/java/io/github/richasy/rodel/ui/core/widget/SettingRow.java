@@ -28,6 +28,7 @@ public final class SettingRow extends UiNode<SettingRow> {
     private @Nullable Badge badge;
     private @Nullable UiNode<?> control;
     private boolean highlighted;
+    private boolean cardStyle;
 
     private final SpringMotion hoverAnim = new SpringMotion(0f, SpringSpec.STIFF);
     private boolean pointerInside;
@@ -150,6 +151,24 @@ public final class SettingRow extends UiNode<SettingRow> {
         return this;
     }
 
+    public boolean isCardStyle() {
+        return cardStyle;
+    }
+
+    public SettingRow cardStyle(boolean cardStyle) {
+        if (this.cardStyle != cardStyle) {
+            this.cardStyle = cardStyle;
+            if (cardStyle) {
+                padding(16f, 11f, 16f, 11f);
+                minHeight(54f);
+            } else {
+                padding(12f, 10f, 12f, 10f);
+                minHeight(52f);
+            }
+        }
+        return this;
+    }
+
     private void rebuildTitleLine() {
         titleLine.clearChildren();
         titleLine.add(titleLabel);
@@ -190,6 +209,38 @@ public final class SettingRow extends UiNode<SettingRow> {
         UiTheme theme = ctx.theme();
         float hT = hoverAnim.value();
         Rect r = bounds();
+
+        if (cardStyle) {
+            float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
+            int fill;
+            int border;
+            if (theme.isHighContrast()) {
+                fill = (highlighted || pointerInside) ? theme.surfaceHover() : theme.surface();
+                border = highlighted ? theme.focus() : theme.edge();
+            } else if (highlighted) {
+                int baseFill = theme.isLight()
+                    ? ColorUtil.withAlpha(theme.selectionSurface(), 0.50f)
+                    : ColorUtil.withAlpha(theme.selectionSurface(), 0.56f);
+                int hoverFill = theme.isLight()
+                    ? ColorUtil.withAlpha(theme.surfaceTopSheen(), 0.82f)
+                    : ColorUtil.withAlpha(theme.surfaceHover(), 0.64f);
+                fill = ColorUtil.lerp(baseFill, hoverFill, hT);
+                border = ColorUtil.withAlpha(theme.primary(), theme.isLight() ? 0.45f : 0.48f);
+            } else {
+                int restFill = theme.isLight()
+                    ? ColorUtil.withAlpha(theme.surface(), 0.52f)
+                    : ColorUtil.withAlpha(theme.surface(), 0.38f);
+                int hoverFill = theme.isLight()
+                    ? ColorUtil.withAlpha(theme.surfaceTopSheen(), 0.78f)
+                    : ColorUtil.withAlpha(theme.surfaceHover(), 0.54f);
+                fill = ColorUtil.lerp(restFill, hoverFill, hT);
+                int restBorder = ColorUtil.withAlpha(theme.edge(), theme.isLight() ? 0.22f : 0.20f);
+                int hoverBorder = ColorUtil.withAlpha(theme.edge(), theme.isLight() ? 0.46f : 0.44f);
+                border = ColorUtil.lerp(restBorder, hoverBorder, hT);
+            }
+            canvas.surface(r, radius, fill, fill, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            return;
+        }
 
         if (highlighted) {
             int hlFill = theme.isHighContrast()

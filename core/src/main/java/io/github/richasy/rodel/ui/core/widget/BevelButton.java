@@ -34,6 +34,7 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
     private @Nullable IconId trailingIcon;
     private boolean iconOnly;
     private boolean alignLeft;
+    private boolean flat;
     private float fontSize = 15f;
     private float iconSize = 18f;
     private float horizontalPadding = 16f;
@@ -60,6 +61,11 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
 
     public BevelButton critical() {
         return role(Role.CRITICAL);
+    }
+
+    public BevelButton flat(boolean flat) {
+        this.flat = flat;
+        return this;
     }
 
     public BevelButton cornerRadius(float radius) {
@@ -152,10 +158,10 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
         float radius = theme.isHighContrast() ? 0f
             : (cornerRadiusOverride != null ? cornerRadiusOverride : theme.cornerRadius());
 
-        // Outer subtle shadow matching RMCL control depth (omitted on subtle ghost controls until hovered).
-        if (!theme.isHighContrast() && enabled && (!isSubtle || hT > 0.08f)) {
+        // Outer subtle shadow matching RMCL control depth (omitted on flat chips and subtle ghost controls until hovered).
+        if (!flat && !theme.isHighContrast() && enabled && (!isSubtle || hT > 0.08f)) {
             float shadowY = down ? 1f : 3f;
-            float shadowBlur = down ? 2f : ((isAccent || isCritical) ? 8f : 4f);
+            float shadowBlur = down ? 2f : ((isAccent || isCritical) ? 7f : 4f);
             int shadowCol = isSubtle ? ColorUtil.withAlpha(theme.shadow(), hT * 0.65f) : theme.shadow();
             canvas.shadow(bounds(), radius, shadowBlur, 0f, 0f, shadowY, shadowCol, false, false);
         }
@@ -201,14 +207,14 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
         } else if (isAccent) {
             int base = ColorUtil.lerp(theme.primary(), theme.primaryHover(), hT);
             int active = ColorUtil.lerp(base, theme.primaryPressed(), pT);
-            fillTop = down ? active : ColorUtil.lerp(active, theme.primaryHighlight(), 0.14f);
-            fillBottom = down ? active : ColorUtil.lerp(active, theme.primaryShadow(), 0.14f);
-            borderColor = theme.primaryBorder();
-            highlight = down ? theme.primaryShadow() : theme.primaryHighlight();
-            shadowColor = down ? theme.primaryHighlight() : theme.primaryShadow();
-            glint = down ? 0 : ColorUtil.withAlpha(theme.primaryHighlight(), 0.9f);
+            fillTop = (down || flat) ? active : ColorUtil.lerp(active, theme.primaryHighlight(), 0.10f);
+            fillBottom = (down || flat) ? active : ColorUtil.lerp(active, theme.primaryShadow(), 0.08f);
+            borderColor = flat ? ColorUtil.withAlpha(theme.primaryBorder(), 0.65f) : theme.primaryBorder();
+            highlight = flat ? 0 : (down ? ColorUtil.withAlpha(theme.primaryShadow(), 0.45f) : ColorUtil.withAlpha(theme.primaryHighlight(), 0.85f));
+            shadowColor = flat ? 0 : (down ? ColorUtil.withAlpha(theme.primaryHighlight(), 0.45f) : ColorUtil.withAlpha(theme.primaryShadow(), 0.34f));
+            glint = (down || flat) ? 0 : ColorUtil.withAlpha(theme.primaryHighlight(), 0.78f);
             ink = theme.primaryInk();
-            bevel = down ? BevelStyle.ACCENT_INSET : BevelStyle.ACCENT_RAISED;
+            bevel = flat ? BevelStyle.FLAT : (down ? BevelStyle.ACCENT_INSET : BevelStyle.ACCENT_RAISED);
         } else if (isSubtle) {
             int restFill = ColorUtil.withAlpha(theme.surface(), 0.0f);
             int hoverFill = ColorUtil.withAlpha(theme.surfaceHover(), 0.78f);
@@ -216,25 +222,25 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
             fillTop = activeFill;
             fillBottom = activeFill;
             borderColor = ColorUtil.withAlpha(theme.buttonEdge(), Math.max(hT * 0.85f, pT));
-            highlight = down ? theme.insetShadow() : ColorUtil.withAlpha(theme.bevelHighlight(), hT * 0.6f);
-            shadowColor = down ? theme.bevelHighlight() : ColorUtil.withAlpha(theme.bevelShadow(), hT * 0.5f);
+            highlight = flat ? 0 : (down ? theme.insetShadow() : ColorUtil.withAlpha(theme.bevelHighlight(), hT * 0.6f));
+            shadowColor = flat ? 0 : (down ? theme.bevelHighlight() : ColorUtil.withAlpha(theme.bevelShadow(), hT * 0.5f));
             glint = 0;
             ink = down ? theme.pressedInk() : theme.ink();
-            bevel = down ? BevelStyle.INSET : (hT > 0.1f ? BevelStyle.RAISED : BevelStyle.FLAT);
+            bevel = flat ? BevelStyle.FLAT : (down ? BevelStyle.INSET : (hT > 0.1f ? BevelStyle.RAISED : BevelStyle.FLAT));
         } else {
             int restTop = ColorUtil.lerp(theme.surfaceTopSheen(), theme.surfaceHover(), hT);
             int restBot = ColorUtil.lerp(theme.surfaceBottomSheen(), theme.surfaceHover(), hT);
             fillTop = ColorUtil.lerp(restTop, theme.surfacePressed(), pT);
             fillBottom = ColorUtil.lerp(restBot, theme.surfacePressed(), pT);
             borderColor = theme.buttonEdge();
-            highlight = down ? theme.insetShadow() : theme.bevelHighlight();
-            shadowColor = down ? theme.bevelHighlight() : theme.bevelShadow();
-            glint = down ? 0 : theme.glint();
+            highlight = flat ? 0 : (down ? theme.insetShadow() : theme.bevelHighlight());
+            shadowColor = flat ? 0 : (down ? theme.bevelHighlight() : theme.bevelShadow());
+            glint = (down || flat) ? 0 : theme.glint();
             ink = down ? theme.pressedInk() : theme.ink();
-            bevel = down ? BevelStyle.INSET : BevelStyle.RAISED;
+            bevel = flat ? BevelStyle.FLAT : (down ? BevelStyle.INSET : BevelStyle.RAISED);
         }
 
-        float borderWidth = (isAccent && !theme.isHighContrast()) ? 2f : 1f;
+        float borderWidth = 1f;
         if ((fillTop >>> 24) > 0 || (borderColor >>> 24) > 0) {
             canvas.surface(
                 bounds(),
