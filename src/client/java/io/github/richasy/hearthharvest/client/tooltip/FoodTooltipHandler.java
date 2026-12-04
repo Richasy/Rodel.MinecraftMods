@@ -2,9 +2,14 @@ package io.github.richasy.hearthharvest.client.tooltip;
 
 import io.github.richasy.hearthharvest.api.culinary.CulinaryFoodMetadata;
 import io.github.richasy.hearthharvest.api.culinary.CulinaryRegistry;
+import io.github.richasy.hearthharvest.api.culinary.TabletopSeasoning;
+import io.github.richasy.hearthharvest.api.culinary.VintageTier;
 import io.github.richasy.hearthharvest.config.HearthConfigLoader;
+import io.github.richasy.hearthharvest.content.culinary.CulinaryConsumptionService;
 import io.github.richasy.hearthharvest.content.culinary.FilledCopperCupItem;
+import io.github.richasy.hearthharvest.content.culinary.ScenarioEffectService;
 import io.github.richasy.hearthharvest.content.culinary.TasteJournalService;
+import io.github.richasy.hearthharvest.content.recipe.FoodSeasoningRecipe;
 import io.github.richasy.hearthharvest.content.registry.HearthItems;
 import io.github.richasy.hearthharvest.core.TasteJournalCalculator;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
@@ -63,6 +68,10 @@ public final class FoodTooltipHandler {
             lines.add(Component.translatable("tooltip.hearthharvest.copper_cup.hint").withStyle(ChatFormatting.GRAY));
             return;
         }
+        if (FoodSeasoningRecipe.resolveSeasoning(stack) != null) {
+            lines.add(Component.translatable("tooltip.hearthharvest.seasoning.hint").withStyle(ChatFormatting.GOLD));
+            return;
+        }
 
         if (!HearthConfigLoader.current().visuals().enableFoodEffectTooltips()) {
             return;
@@ -79,6 +88,20 @@ public final class FoodTooltipHandler {
             return;
         }
 
+        VintageTier vintage = CulinaryConsumptionService.readVintageTier(stack);
+        if (vintage == VintageTier.AGED) {
+            lines.add(Component.translatable("tooltip.hearthharvest.vintage.aged").withStyle(ChatFormatting.GOLD));
+        } else if (vintage == VintageTier.RESERVE) {
+            lines.add(Component.translatable("tooltip.hearthharvest.vintage.reserve").withStyle(ChatFormatting.YELLOW));
+        }
+        TabletopSeasoning seasoning = CulinaryConsumptionService.readSeasoning(stack);
+        if (seasoning != null) {
+            lines.add(Component.translatable(
+                "tooltip.hearthharvest.seasoned_with",
+                Component.translatable(seasoning.translationKey())
+            ).withStyle(ChatFormatting.GOLD));
+        }
+
         float tickRate = context.tickRate();
         if (consumable != null) {
             for (ConsumeEffect effect : consumable.onConsumeEffects()) {
@@ -88,18 +111,18 @@ public final class FoodTooltipHandler {
 
         if (metaOpt.isPresent()) {
             CulinaryFoodMetadata meta = metaOpt.get();
-            if (HearthConfigLoader.current().culinary().enableVanillaSoupEffects() && meta.bonusEffect().isPresent()) {
-                var bonus = meta.bonusEffect().get();
-                if (bonus.effect() != null) {
-                    MobEffectInstance inst = new MobEffectInstance(bonus.effect(), bonus.durationTicks(), bonus.amplifier());
-                    lines.add(formatStatusEffect(inst, 1.0F, tickRate));
-                }
+            if (meta.bonusEffect().isPresent()) {
+                ScenarioEffectService.resolveBonusInstance(meta.bonusEffect().get())
+                    .ifPresent(inst -> lines.add(formatStatusEffect(inst, 1.0F, tickRate)));
             }
             if (meta.specialEffect().hasTooltip()) {
                 lines.add(Component.translatable(meta.specialEffect().tooltipKey()).withStyle(ChatFormatting.BLUE));
             }
             if (HearthConfigLoader.current().culinary().enableFoodTablePlating() && meta.isPlaceableOnTable()) {
                 lines.add(Component.translatable("tooltip.hearthharvest.placeable_dish").withStyle(ChatFormatting.DARK_GRAY));
+                if (HearthConfigLoader.current().culinary().enableTableBanquetSynergy()) {
+                    lines.add(Component.translatable("tooltip.hearthharvest.banquet_hint").withStyle(ChatFormatting.DARK_GRAY));
+                }
             }
             if (HearthConfigLoader.current().tasteJournal().enabled() && meta.countsForTasteJournal() && mc.player != null) {
                 Identifier id = BuiltInRegistries.ITEM.getKey(identityStack.getItem());

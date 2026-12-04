@@ -79,6 +79,16 @@ public final class CulinaryEvents {
         }
     );
 
+    /** Invoked when dining off a varied table spread triggers Homestead Banquet Synergy. */
+    public static final Event<BanquetShared> BANQUET_SHARED = EventFactory.createArrayBacked(
+        BanquetShared.class,
+        listeners -> (level, tablePos, diner, distinctDishes, distinctCategories, companionCount) -> {
+            for (BanquetShared listener : listeners) {
+                listener.onBanquetShared(level, tablePos, diner, distinctDishes, distinctCategories, companionCount);
+            }
+        }
+    );
+
     public enum WorkstationAction {
         POT_STIR,
         BOARD_CHOP,
@@ -113,5 +123,17 @@ public final class CulinaryEvents {
     @FunctionalInterface
     public interface WorkstationInteracted {
         void onWorkstationInteracted(ServerLevel level, BlockPos pos, @Nullable Player player, WorkstationAction action);
+    }
+
+    @FunctionalInterface
+    public interface BanquetShared {
+        void onBanquetShared(
+            ServerLevel level,
+            BlockPos tablePos,
+            ServerPlayer diner,
+            int distinctDishes,
+            int distinctCategories,
+            int companionCount
+        );
     }
 }

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:chili_pepper",
+    "hearthharvest:garlic",
+    "minecraft:glass_bottle"
+  ],
+  "result": {
+    "id": "hearthharvest:chili_oil",
+    "count": 1
+  }
+}

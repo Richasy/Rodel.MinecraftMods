@@ -89,6 +89,7 @@ public final class HearthConfigLoader {
             && !root.has("tasteJournal")
             && !root.has("visuals")
             && !root.has("fishing")
+            && !root.has("scenarioEffects")
             && (root.has("cookingSpeedMultiplier")
                 || root.has("enableKnifeStrawDrops")
                 || root.has("richSoilBonusGrowthChance")
@@ -143,7 +144,8 @@ public final class HearthConfigLoader {
             ),
             HearthConfig.TasteJournalConfig.DEFAULTS,
             HearthConfig.ClientVisualConfig.DEFAULTS,
-            HearthConfig.FishingConfig.DEFAULTS
+            HearthConfig.FishingConfig.DEFAULTS,
+            HearthConfig.ScenarioEffectsConfig.DEFAULTS
         );
     }
 
@@ -156,6 +158,7 @@ public final class HearthConfigLoader {
         JsonObject t = objOrEmpty(root, "tasteJournal");
         JsonObject v = objOrEmpty(root, "visuals");
         JsonObject fi = objOrEmpty(root, "fishing");
+        JsonObject se = objOrEmpty(root, "scenarioEffects");
 
         HearthConfig.WorldConfig dw = HearthConfig.WorldConfig.DEFAULTS;
         HearthConfig.FarmingConfig df = HearthConfig.FarmingConfig.DEFAULTS;
@@ -165,6 +168,7 @@ public final class HearthConfigLoader {
         HearthConfig.TasteJournalConfig dt = HearthConfig.TasteJournalConfig.DEFAULTS;
         HearthConfig.ClientVisualConfig dv = HearthConfig.ClientVisualConfig.DEFAULTS;
         HearthConfig.FishingConfig dfi = HearthConfig.FishingConfig.DEFAULTS;
+        HearthConfig.ScenarioEffectsConfig dse = HearthConfig.ScenarioEffectsConfig.DEFAULTS;
 
         return new HearthConfig(
             new HearthConfig.WorldConfig(
@@ -204,13 +208,18 @@ public final class HearthConfigLoader {
                 floatOr(b, "cheeseAgingChance", db.cheeseAgingChance()),
                 boolOr(b, "enableTipsyEffect", db.enableTipsyEffect()),
                 floatOr(b, "kettleBrewSpeedMultiplier", db.kettleBrewSpeedMultiplier()),
-                boolOr(b, "enableCopperCupPouring", db.enableCopperCupPouring())
+                boolOr(b, "enableCopperCupPouring", db.enableCopperCupPouring()),
+                boolOr(b, "enableCellarVintageAging", db.enableCellarVintageAging()),
+                floatOr(b, "cellarAgingSpeedMultiplier", db.cellarAgingSpeedMultiplier())
             ),
             new HearthConfig.CulinaryConfig(
                 boolOr(u, "enableVanillaSoupEffects", du.enableVanillaSoupEffects()),
                 boolOr(u, "enablePumpkinPieSneakPlace", du.enablePumpkinPieSneakPlace()),
                 boolOr(u, "enableFoodTablePlating", du.enableFoodTablePlating()),
-                boolOr(u, "enableDirectEatFromTable", du.enableDirectEatFromTable())
+                boolOr(u, "enableDirectEatFromTable", du.enableDirectEatFromTable()),
+                boolOr(u, "enableTableBanquetSynergy", du.enableTableBanquetSynergy()),
+                intOr(u, "banquetMinCategories", du.banquetMinCategories()),
+                intOr(u, "banquetShareRadius", du.banquetShareRadius())
             ),
             new HearthConfig.TasteJournalConfig(
                 boolOr(t, "enabled", dt.enabled()),
@@ -222,7 +231,8 @@ public final class HearthConfigLoader {
             new HearthConfig.ClientVisualConfig(
                 boolOr(v, "enableFoodEffectTooltips", dv.enableFoodEffectTooltips()),
                 boolOr(v, "enableEatingAnimations", dv.enableEatingAnimations()),
-                floatOr(v, "eatingAnimationIntensity", dv.eatingAnimationIntensity())
+                floatOr(v, "eatingAnimationIntensity", dv.eatingAnimationIntensity()),
+                boolOr(v, "enableDynamicPotBroth", dv.enableDynamicPotBroth())
             ),
             new HearthConfig.FishingConfig(
                 stringOr(fi, "reelMode", dfi.reelMode()),
@@ -233,7 +243,18 @@ public final class HearthConfigLoader {
                 intOr(fi, "pondScanMaxBlocks", dfi.pondScanMaxBlocks()),
                 intOr(fi, "pondCycleTicks", dfi.pondCycleTicks()),
                 intOr(fi, "aquariumMaxVisualFish", dfi.aquariumMaxVisualFish()),
-                boolOr(fi, "enableCrateUnboxingRitual", dfi.enableCrateUnboxingRitual())
+                boolOr(fi, "enableCrateUnboxingRitual", dfi.enableCrateUnboxingRitual()),
+                boolOr(fi, "enableBlindBoxPity", dfi.enableBlindBoxPity()),
+                intOr(fi, "blindBoxPityThreshold", dfi.blindBoxPityThreshold())
+            ),
+            new HearthConfig.ScenarioEffectsConfig(
+                boolOr(se, "enabled", dse.enabled()),
+                floatOr(se, "durationMultiplier", dse.durationMultiplier()),
+                boolOr(se, "enableSeaStride", dse.enableSeaStride()),
+                boolOr(se, "enableAnglerInstinct", dse.enableAnglerInstinct()),
+                boolOr(se, "enableHearthWarmth", dse.enableHearthWarmth()),
+                boolOr(se, "enableVoidGrace", dse.enableVoidGrace()),
+                boolOr(se, "enableArtisanReach", dse.enableArtisanReach())
             )
         );
     }

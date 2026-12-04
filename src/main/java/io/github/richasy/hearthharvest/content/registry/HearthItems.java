@@ -35,6 +35,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.HangingSignItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.StandingAndWallBlockItem;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.level.block.Block;
@@ -506,6 +507,12 @@ public final class HearthItems {
     public static Item HARBOR_SEAFOOD_PLATTER;
     public static Item GOLDEN_ROE_QUICHE;
     public static Item GOLDEN_ROE_QUICHE_SLICE;
+
+    // Phase 5 (v0.6.0) · Curated Tabletop Seasonings
+    public static Item CHILI_OIL;
+    public static Item GARLIC_HERB_BUTTER;
+    public static Item HONEY_LEMON_GLAZE;
+    public static Item AGED_FISH_SAUCE;
 
     private HearthItems() {}
 
@@ -1119,6 +1126,12 @@ public final class HearthItems {
         ))), CREATIVE_ITEMS);
         GOLDEN_ROE_QUICHE = blockItem("golden_roe_quiche", HearthBlocks.GOLDEN_ROE_QUICHE, p -> p.compostable(ContextIntProviders.COMPOSTABLE_ALWAYS_ADD_ONE));
         GOLDEN_ROE_QUICHE_SLICE = pieSlice("golden_roe_quiche_slice", 5, 0.55F);
+
+        // Phase 5 (v0.6.0) · Curated Tabletop Seasonings (glass-bottle craft remainder, zero food bloat)
+        CHILI_OIL = plain("chili_oil", p -> p.stacksTo(16).craftRemainder(Items.GLASS_BOTTLE));
+        GARLIC_HERB_BUTTER = plain("garlic_herb_butter", p -> p.stacksTo(16).craftRemainder(Items.GLASS_BOTTLE));
+        HONEY_LEMON_GLAZE = plain("honey_lemon_glaze", p -> p.stacksTo(16).craftRemainder(Items.GLASS_BOTTLE));
+        AGED_FISH_SAUCE = plain("aged_fish_sauce", p -> p.stacksTo(16).craftRemainder(Items.GLASS_BOTTLE));
     }
 
     private static Item tackle(String id, TackleAccessoryItem.AccessoryKind kind, int stackSize) {

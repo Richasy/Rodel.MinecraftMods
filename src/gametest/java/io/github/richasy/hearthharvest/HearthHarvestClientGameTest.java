@@ -3,6 +3,8 @@ package io.github.richasy.hearthharvest;
 import io.github.richasy.hearthharvest.api.HearthHarvestApi;
 import io.github.richasy.hearthharvest.api.culinary.CulinaryRegistry;
 import io.github.richasy.hearthharvest.api.culinary.PlatingForm;
+import io.github.richasy.hearthharvest.api.culinary.TabletopSeasoning;
+import io.github.richasy.hearthharvest.api.culinary.VintageTier;
 import io.github.richasy.hearthharvest.api.event.CulinaryEvents;
 import io.github.richasy.hearthharvest.api.fishing.FishGrade;
 import io.github.richasy.hearthharvest.api.fishing.FishRecord;
@@ -61,16 +63,20 @@ import io.github.richasy.hearthharvest.content.building.CanvasSignColor;
 import io.github.richasy.hearthharvest.content.building.HangingCanvasSignBlockEntity;
 import io.github.richasy.hearthharvest.content.building.RopeBlock;
 import io.github.richasy.hearthharvest.content.culinary.CheeseWheelBlock;
+import io.github.richasy.hearthharvest.content.culinary.CulinaryConsumptionService;
 import io.github.richasy.hearthharvest.content.culinary.FeastBlock;
 import io.github.richasy.hearthharvest.content.culinary.FilledCopperCupItem;
+import io.github.richasy.hearthharvest.content.culinary.HearthComponents;
 import io.github.richasy.hearthharvest.content.culinary.PieBlock;
 import io.github.richasy.hearthharvest.content.culinary.PlatedDishBlock;
 import io.github.richasy.hearthharvest.content.culinary.PlatedDishBlockEntity;
 import io.github.richasy.hearthharvest.content.culinary.PlatedDishPlacementHandler;
+import io.github.richasy.hearthharvest.content.culinary.TableBanquetService;
 import io.github.richasy.hearthharvest.content.culinary.TasteJournalService;
 import io.github.richasy.hearthharvest.content.culinary.UnripeCheeseWheelBlock;
 import io.github.richasy.hearthharvest.content.effect.HearthEffects;
 import io.github.richasy.hearthharvest.content.recipe.CopperCupPouringRecipe;
+import io.github.richasy.hearthharvest.content.recipe.FoodSeasoningRecipe;
 import io.github.richasy.hearthharvest.content.recipe.FoodServingRecipe;
 import io.github.richasy.hearthharvest.content.recipe.HearthRecipes;
 import io.github.richasy.hearthharvest.content.registry.HearthBlocks;
@@ -236,7 +242,7 @@ public final class HearthHarvestClientGameTest implements FabricClientGameTest {
                 long hhItems = BuiltInRegistries.ITEM.keySet().stream()
                     .filter(id -> id.getNamespace().equals(HearthHarvestApi.MOD_ID)).count();
                 check(hhBlocks == 199, "Expected 199 Hearth & Harvest blocks, found " + hhBlocks);
-                check(hhItems == 434, "Expected 434 Hearth & Harvest items, found " + hhItems);
+                check(hhItems == 438, "Expected 438 Hearth & Harvest items, found " + hhItems);
                 check(HearthCreativeTab.MAIN_TAB != null, "Creative tab was not registered");
                 check(new ItemStack(HearthItems.STRAW).has(DataComponents.COMPOSTABLE), "Straw must have 26.3 COMPOSTABLE component");
                 check(new ItemStack(HearthItems.STRAW).has(DataComponents.COOKING_FUEL), "Straw must have 26.3 COOKING_FUEL component");
@@ -1589,6 +1595,208 @@ public final class HearthHarvestClientGameTest implements FabricClientGameTest {
             });
             context.waitTicks(12);
             context.takeScreenshot("hearthharvest-v05-gallery");
+
+            // =========================================================================
+            // Phase 5 (v0.6.0): Kaleidoscope-Inspired Negentropy Upgrades Verification
+            // =========================================================================
+            BlockPos p5Origin = new BlockPos(96, 65, 24);
+            java.util.concurrent.atomic.AtomicBoolean banquetEventFired = new java.util.concurrent.atomic.AtomicBoolean(false);
+            CulinaryEvents.BANQUET_SHARED.register((lvl, pos, diner, dishes, cats, companions) -> {
+                if (dishes >= 3 && cats >= 3) {
+                    banquetEventFired.set(true);
+                }
+            });
+
+            world.getServer().runOnServer(server -> {
+                ServerLevel level = server.overworld();
+                ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+
+                // Build clean stone-and-spruce kitchen & dining platform for v0.6 showcase
+                for (int dx = -6; dx <= 6; dx++) {
+                    for (int dz = -6; dz <= 6; dz++) {
+                        level.setBlock(p5Origin.offset(dx, -1, dz), Blocks.SMOOTH_STONE.defaultBlockState(), Block.UPDATE_ALL);
+                        for (int dy = 0; dy <= 5; dy++) {
+                            level.setBlock(p5Origin.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                        }
+                    }
+                }
+                for (int dx = -5; dx <= 5; dx++) {
+                    for (int dy = 0; dy <= 3; dy++) {
+                        level.setBlock(p5Origin.offset(dx, dy, -4), Blocks.OAK_PLANKS.defaultBlockState(), Block.UPDATE_ALL);
+                    }
+                }
+
+                // Module 1: Verify all 5 curated scenario status effects via unified consumption pipeline
+                player.removeAllEffects();
+                CulinaryConsumptionService.handleFoodConsumed(level, player, new ItemStack(HearthItems.SEAFOOD_GUMBO), false);
+                check(player.hasEffect(HearthEffects.SEA_STRIDE), "Seafood Gumbo must grant Sea Stride");
+                CulinaryConsumptionService.handleFoodConsumed(level, player, new ItemStack(HearthItems.HARBOR_SEAFOOD_PLATTER), false);
+                check(player.hasEffect(HearthEffects.ANGLER_INSTINCT), "Harbor Seafood Platter must grant Angler's Instinct");
+                CulinaryConsumptionService.handleFoodConsumed(level, player, new ItemStack(HearthItems.SPICY_MAGMA_FISH_SOUP), false);
+                check(player.hasEffect(HearthEffects.HEARTH_WARMTH), "Spicy Magma Fish Soup must grant Hearth Warmth");
+                CulinaryConsumptionService.handleFoodConsumed(level, player, new ItemStack(HearthItems.DRAGON_BREATH_STEW), false);
+                check(player.hasEffect(HearthEffects.VOID_GRACE), "Dragon Breath Stew must grant Void Grace");
+                CulinaryConsumptionService.handleFoodConsumed(level, player, new ItemStack(HearthItems.ORCHARD_HARVEST_FEAST), false);
+                check(player.hasEffect(HearthEffects.ARTISAN_REACH), "Orchard Harvest Feast must grant Artisan's Reach");
+
+                // Module 3: 4 colorful simmering Cooking Pots side by side over lit Stoves
+                Item[] potDishes = new Item[] {
+                    HearthItems.MAPO_TOFU,
+                    HearthItems.CORN_CHOWDER,
+                    HearthItems.FISH_OCHAZUKE,
+                    HearthItems.DRAGON_BREATH_STEW
+                };
+                java.util.Set<Integer> distinctBrothColors = new java.util.HashSet<>();
+                for (int i = 0; i < potDishes.length; i++) {
+                    BlockPos stovePos = p5Origin.offset(-3 + i * 2, 0, -2);
+                    BlockPos v06PotPos = stovePos.above();
+                    level.setBlock(stovePos, HearthBlocks.STOVE.defaultBlockState()
+                        .setValue(StoveBlock.FACING, Direction.SOUTH)
+                        .setValue(StoveBlock.LIT, true), Block.UPDATE_ALL);
+                    level.setBlock(v06PotPos, HearthBlocks.COOKING_POT.defaultBlockState()
+                        .setValue(CookingPotBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
+                    if (level.getBlockEntity(v06PotPos) instanceof CookingPotBlockEntity potBe) {
+                        potBe.setItem(CookingPotBlockEntity.MEAL_SLOT, new ItemStack(potDishes[i], 2));
+                        var broth = potBe.resolveBrothVisual();
+                        check(broth.isVisible(), "Cooking Pot must show dynamic broth for " + potDishes[i]);
+                        distinctBrothColors.add(broth.rgb());
+                    }
+                }
+                check(distinctBrothColors.size() == 4, "4 distinct dishes must render 4 distinct broth colors");
+
+                // Module 4: Blind-Box Shuffle-Bag & Soft Pity on live ServerPlayer
+                // Note: Phase 4 already opened 1 sunken_crate on this player; test a fresh 4-item shuffle cycle on void_coffer!
+                java.util.Set<String> cycleSeen = new java.util.HashSet<>();
+                for (int i = 0; i < 4; i++) {
+                    var drops = AnglerJournalService.rollCrateLootForPlayer(player, "hearthharvest:void_coffer", 0.2F, 0.2F, 0.01F);
+                    check(!drops.isEmpty(), "Sunken Crate pity roll returned empty drops");
+                    cycleSeen.add(drops.getLast().itemId());
+                }
+                check(cycleSeen.size() == 4, "4-crate shuffle cycle must guarantee all 4 distinct mystery rewards without repeat, got " + cycleSeen);
+                check(cycleSeen.contains("hearthharvest:neptune_pearl"), "4-crate shuffle cycle must deliver Neptune Pearl");
+
+                // Module 5A: Cellar Vintage Aging inside CHILLY Keg + component preservation on pour
+                BlockPos v06KegPos = p5Origin.offset(4, 0, -1);
+                level.setBlock(v06KegPos.below(), Blocks.PACKED_ICE.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(v06KegPos.east(), Blocks.PACKED_ICE.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(v06KegPos.north(), Blocks.PACKED_ICE.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(v06KegPos, HearthBlocks.KEG.defaultBlockState().setValue(KegBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
+                if (level.getBlockEntity(v06KegPos) instanceof KegBlockEntity kegBe) {
+                    kegBe.setItem(KegBlockEntity.BREW_SLOT, new ItemStack(HearthItems.RED_WINE, 2));
+                    VintageTier aged = kegBe.advanceCellarAgingForTest(level, 6500.0F);
+                    check(aged == VintageTier.AGED, "Chilled Keg must mature fresh wine into Aged Vintage, got " + aged);
+                    VintageTier reserve = kegBe.advanceCellarAgingForTest(level, 13000.0F);
+                    check(reserve == VintageTier.RESERVE, "Chilled Keg must mature Aged Vintage into Cellar Reserve, got " + reserve);
+                    ItemStack storedReserve = kegBe.getItem(KegBlockEntity.BREW_SLOT);
+                    check("reserve".equals(storedReserve.get(HearthComponents.VINTAGE_TIER)), "Keg BREW_SLOT must carry reserve VINTAGE_TIER component");
+
+                    // Consume Reserve wine and verify softened Tipsy (0 for mild wine!) + Comfort warmth
+                    player.removeAllEffects();
+                    CulinaryConsumptionService.handleFoodConsumed(level, player, storedReserve.copyWithCount(1), true);
+                    check(!player.hasEffect(HearthEffects.TIPSY), "Cellar Reserve mild wine must drink smoothly with zero Tipsy penalty");
+                    check(player.hasEffect(HearthEffects.COMFORT), "Cellar Reserve wine must grant lingering Comfort warmth");
+                }
+
+                // Module 2 + 5B: Seasoned Homestead Banquet Table spread + live direct table eat
+                for (int dx = -3; dx <= 2; dx++) {
+                    level.setBlock(p5Origin.offset(dx, 0, 1), Blocks.SPRUCE_PLANKS.defaultBlockState(), Block.UPDATE_ALL);
+                }
+                level.setBlock(p5Origin.offset(0, 1, 1), HearthBlocks.HARBOR_SEAFOOD_PLATTER_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(p5Origin.offset(-1, 1, 1), HearthBlocks.GOLDEN_ROE_QUICHE.defaultBlockState(), Block.UPDATE_ALL);
+                BlockPos chiliPlatePos = p5Origin.offset(-2, 1, 1);
+                BlockPos butterPlatePos = p5Origin.offset(1, 1, 1);
+                BlockPos glazeBowlPos = p5Origin.offset(2, 1, 1);
+                BlockPos fishSaucePlatePos = p5Origin.offset(-3, 1, 1);
+                placeShowcaseDish(level, chiliPlatePos, PlatingForm.PLATE, new ItemStack(HearthItems.LEMON_BUTTER_SNAPPER), 2);
+                placeShowcaseDish(level, butterPlatePos, PlatingForm.BOWL, new ItemStack(HearthItems.CORN_CHOWDER), 2);
+                placeShowcaseDish(level, glazeBowlPos, PlatingForm.HANDHELD, new ItemStack(HearthItems.STRAWBERRY_PANCAKES), 2);
+                placeShowcaseDish(level, fishSaucePlatePos, PlatingForm.PLATE, new ItemStack(HearthItems.UNAGI_DON), 2);
+
+                if (level.getBlockEntity(chiliPlatePos) instanceof PlatedDishBlockEntity d1) {
+                    check(d1.tryApplySeasoning(TabletopSeasoning.CHILI_OIL), "Plated dish rejected Chili Oil drizzle");
+                }
+                if (level.getBlockEntity(butterPlatePos) instanceof PlatedDishBlockEntity d2) {
+                    check(d2.tryApplySeasoning(TabletopSeasoning.GARLIC_HERB_BUTTER), "Plated dish rejected Garlic Herb Butter");
+                }
+                if (level.getBlockEntity(glazeBowlPos) instanceof PlatedDishBlockEntity d3) {
+                    check(d3.tryApplySeasoning(TabletopSeasoning.HONEY_LEMON_GLAZE), "Plated dish rejected Honey Lemon Glaze");
+                }
+                if (level.getBlockEntity(fishSaucePlatePos) instanceof PlatedDishBlockEntity d4) {
+                    check(d4.tryApplySeasoning(TabletopSeasoning.AGED_FISH_SAUCE), "Plated dish rejected Aged Fish Sauce");
+                }
+
+                // Verify FoodSeasoningRecipe crafting contract
+                var seasonInput = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, List.of(
+                    new ItemStack(HearthItems.CORN_CHOWDER),
+                    new ItemStack(HearthItems.CHILI_OIL)
+                ));
+                check(FoodSeasoningRecipe.INSTANCE.matches(seasonInput, level), "FoodSeasoningRecipe must match soup + Chili Oil");
+                ItemStack craftedSeasoned = FoodSeasoningRecipe.INSTANCE.assemble(seasonInput);
+                check("chili_oil".equals(craftedSeasoned.get(HearthComponents.SEASONING)), "Crafted seasoned soup must carry chili_oil SEASONING component");
+
+                // Trigger live Table Banquet Synergy by dining off the seasoned plated dish beside Feast & Pie
+                player.removeAllEffects();
+                player.getFoodData().setFoodLevel(10);
+                if (level.getBlockEntity(chiliPlatePos) instanceof PlatedDishBlockEntity dineDish) {
+                    var eatRes = PlatedDishBlock.tryEatDirectly(level, chiliPlatePos, level.getBlockState(chiliPlatePos), dineDish, player);
+                    check(eatRes.consumesAction(), "Direct eat from seasoned plated banquet dish must succeed");
+                }
+                check(banquetEventFired.get(), "CulinaryEvents.BANQUET_SHARED did not fire on 4-dish banquet spread");
+                check(player.hasEffect(HearthEffects.HOMESTEAD_BANQUET), "Dining off varied table spread must grant Homestead Banquet");
+                check(player.hasEffect(HearthEffects.HEARTH_WARMTH), "Chili Oil seasoning must trigger Hearth Warmth on consumption");
+
+                // Restore showcase dishes & frame camera for dynamic pot broth screenshot
+                placeShowcaseDish(level, chiliPlatePos, PlatingForm.PLATE, new ItemStack(HearthItems.LEMON_BUTTER_SNAPPER), 1);
+                if (level.getBlockEntity(chiliPlatePos) instanceof PlatedDishBlockEntity restoredChili) {
+                    restoredChili.tryApplySeasoning(TabletopSeasoning.CHILI_OIL);
+                }
+                player.setGameMode(GameType.CREATIVE);
+                player.getInventory().clearContent();
+                player.getInventory().setItem(0, new ItemStack(HearthItems.CHILI_OIL));
+                player.getInventory().setItem(1, new ItemStack(HearthItems.GARLIC_HERB_BUTTER));
+                player.getInventory().setItem(2, new ItemStack(HearthItems.HONEY_LEMON_GLAZE));
+                player.getInventory().setItem(3, new ItemStack(HearthItems.AGED_FISH_SAUCE));
+                player.getInventory().setItem(4, craftedSeasoned);
+                player.getInventory().setSelectedSlot(8);
+                player.getAbilities().mayfly = true;
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                player.teleportTo(p5Origin.getX() + 0.0, p5Origin.getY() + 2.15, p5Origin.getZ() + 0.45);
+                player.setYRot(180.0F);
+                player.setXRot(38.0F);
+                player.inventoryMenu.broadcastChanges();
+            });
+
+            context.waitTicks(8);
+            context.runOnClient(m -> {
+                check(ClientRecipeBookCache.entriesFor(WorkstationRecipeStation.FERMENTING_KEG).stream()
+                    .anyMatch(e -> e.result().is(HearthItems.AGED_FISH_SAUCE)), "v0.6 Aged Fish Sauce recipe missing from Keg Recipe Book cache");
+                ItemStack reserveWine = new ItemStack(HearthItems.RED_WINE);
+                reserveWine.set(HearthComponents.VINTAGE_TIER, VintageTier.RESERVE.serializedName());
+                List<Component> wineTip = new java.util.ArrayList<>();
+                FoodTooltipHandler.appendTooltip(reserveWine, Item.TooltipContext.EMPTY, net.minecraft.world.item.TooltipFlag.NORMAL, wineTip);
+                check(wineTip.stream().anyMatch(c -> c.getString().contains("Reserve") || c.getString().contains("珍藏")), "Reserve vintage badge missing from tooltip");
+                m.player.getInventory().setSelectedSlot(8);
+                m.player.setYRot(180.0F);
+                m.player.setXRot(38.0F);
+                m.player.yHeadRot = 180.0F;
+            });
+            context.waitTicks(18);
+            context.takeScreenshot("hearthharvest-v06-pot-broth");
+
+            // Frame camera for Seasoned Banquet Table & Chilled Cellar Keg screenshot
+            world.getServer().runOnServer(server -> {
+                ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+                player.teleportTo(p5Origin.getX() + 0.5, p5Origin.getY() + 2.15, p5Origin.getZ() + 4.35);
+            });
+            context.waitTicks(6);
+            context.runOnClient(m -> {
+                m.player.setYRot(180.0F);
+                m.player.setXRot(28.0F);
+                m.player.yHeadRot = 180.0F;
+            });
+            context.waitTicks(16);
+            context.takeScreenshot("hearthharvest-v06-banquet-cellar");
         } finally {
             HearthConfigLoader.overrideForTest(HearthConfig.DEFAULTS);
             world.close();

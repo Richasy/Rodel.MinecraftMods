@@ -1,10 +1,13 @@
 package io.github.richasy.hearthharvest.content.workstation;
 
 import io.github.richasy.hearthharvest.api.tag.HearthTags;
+import io.github.richasy.hearthharvest.config.HearthConfigLoader;
 import io.github.richasy.hearthharvest.content.sound.HearthSounds;
+import io.github.richasy.hearthharvest.core.BrothColorCalculator;
 import io.github.richasy.hearthharvest.core.ItemDelivery;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -182,7 +185,15 @@ public final class CookingPotBlock extends BaseEntityBlock implements SimpleWate
                 double y = pos.getY() + 0.7;
                 double z = pos.getZ() + 0.3 + random.nextDouble() * 0.4;
                 level.addParticle(ParticleTypes.BUBBLE_POP, x, y, z, 0.0, 0.04, 0.0);
-                level.addParticle(ParticleTypes.SMOKE, x, y + 0.1, z, 0.0, 0.02, 0.0);
+                BrothColorCalculator.BrothVisual broth = HearthConfigLoader.current().visuals().enableDynamicPotBroth()
+                    ? pot.resolveBrothVisual()
+                    : BrothColorCalculator.BrothVisual.NONE;
+                if (broth.isVisible()) {
+                    int steamRgb = BrothColorCalculator.steamTintRgb(broth.rgb());
+                    level.addParticle(new DustParticleOptions(steamRgb, 0.75F), x, y + 0.08, z, 0.0, 0.025, 0.0);
+                } else {
+                    level.addParticle(ParticleTypes.SMOKE, x, y + 0.1, z, 0.0, 0.02, 0.0);
+                }
             }
             if (random.nextInt(24) == 0) {
                 level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, HearthSounds.BLOCK_COOKING_POT_BOIL, SoundSource.BLOCKS, 0.4F, 1.0F, false);

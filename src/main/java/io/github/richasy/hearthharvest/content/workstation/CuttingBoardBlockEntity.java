@@ -238,14 +238,14 @@ public final class CuttingBoardBlockEntity extends BlockEntity {
         String inputId = FishingItemHelper.itemId(consumedInput);
         if ("hearthharvest:pearl_oyster".equals(inputId)) {
             outputs.clear();
-            FishingLootCalculator.PearlShuckOutcome shuck = FishingLootCalculator.rollPearlOyster(serverLevel.getRandom().nextFloat(), fortune);
+            ServerPlayer sp = player instanceof ServerPlayer s ? s : null;
+            FishingLootCalculator.PearlShuckOutcome shuck = AnglerJournalService.rollPearlOysterForPlayer(sp, serverLevel.getRandom().nextFloat(), fortune);
             ItemStack reward = FishingItemHelper.itemStack(shuck.itemId(), shuck.count());
             if (!reward.isEmpty()) {
                 outputs.add(reward);
             }
             serverLevel.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.9F, shuck.rarity().chimePitch());
             serverLevel.sendParticles(ParticleTypes.WAX_ON, worldPosition.getX() + 0.5, worldPosition.getY() + 0.3, worldPosition.getZ() + 0.5, shuck.rarity().particleBurstCount(), 0.2, 0.15, 0.2, 0.04);
-            ServerPlayer sp = player instanceof ServerPlayer s ? s : null;
             if (sp != null) {
                 AnglerJournalService.recordCurio(sp, shuck.itemId());
                 if (shuck.rarity() != BlindBoxRarity.COMMON) {

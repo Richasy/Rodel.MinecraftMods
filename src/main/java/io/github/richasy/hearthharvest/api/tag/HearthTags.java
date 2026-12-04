@@ -123,6 +123,7 @@ public final class HearthTags {
         public static final TagKey<Item> PEARLS = item("fishing/pearls");
         public static final TagKey<Item> DISPLAYABLE_CURIOS = item("fishing/curios");
         public static final TagKey<Item> SUNKEN_CRATES = item("fishing/sunken_crates");
+        public static final TagKey<Item> SEASONINGS = item("seasonings");
 
         private static TagKey<Item> item(String path) {
             return TagKey.create(Registries.ITEM, HearthHarvestApi.id(path));
@@ -148,9 +149,13 @@ public final class HearthTags {
         public static final TagKey<Item> DOUGH = item("foods/dough");
         public static final TagKey<Item> PASTA = item("foods/pasta");
         public static final TagKey<Item> CHEESE = item("foods/cheese");
+        public static final TagKey<Item> CONDIMENTS = item("foods/condiment");
+        public static final TagKey<Item> ROES = item("foods/roe");
         public static final TagKey<Item> DRINKS = item("drinks");
         public static final TagKey<Item> MILK_DRINKS = item("drinks/milk");
         public static final TagKey<Item> WINES = item("drinks/wine");
+        public static final TagKey<Item> TEAS = item("drinks/tea");
+        public static final TagKey<Item> COFFEES = item("drinks/coffee");
         public static final TagKey<Item> CROPS = item("crops");
         public static final TagKey<Item> SEEDS = item("seeds");
         public static final TagKey<Item> KNIVES = item("tools/knife");

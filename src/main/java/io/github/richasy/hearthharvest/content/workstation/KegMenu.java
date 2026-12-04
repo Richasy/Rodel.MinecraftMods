@@ -1,5 +1,6 @@
 package io.github.richasy.hearthharvest.content.workstation;
 
+import io.github.richasy.hearthharvest.api.culinary.VintageTier;
 import io.github.richasy.hearthharvest.api.thermal.ThermalTier;
 import io.github.richasy.hearthharvest.api.workstation.ServingContainerRegistry;
 import net.minecraft.world.Container;
@@ -94,6 +95,14 @@ public final class KegMenu extends AbstractContainerMenu {
 
     public int getEncodedTempRange() {
         return data.get(KegBlockEntity.DATA_TEMP_RANGE);
+    }
+
+    public VintageTier getBrewVintageTier() {
+        return VintageTier.fromLevel(data.get(KegBlockEntity.DATA_VINTAGE_TIER));
+    }
+
+    public int getCellarAgingPercent() {
+        return Math.max(0, Math.min(100, data.get(KegBlockEntity.DATA_AGING_PERCENT)));
     }
 
     public boolean isSlotLocked(int inputSlot) {

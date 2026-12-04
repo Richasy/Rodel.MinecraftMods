@@ -1,18 +1,28 @@
 package io.github.richasy.hearthharvest.content.workstation;
 
+import io.github.richasy.hearthharvest.api.culinary.CulinaryFoodMetadata;
+import io.github.richasy.hearthharvest.api.culinary.CulinaryRegistry;
+import io.github.richasy.hearthharvest.api.culinary.FoodSpecialEffect;
+import io.github.richasy.hearthharvest.api.culinary.VintageTier;
+import io.github.richasy.hearthharvest.api.tag.HearthTags;
 import io.github.richasy.hearthharvest.api.thermal.ThermalRegistry;
 import io.github.richasy.hearthharvest.api.thermal.ThermalSample;
 import io.github.richasy.hearthharvest.api.thermal.ThermalTier;
 import io.github.richasy.hearthharvest.api.workstation.ServingContainerRegistry;
 import io.github.richasy.hearthharvest.config.HearthConfigLoader;
+import io.github.richasy.hearthharvest.content.culinary.HearthComponents;
 import io.github.richasy.hearthharvest.content.recipe.FermentingRecipe;
 import io.github.richasy.hearthharvest.content.recipe.FermentingRecipeInput;
 import io.github.richasy.hearthharvest.content.recipe.HearthRecipes;
 import io.github.richasy.hearthharvest.core.FermentationCalculator;
+import io.github.richasy.hearthharvest.core.VintageAgingCalculator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -51,7 +61,9 @@ public final class KegBlockEntity extends AbstractProcessingWorkstationBlockEnti
     public static final int DATA_LOCK_MASK = 4;
     public static final int DATA_FILTER_START = 5;
     public static final int DATA_TEMP_RANGE = DATA_FILTER_START + INPUT_SLOTS; // (min+2)*10 + (max+2), or -1
-    public static final int DATA_COUNT = DATA_TEMP_RANGE + 1;
+    public static final int DATA_VINTAGE_TIER = DATA_TEMP_RANGE + 1; // 0=fresh, 1=aged, 2=reserve
+    public static final int DATA_AGING_PERCENT = DATA_VINTAGE_TIER + 1; // 0..100 toward next tier
+    public static final int DATA_COUNT = DATA_AGING_PERCENT + 1;
 
     public static final int MOTION_POUR = 1;
 
@@ -62,6 +74,7 @@ public final class KegBlockEntity extends AbstractProcessingWorkstationBlockEnti
     private ItemStack requiredContainer = ItemStack.EMPTY;
     private int lastStatusFlag;
     private int lastEncodedTempRange = -1;
+    private float cellarAgingProgress;
 
     private final ContainerData dataAccess = new ContainerData() {
         @Override
@@ -86,6 +99,14 @@ public final class KegBlockEntity extends AbstractProcessingWorkstationBlockEnti
             }
             if (index == DATA_TEMP_RANGE) {
                 return lastEncodedTempRange;
+            }
+            if (index == DATA_VINTAGE_TIER) {
+                return getCurrentBrewVintage().level();
+            }
+            if (index == DATA_AGING_PERCENT) {
+                return isAgeableBrew(items.get(BREW_SLOT))
+                    ? VintageAgingCalculator.progressPercentToNextTier(cellarAgingProgress)
+                    : 0;
             }
             return 0;
         }
@@ -123,6 +144,41 @@ public final class KegBlockEntity extends AbstractProcessingWorkstationBlockEnti
 
     public ItemStack getRequiredContainer() {
         return requiredContainer;
+    }
+
+    /** Returns the cellar vintage maturity tier of the brew currently resting in {@link #BREW_SLOT}. */
+    public VintageTier getCurrentBrewVintage() {
+        ItemStack brew = items.get(BREW_SLOT);
+        if (brew.isEmpty() || HearthComponents.VINTAGE_TIER == null) {
+            return VintageTier.FRESH;
+        }
+        return VintageTier.fromName(brew.get(HearthComponents.VINTAGE_TIER));
+    }
+
+    /** Returns true if {@code brew} is a fermented alcoholic beverage eligible for cellar vintage maturation. */
+    public static boolean isAgeableBrew(ItemStack brew) {
+        if (brew == null || brew.isEmpty()) {
+            return false;
+        }
+        if (brew.is(HearthTags.Conventional.WINES)) {
+            return true;
+        }
+        return CulinaryRegistry.resolve(brew)
+            .map(CulinaryFoodMetadata::specialEffect)
+            .map(e -> e == FoodSpecialEffect.TIPSY_MILD || e == FoodSpecialEffect.TIPSY_STRONG)
+            .orElse(false);
+    }
+
+    /** Deterministic helper advancing cellar aging immediately by {@code effectiveTicks} for tests. */
+    public VintageTier advanceCellarAgingForTest(ServerLevel serverLevel, float effectiveTicks) {
+        ItemStack brew = items.get(BREW_SLOT);
+        if (!isAgeableBrew(brew)) {
+            return VintageTier.FRESH;
+        }
+        cellarAgingProgress = Math.min(VintageAgingCalculator.TICKS_TO_RESERVE, Math.max(0.0F, cellarAgingProgress + effectiveTicks));
+        applyVintageMilestoneIfReached(serverLevel, brew);
+        syncChanged();
+        return getCurrentBrewVintage();
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, KegBlockEntity keg) {
@@ -171,9 +227,70 @@ public final class KegBlockEntity extends AbstractProcessingWorkstationBlockEnti
             dirty = true;
         }
 
+        if (keg.tickCellarAging(serverLevel, envTier)) {
+            dirty = true;
+        }
+
         if (dirty) {
             keg.syncChanged();
         }
+    }
+
+    private boolean tickCellarAging(ServerLevel serverLevel, ThermalTier envTier) {
+        ItemStack brew = items.get(BREW_SLOT);
+        if (brew.isEmpty() || !isAgeableBrew(brew)) {
+            if (cellarAgingProgress > 0.0F) {
+                cellarAgingProgress = 0.0F;
+                return true;
+            }
+            return false;
+        }
+        var brewingCfg = HearthConfigLoader.current().brewing();
+        if (!brewingCfg.enableCellarVintageAging()) {
+            return false;
+        }
+        float next = VintageAgingCalculator.advanceAgingProgress(
+            cellarAgingProgress,
+            envTier,
+            brewingCfg.cellarAgingSpeedMultiplier()
+        );
+        if (next <= cellarAgingProgress) {
+            return false;
+        }
+        cellarAgingProgress = next;
+        return applyVintageMilestoneIfReached(serverLevel, brew);
+    }
+
+    private boolean applyVintageMilestoneIfReached(ServerLevel serverLevel, ItemStack brew) {
+        if (HearthComponents.VINTAGE_TIER == null) {
+            return false;
+        }
+        VintageTier target = VintageAgingCalculator.tierForProgress(cellarAgingProgress);
+        VintageTier current = VintageTier.fromName(brew.get(HearthComponents.VINTAGE_TIER));
+        if (target.level() > current.level()) {
+            brew.set(HearthComponents.VINTAGE_TIER, target.serializedName());
+            serverLevel.sendParticles(
+                ParticleTypes.WAX_ON,
+                worldPosition.getX() + 0.5,
+                worldPosition.getY() + 0.85,
+                worldPosition.getZ() + 0.5,
+                target == VintageTier.RESERVE ? 10 : 6,
+                0.25,
+                0.15,
+                0.25,
+                0.02
+            );
+            serverLevel.playSound(
+                null,
+                worldPosition,
+                SoundEvents.AMETHYST_BLOCK_CHIME,
+                SoundSource.BLOCKS,
+                0.55F,
+                target == VintageTier.RESERVE ? 1.35F : 1.1F
+            );
+            return true;
+        }
+        return false;
     }
 
     private Optional<RecipeHolder<FermentingRecipe>> findMatchingRecipe(ServerLevel level, ThermalTier tier) {
@@ -238,6 +355,7 @@ public final class KegBlockEntity extends AbstractProcessingWorkstationBlockEnti
             if (!requiredContainer.isEmpty()) {
                 requiredContainer = ItemStack.EMPTY;
             }
+            cellarAgingProgress = 0.0F;
             return false;
         }
         ItemStack output = items.get(OUTPUT_SLOT);
@@ -305,6 +423,7 @@ public final class KegBlockEntity extends AbstractProcessingWorkstationBlockEnti
             }
             if (brew.isEmpty()) {
                 requiredContainer = ItemStack.EMPTY;
+                cellarAgingProgress = 0.0F;
             }
             motionState.trigger(level.getGameTime(), 12, MOTION_POUR, 0);
             syncChanged();
@@ -371,6 +490,7 @@ public final class KegBlockEntity extends AbstractProcessingWorkstationBlockEnti
         super.loadAdditional(input);
         loadWorkstationBase(input, FermentingRecipe.DEFAULT_FERMENTING_TIME);
         requiredContainer = input.read("Container", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        cellarAgingProgress = input.getFloatOr("CellarAging", 0.0F);
     }
 
     @Override
@@ -379,6 +499,9 @@ public final class KegBlockEntity extends AbstractProcessingWorkstationBlockEnti
         saveWorkstationBase(output);
         if (!requiredContainer.isEmpty()) {
             output.store("Container", ItemStack.CODEC, requiredContainer);
+        }
+        if (cellarAgingProgress > 0.0F) {
+            output.putFloat("CellarAging", cellarAgingProgress);
         }
     }
 }

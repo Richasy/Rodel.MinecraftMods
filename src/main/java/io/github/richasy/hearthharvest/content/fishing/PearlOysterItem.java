@@ -48,7 +48,8 @@ public class PearlOysterItem extends Item {
         ItemStack offhand = player.getItemInHand(otherHand);
         int fortune = resolveFortuneLevel(serverLevel, offhand);
 
-        FishingLootCalculator.PearlShuckOutcome outcome = FishingLootCalculator.rollPearlOyster(
+        FishingLootCalculator.PearlShuckOutcome outcome = AnglerJournalService.rollPearlOysterForPlayer(
+            serverPlayer,
             serverLevel.getRandom().nextFloat(),
             fortune
         );

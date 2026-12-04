@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.richasy.hearthharvest.api.fishing.FishRecord;
 import io.github.richasy.hearthharvest.core.AnglerJournalCalculator;
 import io.github.richasy.hearthharvest.core.AnglerJournalCalculator.SpeciesProgress;
+import io.github.richasy.hearthharvest.core.CollectionPityCalculator;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
@@ -21,7 +22,7 @@ import java.util.Set;
  * per-species 4-stamp progress, unlocked drift-bottle habitat clues, and collected seabed curios.
  */
 public final class AnglerJournalData {
-    public static final AnglerJournalData EMPTY = new AnglerJournalData(Map.of(), List.of(), List.of());
+    public static final AnglerJournalData EMPTY = new AnglerJournalData(Map.of(), List.of(), List.of(), CollectionPityCalculator.PityState.EMPTY);
 
     public static final Codec<SpeciesProgress> PROGRESS_CODEC = RecordCodecBuilder.create(instance -> instance.group(
         Codec.BOOL.optionalFieldOf("caught", false).forGetter(SpeciesProgress::caught),
@@ -33,8 +34,14 @@ public final class AnglerJournalData {
     public static final Codec<AnglerJournalData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
         Codec.unboundedMap(Codec.STRING, PROGRESS_CODEC).optionalFieldOf("species", Map.of()).forGetter(AnglerJournalData::speciesMap),
         Codec.STRING.listOf().optionalFieldOf("clues", List.of()).forGetter(AnglerJournalData::orderedClues),
-        Codec.STRING.listOf().optionalFieldOf("curios", List.of()).forGetter(AnglerJournalData::orderedCurios)
-    ).apply(instance, AnglerJournalData::new));
+        Codec.STRING.listOf().optionalFieldOf("curios", List.of()).forGetter(AnglerJournalData::orderedCurios),
+        Codec.INT.optionalFieldOf("pearl_pity", 0).forGetter(d -> d.pityState().pearlDryStreak()),
+        Codec.INT.optionalFieldOf("crate_pity", 0).forGetter(d -> d.pityState().crateDryStreak()),
+        Codec.INT.optionalFieldOf("variant_pity", 0).forGetter(d -> d.pityState().variantDryStreak()),
+        Codec.STRING.listOf().optionalFieldOf("crate_cycle", List.of()).forGetter(d -> d.pityState().crateCycleDrawn())
+    ).apply(instance, (species, clues, curios, pearlPity, cratePity, variantPity, crateCycle) ->
+        new AnglerJournalData(species, clues, curios, new CollectionPityCalculator.PityState(pearlPity, cratePity, variantPity, crateCycle))
+    ));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, AnglerJournalData> STREAM_CODEC = new StreamCodec<>() {
         @Override
@@ -59,7 +66,15 @@ public final class AnglerJournalData {
             for (int i = 0; i < curioCount; i++) {
                 curios.add(buf.readUtf(128));
             }
-            return new AnglerJournalData(map, clues, curios);
+            int pearlPity = buf.readVarInt();
+            int cratePity = buf.readVarInt();
+            int variantPity = buf.readVarInt();
+            int cycleCount = buf.readVarInt();
+            List<String> cycle = new ArrayList<>(cycleCount);
+            for (int i = 0; i < cycleCount; i++) {
+                cycle.add(buf.readUtf(192));
+            }
+            return new AnglerJournalData(map, clues, curios, new CollectionPityCalculator.PityState(pearlPity, cratePity, variantPity, cycle));
         }
 
         @Override
@@ -81,6 +96,14 @@ public final class AnglerJournalData {
             for (String curio : data.orderedCurios) {
                 buf.writeUtf(curio, 128);
             }
+            CollectionPityCalculator.PityState pity = data.pityState();
+            buf.writeVarInt(pity.pearlDryStreak());
+            buf.writeVarInt(pity.crateDryStreak());
+            buf.writeVarInt(pity.variantDryStreak());
+            buf.writeVarInt(pity.crateCycleDrawn().size());
+            for (String entry : pity.crateCycleDrawn()) {
+                buf.writeUtf(entry, 192);
+            }
         }
     };
 
@@ -89,8 +112,18 @@ public final class AnglerJournalData {
     private final List<String> orderedClues;
     private final Set<String> curioSet;
     private final List<String> orderedCurios;
+    private final CollectionPityCalculator.PityState pityState;
 
     public AnglerJournalData(Map<String, SpeciesProgress> species, List<String> clues, List<String> curios) {
+        this(species, clues, curios, CollectionPityCalculator.PityState.EMPTY);
+    }
+
+    public AnglerJournalData(
+        Map<String, SpeciesProgress> species,
+        List<String> clues,
+        List<String> curios,
+        CollectionPityCalculator.PityState pityState
+    ) {
         Map<String, SpeciesProgress> copyMap = new LinkedHashMap<>();
         if (species != null) {
             for (var entry : species.entrySet()) {
@@ -122,6 +155,7 @@ public final class AnglerJournalData {
         }
         this.curioSet = Collections.unmodifiableSet(uniqueCurios);
         this.orderedCurios = List.copyOf(uniqueCurios);
+        this.pityState = pityState == null ? CollectionPityCalculator.PityState.EMPTY : pityState;
     }
 
     public Map<String, SpeciesProgress> speciesMap() {
@@ -148,6 +182,18 @@ public final class AnglerJournalData {
         return orderedCurios;
     }
 
+    public Set<String> curioSet() {
+        return curioSet;
+    }
+
+    public CollectionPityCalculator.PityState pityState() {
+        return pityState;
+    }
+
+    public AnglerJournalData withPityState(CollectionPityCalculator.PityState nextPity) {
+        return new AnglerJournalData(speciesMap, orderedClues, orderedCurios, nextPity);
+    }
+
     public AnglerJournalData withCatch(FishRecord record) {
         if (record == null) {
             return this;
@@ -160,7 +206,7 @@ public final class AnglerJournalData {
             nextClues = new ArrayList<>(orderedClues);
             nextClues.add(record.speciesId());
         }
-        return new AnglerJournalData(next, nextClues, orderedCurios);
+        return new AnglerJournalData(next, nextClues, orderedCurios, pityState);
     }
 
     public AnglerJournalData withHomeBred(String speciesId) {
@@ -169,7 +215,7 @@ public final class AnglerJournalData {
         }
         Map<String, SpeciesProgress> next = new LinkedHashMap<>(speciesMap);
         next.put(speciesId, AnglerJournalCalculator.mergeHomeBred(next.get(speciesId)));
-        return new AnglerJournalData(next, orderedClues, orderedCurios);
+        return new AnglerJournalData(next, orderedClues, orderedCurios, pityState);
     }
 
     public AnglerJournalData withClue(String speciesId) {
@@ -179,7 +225,7 @@ public final class AnglerJournalData {
         List<String> next = new ArrayList<>(orderedClues.size() + 1);
         next.addAll(orderedClues);
         next.add(speciesId);
-        return new AnglerJournalData(speciesMap, next, orderedCurios);
+        return new AnglerJournalData(speciesMap, next, orderedCurios, pityState);
     }
 
     public AnglerJournalData withCurio(String curioItemId) {
@@ -189,6 +235,6 @@ public final class AnglerJournalData {
         List<String> next = new ArrayList<>(orderedCurios.size() + 1);
         next.addAll(orderedCurios);
         next.add(curioItemId);
-        return new AnglerJournalData(speciesMap, orderedClues, next);
+        return new AnglerJournalData(speciesMap, orderedClues, next, pityState);
     }
 }

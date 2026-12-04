@@ -1,6 +1,7 @@
 package io.github.richasy.hearthharvest.client.screen;
 
 import io.github.richasy.hearthharvest.api.HearthHarvestApi;
+import io.github.richasy.hearthharvest.api.culinary.VintageTier;
 import io.github.richasy.hearthharvest.api.thermal.ThermalTier;
 import io.github.richasy.hearthharvest.config.HearthConfigLoader;
 import io.github.richasy.hearthharvest.content.workstation.KegBlockEntity;
@@ -112,8 +113,32 @@ public final class KegScreen extends AbstractContainerScreen<KegMenu> {
             renderLockToggleButton(graphics, x + LOCK_BTN_X, y + LOCK_BTN_Y, mouseX, mouseY);
             renderLockedSlotOverlays(graphics, x, y);
         }
+        renderCellarVintageIndicator(graphics, x, y);
         recipeGuide.renderToggleButton(graphics, x + BOOK_BTN_X, y + BOOK_BTN_Y, mouseX, mouseY);
         recipeGuide.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    private void renderCellarVintageIndicator(GuiGraphicsExtractor graphics, int x, int y) {
+        if (!HearthConfigLoader.current().brewing().enableCellarVintageAging()) {
+            return;
+        }
+        ItemStack brew = menu.slots.get(KegBlockEntity.BREW_SLOT).getItem();
+        if (brew.isEmpty() || !KegBlockEntity.isAgeableBrew(brew)) {
+            return;
+        }
+        int pct = menu.getCellarAgingPercent();
+        VintageTier tier = menu.getBrewVintageTier();
+        int barX = x + 128;
+        int barY = y + 40;
+        int barW = 16;
+        graphics.fill(barX, barY, barX + barW, barY + 3, 0xCC2C1A0E);
+        int fillW = tier == VintageTier.RESERVE ? barW : Math.max(1, (pct * barW) / 100);
+        int fillColor = switch (tier) {
+            case RESERVE -> 0xFFFFD65A;
+            case AGED -> 0xFFE8A438;
+            case FRESH -> 0xFF7AD2E8;
+        };
+        graphics.fill(barX, barY, barX + fillW, barY + 3, fillColor);
     }
 
     private void renderThermometer(GuiGraphicsExtractor graphics, int bx, int by) {
@@ -255,6 +280,21 @@ public final class KegScreen extends AbstractContainerScreen<KegMenu> {
                     Component.translatable(min.translationKey()),
                     Component.translatable(max.translationKey())
                 ).withStyle(menu.getStatusFlag() == 2 ? ChatFormatting.RED : ChatFormatting.GREEN));
+            }
+            ItemStack brew = menu.slots.get(KegBlockEntity.BREW_SLOT).getItem();
+            if (HearthConfigLoader.current().brewing().enableCellarVintageAging() && !brew.isEmpty() && KegBlockEntity.isAgeableBrew(brew)) {
+                VintageTier vintage = menu.getBrewVintageTier();
+                if (vintage == VintageTier.RESERVE) {
+                    lines.add(Component.translatable("hearthharvest.container.keg.cellar_ready").withStyle(ChatFormatting.GOLD));
+                } else if (tier.isHeated()) {
+                    lines.add(Component.translatable("hearthharvest.container.keg.cellar_paused").withStyle(ChatFormatting.GRAY));
+                } else {
+                    lines.add(Component.translatable(
+                        "hearthharvest.container.keg.cellar_aging",
+                        Component.translatable(vintage.translationKey()),
+                        menu.getCellarAgingPercent()
+                    ).withStyle(ChatFormatting.AQUA));
+                }
             }
             graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
             return;

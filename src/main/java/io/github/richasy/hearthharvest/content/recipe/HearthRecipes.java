@@ -29,6 +29,7 @@ public final class HearthRecipes {
 
     public static RecipeSerializer<FoodServingRecipe> FOOD_SERVING_SERIALIZER;
     public static RecipeSerializer<CopperCupPouringRecipe> COPPER_CUP_POURING_SERIALIZER;
+    public static RecipeSerializer<FoodSeasoningRecipe> FOOD_SEASONING_SERIALIZER;
 
     private HearthRecipes() {}
 
@@ -91,6 +92,12 @@ public final class HearthRecipes {
             BuiltInRegistries.RECIPE_SERIALIZER,
             HearthHarvestApi.id("copper_cup_pouring"),
             new RecipeSerializer<>(CopperCupPouringRecipe.CODEC, CopperCupPouringRecipe.STREAM_CODEC)
+        );
+
+        FOOD_SEASONING_SERIALIZER = Registry.register(
+            BuiltInRegistries.RECIPE_SERIALIZER,
+            HearthHarvestApi.id("food_seasoning"),
+            new RecipeSerializer<>(FoodSeasoningRecipe.CODEC, FoodSeasoningRecipe.STREAM_CODEC)
         );
     }
 

@@ -98,6 +98,9 @@ public final class FilledCopperCupItem extends Item {
         if (HearthComponents.CUP_SOUP != null) {
             cup.set(HearthComponents.CUP_SOUP, soupId);
         }
+        if (HearthComponents.SEASONING != null && soupStack.has(HearthComponents.SEASONING)) {
+            cup.set(HearthComponents.SEASONING, soupStack.get(HearthComponents.SEASONING));
+        }
         FoodProperties food = soupStack.get(DataComponents.FOOD);
         if (food != null) {
             cup.set(DataComponents.FOOD, food);

@@ -3,6 +3,8 @@ package io.github.richasy.hearthharvest.content.culinary;
 import io.github.richasy.hearthharvest.api.culinary.CulinaryFoodMetadata;
 import io.github.richasy.hearthharvest.api.culinary.CulinaryRegistry;
 import io.github.richasy.hearthharvest.api.culinary.PlatingForm;
+import io.github.richasy.hearthharvest.api.culinary.TabletopSeasoning;
+import io.github.richasy.hearthharvest.content.recipe.FoodSeasoningRecipe;
 import io.github.richasy.hearthharvest.content.workstation.HearthBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -66,6 +68,19 @@ public final class PlatedDishBlockEntity extends BlockEntity {
             held.shrink(1);
         }
         storedFood.grow(1);
+        syncChanged();
+        return true;
+    }
+
+    /** Applies a {@link TabletopSeasoning} drizzle to all plated portions on this dish. */
+    public boolean tryApplySeasoning(TabletopSeasoning seasoning) {
+        if (seasoning == null || storedFood.isEmpty() || HearthComponents.SEASONING == null) {
+            return false;
+        }
+        if (!FoodSeasoningRecipe.canSeasonFood(storedFood)) {
+            return false;
+        }
+        storedFood.set(HearthComponents.SEASONING, seasoning.serializedName());
         syncChanged();
         return true;
     }

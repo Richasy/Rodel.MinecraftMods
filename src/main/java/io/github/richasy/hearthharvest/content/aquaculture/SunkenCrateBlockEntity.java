@@ -132,7 +132,8 @@ public final class SunkenCrateBlockEntity extends BlockEntity {
     /** Completes unboxing immediately, launching reward items in a fountain and removing the crate block. */
     public List<ItemStack> finishUnboxing(ServerLevel serverLevel, BlockPos pos, @Nullable ServerPlayer opener) {
         RandomSource random = serverLevel.getRandom();
-        List<FishingLootCalculator.BlindBoxDrop> drops = FishingLootCalculator.rollCrateLoot(
+        List<FishingLootCalculator.BlindBoxDrop> drops = AnglerJournalService.rollCrateLootForPlayer(
+            opener,
             crateId,
             random.nextFloat(),
             random.nextFloat(),

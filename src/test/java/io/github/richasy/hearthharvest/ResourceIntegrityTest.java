@@ -93,7 +93,7 @@ final class ResourceIntegrityTest {
         List<String> failures = new ArrayList<>();
         try (Stream<Path> files = Files.list(itemsDir)) {
             List<Path> list = files.filter(p -> p.toString().endsWith(".json")).toList();
-            assertEquals(434, list.size(), "Expected 434 26.3 item definitions, found " + list.size());
+            assertEquals(438, list.size(), "Expected 438 26.3 item definitions, found " + list.size());
             for (Path file : list) {
                 JsonObject obj = parseJson(file);
                 JsonObject model = obj.getAsJsonObject("model");
@@ -258,10 +258,29 @@ final class ResourceIntegrityTest {
         assertTrue(zh.has("effect.hearthharvest.tipsy"));
         assertTrue(en.has("effect.hearthharvest.caffeinated"));
         assertTrue(zh.has("effect.hearthharvest.caffeinated"));
+        for (String effectId : List.of(
+            "sea_stride",
+            "angler_instinct",
+            "hearth_warmth",
+            "void_grace",
+            "artisan_reach",
+            "homestead_banquet"
+        )) {
+            String nameKey = "effect.hearthharvest." + effectId;
+            String descKey = nameKey + ".description";
+            assertTrue(en.has(nameKey), "Missing en_us effect translation: " + nameKey);
+            assertTrue(zh.has(nameKey), "Missing zh_cn effect translation: " + nameKey);
+            assertTrue(en.has(descKey), "Missing en_us effect description: " + descKey);
+            assertTrue(zh.has(descKey), "Missing zh_cn effect description: " + descKey);
+        }
         assertTrue(en.has("entity.minecraft.villager.hearthharvest.chef"));
         assertTrue(zh.has("entity.minecraft.villager.hearthharvest.chef"));
         assertTrue(en.has("block.hearthharvest.plated_dish"));
         assertTrue(zh.has("block.hearthharvest.plated_dish"));
+        assertTrue(en.has("hearthharvest.banquet.triggered"));
+        assertTrue(zh.has("hearthharvest.banquet.triggered"));
+        assertTrue(en.has("tooltip.hearthharvest.banquet_hint"));
+        assertTrue(zh.has("tooltip.hearthharvest.banquet_hint"));
         assertTrue(en.has("item.hearthharvest.taste_journal"));
         assertTrue(zh.has("item.hearthharvest.taste_journal"));
         assertTrue(en.has("block.hearthharvest.pale_oak_cabinet"));
@@ -284,6 +303,31 @@ final class ResourceIntegrityTest {
         assertTrue(zh.has("item.hearthharvest.mapo_tofu"));
         assertTrue(en.has("item.hearthharvest.peach_oolong_tea"));
         assertTrue(zh.has("item.hearthharvest.peach_oolong_tea"));
+        for (String m5Key : List.of(
+            "item.hearthharvest.chili_oil",
+            "item.hearthharvest.garlic_herb_butter",
+            "item.hearthharvest.honey_lemon_glaze",
+            "item.hearthharvest.aged_fish_sauce",
+            "tag.item.hearthharvest.seasonings",
+            "vintage.hearthharvest.fresh",
+            "vintage.hearthharvest.aged",
+            "vintage.hearthharvest.reserve",
+            "tooltip.hearthharvest.vintage.aged",
+            "tooltip.hearthharvest.vintage.reserve",
+            "hearthharvest.container.keg.cellar_aging",
+            "hearthharvest.container.keg.cellar_ready",
+            "hearthharvest.container.keg.cellar_paused",
+            "seasoning.hearthharvest.chili_oil",
+            "seasoning.hearthharvest.garlic_herb_butter",
+            "seasoning.hearthharvest.honey_lemon_glaze",
+            "seasoning.hearthharvest.aged_fish_sauce",
+            "tooltip.hearthharvest.seasoned_with",
+            "tooltip.hearthharvest.seasoning.hint",
+            "hearthharvest.seasoning.applied"
+        )) {
+            assertTrue(en.has(m5Key), "Missing en_us Module 5 translation: " + m5Key);
+            assertTrue(zh.has(m5Key), "Missing zh_cn Module 5 translation: " + m5Key);
+        }
         assertTrue(Files.exists(ASSETS.resolve("icon.png")));
         assertTrue(Files.size(ASSETS.resolve("icon.png")) > 50_000L, "Mod icon.png should be synced with the generated high-res brand icon");
         assertTrue(Files.exists(ASSETS.resolve("textures/gui/cooking_pot.png")));
@@ -307,11 +351,23 @@ final class ResourceIntegrityTest {
         assertTrue(zh.has("block.hearthharvest.sunken_crate"));
         assertTrue(Files.exists(ASSETS.resolve("textures/mob_effect/tipsy.png")));
         assertTrue(Files.exists(ASSETS.resolve("textures/mob_effect/caffeinated.png")));
+        for (String effectId : List.of(
+            "sea_stride",
+            "angler_instinct",
+            "hearth_warmth",
+            "void_grace",
+            "artisan_reach",
+            "homestead_banquet"
+        )) {
+            Path iconPath = ASSETS.resolve("textures/mob_effect/" + effectId + ".png");
+            assertTrue(Files.exists(iconPath), "Missing mob effect icon: " + iconPath);
+        }
         assertTrue(Files.exists(ASSETS.resolve("textures/entity/villager/profession/chef.png")));
         assertTrue(Files.exists(ASSETS.resolve("textures/entity/villager/profession/chef.png.mcmeta")));
         assertTrue(Files.exists(ASSETS.resolve("textures/entity/zombie_villager/profession/chef.png")));
         assertTrue(Files.exists(ASSETS.resolve("textures/entity/zombie_villager/profession/chef.png.mcmeta")));
         assertTrue(Files.exists(ASSETS.resolve("textures/item/taste_journal.png")));
+        assertTrue(Files.exists(ASSETS.resolve("textures/block/cooking_pot_broth.png")));
         assertTrue(Files.exists(DATA.resolve("tags/block/scorching_sources.json")));
         assertTrue(Files.exists(DATA.resolve("tags/block/cold_sources.json")));
         assertTrue(Files.exists(DATA.resolve("tags/block/frigid_sources.json")));

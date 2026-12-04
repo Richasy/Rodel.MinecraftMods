@@ -12,8 +12,56 @@ public record HearthConfig(
     CulinaryConfig culinary,
     TasteJournalConfig tasteJournal,
     ClientVisualConfig visuals,
-    FishingConfig fishing
+    FishingConfig fishing,
+    ScenarioEffectsConfig scenarioEffects
 ) {
+    /** Backward-compatible 8-section constructor defaulting scenario effects. */
+    public HearthConfig(
+        WorldConfig world,
+        FarmingConfig farming,
+        CookingConfig cooking,
+        BrewingConfig brewing,
+        CulinaryConfig culinary,
+        TasteJournalConfig tasteJournal,
+        ClientVisualConfig visuals,
+        FishingConfig fishing
+    ) {
+        this(world, farming, cooking, brewing, culinary, tasteJournal, visuals, fishing, ScenarioEffectsConfig.DEFAULTS);
+    }
+
+    /** Fine-grained toggles and duration scaling for v0.6 scenario culinary status effects. */
+    public record ScenarioEffectsConfig(
+        boolean enabled,
+        float durationMultiplier,
+        boolean enableSeaStride,
+        boolean enableAnglerInstinct,
+        boolean enableHearthWarmth,
+        boolean enableVoidGrace,
+        boolean enableArtisanReach
+    ) {
+        public static final ScenarioEffectsConfig DEFAULTS = new ScenarioEffectsConfig(
+            true,
+            1.0F,
+            true,
+            true,
+            true,
+            true,
+            true
+        );
+
+        public ScenarioEffectsConfig validated() {
+            return new ScenarioEffectsConfig(
+                enabled,
+                clamp(durationMultiplier, 0.25F, 3.0F, DEFAULTS.durationMultiplier),
+                enableSeaStride,
+                enableAnglerInstinct,
+                enableHearthWarmth,
+                enableVoidGrace,
+                enableArtisanReach
+            );
+        }
+    }
+
     /**
      * Interactive fishing tension, dynamic shoals, blind-box rituals, and private fishery tuning.
      * {@code reelMode} accepts {@code "interactive"}, {@code "relaxed"}, or {@code "vanilla"}.
@@ -27,8 +75,37 @@ public record HearthConfig(
         int pondScanMaxBlocks,
         int pondCycleTicks,
         int aquariumMaxVisualFish,
-        boolean enableCrateUnboxingRitual
+        boolean enableCrateUnboxingRitual,
+        boolean enableBlindBoxPity,
+        int blindBoxPityThreshold
     ) {
+        /** Backward-compatible 9-argument constructor defaulting blind-box shuffle-bag & soft pity. */
+        public FishingConfig(
+            String reelMode,
+            boolean enableWaterShoals,
+            float shoalSpawnChance,
+            float rareVariantBaseChance,
+            float treasureBubbleChance,
+            int pondScanMaxBlocks,
+            int pondCycleTicks,
+            int aquariumMaxVisualFish,
+            boolean enableCrateUnboxingRitual
+        ) {
+            this(
+                reelMode,
+                enableWaterShoals,
+                shoalSpawnChance,
+                rareVariantBaseChance,
+                treasureBubbleChance,
+                pondScanMaxBlocks,
+                pondCycleTicks,
+                aquariumMaxVisualFish,
+                enableCrateUnboxingRitual,
+                true,
+                8
+            );
+        }
+
         public static final FishingConfig DEFAULTS = new FishingConfig(
             "interactive",
             true,
@@ -38,7 +115,9 @@ public record HearthConfig(
             128,
             1200,
             12,
-            true
+            true,
+            true,
+            8
         );
 
         public FishingConfig validated() {
@@ -52,7 +131,9 @@ public record HearthConfig(
                 clampInt(pondScanMaxBlocks, 16, 256),
                 clampInt(pondCycleTicks, 100, 24000),
                 clampInt(aquariumMaxVisualFish, 2, 24),
-                enableCrateUnboxingRitual
+                enableCrateUnboxingRitual,
+                enableBlindBoxPity,
+                clampInt(blindBoxPityThreshold, 3, 25)
             );
         }
 
@@ -172,15 +253,28 @@ public record HearthConfig(
         }
     }
 
-    /** Fermentation Keg, cheese aging, Kettle tea steeping, Tipsy potency, and Copper Cup pouring settings. */
+    /** Fermentation Keg, cellar vintage aging, cheese aging, Kettle steeping, Tipsy, and Copper Cup settings. */
     public record BrewingConfig(
         float kegFermentSpeedMultiplier,
         float cheeseAgingChance,
         boolean enableTipsyEffect,
         float kettleBrewSpeedMultiplier,
-        boolean enableCopperCupPouring
+        boolean enableCopperCupPouring,
+        boolean enableCellarVintageAging,
+        float cellarAgingSpeedMultiplier
     ) {
-        public static final BrewingConfig DEFAULTS = new BrewingConfig(1.0F, 0.08F, true, 1.0F, true);
+        /** Backward-compatible 5-argument constructor defaulting cellar vintage aging. */
+        public BrewingConfig(
+            float kegFermentSpeedMultiplier,
+            float cheeseAgingChance,
+            boolean enableTipsyEffect,
+            float kettleBrewSpeedMultiplier,
+            boolean enableCopperCupPouring
+        ) {
+            this(kegFermentSpeedMultiplier, cheeseAgingChance, enableTipsyEffect, kettleBrewSpeedMultiplier, enableCopperCupPouring, true, 1.0F);
+        }
+
+        public static final BrewingConfig DEFAULTS = new BrewingConfig(1.0F, 0.08F, true, 1.0F, true, true, 1.0F);
 
         public BrewingConfig validated() {
             return new BrewingConfig(
@@ -188,22 +282,45 @@ public record HearthConfig(
                 clamp01(cheeseAgingChance, DEFAULTS.cheeseAgingChance),
                 enableTipsyEffect,
                 clamp(kettleBrewSpeedMultiplier, 0.1F, 10.0F, DEFAULTS.kettleBrewSpeedMultiplier),
-                enableCopperCupPouring
+                enableCopperCupPouring,
+                enableCellarVintageAging,
+                clamp(cellarAgingSpeedMultiplier, 0.1F, 10.0F, DEFAULTS.cellarAgingSpeedMultiplier)
             );
         }
     }
 
-    /** Culinary behaviors including vanilla soup buffs, sneak-placed pies, and 3D table plating. */
+    /** Culinary behaviors including vanilla soup buffs, sneak-placed pies, 3D table plating, and Table Banquet Synergy. */
     public record CulinaryConfig(
         boolean enableVanillaSoupEffects,
         boolean enablePumpkinPieSneakPlace,
         boolean enableFoodTablePlating,
-        boolean enableDirectEatFromTable
+        boolean enableDirectEatFromTable,
+        boolean enableTableBanquetSynergy,
+        int banquetMinCategories,
+        int banquetShareRadius
     ) {
-        public static final CulinaryConfig DEFAULTS = new CulinaryConfig(true, true, true, true);
+        /** Backward-compatible 4-argument constructor defaulting banquet synergy settings. */
+        public CulinaryConfig(
+            boolean enableVanillaSoupEffects,
+            boolean enablePumpkinPieSneakPlace,
+            boolean enableFoodTablePlating,
+            boolean enableDirectEatFromTable
+        ) {
+            this(enableVanillaSoupEffects, enablePumpkinPieSneakPlace, enableFoodTablePlating, enableDirectEatFromTable, true, 3, 6);
+        }
+
+        public static final CulinaryConfig DEFAULTS = new CulinaryConfig(true, true, true, true, true, 3, 6);
 
         public CulinaryConfig validated() {
-            return this;
+            return new CulinaryConfig(
+                enableVanillaSoupEffects,
+                enablePumpkinPieSneakPlace,
+                enableFoodTablePlating,
+                enableDirectEatFromTable,
+                enableTableBanquetSynergy,
+                clampInt(banquetMinCategories, 2, 5),
+                clampInt(banquetShareRadius, 0, 16)
+            );
         }
     }
 
@@ -228,19 +345,30 @@ public record HearthConfig(
         }
     }
 
-    /** Client-side tooltip enrichment and first/third-person consumption motion controls. */
+    /** Client-side tooltip enrichment, dynamic pot broth rendering, and consumption motion controls. */
     public record ClientVisualConfig(
         boolean enableFoodEffectTooltips,
         boolean enableEatingAnimations,
-        float eatingAnimationIntensity
+        float eatingAnimationIntensity,
+        boolean enableDynamicPotBroth
     ) {
-        public static final ClientVisualConfig DEFAULTS = new ClientVisualConfig(true, true, 1.0F);
+        /** Backward-compatible 3-argument constructor defaulting dynamic pot broth to enabled. */
+        public ClientVisualConfig(
+            boolean enableFoodEffectTooltips,
+            boolean enableEatingAnimations,
+            float eatingAnimationIntensity
+        ) {
+            this(enableFoodEffectTooltips, enableEatingAnimations, eatingAnimationIntensity, true);
+        }
+
+        public static final ClientVisualConfig DEFAULTS = new ClientVisualConfig(true, true, 1.0F, true);
 
         public ClientVisualConfig validated() {
             return new ClientVisualConfig(
                 enableFoodEffectTooltips,
                 enableEatingAnimations,
-                clamp(eatingAnimationIntensity, 0.0F, 2.0F, DEFAULTS.eatingAnimationIntensity)
+                clamp(eatingAnimationIntensity, 0.0F, 2.0F, DEFAULTS.eatingAnimationIntensity),
+                enableDynamicPotBroth
             );
         }
     }
@@ -254,7 +382,8 @@ public record HearthConfig(
         CulinaryConfig.DEFAULTS,
         TasteJournalConfig.DEFAULTS,
         ClientVisualConfig.DEFAULTS,
-        FishingConfig.DEFAULTS
+        FishingConfig.DEFAULTS,
+        ScenarioEffectsConfig.DEFAULTS
     );
 
     /** Returns a sanitized copy filling null sections and clamping all numeric values into safe bounds. */
@@ -267,48 +396,54 @@ public record HearthConfig(
             (culinary == null ? CulinaryConfig.DEFAULTS : culinary).validated(),
             (tasteJournal == null ? TasteJournalConfig.DEFAULTS : tasteJournal).validated(),
             (visuals == null ? ClientVisualConfig.DEFAULTS : visuals).validated(),
-            (fishing == null ? FishingConfig.DEFAULTS : fishing).validated()
+            (fishing == null ? FishingConfig.DEFAULTS : fishing).validated(),
+            (scenarioEffects == null ? ScenarioEffectsConfig.DEFAULTS : scenarioEffects).validated()
         );
     }
 
     /** Returns a copy with updated world section. */
     public HearthConfig withWorld(WorldConfig next) {
-        return new HearthConfig(next, farming, cooking, brewing, culinary, tasteJournal, visuals, fishing).validated();
+        return new HearthConfig(next, farming, cooking, brewing, culinary, tasteJournal, visuals, fishing, scenarioEffects).validated();
     }
 
     /** Returns a copy with updated farming section. */
     public HearthConfig withFarming(FarmingConfig next) {
-        return new HearthConfig(world, next, cooking, brewing, culinary, tasteJournal, visuals, fishing).validated();
+        return new HearthConfig(world, next, cooking, brewing, culinary, tasteJournal, visuals, fishing, scenarioEffects).validated();
     }
 
     /** Returns a copy with updated cooking section. */
     public HearthConfig withCooking(CookingConfig next) {
-        return new HearthConfig(world, farming, next, brewing, culinary, tasteJournal, visuals, fishing).validated();
+        return new HearthConfig(world, farming, next, brewing, culinary, tasteJournal, visuals, fishing, scenarioEffects).validated();
     }
 
     /** Returns a copy with updated brewing section. */
     public HearthConfig withBrewing(BrewingConfig next) {
-        return new HearthConfig(world, farming, cooking, next, culinary, tasteJournal, visuals, fishing).validated();
+        return new HearthConfig(world, farming, cooking, next, culinary, tasteJournal, visuals, fishing, scenarioEffects).validated();
     }
 
     /** Returns a copy with updated culinary section. */
     public HearthConfig withCulinary(CulinaryConfig next) {
-        return new HearthConfig(world, farming, cooking, brewing, next, tasteJournal, visuals, fishing).validated();
+        return new HearthConfig(world, farming, cooking, brewing, next, tasteJournal, visuals, fishing, scenarioEffects).validated();
     }
 
     /** Returns a copy with updated Taste Journal section. */
     public HearthConfig withTasteJournal(TasteJournalConfig next) {
-        return new HearthConfig(world, farming, cooking, brewing, culinary, next, visuals, fishing).validated();
+        return new HearthConfig(world, farming, cooking, brewing, culinary, next, visuals, fishing, scenarioEffects).validated();
     }
 
     /** Returns a copy with updated client visuals section. */
     public HearthConfig withVisuals(ClientVisualConfig next) {
-        return new HearthConfig(world, farming, cooking, brewing, culinary, tasteJournal, next, fishing).validated();
+        return new HearthConfig(world, farming, cooking, brewing, culinary, tasteJournal, next, fishing, scenarioEffects).validated();
     }
 
     /** Returns a copy with updated fishing and private fishery section. */
     public HearthConfig withFishing(FishingConfig next) {
-        return new HearthConfig(world, farming, cooking, brewing, culinary, tasteJournal, visuals, next).validated();
+        return new HearthConfig(world, farming, cooking, brewing, culinary, tasteJournal, visuals, next, scenarioEffects).validated();
+    }
+
+    /** Returns a copy with updated scenario status effects section. */
+    public HearthConfig withScenarioEffects(ScenarioEffectsConfig next) {
+        return new HearthConfig(world, farming, cooking, brewing, culinary, tasteJournal, visuals, fishing, next).validated();
     }
 
     /** Returns a copy overriding cooking speed multiplier while preserving all other settings. */

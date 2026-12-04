@@ -1,5 +1,7 @@
 package io.github.richasy.hearthharvest.content.workstation;
 
+import io.github.richasy.hearthharvest.api.culinary.CulinaryFoodMetadata;
+import io.github.richasy.hearthharvest.api.culinary.CulinaryRegistry;
 import io.github.richasy.hearthharvest.api.event.CulinaryEvents;
 import io.github.richasy.hearthharvest.api.thermal.ThermalSample;
 import io.github.richasy.hearthharvest.api.thermal.ThermalTier;
@@ -9,6 +11,7 @@ import io.github.richasy.hearthharvest.content.recipe.CookingPotRecipe;
 import io.github.richasy.hearthharvest.content.recipe.CookingPotRecipeInput;
 import io.github.richasy.hearthharvest.content.recipe.HearthRecipes;
 import io.github.richasy.hearthharvest.content.sound.HearthSounds;
+import io.github.richasy.hearthharvest.core.BrothColorCalculator;
 import io.github.richasy.hearthharvest.core.ThermalCalculator;
 import io.github.richasy.hearthharvest.core.WorkstationInteractionMath;
 import net.minecraft.core.BlockPos;
@@ -68,6 +71,8 @@ public final class CookingPotBlockEntity extends AbstractProcessingWorkstationBl
 
     private ItemStack requiredContainer = ItemStack.EMPTY;
     private long lastStirGameTime = -100L;
+    private int syncedBrothColorRgb = -1;
+    private int syncedProgressDecile = 0;
 
     private final ContainerData dataAccess = new ContainerData() {
         @Override
@@ -149,6 +154,44 @@ public final class CookingPotBlockEntity extends AbstractProcessingWorkstationBl
         return processTime > 0 && isHeated();
     }
 
+    /** Returns true when either raw ingredients or finished meal portions occupy the pot. */
+    public boolean hasBrothContents() {
+        return !activeMealStack().isEmpty() || hasAnyInput();
+    }
+
+    /** Returns the visible cooked meal stack occupying either the simmering meal slot or ready output slot. */
+    public ItemStack activeMealStack() {
+        ItemStack meal = items.get(MEAL_SLOT);
+        return !meal.isEmpty() ? meal : items.get(OUTPUT_SLOT);
+    }
+
+    /** Returns normalized cooking progress in {@code [0, 1]} (synced cleanly to clients in 10% bands). */
+    public float getCookProgressRatio() {
+        if (processTimeTotal > 0 && processTime > 0) {
+            return Math.max(0.0F, Math.min(1.0F, processTime / (float) processTimeTotal));
+        }
+        return Math.max(0.0F, Math.min(1.0F, syncedProgressDecile / 10.0F));
+    }
+
+    /** Resolves the live broth tint & alpha for the 26.3 BER and aromatic steam particles. */
+    public BrothColorCalculator.BrothVisual resolveBrothVisual() {
+        ItemStack meal = activeMealStack();
+        boolean hasMeal = !meal.isEmpty();
+        int targetRgb = syncedBrothColorRgb;
+        if (hasMeal) {
+            targetRgb = CulinaryRegistry.resolve(meal)
+                .map(CulinaryFoodMetadata::accentColorRgb)
+                .orElse(targetRgb >= 0 ? targetRgb : BrothColorCalculator.SAVORY_STOCK_RGB);
+        }
+        return BrothColorCalculator.resolveLiveBroth(
+            targetRgb,
+            hasMeal,
+            isActivelyCooking(),
+            getCookProgressRatio(),
+            hasAnyInput()
+        );
+    }
+
     public static ItemStack getMealFromItem(ItemStack potStack) {
         ItemContainerContents contents = potStack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
         NonNullList<ItemStack> temp = NonNullList.withSize(2, ItemStack.EMPTY);
@@ -189,11 +232,13 @@ public final class CookingPotBlockEntity extends AbstractProcessingWorkstationBl
         boolean visualSync = false;
         ThermalSample thermal = pot.sampleThermal();
         boolean heated = thermal.isHeated();
+        int nextBrothRgb = pot.resolveServerBrothTargetRgb(null);
 
         if (heated && pot.hasAnyInput()) {
             Optional<RecipeHolder<CookingPotRecipe>> matched = pot.findMatchingRecipe(serverLevel);
             if (matched.isPresent() && pot.canAcceptMeal(matched.get().value())) {
                 CookingPotRecipe recipe = matched.get().value();
+                nextBrothRgb = pot.resolveServerBrothTargetRgb(recipe);
                 int targetTime = ThermalCalculator.computeCookTicks(
                     recipe.cookingTime(),
                     thermal.effectiveTier(),
@@ -205,6 +250,7 @@ public final class CookingPotBlockEntity extends AbstractProcessingWorkstationBl
                 if (pot.processTime >= pot.processTimeTotal) {
                     pot.finishCooking(serverLevel, recipe);
                     pot.processTime = 0;
+                    nextBrothRgb = pot.resolveServerBrothTargetRgb(null);
                     visualSync = true;
                 }
                 dirty = true;
@@ -220,6 +266,16 @@ public final class CookingPotBlockEntity extends AbstractProcessingWorkstationBl
         if (pot.tryPlateMealToOutputSlot()) {
             dirty = true;
             visualSync = true;
+            nextBrothRgb = pot.resolveServerBrothTargetRgb(null);
+        }
+
+        int nextDecile = pot.processTime > 0 && pot.processTimeTotal > 0
+            ? Math.min(10, (pot.processTime * 10) / pot.processTimeTotal)
+            : 0;
+        if (nextBrothRgb != pot.syncedBrothColorRgb || nextDecile != pot.syncedProgressDecile) {
+            pot.syncedBrothColorRgb = nextBrothRgb;
+            pot.syncedProgressDecile = nextDecile;
+            visualSync = true;
         }
 
         if (visualSync) {
@@ -227,6 +283,24 @@ public final class CookingPotBlockEntity extends AbstractProcessingWorkstationBl
         } else if (dirty) {
             pot.setChanged();
         }
+    }
+
+    private int resolveServerBrothTargetRgb(@Nullable CookingPotRecipe matchedRecipe) {
+        ItemStack meal = activeMealStack();
+        if (!meal.isEmpty()) {
+            return CulinaryRegistry.resolve(meal)
+                .map(CulinaryFoodMetadata::accentColorRgb)
+                .orElse(BrothColorCalculator.SAVORY_STOCK_RGB);
+        }
+        if (matchedRecipe != null) {
+            ItemStack preview = matchedRecipe.resultTemplate().create();
+            if (!preview.isEmpty()) {
+                return CulinaryRegistry.resolve(preview)
+                    .map(CulinaryFoodMetadata::accentColorRgb)
+                    .orElse(BrothColorCalculator.SAVORY_STOCK_RGB);
+            }
+        }
+        return hasAnyInput() ? BrothColorCalculator.SAVORY_STOCK_RGB : -1;
     }
 
     /**
@@ -423,6 +497,8 @@ public final class CookingPotBlockEntity extends AbstractProcessingWorkstationBl
     @Override
     public void clearContent() {
         requiredContainer = ItemStack.EMPTY;
+        syncedBrothColorRgb = -1;
+        syncedProgressDecile = 0;
         super.clearContent();
     }
 
@@ -496,6 +572,8 @@ public final class CookingPotBlockEntity extends AbstractProcessingWorkstationBl
         super.loadAdditional(input);
         loadWorkstationBase(input, CookingPotRecipe.DEFAULT_COOKING_TIME);
         requiredContainer = input.read("Container", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        syncedBrothColorRgb = input.getIntOr("BrothColor", -1);
+        syncedProgressDecile = input.getIntOr("BrothDecile", 0);
     }
 
     @Override
@@ -504,6 +582,12 @@ public final class CookingPotBlockEntity extends AbstractProcessingWorkstationBl
         saveWorkstationBase(output);
         if (!requiredContainer.isEmpty()) {
             output.store("Container", ItemStack.CODEC, requiredContainer);
+        }
+        if (syncedBrothColorRgb >= 0) {
+            output.putInt("BrothColor", syncedBrothColorRgb);
+        }
+        if (syncedProgressDecile > 0) {
+            output.putInt("BrothDecile", syncedProgressDecile);
         }
     }
 }

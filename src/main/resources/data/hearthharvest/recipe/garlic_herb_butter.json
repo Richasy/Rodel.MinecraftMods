@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:garlic",
+    "hearthharvest:milk_bottle",
+    "hearthharvest:cabbage_leaf",
+    "minecraft:glass_bottle"
+  ],
+  "result": {
+    "id": "hearthharvest:garlic_herb_butter",
+    "count": 1
+  }
+}

@@ -90,6 +90,10 @@ public final class HearthComponents {
     public static DataComponentType<List<FishRecord>> KEEPNET_FISH;
     /** Target species and minimum grade encoded on a Seasonal Catch Order slip ("species|grade"). */
     public static DataComponentType<String> ORDER_TARGET;
+    /** Optional cellar aging maturity tier ("aged" or "reserve"; absent means fresh). */
+    public static DataComponentType<String> VINTAGE_TIER;
+    /** Optional tabletop seasoning drizzle attached to plated or crafted dishes. */
+    public static DataComponentType<String> SEASONING;
 
     private HearthComponents() {}
 
@@ -145,6 +149,22 @@ public final class HearthComponents {
         ORDER_TARGET = Registry.register(
             BuiltInRegistries.DATA_COMPONENT_TYPE,
             HearthHarvestApi.id("order_target"),
+            DataComponentType.<String>builder()
+                .persistent(Codec.STRING)
+                .networkSynchronized(ByteBufCodecs.STRING_UTF8)
+                .build()
+        );
+        VINTAGE_TIER = Registry.register(
+            BuiltInRegistries.DATA_COMPONENT_TYPE,
+            HearthHarvestApi.id("vintage_tier"),
+            DataComponentType.<String>builder()
+                .persistent(Codec.STRING)
+                .networkSynchronized(ByteBufCodecs.STRING_UTF8)
+                .build()
+        );
+        SEASONING = Registry.register(
+            BuiltInRegistries.DATA_COMPONENT_TYPE,
+            HearthHarvestApi.id("seasoning"),
             DataComponentType.<String>builder()
                 .persistent(Codec.STRING)
                 .networkSynchronized(ByteBufCodecs.STRING_UTF8)

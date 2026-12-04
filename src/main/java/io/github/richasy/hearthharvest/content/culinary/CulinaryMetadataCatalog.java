@@ -8,6 +8,8 @@ import io.github.richasy.hearthharvest.api.culinary.FoodSpecialEffect;
 import io.github.richasy.hearthharvest.api.culinary.PlatingForm;
 import io.github.richasy.hearthharvest.content.effect.HearthEffects;
 import io.github.richasy.hearthharvest.content.registry.HearthItems;
+import net.minecraft.core.Holder;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
@@ -196,7 +198,7 @@ public final class CulinaryMetadataCatalog {
         drink(HearthItems.BLACK_TEA, FoodSpecialEffect.SOBER_TIPSY, 0x8F4226);
         drink(HearthItems.ROSE_HIP_TEA, FoodSpecialEffect.SOBER_TIPSY, 0xC94B5A);
         cupDrink(HearthItems.COFFEE, FoodSpecialEffect.SOBER_TIPSY, 0x5A3520);
-        cupDrink(HearthItems.CHORUS_FRUIT_MILK_TEA, FoodSpecialEffect.SOBER_TIPSY, 0xB88AD9);
+        cupDrinkWithEffect(HearthItems.CHORUS_FRUIT_MILK_TEA, FoodSpecialEffect.SOBER_TIPSY, 0xB88AD9, HearthEffects.VOID_GRACE, HearthFoods.MEDIUM_DURATION, 0);
 
         // Phase 2 · Portable Copper Cup soup carrier
         CulinaryRegistry.register(
@@ -209,25 +211,25 @@ public final class CulinaryMetadataCatalog {
         // Phase 2 · Aged cheese, subterranean & tri-dimensional cuisine
         handheld(HearthItems.FLAXEN_CHEESE_WEDGE, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.SNACK);
         handheld(HearthItems.SCARLET_CHEESE_WEDGE, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.SNACK);
-        plate(HearthItems.CHEESY_PASTA, CulinaryCategory.PLATED_MEAL, 0xE6BD4E);
+        plateWithEffect(HearthItems.CHEESY_PASTA, CulinaryCategory.PLATED_MEAL, 0xE6BD4E, HearthEffects.ARTISAN_REACH, HearthFoods.MEDIUM_DURATION, 0);
 
         handheld(HearthItems.BAKED_CAVE_CARROT, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.SNACK);
         bowl(HearthItems.CAVE_SOUP, CulinaryCategory.SOUP_AND_STEW, 0xC9A86B);
-        bowl(HearthItems.WEIRD_CAVIAR, CulinaryCategory.SOUP_AND_STEW, 0x7A8C84);
+        bowlWithEffect(HearthItems.WEIRD_CAVIAR, CulinaryCategory.SOUP_AND_STEW, 0x7A8C84, HearthEffects.ANGLER_INSTINCT, HearthFoods.SHORT_DURATION, 0);
 
         handheld(HearthItems.COOKED_HOGLIN_LOIN, ConsumeMotionStyle.STANDARD_EAT, CulinaryCategory.SNACK);
-        bowl(HearthItems.SPICY_HOGLIN_STEW, CulinaryCategory.SOUP_AND_STEW, 0xBA3B27);
-        plate(HearthItems.STRIDER_WITH_FUNGUS, CulinaryCategory.PLATED_MEAL, 0xA8425B);
+        bowlWithEffect(HearthItems.SPICY_HOGLIN_STEW, CulinaryCategory.SOUP_AND_STEW, 0xBA3B27, HearthEffects.HEARTH_WARMTH, HearthFoods.MEDIUM_DURATION, 0);
+        plateWithEffect(HearthItems.STRIDER_WITH_FUNGUS, CulinaryCategory.PLATED_MEAL, 0xA8425B, HearthEffects.HEARTH_WARMTH, HearthFoods.MEDIUM_DURATION, 0);
 
         handheld(HearthItems.COOKED_CRAB, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.SNACK);
         handheld(HearthItems.COOKED_SHRIMP, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.SNACK);
         handheld(HearthItems.CLAM_MEAT, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.SNACK);
-        plate(HearthItems.CRAB_CAKES, CulinaryCategory.PLATED_MEAL, 0xD97D45);
-        bowl(HearthItems.SEAFOOD_GUMBO, CulinaryCategory.SOUP_AND_STEW, 0xC45633);
+        plateWithEffect(HearthItems.CRAB_CAKES, CulinaryCategory.PLATED_MEAL, 0xD97D45, HearthEffects.SEA_STRIDE, HearthFoods.SHORT_DURATION, 0);
+        bowlWithEffect(HearthItems.SEAFOOD_GUMBO, CulinaryCategory.SOUP_AND_STEW, 0xC45633, HearthEffects.SEA_STRIDE, HearthFoods.MEDIUM_DURATION, 0);
 
         handheld(HearthItems.ROASTED_SHULKER_MEAT, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.SNACK);
-        bowl(HearthItems.ENDER_CONGEE, CulinaryCategory.SOUP_AND_STEW, 0xA67BC4);
-        bowl(HearthItems.DRAGON_BREATH_STEW, CulinaryCategory.FEAST_PORTION, 0xB84CE0);
+        bowlWithEffect(HearthItems.ENDER_CONGEE, CulinaryCategory.SOUP_AND_STEW, 0xA67BC4, HearthEffects.VOID_GRACE, HearthFoods.MEDIUM_DURATION, 0);
+        bowlWithEffect(HearthItems.DRAGON_BREATH_STEW, CulinaryCategory.FEAST_PORTION, 0xB84CE0, HearthEffects.VOID_GRACE, HearthFoods.LONG_DURATION, 0);
 
         // Phase 2 raw ingredients (edible & animated, excluded from Taste Journal milestones)
         rawIngredient(HearthItems.CAVE_CARROT, PlatingForm.NONE);
@@ -241,12 +243,12 @@ public final class CulinaryMetadataCatalog {
 
         // Phase 3 · Cooking Pot mains, soups & jellies
         bowl(HearthItems.CORN_CHOWDER, CulinaryCategory.SOUP_AND_STEW, 0xF0CA5E);
-        bowl(HearthItems.MAPO_TOFU, CulinaryCategory.SOUP_AND_STEW, 0xC93822);
+        bowlWithEffect(HearthItems.MAPO_TOFU, CulinaryCategory.SOUP_AND_STEW, 0xC93822, HearthEffects.HEARTH_WARMTH, HearthFoods.SHORT_DURATION, 0);
         bowl(HearthItems.MISO_TOFU_SOUP, CulinaryCategory.SOUP_AND_STEW, 0xD9AE6B);
         plate(HearthItems.TERIYAKI_TOFU_RICE, CulinaryCategory.PLATED_MEAL, 0x9C582B);
         plate(HearthItems.STUFFED_BELL_PEPPER, CulinaryCategory.PLATED_MEAL, 0xD94E2E);
         bowl(HearthItems.SWEET_POTATO_STEW, CulinaryCategory.SOUP_AND_STEW, 0xD97B38);
-        plate(HearthItems.GARLIC_CREAM_PASTA, CulinaryCategory.PLATED_MEAL, 0xEDE0B8);
+        plateWithEffect(HearthItems.GARLIC_CREAM_PASTA, CulinaryCategory.PLATED_MEAL, 0xEDE0B8, HearthEffects.ARTISAN_REACH, HearthFoods.SHORT_DURATION, 0);
         bowl(HearthItems.GARLIC_MUSHROOM_STEW, CulinaryCategory.SOUP_AND_STEW, 0x8F684A);
         plate(HearthItems.PEACH_BRAISED_CHICKEN, CulinaryCategory.PLATED_MEAL, 0xE69260);
         CulinaryRegistry.register(
@@ -289,14 +291,14 @@ public final class CulinaryMetadataCatalog {
         drink(HearthItems.RED_WINE, FoodSpecialEffect.TIPSY_MILD, 0x8A1F38);
         drink(HearthItems.WHITE_WINE, FoodSpecialEffect.TIPSY_MILD, 0xE6DB91);
         drink(HearthItems.PEACH_WINE, FoodSpecialEffect.TIPSY_MILD, 0xF0A678);
-        drink(HearthItems.HONEY_LEMON_TEA, FoodSpecialEffect.SOBER_TIPSY, 0xF0D24B);
+        drinkWithEffect(HearthItems.HONEY_LEMON_TEA, FoodSpecialEffect.SOBER_TIPSY, 0xF0D24B, HearthEffects.ARTISAN_REACH, HearthFoods.SHORT_DURATION, 0);
         cupDrink(HearthItems.WARM_SOY_MILK, FoodSpecialEffect.SOBER_TIPSY, 0xF4EBD6);
         drink(HearthItems.STRAWBERRY_FRUIT_TEA, FoodSpecialEffect.SOBER_TIPSY, 0xE64E6B);
-        drink(HearthItems.PEACH_OOLONG_TEA, FoodSpecialEffect.SOBER_TIPSY, 0xE8A068);
+        drinkWithEffect(HearthItems.PEACH_OOLONG_TEA, FoodSpecialEffect.SOBER_TIPSY, 0xE8A068, HearthEffects.ARTISAN_REACH, HearthFoods.MEDIUM_DURATION, 0);
 
         handheld(HearthItems.STRAWBERRY_CREAM_PIE_SLICE, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.DESSERT);
         handheld(HearthItems.SWEET_POTATO_PIE_SLICE, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.DESSERT);
-        plate(HearthItems.ORCHARD_HARVEST_FEAST, CulinaryCategory.FEAST_PORTION, 0xED9B58);
+        plateWithEffect(HearthItems.ORCHARD_HARVEST_FEAST, CulinaryCategory.FEAST_PORTION, 0xED9B58, HearthEffects.ARTISAN_REACH, HearthFoods.LONG_DURATION, 0);
 
         // Phase 3 raw produce & prep ingredients (edible & animated, excluded from Taste Journal milestones)
         rawIngredient(HearthItems.CORN, PlatingForm.HANDHELD);
@@ -312,42 +314,45 @@ public final class CulinaryMetadataCatalog {
         rawIngredient(HearthItems.TOFU, PlatingForm.NONE);
 
         // Phase 4 (v0.5.0) · Seafood & Tri-Realm Culinary Metadata
-        plate(HearthItems.LEMON_BUTTER_SNAPPER, CulinaryCategory.PLATED_MEAL, 0xE6A548);
+        plateWithEffect(HearthItems.LEMON_BUTTER_SNAPPER, CulinaryCategory.PLATED_MEAL, 0xE6A548, HearthEffects.SEA_STRIDE, HearthFoods.SHORT_DURATION, 0);
         bowl(HearthItems.UNAGI_DON, CulinaryCategory.PLATED_MEAL, 0x8F4D2A);
         plate(HearthItems.SEA_URCHIN_PASTA, CulinaryCategory.PLATED_MEAL, 0xE8B84A);
         plate(HearthItems.GARLIC_BUTTER_SHRIMP, CulinaryCategory.PLATED_MEAL, 0xE67E52);
         bowl(HearthItems.SWAMP_CATFISH_CHOWDER, CulinaryCategory.SOUP_AND_STEW, 0xB5A66E);
-        bowl(HearthItems.SPICY_MAGMA_FISH_SOUP, CulinaryCategory.SOUP_AND_STEW, 0xD94524);
+        bowlWithEffect(HearthItems.SPICY_MAGMA_FISH_SOUP, CulinaryCategory.SOUP_AND_STEW, 0xD94524, HearthEffects.HEARTH_WARMTH, HearthFoods.LONG_DURATION, 0);
         CulinaryRegistry.register(
             HearthItems.FISH_OCHAZUKE,
             CulinaryFoodMetadata.builder(PlatingForm.BOWL, ConsumeMotionStyle.HEARTY_BOWL, CulinaryCategory.SOUP_AND_STEW)
                 .specialEffect(FoodSpecialEffect.SOBER_TIPSY)
+                .bonusEffect(HearthEffects.ANGLER_INSTINCT, HearthFoods.SHORT_DURATION, 0)
                 .accentColor(0x94BF68)
                 .build()
         );
-        plate(HearthItems.CHORUS_SASHIMI_PLATE, CulinaryCategory.PLATED_MEAL, 0xB86CE6);
-        handheld(HearthItems.CAVIAR_TOAST, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.HANDHELD);
+        plateWithEffect(HearthItems.CHORUS_SASHIMI_PLATE, CulinaryCategory.PLATED_MEAL, 0xB86CE6, HearthEffects.VOID_GRACE, HearthFoods.SHORT_DURATION, 0);
+        handheldWithEffect(HearthItems.CAVIAR_TOAST, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.HANDHELD, HearthEffects.ANGLER_INSTINCT, HearthFoods.SHORT_DURATION, 0, 0xD9A43B);
         handheld(HearthItems.GRILLED_SEAFOOD_SKEWER, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.HANDHELD);
-        cupDrink(HearthItems.GLACIAL_BERRY_FIZZ, FoodSpecialEffect.SOBER_TIPSY, 0x5EE8FF);
+        cupDrinkWithEffect(HearthItems.GLACIAL_BERRY_FIZZ, FoodSpecialEffect.SOBER_TIPSY, 0x5EE8FF, HearthEffects.SEA_STRIDE, HearthFoods.MEDIUM_DURATION, 0);
         CulinaryRegistry.register(
             HearthItems.VOID_JELLY_PARFAIT,
             CulinaryFoodMetadata.builder(PlatingForm.CUP, ConsumeMotionStyle.CUP_SIP, CulinaryCategory.DESSERT)
+                .bonusEffect(HearthEffects.VOID_GRACE, HearthFoods.MEDIUM_DURATION, 0)
                 .accentColor(0xA65EFF)
                 .build()
         );
-        bowl(HearthItems.TUNA_SASHIMI_BOWL, CulinaryCategory.PLATED_MEAL, 0xC9474A);
-        plate(HearthItems.HARBOR_SEAFOOD_PLATTER, CulinaryCategory.FEAST_PORTION, 0xE8824B);
-        handheld(HearthItems.GOLDEN_ROE_QUICHE_SLICE, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.DESSERT);
+        bowlWithEffect(HearthItems.TUNA_SASHIMI_BOWL, CulinaryCategory.PLATED_MEAL, 0xC9474A, HearthEffects.SEA_STRIDE, HearthFoods.MEDIUM_DURATION, 0);
+        plateWithEffect(HearthItems.HARBOR_SEAFOOD_PLATTER, CulinaryCategory.FEAST_PORTION, 0xE8824B, HearthEffects.ANGLER_INSTINCT, HearthFoods.LONG_DURATION, 0);
+        handheldWithEffect(HearthItems.GOLDEN_ROE_QUICHE_SLICE, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.DESSERT, HearthEffects.ANGLER_INSTINCT, HearthFoods.MEDIUM_DURATION, 0, 0xE8B84A);
         CulinaryRegistry.register(
             HearthItems.AGED_CAVIAR,
             CulinaryFoodMetadata.builder(PlatingForm.BOTTLE, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.SNACK)
+                .bonusEffect(HearthEffects.ANGLER_INSTINCT, HearthFoods.MEDIUM_DURATION, 0)
                 .accentColor(0xD9A43B)
                 .build()
         );
         handheld(HearthItems.COOKED_WHITE_FISH_FILLET, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.SNACK);
         handheld(HearthItems.COOKED_FATTY_FISH_FILLET, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.SNACK);
         handheld(HearthItems.GRILLED_EEL, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.SNACK);
-        handheld(HearthItems.SEARED_MAGMA_FISH, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.SNACK);
+        handheldWithEffect(HearthItems.SEARED_MAGMA_FISH, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.SNACK, HearthEffects.HEARTH_WARMTH, HearthFoods.SHORT_DURATION, 0, 0xE8632C);
         handheld(HearthItems.CHILLED_VOID_SASHIMI, ConsumeMotionStyle.CRISP_BITE, CulinaryCategory.SNACK);
 
         // Raw v0.5.0 fish & fillets (edible & animated, excluded from Taste Journal milestones)
@@ -375,11 +380,33 @@ public final class CulinaryMetadataCatalog {
         );
     }
 
+    private static void cupDrinkWithEffect(Item item, FoodSpecialEffect specialEffect, int accentRgb, Holder<MobEffect> effect, int duration, int amplifier) {
+        CulinaryRegistry.register(
+            item,
+            CulinaryFoodMetadata.builder(PlatingForm.CUP, ConsumeMotionStyle.CUP_SIP, CulinaryCategory.DRINK)
+                .specialEffect(specialEffect)
+                .bonusEffect(effect, duration, amplifier)
+                .accentColor(accentRgb)
+                .build()
+        );
+    }
+
     private static void drink(Item item, FoodSpecialEffect specialEffect, int accentRgb) {
         CulinaryRegistry.register(
             item,
             CulinaryFoodMetadata.builder(PlatingForm.BOTTLE, ConsumeMotionStyle.BOTTLE_DRINK, CulinaryCategory.DRINK)
                 .specialEffect(specialEffect)
+                .accentColor(accentRgb)
+                .build()
+        );
+    }
+
+    private static void drinkWithEffect(Item item, FoodSpecialEffect specialEffect, int accentRgb, Holder<MobEffect> effect, int duration, int amplifier) {
+        CulinaryRegistry.register(
+            item,
+            CulinaryFoodMetadata.builder(PlatingForm.BOTTLE, ConsumeMotionStyle.BOTTLE_DRINK, CulinaryCategory.DRINK)
+                .specialEffect(specialEffect)
+                .bonusEffect(effect, duration, amplifier)
                 .accentColor(accentRgb)
                 .build()
         );
@@ -394,6 +421,16 @@ public final class CulinaryMetadataCatalog {
         );
     }
 
+    private static void bowlWithEffect(Item item, CulinaryCategory category, int accentRgb, Holder<MobEffect> effect, int duration, int amplifier) {
+        CulinaryRegistry.register(
+            item,
+            CulinaryFoodMetadata.builder(PlatingForm.BOWL, ConsumeMotionStyle.HEARTY_BOWL, category)
+                .bonusEffect(effect, duration, amplifier)
+                .accentColor(accentRgb)
+                .build()
+        );
+    }
+
     private static void plate(Item item, CulinaryCategory category, int accentRgb) {
         CulinaryRegistry.register(
             item,
@@ -403,10 +440,30 @@ public final class CulinaryMetadataCatalog {
         );
     }
 
+    private static void plateWithEffect(Item item, CulinaryCategory category, int accentRgb, Holder<MobEffect> effect, int duration, int amplifier) {
+        CulinaryRegistry.register(
+            item,
+            CulinaryFoodMetadata.builder(PlatingForm.PLATE, ConsumeMotionStyle.HEARTY_BOWL, category)
+                .bonusEffect(effect, duration, amplifier)
+                .accentColor(accentRgb)
+                .build()
+        );
+    }
+
     private static void handheld(Item item, ConsumeMotionStyle motion, CulinaryCategory category) {
         CulinaryRegistry.register(
             item,
             CulinaryFoodMetadata.builder(PlatingForm.HANDHELD, motion, category).build()
+        );
+    }
+
+    private static void handheldWithEffect(Item item, ConsumeMotionStyle motion, CulinaryCategory category, Holder<MobEffect> effect, int duration, int amplifier, int accentRgb) {
+        CulinaryRegistry.register(
+            item,
+            CulinaryFoodMetadata.builder(PlatingForm.HANDHELD, motion, category)
+                .bonusEffect(effect, duration, amplifier)
+                .accentColor(accentRgb)
+                .build()
         );
     }
 

@@ -12,9 +12,11 @@ import io.github.richasy.hearthharvest.api.fishing.FluidMedium;
 import io.github.richasy.hearthharvest.api.fishing.RodTackleSpec;
 import io.github.richasy.hearthharvest.config.HearthConfig;
 import io.github.richasy.hearthharvest.config.HearthConfigLoader;
+import io.github.richasy.hearthharvest.content.effect.HearthEffects;
 import io.github.richasy.hearthharvest.core.FishingLootCalculator;
 import io.github.richasy.hearthharvest.core.ItemDelivery;
 import io.github.richasy.hearthharvest.core.ReelTensionCalculator;
+import io.github.richasy.hearthharvest.core.ScenarioEffectCalculator;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -209,9 +211,22 @@ public final class FishingSessionManager {
         );
 
         HearthConfig.FishingConfig cfg = HearthConfigLoader.current().fishing();
+        float anglerVariantBonus = 0.0F;
+        float anglerZoneBonus = 0.0F;
+        if (HearthEffects.ANGLER_INSTINCT != null
+            && ScenarioEffectCalculator.isEffectEnabled(HearthConfigLoader.current().scenarioEffects(), ScenarioEffectCalculator.KEY_ANGLER_INSTINCT)) {
+            var inst = player.getEffect(HearthEffects.ANGLER_INSTINCT);
+            if (inst != null) {
+                anglerVariantBonus = ScenarioEffectCalculator.anglerInstinctRareVariantBonus(inst.getAmplifier());
+                anglerZoneBonus = ScenarioEffectCalculator.anglerInstinctSweetZoneBonus(inst.getAmplifier());
+            }
+        }
         FishingLootCalculator.CatchOutcome outcome = FishingLootCalculator.rollCatch(
             ctx,
-            cfg.rareVariantBaseChance(),
+            AnglerJournalService.effectiveVariantChanceForPlayer(
+                player,
+                Math.min(0.65F, cfg.rareVariantBaseChance() + anglerVariantBonus)
+            ),
             cfg.treasureBubbleChance(),
             level.getRandom().nextFloat(),
             level.getRandom().nextFloat(),
@@ -241,7 +256,8 @@ public final class FishingSessionManager {
             species,
             tackle,
             outcome.hasTreasureBubble(),
-            level.getRandom().nextFloat()
+            level.getRandom().nextFloat(),
+            anglerZoneBonus
         );
         ActiveReelSession session = new ActiveReelSession(
             player.getUUID(),
@@ -367,6 +383,7 @@ public final class FishingSessionManager {
         }
 
         boolean newRecordOrSpecies = AnglerJournalService.recordCatch(player, record);
+        AnglerJournalService.recordCatchVariantPity(player, record.variant());
         if (finalGrade == FishGrade.TROPHY || record.variant().isRare() || newRecordOrSpecies) {
             BlindBoxRarity toastRarity = record.variant().isRare()
                 ? BlindBoxRarity.LEGENDARY
@@ -428,7 +445,7 @@ public final class FishingSessionManager {
             case VOID -> VOID_DREDGE_HAUL;
             case WATER -> OVERWORLD_DREDGE_HAUL;
         };
-        String haulId = pool[level.getRandom().nextInt(pool.length)];
+        String haulId = AnglerJournalService.pickDredgeHaulForPlayer(player, List.of(pool), level.getRandom().nextFloat());
         ItemStack haul = FishingItemHelper.itemStack(haulId, 1);
         if (!haul.isEmpty()) {
             launchRewardTowardPlayer(level, hookPos, player, haul.copy());

@@ -53,11 +53,23 @@ public final class ReelTensionCalculator {
         boolean hasTreasure,
         float initialSeed01
     ) {
+        return createInitial(species, tackle, hasTreasure, initialSeed01, 0.0F);
+    }
+
+    /** Creates the initial reeling state for a hooked fish with optional extra sweet-zone bonus (e.g. Angler's Instinct). */
+    public static ReelState createInitial(
+        FishSpeciesDef species,
+        RodTackleSpec tackle,
+        boolean hasTreasure,
+        float initialSeed01,
+        float extraSweetZoneBonus
+    ) {
         int difficulty = species == null ? 1 : Math.max(1, Math.min(5, species.difficulty()));
         RodTackleSpec safeTackle = tackle == null ? RodTackleSpec.EMPTY : tackle;
         float seed = clampUnit(initialSeed01);
+        float safeExtra = Float.isFinite(extraSweetZoneBonus) ? Math.max(0.0F, extraSweetZoneBonus) : 0.0F;
 
-        float barWidth = clamp(0.28F - (difficulty - 1) * 0.025F + safeTackle.sweetZoneWidthBonus(), 0.16F, 0.48F);
+        float barWidth = clamp(0.28F - (difficulty - 1) * 0.025F + safeTackle.sweetZoneWidthBonus() + safeExtra, 0.16F, 0.54F);
         float fishPos = 0.35F + seed * 0.30F;
         float treasurePos = hasTreasure ? (seed < 0.5F ? 0.72F + seed * 0.18F : 0.12F + (seed - 0.5F) * 0.22F) : 0.5F;
 

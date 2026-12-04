@@ -25,7 +25,7 @@ public final class ConsumableFoodItem extends Item {
     @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         if (!level.isClientSide()) {
-            CulinaryConsumptionService.applySpecialEffect(entity, specialEffect);
+            CulinaryConsumptionService.applySpecialEffect(entity, specialEffect, stack);
         }
         return super.finishUsingItem(stack, level, entity);
     }

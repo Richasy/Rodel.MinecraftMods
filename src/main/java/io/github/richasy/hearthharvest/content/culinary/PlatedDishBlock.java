@@ -1,15 +1,21 @@
 package io.github.richasy.hearthharvest.content.culinary;
 
 import io.github.richasy.hearthharvest.api.culinary.PlatingForm;
+import io.github.richasy.hearthharvest.api.culinary.TabletopSeasoning;
 import io.github.richasy.hearthharvest.api.workstation.ServingContainerRegistry;
 import io.github.richasy.hearthharvest.config.HearthConfigLoader;
+import io.github.richasy.hearthharvest.content.recipe.FoodSeasoningRecipe;
 import io.github.richasy.hearthharvest.core.ItemDelivery;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -20,6 +26,7 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -150,6 +157,36 @@ public final class PlatedDishBlock extends BaseEntityBlock implements SimpleWate
         if (!(level.getBlockEntity(pos) instanceof PlatedDishBlockEntity dish)) {
             return InteractionResult.PASS;
         }
+        TabletopSeasoning seasoning = FoodSeasoningRecipe.resolveSeasoning(stack);
+        if (seasoning != null && dish.tryApplySeasoning(seasoning)) {
+            if (!level.isClientSide()) {
+                if (!player.getAbilities().instabuild) {
+                    stack.shrink(1);
+                    ItemDelivery.giveOrDrop(player, new ItemStack(Items.GLASS_BOTTLE));
+                }
+                level.playSound(null, pos, SoundEvents.HONEY_DRINK.value(), SoundSource.BLOCKS, 0.75F, 1.25F);
+                if (level instanceof ServerLevel serverLevel) {
+                    serverLevel.sendParticles(
+                        new DustParticleOptions(seasoning.accentRgb(), 0.85F),
+                        pos.getX() + 0.5,
+                        pos.getY() + 0.25,
+                        pos.getZ() + 0.5,
+                        10,
+                        0.18,
+                        0.08,
+                        0.18,
+                        0.02
+                    );
+                }
+                if (player instanceof ServerPlayer serverPlayer) {
+                    serverPlayer.sendOverlayMessage(Component.translatable(
+                        "hearthharvest.seasoning.applied",
+                        Component.translatable(seasoning.translationKey())
+                    ).withStyle(ChatFormatting.GOLD));
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (player.isShiftKeyDown() && !stack.isEmpty() && dish.tryAddMatchingPortion(stack, !player.getAbilities().instabuild)) {
             if (!level.isClientSide()) {
                 level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.75F, 1.1F);
@@ -157,6 +194,19 @@ public final class PlatedDishBlock extends BaseEntityBlock implements SimpleWate
             return InteractionResult.SUCCESS;
         }
         return InteractionResult.TRY_WITH_EMPTY_HAND;
+    }
+
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (random.nextFloat() < 0.14F && level.getBlockEntity(pos) instanceof PlatedDishBlockEntity dish && !dish.isEmpty()) {
+            TabletopSeasoning seasoning = CulinaryConsumptionService.readSeasoning(dish.getStoredFood());
+            if (seasoning != null) {
+                double x = pos.getX() + 0.35 + random.nextDouble() * 0.30;
+                double y = pos.getY() + 0.22;
+                double z = pos.getZ() + 0.35 + random.nextDouble() * 0.30;
+                level.addParticle(new DustParticleOptions(seasoning.accentRgb(), 0.55F), x, y, z, 0.0, 0.015, 0.0);
+            }
+        }
     }
 
     @Override
@@ -218,6 +268,9 @@ public final class PlatedDishBlock extends BaseEntityBlock implements SimpleWate
                 }
             }
             CulinaryConsumptionService.handleFoodConsumed(level, player, single, true);
+            if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+                TableBanquetService.triggerBanquetOnTableEat(serverLevel, pos, serverPlayer, single);
+            }
 
             if (!player.getAbilities().instabuild) {
                 ServingContainerRegistry.emptyContainerFor(single).ifPresent(empty -> ItemDelivery.giveOrDrop(player, empty));
