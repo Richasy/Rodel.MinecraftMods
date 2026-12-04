@@ -126,8 +126,11 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
         } else if (iconOnly) {
             w = Math.max(36f, iconSize + 24f);
         } else {
-            float textW = measurer.measureWidth(label, FontRole.UI_BOLD, fontSize);
-            float contentW = textW
+            float textW = Math.max(
+                measurer.measureWidth(label, FontRole.UI_BOLD, fontSize),
+                measurer.measureWidth(label, FontRole.UI_SEMIBOLD, fontSize)
+            );
+            float contentW = (float) Math.ceil(textW) + 2f
                 + (leadingIcon != null ? iconSize + 10f : 0f)
                 + (trailingIcon != null ? 14f + 10f : 0f);
             w = contentW + horizontalPadding * 2f;

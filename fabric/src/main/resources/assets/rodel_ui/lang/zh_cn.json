@@ -40,6 +40,7 @@
   "rodel_ui.settings.controls.tab.general": "常规控制与鼠标",
   "rodel_ui.settings.controls.tab.keybinds": "按键绑定",
   "rodel_ui.settings.keybinds.all": "全部",
+  "rodel_ui.settings.keybinds.filter_placeholder": "筛选按键或键位…",
   "rodel_ui.settings.keybinds.conflicts.title": "检测到按键冲突",
   "rodel_ui.settings.keybinds.conflicts.desc": "共检测到 %d 项按键绑定冲突，请重新绑定或重置按键。",
   "rodel_ui.settings.keybinds.conflict_tooltip": "与以下操作冲突：%s",

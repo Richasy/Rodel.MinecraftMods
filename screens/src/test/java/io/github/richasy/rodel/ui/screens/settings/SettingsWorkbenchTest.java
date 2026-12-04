@@ -584,6 +584,12 @@ final class SettingsWorkbenchTest {
         }
         @SuppressWarnings("unchecked")
         TabStrip<String> tabs = assertInstanceOf(TabStrip.class, ui.findById("settings-controls-tabs"));
+        UiNode<?> headerTitle = ui.findById("settings-section-title");
+        assertNotNull(headerTitle);
+        assertEquals(stagePane.bounds().x(), headerTitle.bounds().x(), 0.5f,
+            "Section header title must align flush left with stagePane");
+        assertEquals(stagePane.bounds().x(), tabs.children().getFirst().bounds().x(), 0.5f,
+            "First Controls tab must align flush left with section header and cards");
         ui.focus(tabs);
         assertTrue(ui.keyDown(KeyCode.RIGHT, 0));
         assertEquals(SettingsWorkbenchState.CONTROLS_TAB_KEYBINDS, state.controlsSubTab().get());
@@ -594,6 +600,19 @@ final class SettingsWorkbenchTest {
             canvas.clear();
             ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
         }
+
+        // Key Binds toolbar stays strictly single-row with searchable category ComboBox + local filter + Reset button.
+        UiNode<?> kbToolbar = ui.findById("settings-keybind-toolbar");
+        UiNode<?> kbCombo = ui.findById("settings-keybind-category-combo");
+        UiNode<?> kbFilter = ui.findById("settings-keybind-filter");
+        UiNode<?> kbReset = ui.findById("settings-keybind-reset-all");
+        assertNotNull(kbToolbar);
+        assertNotNull(kbCombo);
+        assertNotNull(kbFilter);
+        assertNotNull(kbReset);
+        assertEquals(34f, kbToolbar.bounds().height(), 1f, "Key Binds toolbar must stay a compact single 34px row");
+        assertEquals(stagePane.bounds().x(), kbToolbar.bounds().x(), 0.5f, "Key Binds toolbar must align flush left");
+
         long keybindRowKeyboardIcons = canvas.commands().stream()
             .filter(DrawCommand.Icon.class::isInstance)
             .map(DrawCommand.Icon.class::cast)

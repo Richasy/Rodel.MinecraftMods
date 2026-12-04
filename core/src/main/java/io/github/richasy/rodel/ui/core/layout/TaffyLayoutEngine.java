@@ -148,7 +148,11 @@ public final class TaffyLayoutEngine {
                             available.height.isDefinite()
                         );
                         Size2f measured = node.measureIntrinsic(knownSize, constraint, measurer);
-                        return new dev.vfyjxf.taffy.geometry.FloatSize(measured.width(), measured.height());
+                        // Round up to whole pixels so Taffy's layout pixel-grid snapping never shaves
+                        // fractional width off intrinsic text widgets and triggers phantom ellipsis.
+                        float cw = Float.isFinite(measured.width()) ? (float) Math.ceil(measured.width()) : measured.width();
+                        float ch = Float.isFinite(measured.height()) ? (float) Math.ceil(measured.height()) : measured.height();
+                        return new dev.vfyjxf.taffy.geometry.FloatSize(cw, ch);
                     }
                 );
             } else {

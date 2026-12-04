@@ -56,6 +56,7 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
     private @Nullable T selectedId;
     private float fontSize = 13.5f;
     private float iconSize = 15f;
+    private boolean flushStart;
     private @Nullable Consumer<T> onSelect;
 
     public TabStrip(List<Tab<T>> tabs, @Nullable T initialSelection) {
@@ -66,6 +67,13 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
         gap(4f);
         this.selectedId = initialSelection;
         tabs(tabs);
+    }
+
+    public TabStrip<T> flushStart(boolean flushStart) {
+        this.flushStart = flushStart;
+        gap(flushStart ? 24f : 4f);
+        markLayoutDirty();
+        return this;
     }
 
     public List<Tab<T>> tabs() {
@@ -244,12 +252,19 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
         @Override
         public Size2f measureIntrinsic(Size2f known, LayoutConstraint constraint, TextMeasurer measurer) {
             Tab<T> tab = tab();
-            float textW = measurer.measureWidth(tab.label(), FontRole.UI_BOLD, fontSize);
+            float textW = Math.max(
+                measurer.measureWidth(tab.label(), FontRole.UI_BOLD, fontSize),
+                measurer.measureWidth(tab.label(), FontRole.UI_SEMIBOLD, fontSize)
+            );
             float iconW = tab.icon() != null ? iconSize + 7f : 0f;
             float badgeW = (tab.badgeText() != null && !tab.badgeText().isBlank())
-                ? measurer.measureWidth(tab.badgeText(), FontRole.UI_SEMIBOLD, 10.5f) + 16f
+                ? measurer.measureWidth(tab.badgeText(), FontRole.UI_SEMIBOLD, 10.5f) + 18f
                 : 0f;
-            float w = known.hasWidth() ? known.width() : Math.max(64f, iconW + textW + badgeW + 28f);
+            float padX = flushStart ? 0f : 14f;
+            float minW = flushStart ? 32f : 64f;
+            float w = known.hasWidth()
+                ? known.width()
+                : Math.max(minW, (float) Math.ceil(iconW + textW + badgeW) + padX * 2f + 2f);
             float h = known.hasHeight() ? known.height() : 38f;
             return new Size2f(w, h);
         }
@@ -289,7 +304,7 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
             float hT = hoverAnim.value();
             Rect r = bounds();
 
-            if (hT > 0.01f) {
+            if (hT > 0.01f && !flushStart) {
                 int wash = theme.isHighContrast()
                     ? theme.surfaceHover()
                     : ColorUtil.withAlpha(theme.surfaceHover(), hT * 0.55f);
@@ -306,7 +321,8 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
             }
 
             FontRole role = selected ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;
-            float cx = r.x() + 14f;
+            float padX = flushStart ? 0f : 14f;
+            float cx = r.x() + padX;
             float cy = r.y() + (r.height() - 2f) * 0.5f;
 
             if (tab.icon() != null) {
@@ -315,20 +331,26 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
                 cx += iconSize + 7f;
             }
 
+            String badge = tab.badgeText();
+            float badgeReserve = 0f;
+            float bw = 0f;
+            float bFont = 10.5f;
+            if (badge != null && !badge.isBlank()) {
+                bw = ctx.textMeasurer().measureWidth(badge, FontRole.UI_SEMIBOLD, bFont) + 10f;
+                badgeReserve = bw + 8f;
+            }
+
             float lineH = ctx.textMeasurer().lineHeight(role, fontSize);
             float textW = ctx.textMeasurer().measureWidth(tab.label(), role, fontSize);
-            float maxTextW = Math.max(0f, r.right() - 14f - cx);
+            float maxTextW = Math.max(0f, r.right() - padX - badgeReserve - cx);
             canvas.text(tab.label(), cx, cy - lineH * 0.5f, maxTextW, role, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
             if (isHovered() && !tab.label().isBlank() && textW > maxTextW + 0.5f) {
                 ctx.requestTooltip(new TooltipRequest(tab.label(), transformedBounds()));
             }
 
-            String badge = tab.badgeText();
             if (badge != null && !badge.isBlank()) {
-                float bFont = 10.5f;
-                float bw = ctx.textMeasurer().measureWidth(badge, FontRole.UI_SEMIBOLD, bFont) + 10f;
                 float bh = 18f;
-                float bx = Math.min(r.right() - 10f - bw, cx + textW + 7f);
+                float bx = Math.min(r.right() - padX - bw, cx + Math.min(textW, maxTextW) + 7f);
                 if (bx > cx + 8f) {
                     int bBg = ColorUtil.withAlpha(theme.surfaceHover(), 0.72f);
                     canvas.surface(new Rect(bx, cy - bh * 0.5f, bw, bh), 0f, bBg, bBg, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
@@ -337,12 +359,17 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
                 }
             }
 
-            // Active 2.5px bottom underline strictly on selected == true tab.
+            // Active 2.5px bottom underline strictly on selected == true tab (flush 90-degree edge).
             if (selected) {
                 int underlineCol = theme.isHighContrast() ? theme.focus() : theme.primary();
-                float inset = 6f;
-                Rect bar = new Rect(r.x() + inset, r.bottom() - 2.5f, Math.max(8f, r.width() - inset * 2f), 2.5f);
+                Rect bar = new Rect(r.x(), r.bottom() - 2.5f, Math.max(8f, r.width()), 2.5f);
                 canvas.surface(bar, 0f, underlineCol, underlineCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            } else if (flushStart && hT > 0.02f) {
+                int hoverBar = theme.isHighContrast()
+                    ? theme.edge()
+                    : ColorUtil.withAlpha(theme.muted(), hT * 0.45f);
+                Rect bar = new Rect(r.x(), r.bottom() - 2f, Math.max(8f, r.width()), 2f);
+                canvas.surface(bar, 0f, hoverBar, hoverBar, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             }
         }
     }

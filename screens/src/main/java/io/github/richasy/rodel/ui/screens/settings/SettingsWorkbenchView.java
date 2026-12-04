@@ -132,66 +132,77 @@ public final class SettingsWorkbenchView {
         )
             .id("settings-keybind-conflicts")
             .closable(false)
-            .margin(8f, 0f, 8f, 0f)
             .action(strings.keybindResetAll(), state::invokeResetAllKeybinds);
         keybindConflictBar.visible(false);
 
         BevelButton resetAllKeybindsBtn = Ui.criticalButton(strings.keybindResetAll())
             .id("settings-keybind-reset-all")
+            .flat(true)
             .leadingIcon(IconId.RESET)
             .fontSize(12.5f)
-            .height(32f)
+            .height(34f)
             .horizontalPadding(12f)
+            .shrink(0f)
             .enabled(state.hasAnyModifiedKeybind())
             .onClick(state::invokeResetAllKeybinds);
 
-        Box keybindFilterPills = Ui.row()
-            .id("settings-keybind-filter-pills")
-            .grow(1f)
-            .minWidth(0f)
-            .gap(6f)
-            .wrap()
-            .alignItems(FlexAlign.CENTER);
-
-        Map<String, BevelButton> keybindFilterButtons = new LinkedHashMap<>();
         Runnable[] syncVisibilityRef = new Runnable[1];
 
-        BevelButton allCatBtn = createFilterPill(
+        List<ComboBox.Item<String>> keybindCategoryItems = new ArrayList<>(keybindCategories.size() + 1);
+        keybindCategoryItems.add(ComboBox.Item.of(
             SettingsWorkbenchState.KEYBIND_CATEGORY_ALL,
             strings.keybindAllCategories(),
-            state,
-            () -> {
+            String.valueOf(state.keybinds().size()),
+            null
+        ));
+        for (Map.Entry<String, String> cat : keybindCategories.entrySet()) {
+            int count = groupedKeybinds.getOrDefault(cat.getKey(), List.of()).size();
+            keybindCategoryItems.add(ComboBox.Item.of(
+                cat.getKey(),
+                cat.getValue(),
+                String.valueOf(count),
+                null
+            ));
+        }
+
+        ComboBox<String> keybindCategoryCombo = Ui.comboBox(
+            keybindCategoryItems,
+            state.keybindCategoryFilter().get()
+        )
+            .id("settings-keybind-category-combo")
+            .searchPlaceholder(strings.comboFilterPlaceholder())
+            .searchable(keybindCategoryItems.size() > 6)
+            .width(compact ? 184f : 248f)
+            .height(34f)
+            .shrink(0f)
+            .onChange(catId -> {
+                state.keybindCategoryFilter().set(catId);
                 if (syncVisibilityRef[0] != null) {
                     syncVisibilityRef[0].run();
                 }
-            }
-        );
-        keybindFilterButtons.put(SettingsWorkbenchState.KEYBIND_CATEGORY_ALL, allCatBtn);
-        keybindFilterPills.add(allCatBtn);
+            });
 
-        for (Map.Entry<String, String> cat : keybindCategories.entrySet()) {
-            BevelButton pill = createFilterPill(
-                cat.getKey(),
-                cat.getValue(),
-                state,
-                () -> {
-                    if (syncVisibilityRef[0] != null) {
-                        syncVisibilityRef[0].run();
-                    }
+        TextInput keybindFilterInput = Ui.searchBox(strings.keybindFilterPlaceholder())
+            .id("settings-keybind-filter")
+            .frosted(true)
+            .text(state.keybindFilterQuery().get())
+            .grow(1f)
+            .minWidth(110f)
+            .height(34f)
+            .onChange(q -> {
+                state.keybindFilterQuery().set(q);
+                if (syncVisibilityRef[0] != null) {
+                    syncVisibilityRef[0].run();
                 }
-            );
-            keybindFilterButtons.put(cat.getKey(), pill);
-            keybindFilterPills.add(pill);
-        }
+            });
 
         Box keybindToolbar = Ui.row()
             .id("settings-keybind-toolbar")
             .widthPercent(1f)
             .shrink(0f)
-            .padding(8f, 0f, 8f, 0f)
-            .gap(12f)
+            .gap(10f)
             .alignItems(FlexAlign.CENTER)
-            .children(keybindFilterPills, resetAllKeybindsBtn);
+            .children(keybindCategoryCombo, keybindFilterInput, resetAllKeybindsBtn);
 
         List<KeybindGroupEntry> keybindGroups = new ArrayList<>();
         Box keybindsContainer = Ui.column()
@@ -323,6 +334,7 @@ public final class SettingsWorkbenchView {
             state.controlsSubTab().get()
         )
             .id("settings-controls-tabs")
+            .flushStart(true)
             .onSelect(tab -> {
                 state.controlsSubTab().set(tab);
                 if (contentScrollRef[0] != null) {
@@ -333,13 +345,13 @@ public final class SettingsWorkbenchView {
                 }
             });
 
-        SectionRule stageHeaderRule = new SectionRule(8f, 0f, 0.72f);
+        SectionRule stageHeaderRule = new SectionRule(0f, 0f, 0.72f);
 
         Box stageHeaderText = Ui.column()
             .id("settings-section-header")
             .widthPercent(1f)
             .shrink(0f)
-            .padding(8f, 0f, 8f, compact ? 10f : 14f)
+            .padding(0f, 0f, 0f, compact ? 10f : 14f)
             .gap(4f)
             .children(stageEyebrow, sectionHeaderTitle, sectionHeaderSubtitle, restartBannerWrap);
 
@@ -542,11 +554,9 @@ public final class SettingsWorkbenchView {
             restartBanner.visible(showRestart);
             restartBannerWrap.visible(showRestart);
 
-            // Keybind filter pills active styling
+            // Keybind category selector and reset state
             String activeKbCat = state.keybindCategoryFilter().get();
-            for (Map.Entry<String, BevelButton> e : keybindFilterButtons.entrySet()) {
-                e.getValue().role(e.getKey().equals(activeKbCat) ? BevelButton.Role.ACCENT : BevelButton.Role.SUBTLE);
-            }
+            keybindCategoryCombo.select(activeKbCat);
             resetAllKeybindsBtn.enabled(state.hasAnyModifiedKeybind());
 
             int conflicts = Math.max(0, lastConflictCount[0]);
@@ -668,15 +678,24 @@ public final class SettingsWorkbenchView {
                     keybindConflictBar.message(strings.formatKeybindConflictsMessage(conflicts));
                     keybindConflictBar.visible(conflicts > 0);
                     boolean showAllKb = SettingsWorkbenchState.KEYBIND_CATEGORY_ALL.equals(activeKbCat);
+                    String kbFilter = state.keybindFilterQuery().get().trim().toLowerCase(Locale.ROOT);
+                    int visibleKeybinds = 0;
                     for (KeybindGroupEntry group : keybindGroups) {
-                        boolean showGroup = showAllKb || group.categoryId().equals(activeKbCat);
+                        boolean catMatch = showAllKb || group.categoryId().equals(activeKbCat);
+                        int groupVisible = 0;
                         for (IndexedKeybindRow row : group.rows()) {
-                            row.row().visible(showGroup);
-                            row.row().highlighted(false);
+                            boolean match = catMatch && (kbFilter.isEmpty() || row.model().matchesQuery(kbFilter));
+                            row.row().visible(match);
+                            row.row().highlighted(!kbFilter.isEmpty() && match);
+                            if (match) {
+                                groupVisible++;
+                                visibleKeybinds++;
+                            }
                         }
                         group.section().categoryTag(null);
-                        group.section().visible(showGroup);
+                        group.section().visible(groupVisible > 0);
                     }
+                    searchEmpty.visible(visibleKeybinds == 0 && !kbFilter.isEmpty());
                 }
 
                 // Language section
@@ -709,6 +728,8 @@ public final class SettingsWorkbenchView {
         searchEmpty.action(strings.clearSearchLabel(), () -> {
             globalSearch.clear();
             state.searchQuery().set("");
+            keybindFilterInput.clear();
+            state.keybindFilterQuery().set("");
             contentScroll.setScrollY(0f);
             syncVisibility.run();
         });
@@ -963,26 +984,6 @@ public final class SettingsWorkbenchView {
         return row;
     }
 
-    private static BevelButton createFilterPill(
-        String categoryId,
-        String label,
-        SettingsWorkbenchState state,
-        Runnable onChanged
-    ) {
-        boolean active = categoryId.equals(state.keybindCategoryFilter().get());
-        return Ui.button(label)
-            .id("settings-keybind-filter-" + sanitizeId(categoryId))
-            .role(active ? BevelButton.Role.ACCENT : BevelButton.Role.SUBTLE)
-            .flat(true)
-            .fontSize(12.5f)
-            .height(30f)
-            .horizontalPadding(12f)
-            .onClick(() -> {
-                state.keybindCategoryFilter().set(categoryId);
-                onChanged.run();
-            });
-    }
-
     private static List<NavRail.Item<SettingsCategory>> buildNavItems(SettingsStrings strings, int conflictCount) {
         List<NavRail.Item<SettingsCategory>> items = new ArrayList<>(SettingsCategory.values().length);
         for (SettingsCategory cat : SettingsCategory.values()) {
@@ -1111,7 +1112,7 @@ public final class SettingsWorkbenchView {
             Box headerRow = new Box()
                 .row()
                 .widthPercent(1f)
-                .padding(2f, 0f, 2f, 8f)
+                .padding(0f, 0f, 0f, 8f)
                 .gap(12f)
                 .alignItems(FlexAlign.CENTER)
                 .justifyContent(Justify.SPACE_BETWEEN)

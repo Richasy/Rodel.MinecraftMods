@@ -40,6 +40,7 @@
   "rodel_ui.settings.controls.tab.general": "Controls & Mouse",
   "rodel_ui.settings.controls.tab.keybinds": "Key Binds",
   "rodel_ui.settings.keybinds.all": "All",
+  "rodel_ui.settings.keybinds.filter_placeholder": "Filter keys or actions…",
   "rodel_ui.settings.keybinds.conflicts.title": "Keybind Conflicts Detected",
   "rodel_ui.settings.keybinds.conflicts.desc": "%d conflicting key bindings detected — rebind or reset to resolve.",
   "rodel_ui.settings.keybinds.conflict_tooltip": "Conflicts with: %s",

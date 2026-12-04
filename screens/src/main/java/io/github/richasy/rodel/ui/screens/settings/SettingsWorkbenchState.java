@@ -28,6 +28,7 @@ public final class SettingsWorkbenchState {
     private final Signal<ThemeMode> themeMode;
     private final Signal<String> controlsSubTab = new Signal<>(CONTROLS_TAB_GENERAL);
     private final Signal<String> keybindCategoryFilter = new Signal<>(KEYBIND_CATEGORY_ALL);
+    private final Signal<String> keybindFilterQuery = new Signal<>("");
     private final Signal<String> languageFilterQuery = new Signal<>("");
 
     private final List<SettingItemModel> items;
@@ -159,6 +160,10 @@ public final class SettingsWorkbenchState {
 
     public Signal<String> keybindCategoryFilter() {
         return keybindCategoryFilter;
+    }
+
+    public Signal<String> keybindFilterQuery() {
+        return keybindFilterQuery;
     }
 
     public Signal<String> languageFilterQuery() {

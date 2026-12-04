@@ -622,8 +622,8 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
     }
 
     private void buildControlItems(List<SettingItemModel> items, Options opts, Runnable notifyChange) {
-        String mouseGroup = tr("options.mouse_settings");
-        String gameplayGroup = tr("controls.title");
+        String mouseGroup = cleanCaption(tr("options.mouse_settings"));
+        String gameplayGroup = cleanCaption(tr("controls.title"));
 
         items.add(OptionInstanceAdapter.adapt("controls_sensitivity", SettingsCategory.CONTROLS, mouseGroup, null,
             opts.sensitivity(), true, null, null, "mouse sensitivity aim dpi", notifyChange));
@@ -661,7 +661,7 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
     }
 
     private void buildLanguageItems(List<SettingItemModel> items, Options opts, Runnable notifyChange) {
-        String fontGroup = tr("options.font.title");
+        String fontGroup = cleanCaption(tr("options.font.title"));
         items.add(OptionInstanceAdapter.adapt("lang_force_unicode", SettingsCategory.LANGUAGE, fontGroup, null,
             opts.forceUnicodeFont(), true, null, null, "force unicode font text", notifyChange));
         items.add(OptionInstanceAdapter.adapt("lang_japanese_glyphs", SettingsCategory.LANGUAGE, fontGroup, null,
@@ -759,8 +759,8 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
     }
 
     private void buildOnlineAndSkinItems(List<SettingItemModel> items, Options opts, Runnable notifyChange) {
-        String skinGroup = tr("options.skinCustomisation.title");
-        String onlineGroup = tr("options.online.title");
+        String skinGroup = cleanCaption(tr("options.skinCustomisation.title"));
+        String onlineGroup = cleanCaption(tr("options.online.title"));
 
         items.add(OptionInstanceAdapter.adapt("skin_main_hand", SettingsCategory.ONLINE_SKIN, skinGroup, null,
             opts.mainHand(), true, null, null, "main hand left right arm", notifyChange));
@@ -1128,6 +1128,7 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
             tr("rodel_ui.settings.controls.tab.general"),
             tr("rodel_ui.settings.controls.tab.keybinds"),
             tr("rodel_ui.settings.keybinds.all"),
+            tr("rodel_ui.settings.keybinds.filter_placeholder"),
             tr("rodel_ui.settings.keybinds.conflicts.title"),
             tr("rodel_ui.settings.keybinds.conflicts.desc"),
             tr("controls.resetAll"),
