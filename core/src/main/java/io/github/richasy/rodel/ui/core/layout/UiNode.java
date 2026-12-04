@@ -522,18 +522,92 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
      * Returns this node's layout bounds shifted by all ancestor visual transform offsets.
      */
     public Rect transformedBounds() {
-        float dx = 0f;
-        float dy = 0f;
-        UiNode<?> cur = this;
-        while (cur != null) {
-            dx += cur.visual.offsetX();
-            dy += cur.visual.offsetY();
-            cur = cur.parent;
-        }
+        float dx = totalVisualOffsetX();
+        float dy = totalVisualOffsetY();
         if (dx == 0f && dy == 0f) {
             return bounds;
         }
         return new Rect(bounds.x() + dx, bounds.y() + dy, bounds.width(), bounds.height());
+    }
+
+    private float totalVisualOffsetX() {
+        float dx = 0f;
+        UiNode<?> cur = this;
+        while (cur != null) {
+            dx += cur.visual.offsetX();
+            cur = cur.parent;
+        }
+        return dx;
+    }
+
+    private float totalVisualOffsetY() {
+        float dy = 0f;
+        UiNode<?> cur = this;
+        while (cur != null) {
+            dy += cur.visual.offsetY();
+            cur = cur.parent;
+        }
+        return dy;
+    }
+
+    /**
+     * Converts the screen-space pointer X coordinate into this node's local render coordinate space
+     * (matching {@link #bounds()} across ancestor transform offsets).
+     */
+    protected float toLocalPointerX(UiContext ctx) {
+        return ctx.pointerX() - totalVisualOffsetX();
+    }
+
+    /**
+     * Converts the screen-space pointer Y coordinate into this node's local render coordinate space
+     * (matching {@link #bounds()} across ancestor transform offsets).
+     */
+    protected float toLocalPointerY(UiContext ctx) {
+        return ctx.pointerY() - totalVisualOffsetY();
+    }
+
+    /**
+     * Returns {@code true} when an active modal overlay or a non-modal popup covering the pointer
+     * occludes this node.
+     */
+    protected boolean isBlockedByOverlay(UiContext ctx) {
+        if (!ctx.overlays().hasOverlays()) {
+            return false;
+        }
+        List<OverlayEntry> list = ctx.overlays().entries();
+        for (int i = list.size() - 1; i >= 0; i--) {
+            OverlayEntry entry = list.get(i);
+            if (isDescendantOf(entry.content())) {
+                return false;
+            }
+            if (entry.modal()) {
+                return true;
+            }
+            if (ctx.hasPointer() && entry.content().containsTransformedPoint(ctx.pointerX(), ctx.pointerY())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Fast O(1) AABB proximity test for Windows 10 Fluent Reveal Highlight illumination.
+     * Unconditionally disabled in High-Contrast mode, reduced-motion mode, or when occluded by an overlay.
+     */
+    protected boolean isWithinRevealRange(UiContext ctx, float radiusPx) {
+        if (radiusPx <= 0f || bounds.isEmpty() || !ctx.hasPointer() || ctx.theme().isHighContrast()) {
+            return false;
+        }
+        UiRoot r = root();
+        if (r != null && r.motion().isReducedMotion()) {
+            return false;
+        }
+        if (isBlockedByOverlay(ctx)) {
+            return false;
+        }
+        float localX = toLocalPointerX(ctx);
+        float localY = toLocalPointerY(ctx);
+        return bounds.outset(radiusPx).contains(localX, localY);
     }
 
     public @Nullable Rect textInputBounds() {

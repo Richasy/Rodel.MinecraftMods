@@ -984,6 +984,138 @@ final class DesktopWidgetsTest {
         assertEquals("Requires Vulkan", ui.activeTooltip().text());
     }
 
+    @Test
+    void fluentRevealIlluminatesHoveredCardAdjacentBordersAndSuppressesInHighContrastAndReducedMotion() {
+        SettingRow aboveCard = Ui.settingRow("Above Card").id("rev-above").cardStyle(true).control(Ui.toggle(true));
+        SettingRow hoveredCard = Ui.settingRow("Hovered Card").id("rev-hover").cardStyle(true).control(Ui.toggle(false));
+        SettingRow belowCard = Ui.settingRow("Below Card").id("rev-below").cardStyle(true).control(Ui.toggle(true));
+        SettingRow distantCard = Ui.settingRow("Distant Card").id("rev-far").cardStyle(true).control(Ui.toggle(false));
+        EditorialButton navBtn = Ui.editorialButton("Multiplayer")
+            .id("rev-nav-btn")
+            .variant(EditorialButton.Variant.TYPO_VERTICAL)
+            .icon(IconId.SERVER)
+            .width(240f)
+            .height(44f);
+
+        UiNode<?> stack = Ui.column()
+            .id("rev-stack")
+            .widthPercent(1f)
+            .gap(6f)
+            .children(
+                aboveCard,
+                hoveredCard,
+                belowCard,
+                Ui.box().widthPercent(1f).height(240f).shrink(0f),
+                distantCard,
+                navBtn
+            );
+        UiRoot ui = new UiRoot(Ui.column().fillSize().padding(16f).children(stack));
+        ui.setTheme(RodelThemes.DARK);
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 640f, 760f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        // Position pointer inside hoveredCard and advance hover spring across multiple frames.
+        float ptrX = hoveredCard.bounds().x() + 120f;
+        float ptrY = hoveredCard.bounds().y() + hoveredCard.bounds().height() * 0.5f;
+        ui.pointerMoved(ptrX, ptrY);
+        for (int i = 0; i < 16; i++) {
+            canvas.clear();
+            ui.render(canvas, 640f, 760f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        }
+
+        DrawCommand.Reveal hoveredRev = canvas.commands().stream()
+            .filter(DrawCommand.Reveal.class::isInstance)
+            .map(DrawCommand.Reveal.class::cast)
+            .filter(rev -> rev.bounds().equals(hoveredCard.bounds()))
+            .findFirst()
+            .orElse(null);
+        DrawCommand.Reveal aboveRev = canvas.commands().stream()
+            .filter(DrawCommand.Reveal.class::isInstance)
+            .map(DrawCommand.Reveal.class::cast)
+            .filter(rev -> rev.bounds().equals(aboveCard.bounds()))
+            .findFirst()
+            .orElse(null);
+        DrawCommand.Reveal belowRev = canvas.commands().stream()
+            .filter(DrawCommand.Reveal.class::isInstance)
+            .map(DrawCommand.Reveal.class::cast)
+            .filter(rev -> rev.bounds().equals(belowCard.bounds()))
+            .findFirst()
+            .orElse(null);
+        boolean distantHasReveal = canvas.commands().stream()
+            .filter(DrawCommand.Reveal.class::isInstance)
+            .map(DrawCommand.Reveal.class::cast)
+            .anyMatch(rev -> rev.bounds().equals(distantCard.bounds()));
+
+        assertNotNull(hoveredRev, "Hovered cardStyle SettingRow must emit DrawCommand.Reveal");
+        assertTrue(((hoveredRev.borderColor() >>> 24) & 0xFF) > 0, "Hovered card must have non-zero border light alpha");
+        assertTrue(((hoveredRev.fillColor() >>> 24) & 0xFF) > 0, "Hovered card must have non-zero interior spotlight alpha");
+
+        assertNotNull(aboveRev, "Adjacent card above within 150px must emit proximity DrawCommand.Reveal");
+        assertTrue(((aboveRev.borderColor() >>> 24) & 0xFF) > 0, "Adjacent card above must illuminate its border");
+        assertEquals(0, (aboveRev.fillColor() >>> 24) & 0xFF, "Un-hovered neighbor must NOT illuminate interior fill");
+
+        assertNotNull(belowRev, "Adjacent card below within 150px must emit proximity DrawCommand.Reveal");
+        assertTrue(((belowRev.borderColor() >>> 24) & 0xFF) > 0, "Adjacent card below must illuminate its border");
+        assertEquals(0, (belowRev.fillColor() >>> 24) & 0xFF, "Un-hovered neighbor must NOT illuminate interior fill");
+
+        assertFalse(distantHasReveal, "Distant card > 200px away must emit ZERO DrawCommand.Reveal commands");
+
+        // Ancestor visual transform offsets keep pointer coordinates strictly localized to card bounds.
+        stack.visual().offsetY(24f);
+        ui.pointerMoved(ptrX, ptrY + 24f);
+        canvas.clear();
+        ui.render(canvas, 640f, 760f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        DrawCommand.Reveal shiftedRev = canvas.commands().stream()
+            .filter(DrawCommand.Reveal.class::isInstance)
+            .map(DrawCommand.Reveal.class::cast)
+            .filter(rev -> rev.bounds().equals(hoveredCard.bounds()))
+            .findFirst()
+            .orElseThrow();
+        assertEquals(ptrY, shiftedRev.pointerY(), 0.01f, "Reveal pointerY must subtract ancestor visual offsetY");
+        stack.visual().offsetY(0f);
+
+        // EditorialButton TYPO_VERTICAL emits pressBloom click pulse when pressed.
+        float btnX = navBtn.bounds().x() + 40f;
+        float btnY = navBtn.bounds().y() + navBtn.bounds().height() * 0.5f;
+        ui.pointerMoved(btnX, btnY);
+        assertTrue(ui.pointerDown(btnX, btnY, 0));
+        canvas.clear();
+        ui.render(canvas, 640f, 760f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        DrawCommand.Reveal btnRev = canvas.commands().stream()
+            .filter(DrawCommand.Reveal.class::isInstance)
+            .map(DrawCommand.Reveal.class::cast)
+            .filter(rev -> rev.bounds().equals(navBtn.bounds()))
+            .findFirst()
+            .orElseThrow();
+        assertTrue(btnRev.pressBloom() > 0.5f, "Pressed EditorialButton must emit Reveal pressBloom pulse");
+        ui.pointerUp(btnX, btnY, 0);
+
+        // Modal overlay suppresses background Reveal illumination cleanly.
+        ui.pointerMoved(ptrX, ptrY);
+        ModalDialog modal = Ui.modalDialog("Modal").body(Ui.label("Blocking"));
+        modal.openOn(ui, "rev-modal", true, null);
+        canvas.clear();
+        ui.render(canvas, 640f, 760f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Reveal.class::isInstance),
+            "Background cards must emit ZERO Reveal while a modal overlay is active");
+        ui.overlays().dismiss("rev-modal");
+
+        // High-Contrast theme disables Reveal 100%.
+        ui.setTheme(RodelThemes.HIGH_CONTRAST);
+        canvas.clear();
+        ui.render(canvas, 640f, 760f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Reveal.class::isInstance),
+            "High-Contrast mode must emit ZERO DrawCommand.Reveal");
+
+        // Reduced-motion mode disables Reveal 100% even in DARK theme.
+        ui.setTheme(RodelThemes.DARK);
+        ui.motion().setReducedMotion(true);
+        canvas.clear();
+        ui.render(canvas, 640f, 760f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Reveal.class::isInstance),
+            "Reduced-motion mode must emit ZERO DrawCommand.Reveal");
+    }
+
     private static @Nullable BevelButton findButtonByLabel(UiNode<?> node, String label) {
         if (node instanceof BevelButton btn && label.equals(btn.label())) {
             return btn;

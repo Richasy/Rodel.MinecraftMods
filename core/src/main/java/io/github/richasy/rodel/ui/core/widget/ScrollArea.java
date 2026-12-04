@@ -270,7 +270,7 @@ public final class ScrollArea extends UiNode<ScrollArea> {
         Rect thumb = thumbRect(thumbW);
 
         if (!theme.isHighContrast() && hT > 0.02f) {
-            Rect track = new Rect(bounds().right() - THUMB_ACTIVE_W - 4f, bounds().y(), THUMB_ACTIVE_W + 4f, bounds().height());
+            Rect track = new Rect(bounds().right() - THUMB_ACTIVE_W - 2f, bounds().y(), THUMB_ACTIVE_W + 2f, bounds().height());
             int trackBg = ColorUtil.withAlpha(theme.surfaceHover(), hT * 0.25f);
             canvas.surface(track, 0f, trackBg, trackBg, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
         }

@@ -356,12 +356,12 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
             } else if (frameless) {
                 if (selected) {
                     int baseTint = ColorUtil.withAlpha(sem.editorialWash(), 0.11f);
-                    int hoverTint = ColorUtil.withAlpha(sem.editorialWash(), 0.16f);
+                    int hoverTint = ColorUtil.withAlpha(sem.editorialWash(), 0.14f);
                     fill = ColorUtil.lerp(baseTint, hoverTint, hT);
-                    border = ColorUtil.withAlpha(sem.editorialBorder(), 0.16f);
+                    border = ColorUtil.withAlpha(sem.editorialBorder(), 0.14f);
                 } else if (hT > 0.01f) {
-                    fill = ColorUtil.withAlpha(sem.editorialWash(), hT * 0.10f);
-                    border = ColorUtil.withAlpha(sem.editorialBorder(), hT * 0.14f);
+                    fill = ColorUtil.withAlpha(sem.editorialWash(), hT * 0.06f);
+                    border = ColorUtil.withAlpha(sem.editorialBorder(), hT * 0.09f);
                 }
             } else {
                 if (selected) {
@@ -380,6 +380,24 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
             if ((fill >>> 24) > 0 || (border >>> 24) > 0) {
                 float bw = (border >>> 24) > 0 ? (frameless && !theme.isHighContrast() ? 0.75f : 1f) : 0f;
                 canvas.surface(r, radius, fill, fill, bw, border, BevelStyle.FLAT, 0, 0, 0);
+            }
+
+            if (frameless && item.enabled() && isWithinRevealRange(ctx, 130f)) {
+                int revealBase = theme.isLight() ? theme.primary() : sem.selectionIndicator();
+                int revealBorder = ColorUtil.withAlpha(revealBase, theme.isLight() ? 0.48f : 0.62f);
+                int revealFill = ColorUtil.withAlpha(revealBase, hT * (theme.isLight() ? 0.07f : 0.12f));
+                canvas.reveal(
+                    r,
+                    radius,
+                    toLocalPointerX(ctx),
+                    toLocalPointerY(ctx),
+                    130f,
+                    175f,
+                    1.0f,
+                    revealBorder,
+                    revealFill,
+                    0f
+                );
             }
 
             // Strict Fluent Selection Indicator discipline: 3px vertical left pill ONLY when selected == true!

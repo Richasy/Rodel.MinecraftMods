@@ -35,12 +35,14 @@ import org.slf4j.LoggerFactory;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Real Minecraft 26.3 Vulkan 1.4 E2E verification exercising:
  * - Genuine standalone {@link RodelTitleScreen} replacement (zero vanilla TitleScreen overlay)
  * - Real MC 26.3 SDL 3.4 mouse clicks ({@code InputConstants.MOUSE_BUTTON_LEFT == 1}) and keyboard shortcuts
- * - All 11 RenderPearl SPIR-V pipelines, Microsoft Fluent System Icons TTF, 4K vista, and 0 Vulkan leaks.
+ * - All 12 RenderPearl SPIR-V pipelines (including Win10 Fluent Reveal), Microsoft Fluent System Icons TTF, 4K vista, and 0 Vulkan leaks.
  */
 public final class RodelUiVulkanGameTest implements FabricClientGameTest {
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI-VulkanTest");
@@ -69,6 +71,7 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         }
         boolean allOk = context.computeOnClient(mc ->
             RodelPipelines.available()
+                && RodelPipelines.revealAvailable()
                 && RodelPipelines.textAvailable()
                 && RodelPipelines.blurAvailable()
                 && RodelPipelines.progressiveBlurAvailable()
@@ -292,6 +295,43 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             );
         }
         LOGGER.info("Captured: {}", context.takeScreenshot("settings_12_overflow_tooltip_dark"));
+
+        // 5l-2. Win10 Fluent Reveal Highlight & edge-flush scrollbar verification (Dark):
+        //       Position cursor directly over the 3rd Video Setting Card so both the interior radial
+        //       spotlight AND adjacent neighbor proximity edge glow + right-edge-flush scrollbar are visible.
+        context.runOnClient(mc -> {
+            RodelSettingsScreen s = requireSettings(mc);
+            s.setThemeMode(ThemeMode.DARK);
+            s.selectCategory(SettingsCategory.VIDEO);
+            if (s.uiRoot().findById("settings-scroll") instanceof ScrollArea sc) {
+                sc.setScrollY(0f);
+            }
+        });
+        waitSettingsSettled(context);
+        Rect thirdVideoCard = context.computeOnClient(mc -> {
+            RodelSettingsScreen s = requireSettings(mc);
+            if (!(s.uiRoot().findById("settings-scroll") instanceof ScrollArea sc)) {
+                throw new AssertionError("Missing settings-scroll ScrollArea");
+            }
+            float logicalW = mc.getWindow().getGuiScaledWidth() / RodelTitleScreen.DESIGN_SCALE;
+            if (Math.abs(sc.bounds().right() - logicalW) > 1.5f) {
+                throw new AssertionError(
+                    "Expected settings-scroll flush with right window edge (" + logicalW + "), got " + sc.bounds().right()
+                );
+            }
+            List<SettingRow> visibleRows = new ArrayList<>();
+            collectVisibleSettingRows(s.uiRoot().findById("settings-items-container"), visibleRows);
+            if (visibleRows.size() < 4) {
+                throw new AssertionError("Expected at least 4 visible Video SettingRows, found " + visibleRows.size());
+            }
+            return visibleRows.get(2).transformedBounds();
+        });
+        context.getInput().setCursorPos(
+            (thirdVideoCard.x() + thirdVideoCard.width() * 0.45) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (thirdVideoCard.y() + 14.0) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("settings_13_reveal_hover_dark"));
 
         // 5m. Toggle a real MC OptionInstance (entityShadows) via real SDL3 click, verify mutation, and restore!
         context.runOnClient(mc -> {
@@ -623,6 +663,19 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             throw new AssertionError("Expected standalone RodelTitleScreen to be active");
         }
         return screen;
+    }
+
+    private static void collectVisibleSettingRows(UiNode<?> node, List<SettingRow> out) {
+        if (node == null || !node.isVisible()) {
+            return;
+        }
+        if (node instanceof SettingRow row) {
+            out.add(row);
+            return;
+        }
+        for (UiNode<?> child : node.children()) {
+            collectVisibleSettingRows(child, out);
+        }
     }
 
     private static SettingRow findFirstTruncatedDescriptionRow(UiNode<?> node) {

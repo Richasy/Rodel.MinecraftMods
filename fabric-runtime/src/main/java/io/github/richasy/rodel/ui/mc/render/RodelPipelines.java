@@ -79,6 +79,19 @@ public final class RodelPipelines {
         .withCull(false)
         .build();
 
+    public static final RenderPipeline REVEAL_SDF = RenderPipeline.builder()
+        .withLocation(id("pipeline/reveal_sdf"))
+        .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+        .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+        .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+        .withVertexShader(id("core/rodel_reveal"))
+        .withFragmentShader(id("core/rodel_reveal"))
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withVertexBinding(0, SDF_VERTEX_FORMAT)
+        .withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .withCull(false)
+        .build();
+
     public static final RenderPipeline TEXT_FREETYPE = RenderPipeline.builder()
         .withLocation(id("pipeline/text_freetype"))
         .withBindGroupLayout(BindGroupLayouts.GLOBALS)
@@ -141,6 +154,7 @@ public final class RodelPipelines {
 
     private static boolean coreChecked;
     private static boolean sdfAvailable;
+    private static boolean revealAvailable;
     private static boolean textAvailable;
     private static boolean blurAvailable;
     private static boolean progressiveBlurAvailable;
@@ -170,13 +184,14 @@ public final class RodelPipelines {
         }
         coreChecked = true;
         sdfAvailable = probe(SURFACE_SDF) && probe(SHADOW_SDF);
+        revealAvailable = probe(REVEAL_SDF);
         textAvailable = probe(TEXT_FREETYPE);
         blurAvailable = probe(KAWASE_BLUR) && probe(ACRYLIC_SDF);
         progressiveBlurAvailable = blurAvailable && probe(PROGRESSIVE_BLUR);
         iconAvailable = probe(ICON_SDF);
         LOGGER.info(
-            "Rodel UI core RenderPearl pipelines compiled (backend={}, sdf={}, text={}, blur={}, progressive={}, icon={})",
-            backendName(), sdfAvailable, textAvailable, blurAvailable, progressiveBlurAvailable, iconAvailable
+            "Rodel UI core RenderPearl pipelines compiled (backend={}, sdf={}, reveal={}, text={}, blur={}, progressive={}, icon={})",
+            backendName(), sdfAvailable, revealAvailable, textAvailable, blurAvailable, progressiveBlurAvailable, iconAvailable
         );
     }
 
@@ -192,6 +207,11 @@ public final class RodelPipelines {
     public static boolean available() {
         ensureCoreChecked();
         return sdfAvailable;
+    }
+
+    public static boolean revealAvailable() {
+        ensureCoreChecked();
+        return revealAvailable;
     }
 
     public static boolean textAvailable() {
@@ -217,6 +237,7 @@ public final class RodelPipelines {
     public static void invalidate() {
         coreChecked = false;
         sdfAvailable = false;
+        revealAvailable = false;
         textAvailable = false;
         blurAvailable = false;
         progressiveBlurAvailable = false;

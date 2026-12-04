@@ -3,7 +3,6 @@ package io.github.richasy.rodel.ui.core.widget;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.Justify;
-import io.github.richasy.rodel.ui.core.layout.OverlayEntry;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.motion.SpringMotion;
 import io.github.richasy.rodel.ui.core.motion.SpringSpec;
@@ -200,10 +199,8 @@ public final class SettingRow extends UiNode<SettingRow> {
 
     @Override
     protected void render(SceneCanvas canvas, UiContext ctx) {
-        OverlayEntry topOverlay = ctx.overlays().top();
-        boolean blockedByOverlay = topOverlay != null && !isDescendantOf(topOverlay.content());
         pointerInside = ctx.hasPointer()
-            && !blockedByOverlay
+            && !isBlockedByOverlay(ctx)
             && containsTransformedPoint(ctx.pointerX(), ctx.pointerY());
 
         UiTheme theme = ctx.theme();
@@ -239,6 +236,27 @@ public final class SettingRow extends UiNode<SettingRow> {
                 border = ColorUtil.lerp(restBorder, hoverBorder, hT);
             }
             canvas.surface(r, radius, fill, fill, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+
+            if (isWithinRevealRange(ctx, 150f)) {
+                int revealBorder = theme.isLight()
+                    ? ColorUtil.withAlpha(theme.primary(), 0.56f)
+                    : ColorUtil.withAlpha(theme.semantics().selectionIndicator(), 0.72f);
+                int revealFill = theme.isLight()
+                    ? ColorUtil.withAlpha(theme.primary(), hT * 0.075f)
+                    : ColorUtil.withAlpha(theme.semantics().editorialWash(), hT * 0.13f);
+                canvas.reveal(
+                    r,
+                    radius,
+                    toLocalPointerX(ctx),
+                    toLocalPointerY(ctx),
+                    150f,
+                    210f,
+                    1.15f,
+                    revealBorder,
+                    revealFill,
+                    0f
+                );
+            }
             return;
         }
 

@@ -47,7 +47,10 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
     private final SpringMotion hoverAnim = new SpringMotion(0f, CRISP_HOVER);
     private final SpringMotion selectAnim = new SpringMotion(0f, SpringSpec.SNAPPY);
     private float sheenProgress = 1f;
+    private float pressBloom;
+    private boolean pendingPressPulse;
     private boolean wasHovered;
+    private boolean wasPressed;
     private boolean lastTextTruncated;
 
     public EditorialButton(String label) {
@@ -113,23 +116,46 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
     }
 
     @Override
+    protected void onPressedChanged(boolean pressed) {
+        if (pressed && enabled) {
+            pendingPressPulse = true;
+        }
+    }
+
+    @Override
     public void tick(float deltaSeconds, boolean instant) {
         boolean activeHover = enabled && (isHovered() || isFocused());
+        boolean activePressed = enabled && isPressed();
         if (!enabled) {
             sheenProgress = 1f;
-        } else if (activeHover && !wasHovered && !instant) {
-            sheenProgress = 0f;
+            pressBloom = 0f;
+            pendingPressPulse = false;
+        } else {
+            if (activeHover && !wasHovered && !instant) {
+                sheenProgress = 0f;
+            }
+            if (!instant && sheenProgress < 1f) {
+                sheenProgress = Math.min(1f, sheenProgress + Math.max(0.001f, deltaSeconds) * 2.6f);
+            } else if (instant) {
+                sheenProgress = 1f;
+            }
+
+            if (instant) {
+                pressBloom = 0f;
+                pendingPressPulse = false;
+            } else if (pendingPressPulse || (activePressed && !wasPressed)) {
+                pressBloom = 1f;
+                pendingPressPulse = false;
+            } else if (pressBloom > 0f) {
+                pressBloom = Math.max(0f, pressBloom - Math.max(0.001f, deltaSeconds) / 0.22f);
+            }
         }
         wasHovered = activeHover;
-        if (!instant && enabled && sheenProgress < 1f) {
-            sheenProgress = Math.min(1f, sheenProgress + Math.max(0.001f, deltaSeconds) * 2.6f);
-        } else if (instant) {
-            sheenProgress = 1f;
-        }
+        wasPressed = activePressed;
 
         hoverAnim.setTarget(activeHover ? 1f : 0f);
         selectAnim.setTarget(selected ? 1f : 0f);
-        pressAnim.setTarget(enabled && isPressed() ? 1f : 0f);
+        pressAnim.setTarget(activePressed ? 1f : 0f);
         hoverAnim.advance(deltaSeconds, instant);
         selectAnim.advance(deltaSeconds, instant);
         pressAnim.advance(deltaSeconds, instant);
@@ -151,7 +177,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
                 case MATTE_OUTLINE -> renderMatteOutline(canvas, ctx, r, hT, pT, theme);
                 case TYPO_HORIZONTAL -> renderTypoHorizontal(canvas, ctx, r, hT, theme);
                 case TYPO_VERTICAL -> renderTypoVertical(canvas, ctx, r, hT, pT, theme);
-                case MINIMAL_ICON -> renderMinimalIcon(canvas, r, hT, pT, theme);
+                case MINIMAL_ICON -> renderMinimalIcon(canvas, ctx, r, hT, pT, theme);
             }
         }
 
@@ -279,13 +305,52 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         drawCenteredIconAndText(canvas, ctx, r, cy, FontRole.UI_SEMIBOLD, ink, ink);
     }
 
+    private void emitEditorialReveal(
+        SceneCanvas canvas,
+        UiContext ctx,
+        Rect r,
+        float radius,
+        float hT,
+        UiTheme theme
+    ) {
+        if (!enabled || !isWithinRevealRange(ctx, 140f)) {
+            return;
+        }
+        SemanticPalette sem = theme.semantics();
+        int lightBase = critical
+            ? sem.critical()
+            : (theme.isLight() ? theme.primary() : sem.selectionIndicator());
+        int borderColor = ColorUtil.withAlpha(
+            lightBase,
+            theme.isLight() ? (critical ? 0.65f : 0.55f) : (critical ? 0.78f : 0.72f)
+        );
+        float fillFactor = Math.max(hT, pressBloom * 0.45f);
+        int fillColor = ColorUtil.withAlpha(
+            lightBase,
+            fillFactor * (theme.isLight() ? 0.09f : 0.15f)
+        );
+        canvas.reveal(
+            r,
+            radius,
+            toLocalPointerX(ctx),
+            toLocalPointerY(ctx),
+            140f,
+            185f,
+            1.1f,
+            borderColor,
+            fillColor,
+            pressBloom
+        );
+    }
+
     private void renderTypoHorizontal(SceneCanvas canvas, UiContext ctx, Rect r, float hT, UiTheme theme) {
         SemanticPalette sem = theme.semantics();
         if (hT > 0.02f) {
             int washBase = critical ? sem.critical() : sem.editorialWash();
-            int wash = ColorUtil.withAlpha(washBase, hT * (critical ? 0.14f : 0.09f));
+            int wash = ColorUtil.withAlpha(washBase, hT * (critical ? 0.10f : 0.06f));
             canvas.surface(r, cornerRadius, wash, wash, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
         }
+        emitEditorialReveal(canvas, ctx, r, cornerRadius, hT, theme);
         int ink = ColorUtil.lerp(sem.editorialInk(), sem.editorialInkActive(), hT);
         int iconCol = critical
             ? ColorUtil.lerp(sem.critical(), sem.criticalHover(), hT)
@@ -311,10 +376,11 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
 
         if (bgT > 0.01f) {
             int washBase = critical ? sem.critical() : sem.editorialWash();
-            int wash = ColorUtil.withAlpha(washBase, bgT * (critical ? (0.13f + pT * 0.06f) : (0.10f + pT * 0.05f)));
-            int border = ColorUtil.withAlpha(critical ? sem.critical() : sem.editorialBorder(), bgT * (critical ? 0.28f : 0.14f));
+            int wash = ColorUtil.withAlpha(washBase, bgT * (critical ? (0.07f + pT * 0.05f) : (0.05f + pT * 0.04f)));
+            int border = ColorUtil.withAlpha(critical ? sem.critical() : sem.editorialBorder(), bgT * (critical ? 0.18f : 0.09f));
             canvas.surface(r, 5f, wash, wash, 0.75f, border, BevelStyle.FLAT, 0, 0, 0);
         }
+        emitEditorialReveal(canvas, ctx, r, 5f, hT, theme);
 
         if (sT > 0.01f) {
             float barH = r.height() * (0.46f * sT);
@@ -357,15 +423,16 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         }
     }
 
-    private void renderMinimalIcon(SceneCanvas canvas, Rect r, float hT, float pT, UiTheme theme) {
+    private void renderMinimalIcon(SceneCanvas canvas, UiContext ctx, Rect r, float hT, float pT, UiTheme theme) {
         SemanticPalette sem = theme.semantics();
         float liftY = enabled ? (-hT * 1.0f + pT * 1.5f) : 0f;
         Rect shifted = new Rect(r.x(), r.y() + liftY, r.width(), r.height());
         if (enabled && hT > 0.02f) {
-            int wash = ColorUtil.withAlpha(sem.editorialWash(), hT * (0.14f + pT * 0.06f));
-            int border = ColorUtil.withAlpha(sem.editorialBorder(), hT * 0.34f);
+            int wash = ColorUtil.withAlpha(sem.editorialWash(), hT * (0.09f + pT * 0.05f));
+            int border = ColorUtil.withAlpha(sem.editorialBorder(), hT * 0.22f);
             canvas.surface(shifted, 6f, wash, wash, 1f, border, BevelStyle.FLAT, 0, 0, 0);
         }
+        emitEditorialReveal(canvas, ctx, shifted, 6f, hT, theme);
         if (icon != null) {
             int icCol = enabled
                 ? ColorUtil.lerp(sem.editorialInk(), sem.editorialInkActive(), hT)

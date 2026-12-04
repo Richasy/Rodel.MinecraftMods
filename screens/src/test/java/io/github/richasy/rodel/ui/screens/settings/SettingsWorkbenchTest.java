@@ -488,6 +488,25 @@ final class SettingsWorkbenchTest {
         assertEquals(34f, stagePane.bounds().y(), 0.5f);
         assertEquals(720f - 28f, stagePane.bounds().bottom(), 0.5f);
 
+        // ScrollArea sits strictly flush against the right edge of the window while cards retain right breathing margin.
+        UiNode<?> contentScroll = ui.findById("settings-scroll");
+        SettingRow vsyncRow = assertInstanceOf(SettingRow.class, ui.findById("setting-row-vsync"));
+        assertNotNull(contentScroll);
+        assertEquals(1280f, contentScroll.bounds().right(), 0.5f, "Settings ScrollArea must be flush with window right edge");
+        assertEquals(1280f - 44f, vsyncRow.bounds().right(), 0.5f, "Cards must retain right breathing margin from edge scrollbar");
+
+        // Wide viewport: ScrollArea stays flush at 1920px while cards remain cleanly capped at 860px wide.
+        SettingsWorkbenchState wideState = fixture.build(SettingsCategory.VIDEO, ThemeMode.DARK);
+        Box wideRoot = SettingsWorkbenchView.compose(wideState, 1920f, 1080f);
+        UiRoot wideUi = new UiRoot(wideRoot);
+        wideUi.setTheme(RodelThemes.DARK);
+        wideUi.render(new RecordingCanvas(), 1920f, 1080f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        UiNode<?> wideScroll = wideUi.findById("settings-scroll");
+        SettingRow wideVsyncRow = assertInstanceOf(SettingRow.class, wideUi.findById("setting-row-vsync"));
+        assertNotNull(wideScroll);
+        assertEquals(1920f, wideScroll.bounds().right(), 0.5f, "Wide viewport ScrollArea must sit flush at right edge");
+        assertEquals(860f, wideVsyncRow.bounds().width(), 0.5f, "Wide viewport cards must cap cleanly at 860px");
+
         // Search box fills left column width cleanly; theme toggle matches Title Screen 36x36.
         UiNode<?> search = ui.findById("settings-search");
         UiNode<?> themeBtn = ui.findById("settings-theme-toggle");

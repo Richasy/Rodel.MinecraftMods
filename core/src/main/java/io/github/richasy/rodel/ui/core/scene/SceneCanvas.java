@@ -24,6 +24,24 @@ public interface SceneCanvas {
         ));
     }
 
+    default void reveal(
+        Rect bounds,
+        float cornerRadius,
+        float pointerX,
+        float pointerY,
+        float borderRadiusPx,
+        float fillRadiusPx,
+        float borderWidth,
+        int borderColor,
+        int fillColor,
+        float pressBloom
+    ) {
+        emit(new DrawCommand.Reveal(
+            bounds, cornerRadius, pointerX, pointerY,
+            borderRadiusPx, fillRadiusPx, borderWidth, borderColor, fillColor, pressBloom
+        ));
+    }
+
     default void shadow(
         Rect bounds,
         float cornerRadius,

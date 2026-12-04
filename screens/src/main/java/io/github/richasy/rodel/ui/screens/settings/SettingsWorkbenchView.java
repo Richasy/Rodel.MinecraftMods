@@ -323,7 +323,6 @@ public final class SettingsWorkbenchView {
             state.controlsSubTab().get()
         )
             .id("settings-controls-tabs")
-            .padding(0f, 0f, 14f, 0f)
             .onSelect(tab -> {
                 state.controlsSubTab().set(tab);
                 if (contentScrollRef[0] != null) {
@@ -334,19 +333,21 @@ public final class SettingsWorkbenchView {
                 }
             });
 
-        SectionRule stageHeaderRule = new SectionRule(8f, 22f, 0.72f);
+        SectionRule stageHeaderRule = new SectionRule(8f, 0f, 0.72f);
 
         Box stageHeaderText = Ui.column()
             .id("settings-section-header")
             .widthPercent(1f)
             .shrink(0f)
-            .padding(8f, 0f, 22f, compact ? 10f : 14f)
+            .padding(8f, 0f, 8f, compact ? 10f : 14f)
             .gap(4f)
             .children(stageEyebrow, sectionHeaderTitle, sectionHeaderSubtitle, restartBannerWrap);
 
         Box stageHeader = Ui.column()
             .id("settings-stage-header")
             .widthPercent(1f)
+            .maxWidth(860f + rightPad)
+            .padding(0f, 0f, rightPad, 0f)
             .shrink(0f)
             .children(stageHeaderText, controlsTabs, stageHeaderRule);
 
@@ -360,8 +361,9 @@ public final class SettingsWorkbenchView {
         Box contentColumn = Ui.column()
             .id("settings-content-column")
             .widthPercent(1f)
+            .maxWidth(860f + rightPad)
             .shrink(0f)
-            .padding(0f, 18f, 14f, 24f)
+            .padding(0f, 16f, rightPad, 24f)
             .gap(26f)
             .children(
                 itemsContainer,
@@ -380,8 +382,8 @@ public final class SettingsWorkbenchView {
 
         Box stagePane = Ui.column()
             .id("settings-stage-pane")
+            .widthPercent(1f)
             .grow(1f)
-            .maxWidth(860f)
             .minWidth(0f)
             .heightPercent(1f)
             .minHeight(0f)
@@ -392,7 +394,7 @@ public final class SettingsWorkbenchView {
             .absolute()
             .left(leftPad + colW + stageGap)
             .top(stageTop)
-            .right(rightPad)
+            .right(0f)
             .bottom(bottomPad)
             .children(stagePane);
 
@@ -1296,7 +1298,29 @@ public final class SettingsWorkbenchView {
                 border = ColorUtil.lerp(restBorder, hoverBorder, hT);
             }
 
-            canvas.surface(r, 0f, fill, fill, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+            float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
+            canvas.surface(r, radius, fill, fill, 1f, border, BevelStyle.FLAT, 0, 0, 0);
+
+            if (isWithinRevealRange(ctx, 140f)) {
+                int revealBorder = theme.isLight()
+                    ? ColorUtil.withAlpha(theme.primary(), 0.56f)
+                    : ColorUtil.withAlpha(theme.semantics().selectionIndicator(), 0.72f);
+                int revealFill = theme.isLight()
+                    ? ColorUtil.withAlpha(theme.primary(), hT * 0.075f)
+                    : ColorUtil.withAlpha(theme.semantics().editorialWash(), hT * 0.13f);
+                canvas.reveal(
+                    r,
+                    radius,
+                    toLocalPointerX(ctx),
+                    toLocalPointerY(ctx),
+                    140f,
+                    190f,
+                    1.15f,
+                    revealBorder,
+                    revealFill,
+                    0f
+                );
+            }
 
             // Strict Fluent Selection Indicator: 3px vertical left pill ONLY when selected == true.
             if (selected) {

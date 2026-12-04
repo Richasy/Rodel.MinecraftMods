@@ -23,6 +23,19 @@ public sealed interface DrawCommand {
         int glintColor
     ) implements DrawCommand {}
 
+    record Reveal(
+        Rect bounds,
+        float cornerRadius,
+        float pointerX,
+        float pointerY,
+        float borderRadiusPx,
+        float fillRadiusPx,
+        float borderWidth,
+        int borderColor,
+        int fillColor,
+        float pressBloom
+    ) implements DrawCommand {}
+
     record Shadow(
         Rect bounds,
         float cornerRadius,

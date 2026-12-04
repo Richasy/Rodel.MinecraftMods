@@ -29,6 +29,7 @@ public final class RenderPearlCanvas implements SceneCanvas {
     private final MinecraftTextMeasurer measurer;
     private final float designScale;
     private final boolean useSdfShaders;
+    private final boolean useRevealShader;
     private final Deque<Float> opacityStack = new ArrayDeque<>();
     private float currentOpacity = 1f;
     private int openClips;
@@ -40,6 +41,7 @@ public final class RenderPearlCanvas implements SceneCanvas {
         this.measurer = new MinecraftTextMeasurer(font, designScale);
         this.designScale = designScale;
         this.useSdfShaders = RodelPipelines.available();
+        this.useRevealShader = RodelPipelines.revealAvailable();
     }
 
     public MinecraftTextMeasurer measurer() {
@@ -73,6 +75,7 @@ public final class RenderPearlCanvas implements SceneCanvas {
     public void emit(DrawCommand command) {
         switch (command) {
             case DrawCommand.Surface s -> emitSurface(modulateSurface(s));
+            case DrawCommand.Reveal rev -> emitReveal(modulateReveal(rev));
             case DrawCommand.Shadow sh -> emitShadow(modulateShadow(sh));
             case DrawCommand.Acrylic ac -> emitAcrylic(ac);
             case DrawCommand.ShadeGradient g -> emitShadeGradient(g);
@@ -105,6 +108,38 @@ public final class RenderPearlCanvas implements SceneCanvas {
             applyOpacity(s.bevelShadow()),
             applyOpacity(s.glintColor())
         );
+    }
+
+    private DrawCommand.Reveal modulateReveal(DrawCommand.Reveal rev) {
+        if (currentOpacity >= 0.999f) {
+            return rev;
+        }
+        return new DrawCommand.Reveal(
+            rev.bounds(),
+            rev.cornerRadius(),
+            rev.pointerX(),
+            rev.pointerY(),
+            rev.borderRadiusPx(),
+            rev.fillRadiusPx(),
+            rev.borderWidth(),
+            applyOpacity(rev.borderColor()),
+            applyOpacity(rev.fillColor()),
+            rev.pressBloom()
+        );
+    }
+
+    private void emitReveal(DrawCommand.Reveal rev) {
+        if (!useRevealShader || rev.bounds().isEmpty() || currentOpacity <= 0.005f) {
+            return;
+        }
+        RevealRenderState state = RevealRenderState.create(
+            graphics.pose(),
+            rev,
+            graphics.scissorStack.peek()
+        );
+        if (state != null) {
+            graphics.guiRenderState.addGuiElement(state);
+        }
     }
 
     private DrawCommand.Shadow modulateShadow(DrawCommand.Shadow sh) {
