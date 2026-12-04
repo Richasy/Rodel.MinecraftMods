@@ -16,6 +16,7 @@ import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.settings.KeybindEntryModel;
 import io.github.richasy.rodel.ui.screens.settings.LanguageEntryModel;
 import io.github.richasy.rodel.ui.screens.settings.SettingItemModel;
@@ -235,6 +236,14 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
         if (minecraft != null) {
             minecraft.getWindow().changeFullscreenVideoMode();
             minecraft.options.save();
+        }
+        float curtain = uiRoot().findById("settings-backdrop") instanceof LivingBackdropNode backdrop
+            ? backdrop.curtainProgress()
+            : 1f;
+        if (parentScreen instanceof RodelTitleScreen titleScreen) {
+            titleScreen.prepareReturnFromFullscreenBlur(curtain);
+        } else if (parentScreen instanceof RodelPauseScreen pauseScreen) {
+            pauseScreen.prepareReturnFromFullscreenBlur(curtain);
         }
         super.onClose();
     }

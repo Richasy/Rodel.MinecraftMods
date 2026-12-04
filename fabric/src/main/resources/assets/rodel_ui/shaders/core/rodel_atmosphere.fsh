@@ -48,7 +48,11 @@ void main() {
     float vignette = smoothstep(0.38, 1.25, distCenter) * 0.42;
 
     float directional = 0.0;
-    if (mode > 2.5) {
+    if (mode > 3.5) {
+        // Mode 4 (FULLSCREEN_DISSOLVE): smoothly dissolves full-screen veil back to clear vista.
+        float e = clamp(atmosParams.w, 0.0, 1.0);
+        directional = mix(0.80, 0.66, smoothstep(0.22, 0.60, uv.x)) * e;
+    } else if (mode > 2.5) {
         // Mode 3 (FULLSCREEN_EXPAND): smoothly expands the left editorial veil across the entire viewport.
         float e = clamp(atmosParams.w, 0.0, 1.0);
         float leftScrim = (1.0 - smoothstep(0.0, 0.54, uv.x)) * 0.80 + smoothstep(0.78, 1.0, uv.y) * 0.18;

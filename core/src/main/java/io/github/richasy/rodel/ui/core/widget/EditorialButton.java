@@ -43,6 +43,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
     private float cornerRadius = 4f;
     private boolean selected;
     private boolean critical;
+    private boolean hoverUnderline;
 
     private final SpringMotion hoverAnim = new SpringMotion(0f, CRISP_HOVER);
     private final SpringMotion selectAnim = new SpringMotion(0f, SpringSpec.SNAPPY);
@@ -97,6 +98,11 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
 
     public EditorialButton critical(boolean critical) {
         this.critical = critical;
+        return this;
+    }
+
+    public EditorialButton hoverUnderline(boolean hoverUnderline) {
+        this.hoverUnderline = hoverUnderline;
         return this;
     }
 
@@ -361,7 +367,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         }
         drawCenteredIconAndText(canvas, ctx, r, r.y() + r.height() * 0.5f, FontRole.UI_SEMIBOLD, ink, iconCol);
 
-        if (hT > 0.02f) {
+        if (hoverUnderline && hT > 0.02f) {
             float barW = (r.width() - 16f) * hT;
             Rect underline = new Rect(r.x() + (r.width() - barW) * 0.5f, r.bottom() - 2f, barW, 2f);
             int barCol = critical ? sem.critical() : sem.selectionIndicator();

@@ -401,25 +401,29 @@ public final class SettingsWorkbenchView {
         // --- 5. Left Title-Screen-Aligned Floating Architectural Column ---
         EditorialButton backButton = Ui.editorialButton(strings.backLabel())
             .id("settings-back")
-            .variant(EditorialButton.Variant.TYPO_HORIZONTAL)
+            .variant(EditorialButton.Variant.MINIMAL_ICON)
             .icon(IconId.ARROW_LEFT)
-            .fontSize(compact ? 13f : 13.5f)
-            .iconSize(15f)
-            .height(32f)
-            .onClick(state::invokeBack);
-
-        Box backRow = Ui.row()
-            .widthPercent(1f)
+            .tooltip(strings.backLabel())
+            .size(34f, 34f)
+            .iconSize(17f)
             .shrink(0f)
-            .alignItems(FlexAlign.CENTER)
-            .children(backButton);
+            .onClick(state::invokeBack);
 
         Label pageTitle = Ui.label(strings.title())
             .id("settings-title")
             .fontRole(FontRole.UI_BOLD)
-            .fontSize(compact ? 22f : 28f)
+            .fontSize(compact ? 22f : 26f)
             .color(t -> t.isHighContrast() ? t.ink() : t.semantics().editorialInkActive())
-            .widthPercent(1f);
+            .grow(1f)
+            .minWidth(0f);
+
+        Box titleRow = Ui.row()
+            .id("settings-title-row")
+            .widthPercent(1f)
+            .shrink(0f)
+            .alignItems(FlexAlign.CENTER)
+            .gap(8f)
+            .children(backButton, pageTitle);
 
         Box metaHeader = Ui.column()
             .id("settings-meta-header")
@@ -514,8 +518,7 @@ public final class SettingsWorkbenchView {
             .width(colW)
             .gap(compact ? 9f : 12f)
             .children(
-                backRow,
-                pageTitle,
+                titleRow,
                 metaHeader,
                 globalSearch,
                 navTopRule,
@@ -767,9 +770,9 @@ public final class SettingsWorkbenchView {
             return;
         }
         // Left rail stays softly anchored on Title Screen's axis while borderless Settings
-        // details float gently upward into place as the progressive blur expands full-screen.
-        motion.animateEntrance(leftRail, -4f, 0f, 0.18f, 0.000f);
-        motion.animateEntrance(stagePane, 0f, 14f, 0.26f, 0.045f);
+        // details float gently upward into place as the progressive blur unfolds full-screen.
+        motion.animateEntrance(leftRail, -6f, 0f, 0.22f, 0.000f);
+        motion.animateEntrance(stagePane, 0f, 16f, 0.30f, 0.075f);
     }
 
     private static void playPageSwitchTransition(

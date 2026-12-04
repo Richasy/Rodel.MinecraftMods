@@ -60,9 +60,14 @@ public final class RodelTitleScreen extends TitleScreen {
     private TitleScreenState state;
     private TitleScreenView.Density builtDensity;
     private boolean playedEntrance;
+    private float pendingReturnBlurCurtain;
 
     public RodelTitleScreen() {
         super(false);
+    }
+
+    public void prepareReturnFromFullscreenBlur(float startCurtain) {
+        this.pendingReturnBlurCurtain = Math.max(0f, Math.min(1f, startCurtain));
     }
 
     @Override
@@ -119,7 +124,12 @@ public final class RodelTitleScreen extends TitleScreen {
         builtDensity = TitleScreenView.classifyDensity(w, h);
         Box tree = TitleScreenView.compose(state, w, h);
         host.attachTree(tree, first ? host.resolveTheme(minecraft, currentTheme) : null, w, h);
-        if (!playedEntrance) {
+        if (pendingReturnBlurCurtain > 0.01f) {
+            float startCurtain = pendingReturnBlurCurtain;
+            pendingReturnBlurCurtain = 0f;
+            playedEntrance = true;
+            TitleScreenView.playReturnFromFullscreenBlur(tree, host.uiRoot().motion(), startCurtain, isHighContrast());
+        } else if (!playedEntrance) {
             TitleScreenView.playEntrance(tree, host.uiRoot().motion(), isHighContrast());
             playedEntrance = true;
         }
@@ -344,10 +354,12 @@ public final class RodelTitleScreen extends TitleScreen {
         );
 
         if (usesStylizedBackdrop()) {
-            StylizedBackdropRenderer.requestFrame(
-                host.elapsedSeconds(),
-                host.smoothParallaxX(),
-                host.smoothParallaxY(),
+            RodelBackdropScreen.requestLivingStylizedBackdrop(
+                host,
+                mouseX,
+                mouseY,
+                width,
+                height,
                 preferredMode() == ThemeMode.LIGHT
             );
         }

@@ -195,7 +195,14 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
         }
         if (minecraft != null && minecraft.level == null) {
             if (RodelUiConfig.get().useStylizedBackdrop() && StylizedBackdropRenderer.isAvailable()) {
-                RodelBackdropScreen.requestLivingStylizedBackdrop(host, preferredThemeMode() == ThemeMode.LIGHT);
+                RodelBackdropScreen.requestLivingStylizedBackdrop(
+                    host,
+                    mouseX,
+                    mouseY,
+                    width,
+                    height,
+                    preferredThemeMode() == ThemeMode.LIGHT
+                );
             } else {
                 extractPanorama(graphics, partialTick);
             }

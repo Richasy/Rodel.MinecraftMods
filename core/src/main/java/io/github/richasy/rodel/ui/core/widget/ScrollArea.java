@@ -22,16 +22,25 @@ public final class ScrollArea extends UiNode<ScrollArea> {
     private static final float THUMB_REST_W = 4f;
     private static final float THUMB_ACTIVE_W = 7f;
     private static final float THUMB_MIN_H = 24f;
-    private static final float WHEEL_STEP_PX = 36f;
+    private static final float WHEEL_STEP_PX = 96f;
+    /** Natural frequency (rad/s) for critically-damped smooth wheel scrolling (zero overshoot). */
+    private static final float SCROLL_OMEGA = 13.5f;
+    /** Initial velocity nudge factor (< SCROLL_OMEGA guarantees mathematically zero overshoot). */
+    private static final float SCROLL_IMPULSE_SCALE = 3.6f;
 
     private float scrollY;
     private float targetScrollY;
+    private float scrollVelocity;
     private boolean draggingThumb;
     private float dragGrabOffsetY;
     private final SpringMotion thumbHoverAnim = new SpringMotion(0f, SpringSpec.STIFF);
 
     public float scrollY() {
         return scrollY;
+    }
+
+    public float targetScrollY() {
+        return targetScrollY;
     }
 
     public float maxScrollY() {
@@ -50,6 +59,7 @@ public final class ScrollArea extends UiNode<ScrollArea> {
         boolean changed = Math.abs(clamped - scrollY) > 0.001f;
         scrollY = clamped;
         targetScrollY = clamped;
+        scrollVelocity = 0f;
         if (changed) {
             UiRoot r = root();
             if (r != null) {
@@ -185,6 +195,7 @@ public final class ScrollArea extends UiNode<ScrollArea> {
         float max = maxScrollY();
         if (scrollY > max) {
             scrollY = max;
+            scrollVelocity = 0f;
         }
         if (targetScrollY > max) {
             targetScrollY = max;
@@ -192,16 +203,31 @@ public final class ScrollArea extends UiNode<ScrollArea> {
         thumbHoverAnim.setTarget((isHovered() || draggingThumb) ? 1f : 0f);
         thumbHoverAnim.advance(deltaSeconds, instant);
 
-        float diff = targetScrollY - scrollY;
-        if (Math.abs(diff) > 0.01f) {
-            if (instant || Math.abs(diff) < 0.25f) {
+        float disp = scrollY - targetScrollY;
+        if (Math.abs(disp) > 0.001f || Math.abs(scrollVelocity) > 0.01f) {
+            if (instant || (Math.abs(disp) < 0.15f && Math.abs(scrollVelocity) < 4f)) {
                 scrollY = targetScrollY;
+                scrollVelocity = 0f;
             } else {
-                float factor = 1f - (float) Math.exp(-Math.max(0f, deltaSeconds) * 18f);
-                scrollY += diff * factor;
+                float dt = Math.max(0f, Math.min(deltaSeconds, 0.05f));
+                float exp = (float) Math.exp(-SCROLL_OMEGA * dt);
+                float c2 = scrollVelocity + SCROLL_OMEGA * disp;
+                float nextDisp = (disp + c2 * dt) * exp;
+                float nextVel = (scrollVelocity - c2 * SCROLL_OMEGA * dt) * exp;
+                float nextScroll = targetScrollY + nextDisp;
+                if (nextScroll <= 0f) {
+                    scrollY = 0f;
+                    scrollVelocity = 0f;
+                } else if (nextScroll >= max) {
+                    scrollY = max;
+                    scrollVelocity = 0f;
+                } else {
+                    scrollY = nextScroll;
+                    scrollVelocity = nextVel;
+                }
             }
         }
-        if (Math.abs(scrollY - beforeScroll) > 0.01f) {
+        if (Math.abs(scrollY - beforeScroll) > 0.005f) {
             UiRoot r = root();
             if (r != null) {
                 r.refreshLayoutOffsets();
@@ -250,12 +276,14 @@ public final class ScrollArea extends UiNode<ScrollArea> {
             return false;
         }
         float beforeTarget = targetScrollY;
-        targetScrollY = Math.max(0f, Math.min(max, targetScrollY - (float) (deltaY * WHEEL_STEP_PX)));
-        if (Math.abs(targetScrollY - beforeTarget) <= 0.01f) {
+        float nextTarget = Math.max(0f, Math.min(max, targetScrollY - (float) (deltaY * WHEEL_STEP_PX)));
+        float delta = nextTarget - beforeTarget;
+        if (Math.abs(delta) <= 0.01f) {
             return false;
         }
-        // Apply immediate initial progress so frame-0 response feels instantaneous while tick() damps the remainder.
-        scrollY = scrollY + (targetScrollY - scrollY) * 0.45f;
+        targetScrollY = nextTarget;
+        // Continuous velocity nudge gives instant frame-1 visual start with zero position jump or overshoot.
+        scrollVelocity += delta * SCROLL_IMPULSE_SCALE;
         return true;
     }
 

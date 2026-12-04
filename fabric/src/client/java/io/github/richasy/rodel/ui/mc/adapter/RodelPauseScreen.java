@@ -75,11 +75,16 @@ public final class RodelPauseScreen extends PauseScreen {
     private PauseScreenState state;
     private PauseScreenView.Density builtDensity;
     private boolean playedEntrance;
+    private float pendingReturnBlurCurtain;
     private boolean volumeDirty;
     private boolean disconnectTriggered;
 
     public RodelPauseScreen(boolean showPauseMenu) {
         super(showPauseMenu);
+    }
+
+    public void prepareReturnFromFullscreenBlur(float startCurtain) {
+        this.pendingReturnBlurCurtain = Math.max(0f, Math.min(1f, startCurtain));
     }
 
     public UiRoot uiRoot() {
@@ -133,7 +138,17 @@ public final class RodelPauseScreen extends PauseScreen {
         Box tree = PauseScreenView.compose(state, w, h);
         host.attachTree(tree, first ? host.resolveTheme(minecraft, theme) : null, w, h);
 
-        if (!playedEntrance) {
+        if (pendingReturnBlurCurtain > 0.01f) {
+            float startCurtain = pendingReturnBlurCurtain;
+            pendingReturnBlurCurtain = 0f;
+            playedEntrance = true;
+            PauseScreenView.playReturnFromFullscreenBlur(
+                tree,
+                host.uiRoot().motion(),
+                startCurtain,
+                RodelScreenHost.isHighContrast(minecraft)
+            );
+        } else if (!playedEntrance) {
             PauseScreenView.playEntrance(tree, host.uiRoot().motion(), RodelScreenHost.isHighContrast(minecraft));
             playedEntrance = true;
         }

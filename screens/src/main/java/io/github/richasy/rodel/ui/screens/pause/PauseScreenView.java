@@ -98,6 +98,30 @@ public final class PauseScreenView {
         motion.animateEntrance(footer, 0f, 6f, 0.24f, Math.min(delay + 0.03f, 0.28f));
     }
 
+    /**
+     * Smoothly retracts full-screen Settings frost back into the left Pause drawer over the live
+     * 3D world when returning from Settings.
+     */
+    public static void playReturnFromFullscreenBlur(
+        Box root,
+        MotionController motion,
+        float startCurtain,
+        boolean instant
+    ) {
+        boolean snap = instant || motion.isReducedMotion();
+        UiNode<?> atmos = root.findById("pause-atmosphere");
+        if (atmos instanceof ProgressiveAtmosphereNode an) {
+            an.playRetractFromFullscreen(startCurtain, snap);
+        }
+        UiNode<?> drawer = root.findById("pause-drawer");
+        if (snap) {
+            motion.clear();
+            resetVisual(drawer);
+            return;
+        }
+        motion.animateEntrance(drawer, -8f, 0f, 0.24f, 0.02f);
+    }
+
     private static void resetVisual(@Nullable UiNode<?> node) {
         if (node != null) {
             node.visual().offsetX(0f).offsetY(0f).opacity(1f);

@@ -53,6 +53,7 @@ public final class UiRoot {
     private float viewportWidth;
     private float viewportHeight;
     private boolean layoutDirty = true;
+    private boolean refreshingOffsets;
     private long layoutCount;
 
     private @Nullable UiNode<?> hoveredNode;
@@ -255,11 +256,22 @@ public final class UiRoot {
     }
 
     public void refreshLayoutOffsets() {
-        if (rootNode != null) {
-            layoutEngine.refreshOffsets(rootNode);
+        if (refreshingOffsets) {
+            return;
         }
-        for (OverlayEntry entry : overlays.entries()) {
-            entry.layoutEngine().refreshOffsets(entry.content(), entry.placedX(), entry.placedY());
+        refreshingOffsets = true;
+        try {
+            if (rootNode != null) {
+                layoutEngine.refreshOffsets(rootNode);
+            }
+            for (OverlayEntry entry : overlays.entries()) {
+                entry.layoutEngine().refreshOffsets(entry.content(), entry.placedX(), entry.placedY());
+            }
+            if (lastPointerX >= 0f && lastPointerY >= 0f) {
+                updateHover(lastPointerX, lastPointerY);
+            }
+        } finally {
+            refreshingOffsets = false;
         }
     }
 

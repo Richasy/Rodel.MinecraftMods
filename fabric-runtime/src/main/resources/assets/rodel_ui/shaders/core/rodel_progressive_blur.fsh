@@ -38,13 +38,21 @@ void main() {
     float blurAmount = 0.0;
     float tintAmount = 0.0;
 
-    if (mode > 2.5) {
+    if (mode > 3.5) {
+        // FULLSCREEN_DISSOLVE: Smoothly dissolves full-screen frost back to a clear vista
+        // when returning from Settings to CENTERED or CINEMATIC Title Screen layouts.
+        float e = clamp(curtain, 0.0, 1.0);
+        float rightSoft = mix(1.0, 0.90, smoothstep(0.24, 0.85, texCoord.x));
+        blurAmount = e * rightSoft;
+        float tonalDepth = mix(1.0, 0.86, smoothstep(0.22, 0.55, texCoord.x));
+        tintAmount = pow(blurAmount, 0.85) * tonalDepth;
+    } else if (mode > 2.5) {
         // FULLSCREEN_EXPAND: Seamlessly expands SWISS_EDITORIAL's left progressive blur
         // (fullEnd=0.22, zeroStart=0.58 at curtain=0.0) across the entire viewport as curtain -> 1.0,
-        // preserving subtle organic tonal depth with zero hard vertical border or seam.
-        float e = quintic(curtain);
+        // and retracts smoothly back to the left rail as curtain -> 0.0 on return.
+        float e = clamp(curtain, 0.0, 1.0);
         float fullEnd = mix(0.22, 1.05, e);
-        float zeroStart = mix(0.58, 1.45, e);
+        float zeroStart = mix(0.58, 1.48, e);
         float raw = 1.0 - clamp((texCoord.x - fullEnd) / max(0.001, zeroStart - fullEnd), 0.0, 1.0);
         float rightSoft = mix(1.0, 0.90, smoothstep(0.24, 0.85, texCoord.x));
         blurAmount = quintic(raw) * mix(1.0, rightSoft, e);
@@ -100,10 +108,10 @@ void main() {
 
         // Smooth refractive glass tint ramp ensuring effortless editorial typography contrast.
         vec3 glassTint = isLight > 0.5 ? vec3(0.95, 0.96, 0.98) : TintParams.rgb;
-        float expandEase = mode > 2.5 ? quintic(curtain) : 0.0;
+        float expandEase = mode > 2.5 ? clamp(curtain, 0.0, 1.0) : 0.0;
         float maxTint = isLight > 0.5
             ? mix(0.68, 0.74, expandEase)
-            : mix(TintParams.w, max(TintParams.w, 0.74), expandEase);
+            : mix(TintParams.w, max(TintParams.w, 0.76), expandEase);
         col = mix(col, glassTint, clamp(tintAmount * maxTint, 0.0, 0.82));
 
         // Subtle dark atmospheric depth framing on far corners only (never washes out the right vista!).

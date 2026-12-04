@@ -22,6 +22,11 @@ import net.minecraft.network.chat.Component;
  * so entrance choreography never replays on window resize, search, scroll, or selection.
  */
 public abstract class RodelBackdropScreen extends RodelScreen {
+    private static long sharedBackdropLastNanos;
+    private static float sharedBackdropElapsed;
+    private static float sharedBackdropParallaxX;
+    private static float sharedBackdropParallaxY;
+
     private boolean playedEntrance;
 
     protected RodelBackdropScreen(Component title) {
@@ -60,12 +65,43 @@ public abstract class RodelBackdropScreen extends RodelScreen {
         }
     }
 
-    public static void requestLivingStylizedBackdrop(RodelScreenHost host, boolean lightTheme) {
+    /**
+     * Requests a 4K stylized backdrop frame using a continuous shared monotonic clock and smooth
+     * pointer parallax across all screens so navigating Title ↔ Settings ↔ Worlds never snaps the vista.
+     */
+    public static void requestLivingStylizedBackdrop(
+        RodelScreenHost host,
+        int mouseX,
+        int mouseY,
+        int guiWidth,
+        int guiHeight,
+        boolean lightTheme
+    ) {
         boolean reduced = host.uiRoot().motion().isReducedMotion();
+        if (reduced) {
+            StylizedBackdropRenderer.requestFrame(0f, 0f, 0f, lightTheme);
+            return;
+        }
+        long now = System.nanoTime();
+        if (sharedBackdropLastNanos == 0L) {
+            sharedBackdropLastNanos = now;
+        } else {
+            long elapsedNs = now - sharedBackdropLastNanos;
+            if (elapsedNs >= 1_000_000L) {
+                float dt = Math.min(0.05f, elapsedNs / 1_000_000_000f);
+                sharedBackdropLastNanos = now;
+                sharedBackdropElapsed += dt;
+                float targetPx = guiWidth > 0 ? Math.max(-1f, Math.min(1f, (mouseX / (float) guiWidth) * 2f - 1f)) : 0f;
+                float targetPy = guiHeight > 0 ? Math.max(-1f, Math.min(1f, (mouseY / (float) guiHeight) * 2f - 1f)) : 0f;
+                float alpha = Math.min(1f, dt * 4.5f);
+                sharedBackdropParallaxX += (targetPx - sharedBackdropParallaxX) * alpha;
+                sharedBackdropParallaxY += (targetPy - sharedBackdropParallaxY) * alpha;
+            }
+        }
         StylizedBackdropRenderer.requestFrame(
-            reduced ? 0f : host.elapsedSeconds(),
-            reduced ? 0f : host.smoothParallaxX(),
-            reduced ? 0f : host.smoothParallaxY(),
+            sharedBackdropElapsed,
+            sharedBackdropParallaxX,
+            sharedBackdropParallaxY,
             lightTheme
         );
     }
@@ -78,7 +114,7 @@ public abstract class RodelBackdropScreen extends RodelScreen {
         }
         if (minecraft != null && minecraft.level == null) {
             if (RodelUiConfig.get().useStylizedBackdrop() && StylizedBackdropRenderer.isAvailable()) {
-                requestLivingStylizedBackdrop(host, themeMode() == ThemeMode.LIGHT);
+                requestLivingStylizedBackdrop(host, mouseX, mouseY, width, height, themeMode() == ThemeMode.LIGHT);
             } else {
                 extractPanorama(graphics, partialTick);
             }

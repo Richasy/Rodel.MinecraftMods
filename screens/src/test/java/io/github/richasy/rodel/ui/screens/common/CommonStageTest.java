@@ -131,6 +131,39 @@ final class CommonStageTest {
         ui.setTheme(RodelThemes.HIGH_CONTRAST);
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
         assertEquals(1f, backdrop.curtainProgress(), 1e-4f);
+
+        // Return retraction on ProgressiveAtmosphereNode (SIDEBAR) sweeps mode 3.0 smoothly 1 -> 0 then lands on mode 1.0.
+        ProgressiveAtmosphereNode sidebarAtmos = new ProgressiveAtmosphereNode().palette(0xC6080D14, 0xFFFFFF, 1f);
+        UiRoot titleUi = new UiRoot(Ui.box().fillSize().children(sidebarAtmos));
+        titleUi.setTheme(RodelThemes.DARK);
+        sidebarAtmos.playRetractFromFullscreen(1f, false);
+        assertTrue(sidebarAtmos.isRetractingFromFullscreen());
+
+        float prevRetract = 1f;
+        for (int i = 0; i < 12; i++) {
+            canvas.clear();
+            titleUi.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            ProgressiveAtmosphereNode.Payload p = canvas.commands().stream()
+                .filter(DrawCommand.Custom.class::isInstance)
+                .map(c -> (ProgressiveAtmosphereNode.Payload) ((DrawCommand.Custom) c).payload())
+                .findFirst()
+                .orElseThrow();
+            assertEquals(3f, p.styleMode(), "SIDEBAR return retraction must sweep FULLSCREEN_EXPAND mode 3.0");
+            assertTrue(p.curtainProgress() <= prevRetract + 1e-4f, "Retraction curtain must decrease monotonically");
+            prevRetract = p.curtainProgress();
+        }
+        for (int i = 0; i < 20; i++) {
+            canvas.clear();
+            titleUi.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        }
+        assertFalse(sidebarAtmos.isRetractingFromFullscreen(), "Retraction must settle cleanly back to resting SIDEBAR");
+        ProgressiveAtmosphereNode.Payload settled = canvas.commands().stream()
+            .filter(DrawCommand.Custom.class::isInstance)
+            .map(c -> (ProgressiveAtmosphereNode.Payload) ((DrawCommand.Custom) c).payload())
+            .findFirst()
+            .orElseThrow();
+        assertEquals(1f, settled.styleMode(), "Settled SIDEBAR backdrop must return cleanly to mode 1.0");
+        assertEquals(1f, settled.curtainProgress(), 1e-4f);
     }
 
     @Test

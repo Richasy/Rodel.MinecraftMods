@@ -116,6 +116,46 @@ public final class TitleScreenView {
         motion.animateEntrance(meta, 0f, 8f, 0.24f, 0.12f);
     }
 
+    /**
+     * Plays a seamless reverse transition when returning from a full-screen blurred workbench
+     * (such as Settings): smoothly retracts the full-screen frost back into the Title layout
+     * while softly materializing the 3D title crown and navigation controls.
+     */
+    public static void playReturnFromFullscreenBlur(
+        Box root,
+        MotionController motion,
+        float startCurtain,
+        boolean instant
+    ) {
+        boolean snap = instant || motion.isReducedMotion();
+        UiNode<?> atmos = root.findById("title-atmosphere");
+        if (atmos instanceof ProgressiveAtmosphereNode an) {
+            an.playRetractFromFullscreen(startCurtain, snap);
+        }
+        UiNode<?> titleStage = root.findById("title-poster-stage");
+        UiNode<?> primary = root.findById("title-primary-surface");
+        UiNode<?> meta = root.findById("title-meta-badge");
+        UiNode<?> util = root.findById("title-utility-bar");
+        boolean isSidebar = root.findById("title-sidebar-nav") != null;
+        if (snap) {
+            motion.clear();
+            resetVisual(titleStage);
+            resetVisual(primary);
+            resetVisual(meta);
+            resetVisual(util);
+            return;
+        }
+        if (isSidebar) {
+            // In SIDEBAR layout, title-primary-surface owns the whole left column; animate once to avoid stacked opacity.
+            motion.animateEntrance(primary, -8f, 0f, 0.24f, 0.02f);
+        } else {
+            motion.animateEntrance(titleStage, 0f, -8f, 0.28f, 0.02f);
+            motion.animateEntrance(primary, 0f, 10f, 0.26f, 0.04f);
+            motion.animateEntrance(meta, 0f, 6f, 0.22f, 0.05f);
+            motion.animateEntrance(util, 0f, 6f, 0.22f, 0.05f);
+        }
+    }
+
     private static void resetVisual(@Nullable UiNode<?> node) {
         if (node != null) {
             node.visual().offsetX(0f).offsetY(0f).opacity(1f);
@@ -275,6 +315,7 @@ public final class TitleScreenView {
             secondaryRow.add(Ui.editorialButton(spec.label())
                 .id(spec.id())
                 .variant(Variant.TYPO_HORIZONTAL)
+                .hoverUnderline(true)
                 .critical("quit".equals(spec.id()))
                 .icon(spec.icon())
                 .enabled(spec.enabled())

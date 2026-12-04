@@ -46,6 +46,7 @@ public final class RodelScreenHost {
     private float logicalWidth;
     private float logicalHeight;
     private long lastFrameNanos = System.nanoTime();
+    private boolean resetFrameClock = true;
     private float elapsedSeconds;
     private float smoothParallaxX;
     private float smoothParallaxY;
@@ -166,6 +167,7 @@ public final class RodelScreenHost {
         }
         this.logicalWidth = Math.max(1f, initialLogicalWidth);
         this.logicalHeight = Math.max(1f, initialLogicalHeight);
+        this.resetFrameClock = true;
         uiRoot.setRoot(root);
     }
 
@@ -216,8 +218,16 @@ public final class RodelScreenHost {
         uiRoot.pointerMoved(mouseX / DESIGN_SCALE, mouseY / DESIGN_SCALE);
 
         long now = System.nanoTime();
-        float dt = Math.max(0.001f, Math.min(0.1f, (now - lastFrameNanos) / 1_000_000_000f));
-        lastFrameNanos = now;
+        float dt;
+        if (resetFrameClock) {
+            resetFrameClock = false;
+            lastFrameNanos = now;
+            // Render frame 0 at the exact animation start state so heavy screen init never skips opening choreography.
+            dt = 0.001f;
+        } else {
+            dt = Math.max(0.001f, Math.min(0.05f, (now - lastFrameNanos) / 1_000_000_000f));
+            lastFrameNanos = now;
+        }
         elapsedSeconds += dt;
 
         float targetPx = guiWidth > 0 ? Math.max(-1f, Math.min(1f, (mouseX / (float) guiWidth) * 2f - 1f)) : 0f;

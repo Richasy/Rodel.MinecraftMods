@@ -24,6 +24,8 @@ public final class ProgressiveAtmosphereNode extends UiNode<ProgressiveAtmospher
         boolean lightTheme
     ) {}
 
+    private static final float RETRACT_SECONDS = 0.40f;
+
     private int baseTintArgb = 0xC6080D14;
     private int accentGlowRgb = 0xFFFFFF;
     private float styleMode = 1f;
@@ -31,6 +33,11 @@ public final class ProgressiveAtmosphereNode extends UiNode<ProgressiveAtmospher
     private final SpringMotion parallaxX = new SpringMotion(0f, SpringSpec.GENTLE);
     private final SpringMotion parallaxY = new SpringMotion(0f, SpringSpec.GENTLE);
     private final SpringMotion curtainAnim = new SpringMotion(1f, SpringSpec.GENTLE);
+    private boolean retractingFromFullscreen;
+    private float retractStart = 1f;
+    private float retractElapsed;
+    private float retractDuration = RETRACT_SECONDS;
+    private float retractValue;
 
     public ProgressiveAtmosphereNode() {
         fillSize();
@@ -44,6 +51,7 @@ public final class ProgressiveAtmosphereNode extends UiNode<ProgressiveAtmospher
     }
 
     public void playCurtainEntrance(boolean instant) {
+        retractingFromFullscreen = false;
         if (instant) {
             curtainAnim.snap(1f);
         } else {
@@ -52,14 +60,60 @@ public final class ProgressiveAtmosphereNode extends UiNode<ProgressiveAtmospher
         }
     }
 
+    /**
+     * Smoothly retracts a full-screen progressive blur back into this Title/Pause backdrop's
+     * resting mode (left rail sweep for SIDEBAR/Pause, gentle dissolve for CENTERED/CINEMATIC).
+     */
+    public void playRetractFromFullscreen(float startCurtain, boolean instant) {
+        float clamped = Math.max(0f, Math.min(1f, startCurtain));
+        if (instant || clamped <= 0.01f) {
+            retractingFromFullscreen = false;
+            curtainAnim.snap(1f);
+            return;
+        }
+        retractingFromFullscreen = true;
+        retractStart = clamped;
+        retractValue = clamped;
+        retractElapsed = 0f;
+        retractDuration = Math.max(0.18f, RETRACT_SECONDS * clamped);
+        curtainAnim.snap(1f);
+    }
+
+    public boolean isRetractingFromFullscreen() {
+        return retractingFromFullscreen;
+    }
+
+    public float activeCurtainProgress() {
+        return retractingFromFullscreen
+            ? Math.max(0f, Math.min(1f, retractValue))
+            : Math.max(0f, Math.min(1f, curtainAnim.value()));
+    }
+
     @Override
     public void tick(float deltaSeconds, boolean instant) {
+        float dt = Math.max(0f, Math.min(deltaSeconds, 0.05f));
         if (!instant) {
-            elapsedSeconds += Math.max(0f, Math.min(deltaSeconds, 0.1f));
+            elapsedSeconds += dt;
         }
-        parallaxX.advance(deltaSeconds, instant);
-        parallaxY.advance(deltaSeconds, instant);
-        curtainAnim.advance(deltaSeconds, instant);
+        parallaxX.advance(dt, instant);
+        parallaxY.advance(dt, instant);
+        if (instant) {
+            retractingFromFullscreen = false;
+            curtainAnim.snap(1f);
+        } else if (retractingFromFullscreen) {
+            retractElapsed += dt;
+            float u = retractDuration > 1e-4f
+                ? Math.max(0f, Math.min(1f, retractElapsed / retractDuration))
+                : 1f;
+            float eased = 1f - (1f - u) * (1f - u) * (1f - u);
+            retractValue = retractStart * (1f - eased);
+            if (u >= 1f) {
+                retractingFromFullscreen = false;
+                curtainAnim.snap(1f);
+            }
+        } else {
+            curtainAnim.advance(dt, false);
+        }
         super.tick(deltaSeconds, instant);
     }
 
@@ -71,14 +125,17 @@ public final class ProgressiveAtmosphereNode extends UiNode<ProgressiveAtmospher
         }
         parallaxX.setTarget(ctx.pointerNormX());
         parallaxY.setTarget(ctx.pointerNormY());
+        float effectiveMode = retractingFromFullscreen
+            ? (Math.abs(styleMode - 1f) < 0.25f ? 3f : 4f)
+            : styleMode;
         canvas.customEffect(bounds(), EFFECT_ID, new Payload(
             baseTintArgb,
             accentGlowRgb,
-            styleMode,
+            effectiveMode,
             elapsedSeconds,
             parallaxX.value(),
             parallaxY.value(),
-            Math.max(0f, Math.min(1f, curtainAnim.value())),
+            activeCurtainProgress(),
             ctx.theme().isLight()
         ));
     }

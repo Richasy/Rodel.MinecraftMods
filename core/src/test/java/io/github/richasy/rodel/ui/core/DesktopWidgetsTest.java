@@ -1123,6 +1123,50 @@ final class DesktopWidgetsTest {
             "Reduced-motion mode must emit ZERO DrawCommand.Reveal");
     }
 
+    @Test
+    void typoHorizontalOmitsHoverUnderlineByDefaultAndSupportsOptIn() {
+        EditorialButton plainBtn = Ui.editorialButton("Plain Action")
+            .id("plain-typo")
+            .variant(EditorialButton.Variant.TYPO_HORIZONTAL)
+            .width(140f)
+            .height(36f);
+        EditorialButton navBtn = Ui.editorialButton("Center Nav")
+            .id("nav-typo")
+            .variant(EditorialButton.Variant.TYPO_HORIZONTAL)
+            .hoverUnderline(true)
+            .width(140f)
+            .height(36f);
+
+        UiRoot ui = new UiRoot(Ui.row().fillSize().padding(16f).gap(16f).children(plainBtn, navBtn));
+        ui.setTheme(RodelThemes.DARK);
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 400f, 120f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        // Hover plain TYPO_HORIZONTAL button -> zero 2px bottom underline bar.
+        ui.pointerMoved(plainBtn.bounds().x() + 40f, plainBtn.bounds().y() + 18f);
+        for (int i = 0; i < 12; i++) {
+            canvas.clear();
+            ui.render(canvas, 400f, 120f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        }
+        assertTrue(canvas.commands().stream().noneMatch(
+            cmd -> cmd instanceof DrawCommand.Surface s
+                && Math.abs(s.bounds().height() - 2f) < 0.01f
+                && Math.abs(s.bounds().bottom() - plainBtn.bounds().bottom()) < 0.1f
+        ), "Default TYPO_HORIZONTAL button must NOT draw bottom hover underline");
+
+        // Hover opt-in hoverUnderline(true) nav button -> draws 2px bottom underline bar.
+        ui.pointerMoved(navBtn.bounds().x() + 40f, navBtn.bounds().y() + 18f);
+        for (int i = 0; i < 12; i++) {
+            canvas.clear();
+            ui.render(canvas, 400f, 120f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        }
+        assertTrue(canvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Surface s
+                && Math.abs(s.bounds().height() - 2f) < 0.01f
+                && Math.abs(s.bounds().bottom() - navBtn.bounds().bottom()) < 0.1f
+        ), "Opt-in hoverUnderline(true) TYPO_HORIZONTAL button must draw 2px hover underline");
+    }
+
     private static @Nullable BevelButton findButtonByLabel(UiNode<?> node, String label) {
         if (node instanceof BevelButton btn && label.equals(btn.label())) {
             return btn;

@@ -449,7 +449,7 @@ final class SettingsWorkbenchTest {
         LivingBackdropNode backdrop = assertInstanceOf(LivingBackdropNode.class, ui.findById("settings-backdrop"));
         assertEquals(LivingBackdropNode.Style.FULLSCREEN_EXPAND, backdrop.style());
 
-        // Verify Title-to-Settings entrance choreography (-4px left rail, +14px Y floating borderless details).
+        // Verify Title-to-Settings entrance choreography (-6px left rail, +16px Y floating borderless details).
         SettingsWorkbenchView.playEntrance(root, ui.motion(), false);
         UiNode<?> leftRail = ui.findById("settings-left-rail");
         UiNode<?> stagePane = ui.findById("settings-stage-pane");
@@ -459,15 +459,31 @@ final class SettingsWorkbenchTest {
         assertNotNull(stagePane);
         assertNotNull(stageHeader);
         assertNotNull(contentColumn);
-        assertEquals(-4f, leftRail.visual().offsetX(), 1e-4f);
+        assertEquals(-6f, leftRail.visual().offsetX(), 1e-4f);
         assertEquals(0f, stagePane.visual().offsetX(), 1e-4f);
-        assertEquals(14f, stagePane.visual().offsetY(), 1e-4f);
+        assertEquals(16f, stagePane.visual().offsetY(), 1e-4f);
         assertEquals(0f, backdrop.curtainProgress(), 1e-4f);
 
         // Snap and render full layout.
         SettingsWorkbenchView.playEntrance(root, ui.motion(), true);
         RecordingCanvas canvas = new RecordingCanvas();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        // Back icon button sits directly to the left of the Settings title on the same horizontal row.
+        UiNode<?> titleRow = ui.findById("settings-title-row");
+        UiNode<?> backIcon = ui.findById("settings-back");
+        UiNode<?> titleLbl = ui.findById("settings-title");
+        assertNotNull(titleRow);
+        assertNotNull(backIcon);
+        assertNotNull(titleLbl);
+        assertTrue(backIcon.bounds().right() <= titleLbl.bounds().x() + 0.5f,
+            "Back icon button must sit left of Options headline on the same row");
+        assertEquals(
+            backIcon.bounds().y() + backIcon.bounds().height() * 0.5f,
+            titleLbl.bounds().y() + titleLbl.bounds().height() * 0.5f,
+            4f,
+            "Back icon button and Options headline must share one vertically aligned row"
+        );
 
         // Backdrop emits styleMode 3.0 (FULLSCREEN_EXPAND) and settled curtainProgress 1.0.
         ProgressiveAtmosphereNode.Payload atmos = canvas.commands().stream()

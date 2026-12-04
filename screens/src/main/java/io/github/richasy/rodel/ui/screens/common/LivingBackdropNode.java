@@ -43,22 +43,26 @@ public final class LivingBackdropNode extends UiNode<LivingBackdropNode> {
         FULLSCREEN_EXPAND
     }
 
-    /** Critically damped (~300ms, zero overshoot) spring for full-screen blur curtain expansion. */
-    private static final SpringSpec CURTAIN_EXPAND_SPRING = new SpringSpec(320f, 1.0f, 0.002f);
+    /** Smooth cubic ease-out duration for unfolding left blur across the full viewport. */
+    private static final float CURTAIN_EXPAND_SECONDS = 0.46f;
+    /** Smooth cubic ease-out duration for retracting full-screen blur back to the left rail. */
+    private static final float CURTAIN_RETRACT_SECONDS = 0.40f;
 
     private Style style;
     private float elapsedSeconds;
     private boolean reducedMotion;
     private final SpringMotion parallaxX = new SpringMotion(0f, SpringSpec.GENTLE);
     private final SpringMotion parallaxY = new SpringMotion(0f, SpringSpec.GENTLE);
-    private final SpringMotion curtainAnim;
+    private float curtainValue = 1f;
+    private float curtainFrom = 1f;
+    private float curtainTo = 1f;
+    private float curtainElapsed;
+    private float curtainDuration;
+    private boolean curtainAnimating;
+    private boolean retractingFromFullscreen;
 
     public LivingBackdropNode(Style style) {
         this.style = Objects.requireNonNull(style, "style");
-        this.curtainAnim = new SpringMotion(
-            1f,
-            style == Style.FULLSCREEN_EXPAND ? CURTAIN_EXPAND_SPRING : SpringSpec.GENTLE
-        );
         fillSize().absolute().left(0f).right(0f).top(0f).bottom(0f);
     }
 
@@ -88,16 +92,51 @@ public final class LivingBackdropNode extends UiNode<LivingBackdropNode> {
     }
 
     public float curtainProgress() {
-        return Math.max(0f, Math.min(1f, curtainAnim.value()));
+        return Math.max(0f, Math.min(1f, curtainValue));
+    }
+
+    public boolean isRetractingFromFullscreen() {
+        return retractingFromFullscreen;
     }
 
     public void playCurtainEntrance(boolean instant) {
+        retractingFromFullscreen = false;
         if (instant || reducedMotion) {
-            curtainAnim.snap(1f);
+            curtainValue = 1f;
+            curtainFrom = 1f;
+            curtainTo = 1f;
+            curtainAnimating = false;
         } else {
-            curtainAnim.snap(0f);
-            curtainAnim.setTarget(1f);
+            curtainValue = 0f;
+            curtainFrom = 0f;
+            curtainTo = 1f;
+            curtainElapsed = 0f;
+            curtainDuration = CURTAIN_EXPAND_SECONDS;
+            curtainAnimating = true;
         }
+    }
+
+    /**
+     * Smoothly retracts a full-screen progressive blur back into this backdrop's resting style
+     * (used when returning from Settings back to a left-rail drawer or scenic screen).
+     */
+    public void playRetractFromFullscreen(float startCurtain, boolean instant) {
+        float clampedStart = Math.max(0f, Math.min(1f, startCurtain));
+        if (instant || reducedMotion || clampedStart <= 0.01f) {
+            retractingFromFullscreen = false;
+            curtainValue = 1f;
+            curtainFrom = 1f;
+            curtainTo = 1f;
+            curtainAnimating = false;
+            return;
+        }
+        retractingFromFullscreen = true;
+        curtainValue = clampedStart;
+        curtainFrom = clampedStart;
+        curtainTo = 0f;
+        curtainElapsed = 0f;
+        curtainDuration = Math.max(0.18f, CURTAIN_RETRACT_SECONDS * clampedStart);
+        curtainAnimating = true;
     }
 
     @Override
@@ -106,12 +145,35 @@ public final class LivingBackdropNode extends UiNode<LivingBackdropNode> {
         if (instant) {
             parallaxX.snap(0f);
             parallaxY.snap(0f);
-            curtainAnim.snap(1f);
+            retractingFromFullscreen = false;
+            curtainValue = 1f;
+            curtainFrom = 1f;
+            curtainTo = 1f;
+            curtainAnimating = false;
         } else {
-            elapsedSeconds += Math.max(0f, Math.min(deltaSeconds, 0.1f));
-            parallaxX.advance(deltaSeconds, false);
-            parallaxY.advance(deltaSeconds, false);
-            curtainAnim.advance(deltaSeconds, false);
+            float dt = Math.max(0f, Math.min(deltaSeconds, 0.05f));
+            elapsedSeconds += dt;
+            parallaxX.advance(dt, false);
+            parallaxY.advance(dt, false);
+            if (curtainAnimating) {
+                curtainElapsed += dt;
+                float u = curtainDuration > 1e-4f
+                    ? Math.max(0f, Math.min(1f, curtainElapsed / curtainDuration))
+                    : 1f;
+                float eased = 1f - (1f - u) * (1f - u) * (1f - u);
+                curtainValue = curtainFrom + (curtainTo - curtainFrom) * eased;
+                if (u >= 1f) {
+                    curtainAnimating = false;
+                    if (retractingFromFullscreen) {
+                        retractingFromFullscreen = false;
+                        curtainValue = 1f;
+                        curtainFrom = 1f;
+                        curtainTo = 1f;
+                    } else {
+                        curtainValue = curtainTo;
+                    }
+                }
+            }
         }
         super.tick(deltaSeconds, instant);
     }
@@ -137,18 +199,22 @@ public final class LivingBackdropNode extends UiNode<LivingBackdropNode> {
         }
 
         boolean light = theme.isLight();
-        float styleMode = switch (style) {
-            case LEFT_RAIL -> 1f;
-            case CINEMATIC_STAGE -> 2f;
-            case FULLSCREEN_EXPAND -> 3f;
-        };
+        float styleMode;
+        if (retractingFromFullscreen) {
+            styleMode = style == Style.LEFT_RAIL ? 3f : 4f;
+        } else {
+            styleMode = switch (style) {
+                case LEFT_RAIL -> 1f;
+                case CINEMATIC_STAGE -> 2f;
+                case FULLSCREEN_EXPAND -> 3f;
+            };
+        }
         int themeRgb = light
             ? (theme.semantics().tooltipTop() & 0x00FFFFFF)
             : (theme.semantics().overlayScrim() & 0x00FFFFFF);
-        int baseAlpha = switch (style) {
-            case LEFT_RAIL, FULLSCREEN_EXPAND -> light ? 0xEE : 0xEA;
-            case CINEMATIC_STAGE -> light ? 0xCC : 0xC6;
-        };
+        // Match Title Screen's exact LEFT_RAIL alpha (0xC6 Dark / 0xCC Light) at curtain=0 so
+        // expanding from or retracting back to the left rail has zero brightness pop.
+        int baseAlpha = light ? 0xCC : 0xC6;
         int baseTint = (baseAlpha << 24) | themeRgb;
         int accentGlowRgb = (light ? theme.bevelHighlight() : theme.ink()) & 0x00FFFFFF;
 

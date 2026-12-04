@@ -185,12 +185,27 @@ final class CoreFrameworkTest {
         ui.pointerUp(slider.bounds().right() - 10f, slider.bounds().y() + 14f, 0);
         assertTrue(sliderVal.get() > 0.9);
 
-        // ScrollArea scrolls downward and shifts child bounds.
+        // ScrollArea smoothly scrolls downward via critically-damped inertial glide (no abrupt 45% jump).
         float firstYBefore = scroller.children().getFirst().bounds().y();
         assertTrue(scroller.maxScrollY() > 0f);
         assertTrue(ui.mouseScrolled(scroller.bounds().x() + 20f, scroller.bounds().y() + 20f, 0.0, -1.0));
-        assertTrue(scroller.scrollY() > 0f);
+        assertTrue(scroller.targetScrollY() > 0f);
+        assertEquals(0f, scroller.scrollY(), 0.001f, "Wheel scroll must start smoothly on render ticks without instant teleport");
+
+        ui.render(canvas, 400f, 400f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        float scrollAfterFrame1 = scroller.scrollY();
+        assertTrue(scrollAfterFrame1 > 0f && scrollAfterFrame1 < scroller.targetScrollY(),
+            "Frame 1 must advance partway smoothly toward targetScrollY");
         assertTrue(scroller.children().getFirst().bounds().y() < firstYBefore);
+
+        float prevScroll = scrollAfterFrame1;
+        for (int i = 0; i < 40; i++) {
+            ui.render(canvas, 400f, 400f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertTrue(scroller.scrollY() >= prevScroll - 0.01f, "Smooth wheel glide must remain monotonic");
+            assertTrue(scroller.scrollY() <= scroller.targetScrollY() + 0.05f, "Smooth wheel glide must not overshoot target");
+            prevScroll = scroller.scrollY();
+        }
+        assertEquals(scroller.targetScrollY(), scroller.scrollY(), 0.2f);
 
         // Signal deduplication and AnimatedFloat instant snap in HighContrast.
         Signal<String> sig = new Signal<>("a");
