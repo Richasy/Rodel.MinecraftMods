@@ -131,7 +131,9 @@ public abstract class LevelRendererMixin {
                 rdStart,
                 rdEnd,
                 skyBrightness,
-                timeSeconds);
+                timeSeconds,
+                cfg.hizOcclusionEnabled(),
+                cfg.meshShaderEnabled());
 
         SeeMoreVulkanBridge.renderLodPass(params, palette);
     }

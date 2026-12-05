@@ -19,9 +19,15 @@ final class SeeMoreShadersTest {
     void allProductionLodShadersCompileToValidVulkan12Spirv() {
         try (ShaderCompiler compiler = new ShaderCompiler()) {
             assertSpirv(compiler.compileToSpirv("seemore_cull.comp", SeeMoreShaders.CULL_COMPUTE_GLSL, ShaderStage.COMPUTE));
+            assertSpirv(compiler.compileToSpirv("seemore_hiz_init.comp", SeeMoreShaders.HIZ_INIT_COMPUTE_GLSL, ShaderStage.COMPUTE));
+            assertSpirv(compiler.compileToSpirv(
+                    "seemore_hiz_down.comp", SeeMoreShaders.HIZ_DOWNSAMPLE_COMPUTE_GLSL, ShaderStage.COMPUTE));
             assertSpirv(compiler.compileToSpirv("seemore_lod.vert", SeeMoreShaders.LOD_VERTEX_GLSL, ShaderStage.VERTEX));
             assertSpirv(compiler.compileToSpirv(
                     "seemore_lod_trans.vert", SeeMoreShaders.LOD_TRANSLUCENT_VERTEX_GLSL, ShaderStage.VERTEX));
+            assertSpirv(compiler.compileToSpirv("seemore_lod.mesh", SeeMoreShaders.LOD_MESH_GLSL, ShaderStage.MESH));
+            assertSpirv(compiler.compileToSpirv(
+                    "seemore_lod_trans.mesh", SeeMoreShaders.LOD_TRANSLUCENT_MESH_GLSL, ShaderStage.MESH));
             assertSpirv(compiler.compileToSpirv("seemore_lod.frag", SeeMoreShaders.LOD_FRAGMENT_GLSL, ShaderStage.FRAGMENT));
         }
     }

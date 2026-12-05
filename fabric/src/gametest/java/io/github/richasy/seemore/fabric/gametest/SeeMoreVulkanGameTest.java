@@ -102,32 +102,93 @@ public final class SeeMoreVulkanGameTest implements FabricClientGameTest {
             context.runOnClient(mc -> mc.options.renderDistance().set(3));
             context.waitTicks(50);
 
-            Path shot2 = context.takeScreenshot("seemore_02_rd3_with_seemore_lod");
-            EngineMetrics lodMetrics = context.computeOnClient(mc -> SeeMoreVulkanBridge.latestMetrics());
+            // Mode A: VK_EXT_mesh_shader + Reverse-Z Hi-Z enabled
+            context.runOnClient(mc -> {
+                SeeMoreClient.config().setMeshShaderEnabled(true);
+                SeeMoreClient.config().setHizOcclusionEnabled(true);
+            });
+            context.waitTicks(16);
+            Path shot2 = context.takeScreenshot("seemore_02_rd3_mesh_hiz");
+            EngineMetrics meshMetrics = context.computeOnClient(mc -> SeeMoreVulkanBridge.latestMetrics());
+            boolean meshActive = context.computeOnClient(mc -> SeeMoreVulkanBridge.isMeshShaderActive());
+            boolean hizActive = context.computeOnClient(mc -> SeeMoreVulkanBridge.isHizActive());
             LOGGER.info(
-                    "Shot 2 (SeeMore LOD + Vanilla RD=3) saved to {} | metrics={} debug='{}'",
+                    "Shot 2 (EXT_mesh_shader + Hi-Z, RD=3) saved to {} | meshActive={} hizActive={} metrics={} debug='{}'",
                     shot2,
-                    lodMetrics,
+                    meshActive,
+                    hizActive,
+                    meshMetrics,
                     SeeMoreClient.formatDebugSummary());
 
-            if (lodMetrics.renderedSections() <= 0) {
-                throw new AssertionError("Expected renderedSections > 0 in SeeMore Vulkan LOD pass, got: " + lodMetrics);
+            if (caps.meshShaderExt() && !meshActive) {
+                throw new AssertionError("Expected VK_EXT_mesh_shader path to be active on RTX/MeshShader GPU");
             }
-            if (lodMetrics.visibleQuads() <= 50) {
-                throw new AssertionError("Expected visibleQuads > 50 in SeeMore Vulkan LOD pass, got: " + lodMetrics);
+            if (!hizActive) {
+                throw new AssertionError("Expected Reverse-Z Hi-Z occlusion culling to be active");
             }
-            if (lodMetrics.gpuPassMillis() <= 0.0 || lodMetrics.gpuPassMillis() > 10.0) {
-                throw new AssertionError(
-                        "Expected valid sub-10ms Vulkan GPU timestamp, got: " + lodMetrics.gpuPassMillis() + " ms");
+            if (meshMetrics.renderedSections() <= 0 || meshMetrics.visibleQuads() <= 50) {
+                throw new AssertionError("Expected renderedSections > 0 and visibleQuads > 50, got: " + meshMetrics);
+            }
+            if (meshMetrics.gpuPassMillis() <= 0.0 || meshMetrics.gpuPassMillis() > 10.0) {
+                throw new AssertionError("Expected valid sub-10ms GPU timestamp, got: " + meshMetrics.gpuPassMillis());
             }
 
-            context.runOnClient(mc -> SeeMoreClient.config().setVanillaFadeOverride(0.0f, 1.0f));
-            context.waitTicks(10);
-            Path shot3 = context.takeScreenshot("seemore_03_rd3_lod_full_blend");
-            LOGGER.info("Shot 3 (full LOD blend) saved to {} | debug='{}'", shot3, SeeMoreClient.formatDebugSummary());
+            // Mode B: Universal Compute + MDI path (A/B visual & timing comparison at identical camera pose)
+            context.runOnClient(mc -> SeeMoreClient.config().setMeshShaderEnabled(false));
+            context.waitTicks(16);
+            Path shot3 = context.takeScreenshot("seemore_03_rd3_mdi_hiz");
+            EngineMetrics mdiMetrics = context.computeOnClient(mc -> SeeMoreVulkanBridge.latestMetrics());
+            LOGGER.info(
+                    "Shot 3 (Universal MDI + Hi-Z, RD=3) saved to {} | metrics={} debug='{}'",
+                    shot3,
+                    mdiMetrics,
+                    SeeMoreClient.formatDebugSummary());
+            if (SeeMoreVulkanBridge.isMeshShaderActive()) {
+                throw new AssertionError("Expected MDI fallback path when meshShaderEnabled=false");
+            }
 
+            // Mode C: Hi-Z occlusion proof behind a real solid vanilla cliff wall in open air
+            int wallCenterY = Math.max(90, surfaceY + 18);
+            int wallMinY = wallCenterY - 22;
+            int wallMaxY = wallCenterY + 22;
+            sp.getServer().runCommand(
+                    "fill -28 " + wallMinY + " 14 28 " + wallMaxY + " 16 minecraft:stone");
+            sp.getServer().runCommand("tp @a 0 " + wallCenterY + " 0 0 0");
             context.runOnClient(mc -> {
-                SeeMoreClient.config().clearVanillaFadeOverride();
+                SeeMoreClient.config().setMeshShaderEnabled(true);
+                SeeMoreClient.config().setHizOcclusionEnabled(false);
+            });
+            context.waitTicks(20);
+            EngineMetrics wallNoHiz = context.computeOnClient(mc -> SeeMoreVulkanBridge.latestMetrics());
+
+            context.runOnClient(mc -> SeeMoreClient.config().setHizOcclusionEnabled(true));
+            context.waitTicks(20);
+            EngineMetrics wallWithHiz = context.computeOnClient(mc -> SeeMoreVulkanBridge.latestMetrics());
+            LOGGER.info(
+                    "Hi-Z Occlusion A/B (wall Y={}): HiZ=OFF -> sec={} quads={} | HiZ=ON -> sec={} quads={} hizCulled={}",
+                    wallCenterY,
+                    wallNoHiz.renderedSections(),
+                    wallNoHiz.visibleQuads(),
+                    wallWithHiz.renderedSections(),
+                    wallWithHiz.visibleQuads(),
+                    wallWithHiz.hizCulledSections());
+            if (wallWithHiz.hizCulledSections() <= 0
+                    || wallWithHiz.renderedSections() >= wallNoHiz.renderedSections()) {
+                throw new AssertionError(
+                        "Expected Reverse-Z Hi-Z to cull occluded sections behind solid wall (off="
+                                + wallNoHiz.renderedSections()
+                                + ", on="
+                                + wallWithHiz.renderedSections()
+                                + ", hizCulled="
+                                + wallWithHiz.hizCulledSections()
+                                + ")");
+            }
+            sp.getServer().runCommand(
+                    "fill -28 " + wallMinY + " 14 28 " + wallMaxY + " 16 minecraft:air");
+
+            // Restore high vista & capture vanilla-only RD=3 baseline
+            sp.getServer().runCommand("tp @a 0 " + camY + " 0 35 22");
+            context.runOnClient(mc -> {
                 SeeMoreClient.config().setEnabled(false);
             });
             context.waitTicks(10);

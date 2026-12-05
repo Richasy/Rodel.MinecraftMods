@@ -33,5 +33,7 @@ public record FrameRenderParams(
         float fogRdStart,
         float fogRdEnd,
         float skyBrightness,
-        float timeSeconds) {
+        float timeSeconds,
+        boolean hizOcclusionEnabled,
+        boolean meshShaderEnabled) {
 }

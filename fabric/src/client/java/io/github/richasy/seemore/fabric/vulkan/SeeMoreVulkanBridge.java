@@ -158,6 +158,16 @@ public final class SeeMoreVulkanBridge {
         return r != null ? r.estimatedVramBytes() : 0L;
     }
 
+    public static boolean isMeshShaderActive() {
+        SeeMoreVulkanRenderer r = renderer;
+        return r != null && r.lastFrameUsedMeshShader();
+    }
+
+    public static boolean isHizActive() {
+        SeeMoreVulkanRenderer r = renderer;
+        return r != null && r.lastFrameUsedHiz();
+    }
+
     public static void shutdown() {
         if (renderer != null) {
             try {

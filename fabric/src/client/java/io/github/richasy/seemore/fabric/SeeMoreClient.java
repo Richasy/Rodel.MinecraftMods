@@ -87,13 +87,16 @@ public final class SeeMoreClient implements ClientModInitializer {
         EngineMetrics m = SeeMoreVulkanBridge.latestMetrics();
         double vramMiB = SeeMoreVulkanBridge.estimatedVramBytes() / (1024.0 * 1024.0);
         double offHeapMiB = ingestion().offHeapAllocatedBytes() / (1024.0 * 1024.0);
+        String path = SeeMoreVulkanBridge.isMeshShaderActive() ? "MeshEXT" : "MDI";
         return String.format(
                 Locale.ROOT,
-                "SeeMore (Vulkan): %.2fms | sec=%d/%d (cull=%d) | quads=%d | VRAM=%.0fM RAM=%.0fM | Q=%d/%d",
+                "SeeMore (Vulkan/%s): %.2fms | sec=%d/%d (frust=%d hiz=%d) | quads=%d | VRAM=%.0fM RAM=%.0fM | Q=%d/%d",
+                path,
                 m.gpuPassMillis(),
                 m.renderedSections(),
                 SeeMoreVulkanBridge.activeGpuSectionCount(),
                 m.frustumCulledSections(),
+                m.hizCulledSections(),
                 m.visibleQuads(),
                 vramMiB,
                 offHeapMiB,

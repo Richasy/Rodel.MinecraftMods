@@ -24,6 +24,8 @@ public final class SeeMoreConfig {
     private volatile boolean diskPersistenceEnabled = true;
     private volatile int meshWorkerThreads =
             Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() / 2));
+    private volatile boolean hizOcclusionEnabled = true;
+    private volatile boolean meshShaderEnabled = true;
 
     // Optional runtime overrides (<= 0 means automatic vanilla-distance matching)
     private volatile float overrideVanillaFadeStartBlocks = -1.0f;
@@ -51,6 +53,8 @@ public final class SeeMoreConfig {
                         parseInt(props, "meshWorkerThreads", cfg.meshWorkerThreads),
                         1,
                         Math.max(2, Runtime.getRuntime().availableProcessors()));
+                cfg.hizOcclusionEnabled = parseBool(props, "hizOcclusionEnabled", cfg.hizOcclusionEnabled);
+                cfg.meshShaderEnabled = parseBool(props, "meshShaderEnabled", cfg.meshShaderEnabled);
             } catch (IOException e) {
                 LOGGER.warn("Failed reading {}, using defaults: {}", file, e.getMessage());
             }
@@ -74,6 +78,8 @@ public final class SeeMoreConfig {
             props.setProperty("fadeMarginBlocks", Float.toString(fadeMarginBlocks));
             props.setProperty("diskPersistenceEnabled", Boolean.toString(diskPersistenceEnabled));
             props.setProperty("meshWorkerThreads", Integer.toString(meshWorkerThreads));
+            props.setProperty("hizOcclusionEnabled", Boolean.toString(hizOcclusionEnabled));
+            props.setProperty("meshShaderEnabled", Boolean.toString(meshShaderEnabled));
             try (OutputStream out = Files.newOutputStream(file)) {
                 props.store(out, "SeeMore pure-Vulkan LOD engine configuration");
             }
@@ -132,6 +138,22 @@ public final class SeeMoreConfig {
 
     public int meshWorkerThreads() {
         return meshWorkerThreads;
+    }
+
+    public boolean hizOcclusionEnabled() {
+        return hizOcclusionEnabled;
+    }
+
+    public void setHizOcclusionEnabled(boolean enabled) {
+        this.hizOcclusionEnabled = enabled;
+    }
+
+    public boolean meshShaderEnabled() {
+        return meshShaderEnabled;
+    }
+
+    public void setMeshShaderEnabled(boolean enabled) {
+        this.meshShaderEnabled = enabled;
     }
 
     public float overrideVanillaFadeStartBlocks() {

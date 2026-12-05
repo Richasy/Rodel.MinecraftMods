@@ -23,6 +23,7 @@ import org.lwjgl.util.vma.VmaAllocationCreateInfo;
 import org.lwjgl.util.vma.VmaAllocationInfo;
 import org.lwjgl.util.vma.VmaAllocatorCreateInfo;
 import org.lwjgl.util.vma.VmaVulkanFunctions;
+import org.lwjgl.vulkan.EXTMeshShader;
 import org.lwjgl.vulkan.KHRDynamicRendering;
 import org.lwjgl.vulkan.KHRPushDescriptor;
 import org.lwjgl.vulkan.KHRSynchronization2;
@@ -42,6 +43,7 @@ import org.lwjgl.vulkan.VkDescriptorSetAllocateInfo;
 import org.lwjgl.vulkan.VkDescriptorSetLayoutBinding;
 import org.lwjgl.vulkan.VkDescriptorSetLayoutCreateInfo;
 import org.lwjgl.vulkan.VkDevice;
+import org.lwjgl.vulkan.VkFormatProperties;
 import org.lwjgl.vulkan.VkGraphicsPipelineCreateInfo;
 import org.lwjgl.vulkan.VkImageCreateInfo;
 import org.lwjgl.vulkan.VkImageMemoryBarrier2;
@@ -59,11 +61,13 @@ import org.lwjgl.vulkan.VkPipelineRenderingCreateInfoKHR;
 import org.lwjgl.vulkan.VkPipelineShaderStageCreateInfo;
 import org.lwjgl.vulkan.VkPipelineVertexInputStateCreateInfo;
 import org.lwjgl.vulkan.VkPipelineViewportStateCreateInfo;
+import org.lwjgl.vulkan.VkPushConstantRange;
 import org.lwjgl.vulkan.VkQueryPoolCreateInfo;
 import org.lwjgl.vulkan.VkRect2D;
 import org.lwjgl.vulkan.VkRenderingAttachmentInfo;
 import org.lwjgl.vulkan.VkRenderingInfo;
 import org.lwjgl.vulkan.VkSamplerCreateInfo;
+import org.lwjgl.vulkan.VkSamplerReductionModeCreateInfo;
 import org.lwjgl.vulkan.VkShaderModuleCreateInfo;
 import org.lwjgl.vulkan.VkViewport;
 import org.lwjgl.vulkan.VkWriteDescriptorSet;
@@ -103,8 +107,8 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
     private static final int SECTION_HEADER_BYTES = 64;
     private static final int DRAW_CMD_BYTES = 20;
     private static final int DRAW_META_BYTES = 16;
-    private static final int DRAW_COUNT_BYTES = 32;
-    private static final int FRAME_UBO_BYTES = 256;
+    private static final int DRAW_COUNT_BYTES = 48;
+    private static final int FRAME_UBO_BYTES = 368;
     private static final long STAGING_SLICE_BYTES = 12L * 1024L * 1024L; // 12 MiB per frame in flight
     private static final int MAX_UPLOADS_PER_FRAME = 128;
 
@@ -129,8 +133,13 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
 
     // Descriptors, sampler, pipelines & queries
     private final long nearestSampler;
+    private final long hizSampler;
+    private final boolean meshShaderSupported;
     private final long set0Layout;
     private final long pushSet1Layout;
+    private final long cullPushSet1Layout;
+    private final long hizInitPushLayout;
+    private final long hizDownPushLayout;
     private final long descriptorPool;
     private final long set0DescriptorSet;
     private final long computePipelineLayout;
@@ -138,6 +147,12 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
     private final long graphicsPipelineLayout;
     private final long opaquePipeline;
     private final long translucentPipeline;
+    private final long opaqueMeshPipeline;
+    private final long translucentMeshPipeline;
+    private final long hizInitPipelineLayout;
+    private final long hizInitPipeline;
+    private final long hizDownPipelineLayout;
+    private final long hizDownPipeline;
     private final long timestampQueryPool;
 
     // Dedicated SeeMore Infinite Reverse-Z D32_FLOAT depth target (resized on viewport change)
@@ -146,6 +161,17 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
     private long lodDepthView = VK10.VK_NULL_HANDLE;
     private int lodDepthWidth;
     private int lodDepthHeight;
+
+    // Unified Reverse-Z R32_SFLOAT Hi-Z occlusion pyramid (rebuilt after opaque pass)
+    private long hizImage = VK10.VK_NULL_HANDLE;
+    private long hizAllocation = MemoryUtil.NULL;
+    private long hizSampledView = VK10.VK_NULL_HANDLE;
+    private long[] hizMipViews = new long[0];
+    private int hizWidth;
+    private int hizHeight;
+    private int hizMipLevels;
+    private boolean hizValid;
+    private boolean hizNeedsInitialTransition;
 
     // CPU-side section slot management & hierarchy tracking
     private final ConcurrentLinkedQueue<SectionMeshData> pendingMeshes = new ConcurrentLinkedQueue<>();
@@ -164,6 +190,16 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
     // Reused math scratch (zero per-frame heap allocations)
     private final Matrix4f infReverseZProj = new Matrix4f();
     private final Matrix4f viewProj = new Matrix4f();
+    private final Matrix4f prevViewProj = new Matrix4f();
+    private int prevCamBlockX;
+    private int prevCamBlockY;
+    private int prevCamBlockZ;
+    private float prevCamFracX;
+    private float prevCamFracY;
+    private float prevCamFracZ;
+    private boolean hasPrevCamera;
+    private volatile boolean lastFrameUsedMeshShader;
+    private volatile boolean lastFrameUsedHiz;
     private final float[] frustumPlanes = new float[24];
     private final List<PendingCopy> frameCopies = new ArrayList<>(256);
     private volatile EngineMetrics latestMetrics = EngineMetrics.EMPTY;
@@ -217,32 +253,64 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
                 VK10.VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK10.VK_BUFFER_USAGE_TRANSFER_DST_BIT);
 
         VkDevice dev = context.device();
+        this.meshShaderSupported = context.capabilities().meshShaderExt();
         this.nearestSampler = createNearestSampler(dev);
-        this.set0Layout = createSet0Layout(dev);
+        this.hizSampler = createHizSampler(context);
+        this.set0Layout = createSet0Layout(dev, meshShaderSupported);
         this.pushSet1Layout = createPushSet1Layout(dev);
+        this.cullPushSet1Layout = createCullPushSet1Layout(dev);
+        this.hizInitPushLayout = createHizInitPushLayout(dev);
+        this.hizDownPushLayout = createHizDownPushLayout(dev);
         this.descriptorPool = createDescriptorPool(dev);
         this.set0DescriptorSet = allocateAndWriteSet0(dev);
         this.timestampQueryPool = createTimestampQueryPool(dev, FRAMES_IN_FLIGHT * 2);
 
         try (ShaderCompiler compiler = new ShaderCompiler()) {
             byte[] cullSpv = compiler.compileToSpirv("seemore_cull.comp", SeeMoreShaders.CULL_COMPUTE_GLSL, ShaderStage.COMPUTE);
+            byte[] hizInitSpv = compiler.compileToSpirv(
+                    "seemore_hiz_init.comp", SeeMoreShaders.HIZ_INIT_COMPUTE_GLSL, ShaderStage.COMPUTE);
+            byte[] hizDownSpv = compiler.compileToSpirv(
+                    "seemore_hiz_down.comp", SeeMoreShaders.HIZ_DOWNSAMPLE_COMPUTE_GLSL, ShaderStage.COMPUTE);
             byte[] opaqueVertSpv = compiler.compileToSpirv("seemore_lod.vert", SeeMoreShaders.LOD_VERTEX_GLSL, ShaderStage.VERTEX);
             byte[] transVertSpv = compiler.compileToSpirv(
                     "seemore_lod_trans.vert", SeeMoreShaders.LOD_TRANSLUCENT_VERTEX_GLSL, ShaderStage.VERTEX);
             byte[] fragSpv = compiler.compileToSpirv("seemore_lod.frag", SeeMoreShaders.LOD_FRAGMENT_GLSL, ShaderStage.FRAGMENT);
 
-            this.computePipelineLayout = createPipelineLayout(dev, new long[]{set0Layout});
+            this.computePipelineLayout = createPipelineLayout(dev, new long[]{set0Layout, cullPushSet1Layout}, 0, 0);
             this.computePipeline = createComputePipeline(dev, computePipelineLayout, cullSpv);
-            this.graphicsPipelineLayout = createPipelineLayout(dev, new long[]{set0Layout, pushSet1Layout});
+            this.hizInitPipelineLayout = createPipelineLayout(
+                    dev, new long[]{hizInitPushLayout}, VK10.VK_SHADER_STAGE_COMPUTE_BIT, 24);
+            this.hizInitPipeline = createComputePipeline(dev, hizInitPipelineLayout, hizInitSpv);
+            this.hizDownPipelineLayout = createPipelineLayout(
+                    dev, new long[]{hizDownPushLayout}, VK10.VK_SHADER_STAGE_COMPUTE_BIT, 16);
+            this.hizDownPipeline = createComputePipeline(dev, hizDownPipelineLayout, hizDownSpv);
+
+            this.graphicsPipelineLayout = createPipelineLayout(dev, new long[]{set0Layout, pushSet1Layout}, 0, 0);
             this.opaquePipeline = createGraphicsPipeline(dev, graphicsPipelineLayout, opaqueVertSpv, fragSpv, false);
             this.translucentPipeline = createGraphicsPipeline(dev, graphicsPipelineLayout, transVertSpv, fragSpv, true);
+
+            if (meshShaderSupported) {
+                byte[] opaqueMeshSpv = compiler.compileToSpirv(
+                        "seemore_lod.mesh", SeeMoreShaders.LOD_MESH_GLSL, ShaderStage.MESH);
+                byte[] transMeshSpv = compiler.compileToSpirv(
+                        "seemore_lod_trans.mesh", SeeMoreShaders.LOD_TRANSLUCENT_MESH_GLSL, ShaderStage.MESH);
+                this.opaqueMeshPipeline =
+                        createMeshGraphicsPipeline(dev, graphicsPipelineLayout, opaqueMeshSpv, fragSpv, false);
+                this.translucentMeshPipeline =
+                        createMeshGraphicsPipeline(dev, graphicsPipelineLayout, transMeshSpv, fragSpv, true);
+            } else {
+                this.opaqueMeshPipeline = VK10.VK_NULL_HANDLE;
+                this.translucentMeshPipeline = VK10.VK_NULL_HANDLE;
+            }
         }
 
         LOGGER.info(
-                "Initialized SeeMoreVulkanRenderer: quadArena={} MiB, maxSections={}, drawIndirectCount={}",
+                "Initialized SeeMoreVulkanRenderer: quadArena={} MiB, maxSections={}, drawIndirectCount={}, meshShaderEXT={}, hizMinmax={}",
                 (QUAD_ARENA_CAPACITY * (long) PackedQuad.BYTES) / (1024L * 1024L),
                 MAX_SECTIONS,
-                context.capabilities().drawIndirectCount());
+                context.capabilities().drawIndirectCount(),
+                meshShaderSupported,
+                context.capabilities().samplerFilterMinmax());
     }
 
     /**
@@ -278,6 +346,8 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         highWaterSectionSlot = 0;
         freeSectionSlots.clear();
         uploadedMaterialCount = 0;
+        hizValid = false;
+        hasPrevCamera = false;
     }
 
     /**
@@ -295,13 +365,18 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         ensureLodDepthTarget(params.viewportWidth(), params.viewportHeight());
         readBackPreviousFrameTelemetry();
 
+        boolean useMeshShader = meshShaderSupported && params.meshShaderEnabled();
+        boolean useHiz = hizValid && params.hizOcclusionEnabled() && hasPrevCamera;
+        lastFrameUsedMeshShader = useMeshShader;
+        lastFrameUsedHiz = useHiz;
+
         if (!indexBufferInitialized) {
             stageStaticQuadIndexBuffer();
         }
         stageMaterialPaletteDelta(palette);
         drainPendingSectionUploads();
         stageDirtySectionHeaders();
-        stageFrameUniforms(params);
+        stageFrameUniforms(params, useHiz, useMeshShader);
         stageDrawCountReset();
         stagingRing.flushActiveSlice();
 
@@ -342,10 +417,14 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
                             | KHRSynchronization2.VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT_KHR);
 
             // Transition SeeMore LodDepth from UNDEFINED -> DEPTH_ATTACHMENT_OPTIMAL for LOAD_OP_CLEAR
-            VkImageMemoryBarrier2.Buffer depthInitBarrier = VkImageMemoryBarrier2.calloc(1, stack)
+            int imgBarrierCount = hizNeedsInitialTransition ? 2 : 1;
+            VkImageMemoryBarrier2.Buffer imgBarriers = VkImageMemoryBarrier2.calloc(imgBarrierCount, stack);
+            imgBarriers.get(0)
                     .sType$Default()
-                    .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT_KHR)
-                    .srcAccessMask(KHRSynchronization2.VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT_KHR)
+                    .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT_KHR
+                            | KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                    .srcAccessMask(KHRSynchronization2.VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT_KHR
+                            | KHRSynchronization2.VK_ACCESS_2_SHADER_READ_BIT_KHR)
                     .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT_KHR)
                     .dstAccessMask(KHRSynchronization2.VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT_KHR
                             | KHRSynchronization2.VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT_KHR)
@@ -354,37 +433,77 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
                     .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
                     .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
                     .image(lodDepthImage);
-            depthInitBarrier.subresourceRange()
+            imgBarriers.get(0).subresourceRange()
                     .aspectMask(VK10.VK_IMAGE_ASPECT_DEPTH_BIT)
                     .baseMipLevel(0)
                     .levelCount(1)
                     .baseArrayLayer(0)
                     .layerCount(1);
 
+            if (hizNeedsInitialTransition) {
+                imgBarriers.get(1)
+                        .sType$Default()
+                        .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT_KHR)
+                        .srcAccessMask(0L)
+                        .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                        .dstAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_READ_BIT_KHR)
+                        .oldLayout(VK10.VK_IMAGE_LAYOUT_UNDEFINED)
+                        .newLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                        .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+                        .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+                        .image(hizImage);
+                imgBarriers.get(1).subresourceRange()
+                        .aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
+                        .baseMipLevel(0)
+                        .levelCount(hizMipLevels)
+                        .baseArrayLayer(0)
+                        .layerCount(1);
+                hizNeedsInitialTransition = false;
+            }
+
             VkDependencyInfo dep1 = VkDependencyInfo.calloc(stack)
                     .sType$Default()
                     .pMemoryBarriers(preComputeBarrier)
-                    .pImageMemoryBarriers(depthInitBarrier);
+                    .pImageMemoryBarriers(imgBarriers);
             KHRSynchronization2.vkCmdPipelineBarrier2KHR(cmd, dep1);
 
-            // 2. GPU Compute Frustum + LOD + Face-Bucket Culling
+            // 2. GPU Compute Frustum + LOD + Previous-Frame Reverse-Z Hi-Z + Face-Bucket Culling
             if (highWaterSectionSlot > 0) {
                 VK10.vkCmdBindPipeline(cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, computePipeline);
                 LongBuffer sets = stack.longs(set0DescriptorSet);
                 VK10.vkCmdBindDescriptorSets(
                         cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, computePipelineLayout, 0, sets, null);
+
+                VkDescriptorImageInfo.Buffer hizInfo = VkDescriptorImageInfo.calloc(1, stack)
+                        .sampler(hizSampler)
+                        .imageView(hizSampledView)
+                        .imageLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+                VkWriteDescriptorSet.Buffer hizPush = VkWriteDescriptorSet.calloc(1, stack)
+                        .sType$Default()
+                        .dstSet(VK10.VK_NULL_HANDLE)
+                        .dstBinding(0)
+                        .descriptorCount(1)
+                        .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+                        .pImageInfo(hizInfo);
+                KHRPushDescriptor.vkCmdPushDescriptorSetKHR(
+                        cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, computePipelineLayout, 1, hizPush);
+
                 int groups = (highWaterSectionSlot + 63) / 64;
                 VK10.vkCmdDispatch(cmd, groups, 1, 1);
             }
 
             // Barrier: Compute SSBO writes -> DrawIndirect + Vertex Shader + Telemetry Readback Copy
+            long postCullDstStages = KHRSynchronization2.VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT_KHR
+                    | KHRSynchronization2.VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT_KHR
+                    | KHRSynchronization2.VK_PIPELINE_STAGE_2_COPY_BIT_KHR;
+            if (useMeshShader) {
+                postCullDstStages |= EXTMeshShader.VK_PIPELINE_STAGE_MESH_SHADER_BIT_EXT;
+            }
             VkMemoryBarrier2.Buffer postCullBarrier = VkMemoryBarrier2.calloc(1, stack)
                     .sType$Default()
                     .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
                     .srcAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_WRITE_BIT_KHR)
-                    .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT_KHR
-                            | KHRSynchronization2.VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT_KHR
-                            | KHRSynchronization2.VK_PIPELINE_STAGE_2_COPY_BIT_KHR)
+                    .dstStageMask(postCullDstStages)
                     .dstAccessMask(KHRSynchronization2.VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT_KHR
                             | KHRSynchronization2.VK_ACCESS_2_SHADER_READ_BIT_KHR
                             | KHRSynchronization2.VK_ACCESS_2_TRANSFER_READ_BIT_KHR);
@@ -403,8 +522,26 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
 
             // 3. Opaque + Translucent Dynamic Rendering passes (if any sections exist)
             if (highWaterSectionSlot > 0) {
-                recordDynamicLodPasses(cmd, stack, params);
+                recordDynamicLodPasses(cmd, stack, params, useMeshShader);
+                if (params.hizOcclusionEnabled()) {
+                    recordHizPyramidBuild(cmd, stack, params);
+                    hizValid = true;
+                } else {
+                    hizValid = false;
+                }
+            } else {
+                hizValid = false;
             }
+
+            // Store current frame's camera + viewProj for next frame's Reverse-Z Hi-Z reprojection
+            prevViewProj.set(viewProj);
+            prevCamBlockX = (int) Math.floor(params.cameraX());
+            prevCamBlockY = (int) Math.floor(params.cameraY());
+            prevCamBlockZ = (int) Math.floor(params.cameraZ());
+            prevCamFracX = (float) (params.cameraX() - prevCamBlockX);
+            prevCamFracY = (float) (params.cameraY() - prevCamBlockY);
+            prevCamFracZ = (float) (params.cameraZ() - prevCamBlockZ);
+            hasPrevCamera = true;
 
             // Final Sync2 barrier so RenderPearl's OIT / outline / PostChain sees SeeMore's color writes
             VkMemoryBarrier2.Buffer postRenderBarrier = VkMemoryBarrier2.calloc(1, stack)
@@ -437,6 +574,18 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         return pendingMeshes.size();
     }
 
+    public boolean isMeshShaderSupported() {
+        return meshShaderSupported;
+    }
+
+    public boolean lastFrameUsedMeshShader() {
+        return lastFrameUsedMeshShader;
+    }
+
+    public boolean lastFrameUsedHiz() {
+        return lastFrameUsedHiz;
+    }
+
     public long estimatedVramBytes() {
         long buffers = quadArenaBuffer.size
                 + sectionTableBuffer.size
@@ -451,10 +600,12 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
                 + quadIndexBuffer.size
                 + stagingRing.totalBytes();
         long depthBytes = (long) lodDepthWidth * lodDepthHeight * 4L;
-        return buffers + depthBytes;
+        long hizBytes = ((long) hizWidth * hizHeight * 4L * 4L) / 3L;
+        return buffers + depthBytes + hizBytes;
     }
 
-    private void recordDynamicLodPasses(VkCommandBuffer cmd, MemoryStack stack, FrameRenderParams params) {
+    private void recordDynamicLodPasses(
+            VkCommandBuffer cmd, MemoryStack stack, FrameRenderParams params, boolean useMeshShader) {
         VkViewport.Buffer viewport = VkViewport.calloc(1, stack)
                 .x(0f)
                 .y(0f)
@@ -509,7 +660,6 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         KHRDynamicRendering.vkCmdBeginRenderingKHR(cmd, renderingInfo);
         VK10.vkCmdSetViewport(cmd, 0, viewport);
         VK10.vkCmdSetScissor(cmd, 0, scissor);
-        VK10.vkCmdBindIndexBuffer(cmd, quadIndexBuffer.buffer, 0L, VK10.VK_INDEX_TYPE_UINT32);
 
         LongBuffer set0 = stack.longs(set0DescriptorSet);
         VK10.vkCmdBindDescriptorSets(
@@ -517,37 +667,258 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         KHRPushDescriptor.vkCmdPushDescriptorSetKHR(
                 cmd, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, graphicsPipelineLayout, 1, pushWrite);
 
-        // Pass 3A: Opaque LODs (1 indirect call)
-        VK10.vkCmdBindPipeline(cmd, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, opaquePipeline);
-        if (context.capabilities().drawIndirectCount()) {
-            VK12.vkCmdDrawIndexedIndirectCount(
-                    cmd,
-                    opaqueIndirectBuffer.buffer,
-                    0L,
-                    drawCountBuffer.buffer,
-                    0L,
-                    MAX_OPAQUE_DRAWS,
-                    DRAW_CMD_BYTES);
-        } else {
-            VK10.vkCmdDrawIndexedIndirect(cmd, opaqueIndirectBuffer.buffer, 0L, Math.min(activeSectionCount * 6, MAX_OPAQUE_DRAWS), DRAW_CMD_BYTES);
-        }
+        if (useMeshShader) {
+            // Pass 3A (EXT_mesh_shader): Opaque LODs (zero index buffer, 32-quad hardware meshlets)
+            VK10.vkCmdBindPipeline(cmd, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, opaqueMeshPipeline);
+            if (context.capabilities().drawIndirectCount()) {
+                EXTMeshShader.vkCmdDrawMeshTasksIndirectCountEXT(
+                        cmd,
+                        opaqueIndirectBuffer.buffer,
+                        0L,
+                        drawCountBuffer.buffer,
+                        0L,
+                        MAX_OPAQUE_DRAWS,
+                        DRAW_CMD_BYTES);
+            } else {
+                EXTMeshShader.vkCmdDrawMeshTasksIndirectEXT(
+                        cmd,
+                        opaqueIndirectBuffer.buffer,
+                        0L,
+                        Math.min(activeSectionCount * 6, MAX_OPAQUE_DRAWS),
+                        DRAW_CMD_BYTES);
+            }
 
-        // Pass 3B: Translucent Water/Ice LODs (1 indirect call, depth test against Opaque LodDepth)
-        VK10.vkCmdBindPipeline(cmd, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, translucentPipeline);
-        if (context.capabilities().drawIndirectCount()) {
-            VK12.vkCmdDrawIndexedIndirectCount(
-                    cmd,
-                    translucentIndirectBuffer.buffer,
-                    0L,
-                    drawCountBuffer.buffer,
-                    4L,
-                    MAX_TRANSLUCENT_DRAWS,
-                    DRAW_CMD_BYTES);
+            // Pass 3B (EXT_mesh_shader): Translucent Water/Ice LODs
+            VK10.vkCmdBindPipeline(cmd, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, translucentMeshPipeline);
+            if (context.capabilities().drawIndirectCount()) {
+                EXTMeshShader.vkCmdDrawMeshTasksIndirectCountEXT(
+                        cmd,
+                        translucentIndirectBuffer.buffer,
+                        0L,
+                        drawCountBuffer.buffer,
+                        4L,
+                        MAX_TRANSLUCENT_DRAWS,
+                        DRAW_CMD_BYTES);
+            } else {
+                EXTMeshShader.vkCmdDrawMeshTasksIndirectEXT(
+                        cmd,
+                        translucentIndirectBuffer.buffer,
+                        0L,
+                        Math.min(activeSectionCount, MAX_TRANSLUCENT_DRAWS),
+                        DRAW_CMD_BYTES);
+            }
         } else {
-            VK10.vkCmdDrawIndexedIndirect(cmd, translucentIndirectBuffer.buffer, 0L, Math.min(activeSectionCount, MAX_TRANSLUCENT_DRAWS), DRAW_CMD_BYTES);
+            VK10.vkCmdBindIndexBuffer(cmd, quadIndexBuffer.buffer, 0L, VK10.VK_INDEX_TYPE_UINT32);
+
+            // Pass 3A (Universal MDI): Opaque LODs (1 indirect call)
+            VK10.vkCmdBindPipeline(cmd, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, opaquePipeline);
+            if (context.capabilities().drawIndirectCount()) {
+                VK12.vkCmdDrawIndexedIndirectCount(
+                        cmd,
+                        opaqueIndirectBuffer.buffer,
+                        0L,
+                        drawCountBuffer.buffer,
+                        0L,
+                        MAX_OPAQUE_DRAWS,
+                        DRAW_CMD_BYTES);
+            } else {
+                VK10.vkCmdDrawIndexedIndirect(
+                        cmd,
+                        opaqueIndirectBuffer.buffer,
+                        0L,
+                        Math.min(activeSectionCount * 6, MAX_OPAQUE_DRAWS),
+                        DRAW_CMD_BYTES);
+            }
+
+            // Pass 3B (Universal MDI): Translucent Water/Ice LODs
+            VK10.vkCmdBindPipeline(cmd, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, translucentPipeline);
+            if (context.capabilities().drawIndirectCount()) {
+                VK12.vkCmdDrawIndexedIndirectCount(
+                        cmd,
+                        translucentIndirectBuffer.buffer,
+                        0L,
+                        drawCountBuffer.buffer,
+                        4L,
+                        MAX_TRANSLUCENT_DRAWS,
+                        DRAW_CMD_BYTES);
+            } else {
+                VK10.vkCmdDrawIndexedIndirect(
+                        cmd,
+                        translucentIndirectBuffer.buffer,
+                        0L,
+                        Math.min(activeSectionCount, MAX_TRANSLUCENT_DRAWS),
+                        DRAW_CMD_BYTES);
+            }
         }
 
         KHRDynamicRendering.vkCmdEndRenderingKHR(cmd);
+    }
+
+    /**
+     * Pass 4: Builds the unified Reverse-Z Hi-Z min-depth pyramid from both Minecraft's vanilla
+     * {@code MainTarget} depth and SeeMore's opaque {@code LodDepth} for next-frame occlusion culling.
+     */
+    private void recordHizPyramidBuild(VkCommandBuffer cmd, MemoryStack stack, FrameRenderParams params) {
+        VkImageMemoryBarrier2.Buffer preHiz = VkImageMemoryBarrier2.calloc(2, stack);
+        preHiz.get(0)
+                .sType$Default()
+                .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT_KHR)
+                .srcAccessMask(KHRSynchronization2.VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT_KHR)
+                .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                .dstAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_READ_BIT_KHR)
+                .oldLayout(VK10.VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL)
+                .newLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+                .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+                .image(lodDepthImage);
+        preHiz.get(0).subresourceRange()
+                .aspectMask(VK10.VK_IMAGE_ASPECT_DEPTH_BIT)
+                .baseMipLevel(0)
+                .levelCount(1)
+                .baseArrayLayer(0)
+                .layerCount(1);
+
+        preHiz.get(1)
+                .sType$Default()
+                .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                .srcAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_READ_BIT_KHR)
+                .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                .dstAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_WRITE_BIT_KHR)
+                .oldLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                .newLayout(VK10.VK_IMAGE_LAYOUT_GENERAL)
+                .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+                .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+                .image(hizImage);
+        preHiz.get(1).subresourceRange()
+                .aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
+                .baseMipLevel(0)
+                .levelCount(hizMipLevels)
+                .baseArrayLayer(0)
+                .layerCount(1);
+
+        VkDependencyInfo depPre = VkDependencyInfo.calloc(stack)
+                .sType$Default()
+                .pImageMemoryBarriers(preHiz);
+        KHRSynchronization2.vkCmdPipelineBarrier2KHR(cmd, depPre);
+
+        // Pass 4A: Fuse vanillaDepth + lodDepth into Mip 0
+        VK10.vkCmdBindPipeline(cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, hizInitPipeline);
+        VkDescriptorImageInfo.Buffer vanillaImg = VkDescriptorImageInfo.calloc(1, stack)
+                .sampler(nearestSampler)
+                .imageView(params.mainDepthView())
+                .imageLayout(VK10.VK_IMAGE_LAYOUT_GENERAL);
+        VkDescriptorImageInfo.Buffer lodImg = VkDescriptorImageInfo.calloc(1, stack)
+                .sampler(nearestSampler)
+                .imageView(lodDepthView)
+                .imageLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        VkDescriptorImageInfo.Buffer mip0Img = VkDescriptorImageInfo.calloc(1, stack)
+                .imageView(hizMipViews[0])
+                .imageLayout(VK10.VK_IMAGE_LAYOUT_GENERAL);
+        VkWriteDescriptorSet.Buffer initWrites = VkWriteDescriptorSet.calloc(3, stack);
+        initWrites.get(0)
+                .sType$Default()
+                .dstBinding(0)
+                .descriptorCount(1)
+                .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+                .pImageInfo(vanillaImg);
+        initWrites.get(1)
+                .sType$Default()
+                .dstBinding(1)
+                .descriptorCount(1)
+                .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+                .pImageInfo(lodImg);
+        initWrites.get(2)
+                .sType$Default()
+                .dstBinding(2)
+                .descriptorCount(1)
+                .descriptorType(VK10.VK_DESCRIPTOR_TYPE_STORAGE_IMAGE)
+                .pImageInfo(mip0Img);
+        KHRPushDescriptor.vkCmdPushDescriptorSetKHR(
+                cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, hizInitPipelineLayout, 0, initWrites);
+
+        ByteBuffer initPc = stack.calloc(24);
+        initPc.putInt(0, params.viewportWidth());
+        initPc.putInt(4, params.viewportHeight());
+        initPc.putInt(8, hizWidth);
+        initPc.putInt(12, hizHeight);
+        initPc.putFloat(16, params.vanillaNear());
+        initPc.putFloat(20, params.vanillaFar());
+        VK10.vkCmdPushConstants(cmd, hizInitPipelineLayout, VK10.VK_SHADER_STAGE_COMPUTE_BIT, 0, initPc);
+        VK10.vkCmdDispatch(cmd, (hizWidth + 7) / 8, (hizHeight + 7) / 8, 1);
+
+        // Pass 4B: Iterative 2x2 MIN downsample for mips 1..hizMipLevels-1
+        VK10.vkCmdBindPipeline(cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, hizDownPipeline);
+        VkMemoryBarrier2.Buffer mipBarrier = VkMemoryBarrier2.calloc(1, stack)
+                .sType$Default()
+                .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                .srcAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_WRITE_BIT_KHR)
+                .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                .dstAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_READ_BIT_KHR);
+        VkDependencyInfo depMip = VkDependencyInfo.calloc(stack)
+                .sType$Default()
+                .pMemoryBarriers(mipBarrier);
+
+        VkDescriptorImageInfo.Buffer srcInfo = VkDescriptorImageInfo.calloc(1, stack)
+                .imageLayout(VK10.VK_IMAGE_LAYOUT_GENERAL);
+        VkDescriptorImageInfo.Buffer dstInfo = VkDescriptorImageInfo.calloc(1, stack)
+                .imageLayout(VK10.VK_IMAGE_LAYOUT_GENERAL);
+        VkWriteDescriptorSet.Buffer downWrites = VkWriteDescriptorSet.calloc(2, stack);
+        downWrites.get(0)
+                .sType$Default()
+                .dstBinding(0)
+                .descriptorCount(1)
+                .descriptorType(VK10.VK_DESCRIPTOR_TYPE_STORAGE_IMAGE)
+                .pImageInfo(srcInfo);
+        downWrites.get(1)
+                .sType$Default()
+                .dstBinding(1)
+                .descriptorCount(1)
+                .descriptorType(VK10.VK_DESCRIPTOR_TYPE_STORAGE_IMAGE)
+                .pImageInfo(dstInfo);
+        ByteBuffer downPc = stack.calloc(16);
+
+        int prevW = hizWidth;
+        int prevH = hizHeight;
+        for (int m = 1; m < hizMipLevels; m++) {
+            KHRSynchronization2.vkCmdPipelineBarrier2KHR(cmd, depMip);
+            int dstW = Math.max(1, prevW >> 1);
+            int dstH = Math.max(1, prevH >> 1);
+            srcInfo.get(0).imageView(hizMipViews[m - 1]);
+            dstInfo.get(0).imageView(hizMipViews[m]);
+            KHRPushDescriptor.vkCmdPushDescriptorSetKHR(
+                    cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, hizDownPipelineLayout, 0, downWrites);
+            downPc.putInt(0, prevW);
+            downPc.putInt(4, prevH);
+            downPc.putInt(8, dstW);
+            downPc.putInt(12, dstH);
+            VK10.vkCmdPushConstants(cmd, hizDownPipelineLayout, VK10.VK_SHADER_STAGE_COMPUTE_BIT, 0, downPc);
+            VK10.vkCmdDispatch(cmd, (dstW + 7) / 8, (dstH + 7) / 8, 1);
+            prevW = dstW;
+            prevH = dstH;
+        }
+
+        // Transition entire Hi-Z pyramid GENERAL -> SHADER_READ_ONLY_OPTIMAL for next frame's culler
+        VkImageMemoryBarrier2.Buffer postHiz = VkImageMemoryBarrier2.calloc(1, stack)
+                .sType$Default()
+                .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                .srcAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_WRITE_BIT_KHR)
+                .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                .dstAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_READ_BIT_KHR)
+                .oldLayout(VK10.VK_IMAGE_LAYOUT_GENERAL)
+                .newLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+                .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+                .image(hizImage);
+        postHiz.subresourceRange()
+                .aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
+                .baseMipLevel(0)
+                .levelCount(hizMipLevels)
+                .baseArrayLayer(0)
+                .layerCount(1);
+        VkDependencyInfo depPost = VkDependencyInfo.calloc(stack)
+                .sType$Default()
+                .pImageMemoryBarriers(postHiz);
+        KHRSynchronization2.vkCmdPipelineBarrier2KHR(cmd, depPost);
     }
 
     private void stageStaticQuadIndexBuffer() {
@@ -823,7 +1194,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         MemoryUtil.memPutInt(addr + 60L, 0);
     }
 
-    private void stageFrameUniforms(FrameRenderParams params) {
+    private void stageFrameUniforms(FrameRenderParams params, boolean useHiz, boolean useMeshShader) {
         StagingRingBuffer.Allocation alloc = stagingRing.allocate(FRAME_UBO_BYTES, 256L);
         if (alloc == null) {
             return;
@@ -835,7 +1206,8 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
 
         long addr = alloc.hostAddress();
         viewProj.getToAddress(addr);
-        long cursor = addr + 64L;
+        (hasPrevCamera ? prevViewProj : viewProj).getToAddress(addr + 64L);
+        long cursor = addr + 128L;
         for (int i = 0; i < 24; i++) {
             MemoryUtil.memPutFloat(cursor, frustumPlanes[i]);
             cursor += 4L;
@@ -860,6 +1232,28 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         MemoryUtil.memPutFloat(cursor + 4L, camFracY);
         MemoryUtil.memPutFloat(cursor + 8L, camFracZ);
         MemoryUtil.memPutFloat(cursor + 12L, params.vanillaNear());
+        cursor += 16L;
+
+        // ivec4 prevCamOriginAndFlags
+        int flags = (useHiz ? 1 : 0) | (useMeshShader ? 2 : 0);
+        MemoryUtil.memPutInt(cursor, hasPrevCamera ? prevCamBlockX : camBlockX);
+        MemoryUtil.memPutInt(cursor + 4L, hasPrevCamera ? prevCamBlockY : camBlockY);
+        MemoryUtil.memPutInt(cursor + 8L, hasPrevCamera ? prevCamBlockZ : camBlockZ);
+        MemoryUtil.memPutInt(cursor + 12L, flags);
+        cursor += 16L;
+
+        // vec4 prevCamFracAndHiz
+        MemoryUtil.memPutFloat(cursor, hasPrevCamera ? prevCamFracX : camFracX);
+        MemoryUtil.memPutFloat(cursor + 4L, hasPrevCamera ? prevCamFracY : camFracY);
+        MemoryUtil.memPutFloat(cursor + 8L, hasPrevCamera ? prevCamFracZ : camFracZ);
+        MemoryUtil.memPutFloat(cursor + 12L, (float) hizMipLevels);
+        cursor += 16L;
+
+        // vec4 hizSizeAndVanilla
+        MemoryUtil.memPutFloat(cursor, (float) hizWidth);
+        MemoryUtil.memPutFloat(cursor + 4L, (float) hizHeight);
+        MemoryUtil.memPutFloat(cursor + 8L, (float) params.viewportWidth());
+        MemoryUtil.memPutFloat(cursor + 12L, (float) params.viewportHeight());
         cursor += 16L;
 
         // vec4 vanillaRangeAndLodDist
@@ -906,6 +1300,10 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         MemoryUtil.memPutInt(addr + 20L, MAX_OPAQUE_DRAWS);
         MemoryUtil.memPutInt(addr + 24L, MAX_TRANSLUCENT_DRAWS);
         MemoryUtil.memPutInt(addr + 28L, 0);
+        MemoryUtil.memPutInt(addr + 32L, 0);
+        MemoryUtil.memPutInt(addr + 36L, 0);
+        MemoryUtil.memPutInt(addr + 40L, 0);
+        MemoryUtil.memPutInt(addr + 44L, 0);
         frameCopies.add(new PendingCopy(alloc.vkBuffer(), alloc.bufferOffset(), drawCountBuffer.buffer, 0L, DRAW_COUNT_BYTES));
     }
 
@@ -940,6 +1338,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         int visibleSections = MemoryUtil.memGetInt(base + 8L);
         int frustumCulled = MemoryUtil.memGetInt(base + 12L);
         long visibleQuads = Integer.toUnsignedLong(MemoryUtil.memGetInt(base + 16L));
+        int hizCulled = MemoryUtil.memGetInt(base + 32L);
 
         latestMetrics = new EngineMetrics(
                 completedFrame,
@@ -949,7 +1348,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
                 activeSectionCount,
                 visibleSections,
                 frustumCulled,
-                0,
+                hizCulled,
                 visibleQuads,
                 estimatedVramBytes(),
                 0L,
@@ -958,7 +1357,10 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
     }
 
     private void ensureLodDepthTarget(int width, int height) {
-        if (lodDepthImage != VK10.VK_NULL_HANDLE && lodDepthWidth == width && lodDepthHeight == height) {
+        if (lodDepthImage != VK10.VK_NULL_HANDLE
+                && hizImage != VK10.VK_NULL_HANDLE
+                && lodDepthWidth == width
+                && lodDepthHeight == height) {
             return;
         }
         if (lodDepthImage != VK10.VK_NULL_HANDLE) {
@@ -1017,6 +1419,97 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
             lodDepthView = outView.get(0);
             lodDepthWidth = width;
             lodDepthHeight = height;
+        }
+
+        // Rebuild Reverse-Z Hi-Z R32_SFLOAT pyramid sized to power-of-two <= viewport (capped at 1024)
+        if (hizImage != VK10.VK_NULL_HANDLE) {
+            long oldImg = hizImage;
+            long oldAlloc = hizAllocation;
+            long oldSampled = hizSampledView;
+            long[] oldMips = hizMipViews;
+            VkDevice dev = context.device();
+            context.deferDestroy(() -> {
+                for (long mv : oldMips) {
+                    if (mv != VK10.VK_NULL_HANDLE) {
+                        VK10.vkDestroyImageView(dev, mv, null);
+                    }
+                }
+                if (oldSampled != VK10.VK_NULL_HANDLE) {
+                    VK10.vkDestroyImageView(dev, oldSampled, null);
+                }
+                if (oldImg != VK10.VK_NULL_HANDLE && oldAlloc != MemoryUtil.NULL) {
+                    Vma.vmaDestroyImage(vmaAllocator, oldImg, oldAlloc);
+                }
+            });
+            hizImage = VK10.VK_NULL_HANDLE;
+            hizAllocation = MemoryUtil.NULL;
+            hizSampledView = VK10.VK_NULL_HANDLE;
+            hizMipViews = new long[0];
+        }
+
+        int targetW = Math.max(1, Integer.highestOneBit(Math.min(Math.max(1, width), 1024)));
+        int targetH = Math.max(1, Integer.highestOneBit(Math.min(Math.max(1, height), 1024)));
+        int mips = 1 + (31 - Integer.numberOfLeadingZeros(Math.max(targetW, targetH)));
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkImageCreateInfo hizInfo = VkImageCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .imageType(VK10.VK_IMAGE_TYPE_2D)
+                    .format(VK10.VK_FORMAT_R32_SFLOAT)
+                    .mipLevels(mips)
+                    .arrayLayers(1)
+                    .samples(VK10.VK_SAMPLE_COUNT_1_BIT)
+                    .tiling(VK10.VK_IMAGE_TILING_OPTIMAL)
+                    .usage(VK10.VK_IMAGE_USAGE_STORAGE_BIT | VK10.VK_IMAGE_USAGE_SAMPLED_BIT)
+                    .sharingMode(VK10.VK_SHARING_MODE_EXCLUSIVE)
+                    .initialLayout(VK10.VK_IMAGE_LAYOUT_UNDEFINED);
+            hizInfo.extent().set(targetW, targetH, 1);
+
+            VmaAllocationCreateInfo allocInfo = VmaAllocationCreateInfo.calloc(stack)
+                    .usage(Vma.VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE);
+            LongBuffer outImg = stack.callocLong(1);
+            PointerBuffer outAlloc = stack.callocPointer(1);
+            checkVk(Vma.vmaCreateImage(vmaAllocator, hizInfo, allocInfo, outImg, outAlloc, null), "vmaCreateImage(hiz)");
+            hizImage = outImg.get(0);
+            hizAllocation = outAlloc.get(0);
+
+            VkImageViewCreateInfo fullViewInfo = VkImageViewCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .image(hizImage)
+                    .viewType(VK10.VK_IMAGE_VIEW_TYPE_2D)
+                    .format(VK10.VK_FORMAT_R32_SFLOAT);
+            fullViewInfo.subresourceRange()
+                    .aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
+                    .baseMipLevel(0)
+                    .levelCount(mips)
+                    .baseArrayLayer(0)
+                    .layerCount(1);
+            LongBuffer outView = stack.callocLong(1);
+            checkVk(VK10.vkCreateImageView(context.device(), fullViewInfo, null, outView), "vkCreateImageView(hizFull)");
+            hizSampledView = outView.get(0);
+
+            hizMipViews = new long[mips];
+            for (int m = 0; m < mips; m++) {
+                VkImageViewCreateInfo mipViewInfo = VkImageViewCreateInfo.calloc(stack)
+                        .sType$Default()
+                        .image(hizImage)
+                        .viewType(VK10.VK_IMAGE_VIEW_TYPE_2D)
+                        .format(VK10.VK_FORMAT_R32_SFLOAT);
+                mipViewInfo.subresourceRange()
+                        .aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
+                        .baseMipLevel(m)
+                        .levelCount(1)
+                        .baseArrayLayer(0)
+                        .layerCount(1);
+                checkVk(VK10.vkCreateImageView(context.device(), mipViewInfo, null, outView), "vkCreateImageView(hizMip)");
+                hizMipViews[m] = outView.get(0);
+            }
+
+            hizWidth = targetW;
+            hizHeight = targetH;
+            hizMipLevels = mips;
+            hizValid = false;
+            hizNeedsInitialTransition = true;
         }
     }
 
@@ -1080,15 +1573,33 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
 
         if (translucentPipeline != VK10.VK_NULL_HANDLE) VK10.vkDestroyPipeline(dev, translucentPipeline, null);
         if (opaquePipeline != VK10.VK_NULL_HANDLE) VK10.vkDestroyPipeline(dev, opaquePipeline, null);
+        if (translucentMeshPipeline != VK10.VK_NULL_HANDLE) VK10.vkDestroyPipeline(dev, translucentMeshPipeline, null);
+        if (opaqueMeshPipeline != VK10.VK_NULL_HANDLE) VK10.vkDestroyPipeline(dev, opaqueMeshPipeline, null);
         if (graphicsPipelineLayout != VK10.VK_NULL_HANDLE) VK10.vkDestroyPipelineLayout(dev, graphicsPipelineLayout, null);
+        if (hizDownPipeline != VK10.VK_NULL_HANDLE) VK10.vkDestroyPipeline(dev, hizDownPipeline, null);
+        if (hizDownPipelineLayout != VK10.VK_NULL_HANDLE) VK10.vkDestroyPipelineLayout(dev, hizDownPipelineLayout, null);
+        if (hizInitPipeline != VK10.VK_NULL_HANDLE) VK10.vkDestroyPipeline(dev, hizInitPipeline, null);
+        if (hizInitPipelineLayout != VK10.VK_NULL_HANDLE) VK10.vkDestroyPipelineLayout(dev, hizInitPipelineLayout, null);
         if (computePipeline != VK10.VK_NULL_HANDLE) VK10.vkDestroyPipeline(dev, computePipeline, null);
         if (computePipelineLayout != VK10.VK_NULL_HANDLE) VK10.vkDestroyPipelineLayout(dev, computePipelineLayout, null);
         if (timestampQueryPool != VK10.VK_NULL_HANDLE) VK10.vkDestroyQueryPool(dev, timestampQueryPool, null);
         if (descriptorPool != VK10.VK_NULL_HANDLE) VK10.vkDestroyDescriptorPool(dev, descriptorPool, null);
+        if (hizDownPushLayout != VK10.VK_NULL_HANDLE) VK10.vkDestroyDescriptorSetLayout(dev, hizDownPushLayout, null);
+        if (hizInitPushLayout != VK10.VK_NULL_HANDLE) VK10.vkDestroyDescriptorSetLayout(dev, hizInitPushLayout, null);
+        if (cullPushSet1Layout != VK10.VK_NULL_HANDLE) VK10.vkDestroyDescriptorSetLayout(dev, cullPushSet1Layout, null);
         if (pushSet1Layout != VK10.VK_NULL_HANDLE) VK10.vkDestroyDescriptorSetLayout(dev, pushSet1Layout, null);
         if (set0Layout != VK10.VK_NULL_HANDLE) VK10.vkDestroyDescriptorSetLayout(dev, set0Layout, null);
+        if (hizSampler != VK10.VK_NULL_HANDLE) VK10.vkDestroySampler(dev, hizSampler, null);
         if (nearestSampler != VK10.VK_NULL_HANDLE) VK10.vkDestroySampler(dev, nearestSampler, null);
 
+        for (long mv : hizMipViews) {
+            if (mv != VK10.VK_NULL_HANDLE) VK10.vkDestroyImageView(dev, mv, null);
+        }
+        hizMipViews = new long[0];
+        if (hizSampledView != VK10.VK_NULL_HANDLE) VK10.vkDestroyImageView(dev, hizSampledView, null);
+        if (hizImage != VK10.VK_NULL_HANDLE && hizAllocation != MemoryUtil.NULL) {
+            Vma.vmaDestroyImage(vmaAllocator, hizImage, hizAllocation);
+        }
         if (lodDepthView != VK10.VK_NULL_HANDLE) VK10.vkDestroyImageView(dev, lodDepthView, null);
         if (lodDepthImage != VK10.VK_NULL_HANDLE && lodDepthAllocation != MemoryUtil.NULL) {
             Vma.vmaDestroyImage(vmaAllocator, lodDepthImage, lodDepthAllocation);
@@ -1186,10 +1697,44 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         }
     }
 
-    private static long createSet0Layout(VkDevice dev) {
+    private static long createHizSampler(VulkanContext ctx) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            boolean useMinReduction = false;
+            if (ctx.capabilities().samplerFilterMinmax()) {
+                VkFormatProperties props = VkFormatProperties.calloc(stack);
+                VK10.vkGetPhysicalDeviceFormatProperties(ctx.physicalDevice(), VK10.VK_FORMAT_R32_SFLOAT, props);
+                useMinReduction = (props.optimalTilingFeatures() & VK12.VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_MINMAX_BIT) != 0;
+            }
+            int filter = useMinReduction ? VK10.VK_FILTER_LINEAR : VK10.VK_FILTER_NEAREST;
+            VkSamplerCreateInfo info = VkSamplerCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .magFilter(filter)
+                    .minFilter(filter)
+                    .mipmapMode(VK10.VK_SAMPLER_MIPMAP_MODE_NEAREST)
+                    .addressModeU(VK10.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE)
+                    .addressModeV(VK10.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE)
+                    .addressModeW(VK10.VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE)
+                    .minLod(0.0f)
+                    .maxLod(16.0f);
+            if (useMinReduction) {
+                VkSamplerReductionModeCreateInfo reduction = VkSamplerReductionModeCreateInfo.calloc(stack)
+                        .sType$Default()
+                        .reductionMode(VK12.VK_SAMPLER_REDUCTION_MODE_MIN);
+                info.pNext(reduction);
+            }
+            LongBuffer out = stack.callocLong(1);
+            checkVk(VK10.vkCreateSampler(ctx.device(), info, null, out), "vkCreateSampler(hiz)");
+            return out.get(0);
+        }
+    }
+
+    private static long createSet0Layout(VkDevice dev, boolean meshShaderSupported) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkDescriptorSetLayoutBinding.Buffer bindings = VkDescriptorSetLayoutBinding.calloc(9, stack);
-            int allStages = VK10.VK_SHADER_STAGE_COMPUTE_BIT | VK10.VK_SHADER_STAGE_VERTEX_BIT | VK10.VK_SHADER_STAGE_FRAGMENT_BIT;
+            int allStages = VK10.VK_SHADER_STAGE_COMPUTE_BIT
+                    | VK10.VK_SHADER_STAGE_VERTEX_BIT
+                    | VK10.VK_SHADER_STAGE_FRAGMENT_BIT
+                    | (meshShaderSupported ? EXTMeshShader.VK_SHADER_STAGE_MESH_BIT_EXT : 0);
             for (int b = 0; b < 8; b++) {
                 bindings.get(b)
                         .binding(b)
@@ -1224,6 +1769,74 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
                     .pBindings(binding);
             LongBuffer out = stack.callocLong(1);
             checkVk(VK10.vkCreateDescriptorSetLayout(dev, info, null, out), "vkCreateDescriptorSetLayout(pushSet1)");
+            return out.get(0);
+        }
+    }
+
+    private static long createCullPushSet1Layout(VkDevice dev) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkDescriptorSetLayoutBinding.Buffer binding = VkDescriptorSetLayoutBinding.calloc(1, stack)
+                    .binding(0)
+                    .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+                    .descriptorCount(1)
+                    .stageFlags(VK10.VK_SHADER_STAGE_COMPUTE_BIT);
+            VkDescriptorSetLayoutCreateInfo info = VkDescriptorSetLayoutCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .flags(KHRPushDescriptor.VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT_KHR)
+                    .pBindings(binding);
+            LongBuffer out = stack.callocLong(1);
+            checkVk(VK10.vkCreateDescriptorSetLayout(dev, info, null, out), "vkCreateDescriptorSetLayout(cullPushSet1)");
+            return out.get(0);
+        }
+    }
+
+    private static long createHizInitPushLayout(VkDevice dev) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkDescriptorSetLayoutBinding.Buffer bindings = VkDescriptorSetLayoutBinding.calloc(3, stack);
+            bindings.get(0)
+                    .binding(0)
+                    .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+                    .descriptorCount(1)
+                    .stageFlags(VK10.VK_SHADER_STAGE_COMPUTE_BIT);
+            bindings.get(1)
+                    .binding(1)
+                    .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+                    .descriptorCount(1)
+                    .stageFlags(VK10.VK_SHADER_STAGE_COMPUTE_BIT);
+            bindings.get(2)
+                    .binding(2)
+                    .descriptorType(VK10.VK_DESCRIPTOR_TYPE_STORAGE_IMAGE)
+                    .descriptorCount(1)
+                    .stageFlags(VK10.VK_SHADER_STAGE_COMPUTE_BIT);
+            VkDescriptorSetLayoutCreateInfo info = VkDescriptorSetLayoutCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .flags(KHRPushDescriptor.VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT_KHR)
+                    .pBindings(bindings);
+            LongBuffer out = stack.callocLong(1);
+            checkVk(VK10.vkCreateDescriptorSetLayout(dev, info, null, out), "vkCreateDescriptorSetLayout(hizInitPush)");
+            return out.get(0);
+        }
+    }
+
+    private static long createHizDownPushLayout(VkDevice dev) {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkDescriptorSetLayoutBinding.Buffer bindings = VkDescriptorSetLayoutBinding.calloc(2, stack);
+            bindings.get(0)
+                    .binding(0)
+                    .descriptorType(VK10.VK_DESCRIPTOR_TYPE_STORAGE_IMAGE)
+                    .descriptorCount(1)
+                    .stageFlags(VK10.VK_SHADER_STAGE_COMPUTE_BIT);
+            bindings.get(1)
+                    .binding(1)
+                    .descriptorType(VK10.VK_DESCRIPTOR_TYPE_STORAGE_IMAGE)
+                    .descriptorCount(1)
+                    .stageFlags(VK10.VK_SHADER_STAGE_COMPUTE_BIT);
+            VkDescriptorSetLayoutCreateInfo info = VkDescriptorSetLayoutCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .flags(KHRPushDescriptor.VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT_KHR)
+                    .pBindings(bindings);
+            LongBuffer out = stack.callocLong(1);
+            checkVk(VK10.vkCreateDescriptorSetLayout(dev, info, null, out), "vkCreateDescriptorSetLayout(hizDownPush)");
             return out.get(0);
         }
     }
@@ -1283,11 +1896,18 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         }
     }
 
-    private static long createPipelineLayout(VkDevice dev, long[] layouts) {
+    private static long createPipelineLayout(VkDevice dev, long[] layouts, int pushStageFlags, int pushSizeBytes) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkPipelineLayoutCreateInfo info = VkPipelineLayoutCreateInfo.calloc(stack)
                     .sType$Default()
                     .pSetLayouts(stack.longs(layouts));
+            if (pushSizeBytes > 0) {
+                VkPushConstantRange.Buffer range = VkPushConstantRange.calloc(1, stack)
+                        .stageFlags(pushStageFlags)
+                        .offset(0)
+                        .size(pushSizeBytes);
+                info.pPushConstantRanges(range);
+            }
             LongBuffer out = stack.callocLong(1);
             checkVk(VK10.vkCreatePipelineLayout(dev, info, null, out), "vkCreatePipelineLayout");
             return out.get(0);
@@ -1417,6 +2037,88 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         }
     }
 
+    private static long createMeshGraphicsPipeline(
+            VkDevice dev, long layout, byte[] meshSpv, byte[] fragSpv, boolean translucent) {
+        long meshMod = createShaderModule(dev, meshSpv);
+        long fragMod = createShaderModule(dev, fragSpv);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkPipelineShaderStageCreateInfo.Buffer stages = VkPipelineShaderStageCreateInfo.calloc(2, stack);
+            stages.get(0)
+                    .sType$Default()
+                    .stage(EXTMeshShader.VK_SHADER_STAGE_MESH_BIT_EXT)
+                    .module(meshMod)
+                    .pName(stack.UTF8("main"));
+            stages.get(1)
+                    .sType$Default()
+                    .stage(VK10.VK_SHADER_STAGE_FRAGMENT_BIT)
+                    .module(fragMod)
+                    .pName(stack.UTF8("main"));
+
+            VkPipelineViewportStateCreateInfo viewportState = VkPipelineViewportStateCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .viewportCount(1)
+                    .scissorCount(1);
+            VkPipelineRasterizationStateCreateInfo raster = VkPipelineRasterizationStateCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .polygonMode(VK10.VK_POLYGON_MODE_FILL)
+                    .cullMode(VK10.VK_CULL_MODE_BACK_BIT)
+                    .frontFace(VK10.VK_FRONT_FACE_CLOCKWISE)
+                    .lineWidth(1.0f);
+            VkPipelineMultisampleStateCreateInfo msaa = VkPipelineMultisampleStateCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .rasterizationSamples(VK10.VK_SAMPLE_COUNT_1_BIT);
+            VkPipelineDepthStencilStateCreateInfo depthStencil = VkPipelineDepthStencilStateCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .depthTestEnable(true)
+                    .depthWriteEnable(!translucent)
+                    .depthCompareOp(VK10.VK_COMPARE_OP_GREATER_OR_EQUAL);
+
+            VkPipelineColorBlendAttachmentState.Buffer blendAttachment = VkPipelineColorBlendAttachmentState.calloc(1, stack)
+                    .colorWriteMask(VK10.VK_COLOR_COMPONENT_R_BIT
+                            | VK10.VK_COLOR_COMPONENT_G_BIT
+                            | VK10.VK_COLOR_COMPONENT_B_BIT
+                            | VK10.VK_COLOR_COMPONENT_A_BIT)
+                    .blendEnable(translucent)
+                    .srcColorBlendFactor(VK10.VK_BLEND_FACTOR_SRC_ALPHA)
+                    .dstColorBlendFactor(VK10.VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+                    .colorBlendOp(VK10.VK_BLEND_OP_ADD)
+                    .srcAlphaBlendFactor(VK10.VK_BLEND_FACTOR_ONE)
+                    .dstAlphaBlendFactor(VK10.VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+                    .alphaBlendOp(VK10.VK_BLEND_OP_ADD);
+            VkPipelineColorBlendStateCreateInfo colorBlend = VkPipelineColorBlendStateCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .pAttachments(blendAttachment);
+
+            IntBuffer dynStates = stack.ints(VK10.VK_DYNAMIC_STATE_VIEWPORT, VK10.VK_DYNAMIC_STATE_SCISSOR);
+            VkPipelineDynamicStateCreateInfo dynamicState = VkPipelineDynamicStateCreateInfo.calloc(stack)
+                    .sType$Default()
+                    .pDynamicStates(dynStates);
+
+            VkPipelineRenderingCreateInfoKHR renderingInfo = VkPipelineRenderingCreateInfoKHR.calloc(stack)
+                    .sType$Default()
+                    .pColorAttachmentFormats(stack.ints(VK10.VK_FORMAT_R8G8B8A8_UNORM))
+                    .depthAttachmentFormat(VK10.VK_FORMAT_D32_SFLOAT);
+
+            VkGraphicsPipelineCreateInfo.Buffer gpInfo = VkGraphicsPipelineCreateInfo.calloc(1, stack)
+                    .sType$Default()
+                    .pNext(renderingInfo)
+                    .pStages(stages)
+                    .pViewportState(viewportState)
+                    .pRasterizationState(raster)
+                    .pMultisampleState(msaa)
+                    .pDepthStencilState(depthStencil)
+                    .pColorBlendState(colorBlend)
+                    .pDynamicState(dynamicState)
+                    .layout(layout);
+
+            LongBuffer out = stack.callocLong(1);
+            checkVk(VK10.vkCreateGraphicsPipelines(dev, VK10.VK_NULL_HANDLE, gpInfo, null, out), "vkCreateGraphicsPipelines(mesh)");
+            return out.get(0);
+        } finally {
+            VK10.vkDestroyShaderModule(dev, meshMod, null);
+            VK10.vkDestroyShaderModule(dev, fragMod, null);
+        }
+    }
     private static long createTimestampQueryPool(VkDevice dev, int count) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkQueryPoolCreateInfo info = VkQueryPoolCreateInfo.calloc(stack)

@@ -15,8 +15,9 @@ public final class SeeMoreShaders {
      * GPU Compute Culler:
      * 1. Watertight parent-quantized LOD selection (zero overlapping LOD shells, zero cracks).
      * 2. 6-plane frustum AABB culling in camera-relative world coordinates.
-     * 3. 6-direction backface bucket culling (+Y/-Y/+Z/-Z/+X/-X).
-     * 4. Atomic VkDrawIndexedIndirectCommand + DrawMeta emission for opaque & translucent passes.
+     * 3. Previous-frame reprojected Reverse-Z Hi-Z occlusion culling (using unified vanilla+LOD pyramid).
+     * 4. 6-direction backface bucket culling (+Y/-Y/+Z/-Z/+X/-X).
+     * 5. Dual-mode indirect command emission (VkDrawIndexedIndirectCommand OR VkDrawMeshTasksIndirectCommandEXT).
      */
     public static final String CULL_COMPUTE_GLSL = """
             #version 460
@@ -29,18 +30,21 @@ public final class SeeMoreShaders {
                 uvec4 opaqueCounts1;   // +X, -X, reserved0, reserved1
             };
 
-            struct DrawIndexedIndirectCmd {
-                uint indexCount;
-                uint instanceCount;
-                uint firstIndex;
-                int  vertexOffset;
-                uint firstInstance;
+            // 20-byte dual-purpose indirect command slot:
+            // - MDI mode:        (indexCount, instanceCount, firstIndex, vertexOffset, firstInstance)
+            // - MeshShader mode: (groupCountX, groupCountY, groupCountZ, pad0, pad1) with stride = 20
+            struct IndirectDrawCmd {
+                uint word0;
+                uint word1;
+                uint word2;
+                int  word3;
+                uint word4;
             };
 
             struct GpuDrawMeta {
                 uint sectionIndex;
                 uint quadOffset;
-                uint faceDirAndFlags;
+                uint faceDirAndFlags;  // bits 0..3 = faceDir (0..6), bits 4..31 = quadCount
                 uint lodScale;
             };
 
@@ -49,7 +53,7 @@ public final class SeeMoreShaders {
             };
 
             layout(std430, set = 0, binding = 3) writeonly buffer OpaqueIndirectSSBO {
-                DrawIndexedIndirectCmd opaqueCmds[];
+                IndirectDrawCmd opaqueCmds[];
             };
 
             layout(std430, set = 0, binding = 4) writeonly buffer OpaqueMetaSSBO {
@@ -57,7 +61,7 @@ public final class SeeMoreShaders {
             };
 
             layout(std430, set = 0, binding = 5) writeonly buffer TranslucentIndirectSSBO {
-                DrawIndexedIndirectCmd transCmds[];
+                IndirectDrawCmd transCmds[];
             };
 
             layout(std430, set = 0, binding = 6) writeonly buffer TranslucentMetaSSBO {
@@ -73,18 +77,28 @@ public final class SeeMoreShaders {
                 uint maxOpaqueDraws;
                 uint maxTranslucentDraws;
                 uint lodCulledSections;
+                uint hizCulledSections;
+                uint reserved0;
+                uint reserved1;
+                uint reserved2;
             };
 
             layout(std140, set = 0, binding = 8) uniform FrameUniformUBO {
                 mat4 viewProjInfReverseZ;
+                mat4 prevViewProjInfReverseZ;
                 vec4 frustumPlanes[6];
                 ivec4 camOriginAndCount;       // xyz = camBlock, w = sectionCapacity
                 vec4 camFracAndNear;           // xyz = camFrac, w = zNear
+                ivec4 prevCamOriginAndFlags;   // xyz = prevCamBlock, w = bit0:hizActive | bit1:useMeshShader
+                vec4 prevCamFracAndHiz;        // xyz = prevCamFrac, w = hizMipCount
+                vec4 hizSizeAndVanilla;        // xy = hizSize, zw = viewportSize
                 vec4 vanillaRangeAndLodDist;   // x = vanillaFar, y = fadeStart, z = fadeEnd, w = maxLodDist
                 vec4 fogColor;
                 vec4 fogParams;                // x = envStart, y = envEnd, z = rdStart, w = rdEnd
                 vec4 lightingAndSplit;         // x = skyBrightness, y = ambientMin, z = baseSplitDist, w = timeSec
             };
+
+            layout(set = 1, binding = 0) uniform sampler2D hizPyramid;
 
             bool aabbOutsideFrustum(vec3 bMin, vec3 bMax) {
                 for (int i = 0; i < 6; i++) {
@@ -99,6 +113,65 @@ public final class SeeMoreShaders {
                     }
                 }
                 return false;
+            }
+
+            bool isOccludedByPrevHiZ(ivec3 secOrigin, vec3 lMin, vec3 lMax, float scale) {
+                vec3 prevRelOrigin = vec3(secOrigin - prevCamOriginAndFlags.xyz) - prevCamFracAndHiz.xyz;
+                vec3 pMin = prevRelOrigin + lMin * scale;
+                vec3 pMax = prevRelOrigin + lMax * scale;
+                float zNearGuard = camFracAndNear.w * 2.5;
+
+                vec2 minUV = vec2(1e9);
+                vec2 maxUV = vec2(-1e9);
+                float maxNdcZ = 0.0;
+
+                for (int c = 0; c < 8; c++) {
+                    vec3 corner = vec3(
+                        (c & 1) != 0 ? pMax.x : pMin.x,
+                        (c & 2) != 0 ? pMax.y : pMin.y,
+                        (c & 4) != 0 ? pMax.z : pMin.z
+                    );
+                    vec4 clip = prevViewProjInfReverseZ * vec4(corner, 1.0);
+                    if (clip.w <= zNearGuard) {
+                        return false;
+                    }
+                    vec3 ndc = clip.xyz / clip.w;
+                    vec2 uv = ndc.xy * 0.5 + 0.5;
+                    minUV = min(minUV, uv);
+                    maxUV = max(maxUV, uv);
+                    maxNdcZ = max(maxNdcZ, ndc.z);
+                }
+
+                // Conservatively keep any AABB that touched or fell outside previous viewport border
+                if (minUV.x < 0.0 || minUV.y < 0.0 || maxUV.x > 1.0 || maxUV.y > 1.0) {
+                    return false;
+                }
+
+                vec2 sizeTexels = (maxUV - minUV) * hizSizeAndVanilla.xy;
+                float maxDim = max(sizeTexels.x, sizeTexels.y);
+                int maxMip = max(int(prevCamFracAndHiz.w) - 1, 0);
+                // Pick finest mip where the projected AABB fits tightly inside a <= 4x4 texel footprint.
+                // Exact texelFetch avoids bleeding adjacent sky (0.0) pixels outside the AABB.
+                int mip = clamp(int(ceil(log2(max(maxDim * 0.25, 1.0)))), 0, maxMip);
+                ivec2 mipSize = max(ivec2(hizSizeAndVanilla.xy) >> mip, ivec2(1));
+                ivec2 minT = clamp(ivec2(floor(minUV * vec2(mipSize))), ivec2(0), mipSize - ivec2(1));
+                ivec2 maxT = clamp(ivec2(floor(maxUV * vec2(mipSize))), ivec2(0), mipSize - ivec2(1));
+                if ((maxT.x - minT.x) > 3 || (maxT.y - minT.y) > 3) {
+                    mip = min(mip + 1, maxMip);
+                    mipSize = max(ivec2(hizSizeAndVanilla.xy) >> mip, ivec2(1));
+                    minT = clamp(ivec2(floor(minUV * vec2(mipSize))), ivec2(0), mipSize - ivec2(1));
+                    maxT = clamp(ivec2(floor(maxUV * vec2(mipSize))), ivec2(0), mipSize - ivec2(1));
+                }
+
+                float minOccluderZ = 1.0;
+                for (int ty = minT.y; ty <= maxT.y; ty++) {
+                    for (int tx = minT.x; tx <= maxT.x; tx++) {
+                        minOccluderZ = min(minOccluderZ, texelFetch(hizPyramid, ivec2(tx, ty), mip).r);
+                    }
+                }
+
+                // Reverse-Z: smaller Z means farther from camera. Relative tolerance is scale-invariant.
+                return maxNdcZ < (minOccluderZ * 0.992);
             }
 
             float horizontalDistToOriginCenter(ivec3 origin, float halfSpan) {
@@ -164,6 +237,14 @@ public final class SeeMoreShaders {
                     return;
                 }
 
+                uint frameFlags = uint(prevCamOriginAndFlags.w);
+                bool hizActive = (frameFlags & 1u) != 0u;
+                bool useMeshShader = (frameFlags & 2u) != 0u;
+                if (hizActive && isOccludedByPrevHiZ(sec.originAndLod.xyz, lMin, lMax, float(lodScale))) {
+                    atomicAdd(hizCulledSections, 1u);
+                    return;
+                }
+
                 uint counts[6] = uint[6](
                     sec.opaqueCounts0.x,
                     sec.opaqueCounts0.y,
@@ -191,15 +272,23 @@ public final class SeeMoreShaders {
                     if (c > 0u && faceVisible[d]) {
                         uint slot = atomicAdd(opaqueDrawCount, 1u);
                         if (slot < maxOpaqueDraws) {
-                            opaqueCmds[slot].indexCount = c * 6u;
-                            opaqueCmds[slot].instanceCount = 1u;
-                            opaqueCmds[slot].firstIndex = 0u;
-                            opaqueCmds[slot].vertexOffset = 0;
-                            opaqueCmds[slot].firstInstance = slot;
+                            if (useMeshShader) {
+                                opaqueCmds[slot].word0 = (c + 31u) >> 5u;
+                                opaqueCmds[slot].word1 = 1u;
+                                opaqueCmds[slot].word2 = 1u;
+                                opaqueCmds[slot].word3 = 0;
+                                opaqueCmds[slot].word4 = 0u;
+                            } else {
+                                opaqueCmds[slot].word0 = c * 6u;
+                                opaqueCmds[slot].word1 = 1u;
+                                opaqueCmds[slot].word2 = 0u;
+                                opaqueCmds[slot].word3 = 0;
+                                opaqueCmds[slot].word4 = slot;
+                            }
 
                             opaqueMetas[slot].sectionIndex = idx;
                             opaqueMetas[slot].quadOffset = runningOffset;
-                            opaqueMetas[slot].faceDirAndFlags = d;
+                            opaqueMetas[slot].faceDirAndFlags = d | (c << 4u);
                             opaqueMetas[slot].lodScale = lodScale;
                             emittedAny = 1u;
                             sectionQuads += c;
@@ -212,15 +301,23 @@ public final class SeeMoreShaders {
                 if (transCount > 0u) {
                     uint slot = atomicAdd(translucentDrawCount, 1u);
                     if (slot < maxTranslucentDraws) {
-                        transCmds[slot].indexCount = transCount * 6u;
-                        transCmds[slot].instanceCount = 1u;
-                        transCmds[slot].firstIndex = 0u;
-                        transCmds[slot].vertexOffset = 0;
-                        transCmds[slot].firstInstance = slot;
+                        if (useMeshShader) {
+                            transCmds[slot].word0 = (transCount + 31u) >> 5u;
+                            transCmds[slot].word1 = 1u;
+                            transCmds[slot].word2 = 1u;
+                            transCmds[slot].word3 = 0;
+                            transCmds[slot].word4 = 0u;
+                        } else {
+                            transCmds[slot].word0 = transCount * 6u;
+                            transCmds[slot].word1 = 1u;
+                            transCmds[slot].word2 = 0u;
+                            transCmds[slot].word3 = 0;
+                            transCmds[slot].word4 = slot;
+                        }
 
                         transMetas[slot].sectionIndex = idx;
                         transMetas[slot].quadOffset = runningOffset;
-                        transMetas[slot].faceDirAndFlags = 6u;
+                        transMetas[slot].faceDirAndFlags = 6u | (transCount << 4u);
                         transMetas[slot].lodScale = lodScale;
                         emittedAny = 1u;
                         sectionQuads += transCount;
@@ -275,9 +372,13 @@ public final class SeeMoreShaders {
 
             layout(std140, set = 0, binding = 8) uniform FrameUniformUBO {
                 mat4 viewProjInfReverseZ;
+                mat4 prevViewProjInfReverseZ;
                 vec4 frustumPlanes[6];
                 ivec4 camOriginAndCount;
                 vec4 camFracAndNear;
+                ivec4 prevCamOriginAndFlags;
+                vec4 prevCamFracAndHiz;
+                vec4 hizSizeAndVanilla;
                 vec4 vanillaRangeAndLodDist;
                 vec4 fogColor;
                 vec4 fogParams;
@@ -370,6 +471,249 @@ public final class SeeMoreShaders {
             LOD_VERTEX_GLSL.replace("binding = 4) readonly buffer ActiveMetaSSBO", "binding = 6) readonly buffer ActiveMetaSSBO");
 
     /**
+     * Hardware {@code VK_EXT_mesh_shader} LOD accelerator (32 quads / 128 vertices / 64 triangles per warp).
+     * Eliminates static index buffer fetches and vertex input assembly entirely on RTX / RDNA2+ / Arc+ GPUs.
+     */
+    public static final String LOD_MESH_GLSL = """
+            #version 460
+            #extension GL_EXT_mesh_shader : require
+            #extension GL_ARB_shader_draw_parameters : enable
+
+            layout(local_size_x = 32, local_size_y = 1, local_size_z = 1) in;
+            layout(triangles, max_vertices = 128, max_primitives = 64) out;
+
+            struct GpuSectionHeader {
+                ivec4 originAndLod;
+                uvec4 aabbAndBase;
+                uvec4 opaqueCounts0;
+                uvec4 opaqueCounts1;
+            };
+
+            struct GpuDrawMeta {
+                uint sectionIndex;
+                uint quadOffset;
+                uint faceDirAndFlags;
+                uint lodScale;
+            };
+
+            layout(std430, set = 0, binding = 0) readonly buffer QuadArenaSSBO {
+                uvec2 quads[];
+            };
+
+            layout(std430, set = 0, binding = 1) readonly buffer SectionTableSSBO {
+                GpuSectionHeader sections[];
+            };
+
+            layout(std430, set = 0, binding = 2) readonly buffer MaterialPaletteSSBO {
+                uvec4 materials[];
+            };
+
+            layout(std430, set = 0, binding = 4) readonly buffer ActiveMetaSSBO {
+                GpuDrawMeta drawMetas[];
+            };
+
+            layout(std140, set = 0, binding = 8) uniform FrameUniformUBO {
+                mat4 viewProjInfReverseZ;
+                mat4 prevViewProjInfReverseZ;
+                vec4 frustumPlanes[6];
+                ivec4 camOriginAndCount;
+                vec4 camFracAndNear;
+                ivec4 prevCamOriginAndFlags;
+                vec4 prevCamFracAndHiz;
+                vec4 hizSizeAndVanilla;
+                vec4 vanillaRangeAndLodDist;
+                vec4 fogColor;
+                vec4 fogParams;
+                vec4 lightingAndSplit;
+            };
+
+            layout(location = 0) out vec4 vColor[];
+            layout(location = 1) out vec3 vRelPos[];
+            layout(location = 2) out vec3 vWorldBlockPos[];
+            layout(location = 3) out float vViewZ[];
+            layout(location = 4) flat out uint vFlags[];
+
+            vec4 unpackRgba(uint c) {
+                return vec4(
+                    float(c & 255u),
+                    float((c >> 8u) & 255u),
+                    float((c >> 16u) & 255u),
+                    float((c >> 24u) & 255u)
+                ) * (1.0 / 255.0);
+            }
+
+            void main() {
+                GpuDrawMeta meta = drawMetas[gl_DrawID];
+                uint totalQuads = meta.faceDirAndFlags >> 4u;
+                uint groupBase = gl_WorkGroupID.x * 32u;
+                uint quadCountInGroup = (groupBase < totalQuads) ? min(32u, totalQuads - groupBase) : 0u;
+
+                SetMeshOutputsEXT(quadCountInGroup * 4u, quadCountInGroup * 2u);
+
+                uint tid = gl_LocalInvocationID.x;
+                if (tid >= quadCountInGroup) {
+                    return;
+                }
+
+                GpuSectionHeader sec = sections[meta.sectionIndex];
+                uvec2 packed = quads[meta.quadOffset + groupBase + tid];
+
+                uint lx = packed.x & 31u;
+                uint ly = (packed.x >> 5u) & 31u;
+                uint lz = (packed.x >> 10u) & 31u;
+                float w = float(((packed.x >> 15u) & 31u) + 1u);
+                float h = float(((packed.x >> 20u) & 31u) + 1u);
+                uint faceDir = (packed.x >> 25u) & 7u;
+                float skyLight = float((packed.x >> 28u) & 15u) * (1.0 / 15.0);
+                float blkLight = float(packed.y & 15u) * (1.0 / 15.0);
+                uint matId = (packed.y >> 4u) & 0xFFFFFu;
+
+                uvec4 mat = materials[matId];
+                uint packedColor = (faceDir == 0u) ? mat.x : ((faceDir == 1u) ? mat.z : mat.y);
+                vec4 albedo = unpackRgba(packedColor);
+
+                float dirShade = (faceDir == 0u) ? 1.0
+                        : ((faceDir == 1u) ? 0.5
+                        : ((faceDir <= 3u) ? 0.8 : 0.6));
+
+                float skyTerm = skyLight * lightingAndSplit.x;
+                float light = max(max(skyTerm, blkLight), lightingAndSplit.y);
+                if ((mat.w & 16u) != 0u) {
+                    light = 1.0;
+                }
+                vec4 outCol = vec4(albedo.rgb * (dirShade * light), albedo.a);
+                uint outFlag = mat.w | (faceDir << 16u);
+
+                float scale = float(meta.lodScale);
+                vec3 relOrigin = vec3(sec.originAndLod.xyz - camOriginAndCount.xyz) - camFracAndNear.xyz;
+                vec3 secOriginF = vec3(sec.originAndLod.xyz);
+                vec3 baseLocal = vec3(float(lx), float(ly), float(lz));
+                uint vBase = tid * 4u;
+
+                for (uint corner = 0u; corner < 4u; corner++) {
+                    float cu = float(corner & 1u);
+                    float cv = float((corner >> 1u) & 1u);
+                    vec3 localPos = baseLocal;
+                    if (faceDir == 0u) {
+                        localPos += vec3(cv * w, 1.0, cu * h);
+                    } else if (faceDir == 1u) {
+                        localPos += vec3(cu * w, 0.0, cv * h);
+                    } else if (faceDir == 2u) {
+                        localPos += vec3(cu * w, cv * h, 1.0);
+                    } else if (faceDir == 3u) {
+                        localPos += vec3(cv * w, cu * h, 0.0);
+                    } else if (faceDir == 4u) {
+                        localPos += vec3(1.0, cu * h, cv * w);
+                    } else {
+                        localPos += vec3(0.0, cv * h, cu * w);
+                    }
+
+                    vec3 relPos = relOrigin + localPos * scale;
+                    vec4 clipPos = viewProjInfReverseZ * vec4(relPos, 1.0);
+                    uint vIdx = vBase + corner;
+                    gl_MeshVerticesEXT[vIdx].gl_Position = clipPos;
+                    vColor[vIdx] = outCol;
+                    vRelPos[vIdx] = relPos;
+                    vWorldBlockPos[vIdx] = secOriginF + localPos * scale;
+                    vViewZ[vIdx] = clipPos.w;
+                    vFlags[vIdx] = outFlag;
+                }
+
+                uint pBase = tid * 2u;
+                gl_PrimitiveTriangleIndicesEXT[pBase] = uvec3(vBase, vBase + 1u, vBase + 2u);
+                gl_PrimitiveTriangleIndicesEXT[pBase + 1u] = uvec3(vBase + 2u, vBase + 1u, vBase + 3u);
+            }
+            """;
+
+    /**
+     * Translucent variant of the {@code VK_EXT_mesh_shader} reading {@code TranslucentMetaSSBO} (binding 6).
+     */
+    public static final String LOD_TRANSLUCENT_MESH_GLSL =
+            LOD_MESH_GLSL.replace("binding = 4) readonly buffer ActiveMetaSSBO", "binding = 6) readonly buffer ActiveMetaSSBO");
+
+    /**
+     * Reverse-Z Hi-Z Mip-0 builder fusing Minecraft's vanilla {@code MainTarget} depth and SeeMore's
+     * opaque {@code LodDepth} into a unified conservative {@code R32_SFLOAT} min-depth pyramid.
+     */
+    public static final String HIZ_INIT_COMPUTE_GLSL = """
+            #version 460
+            layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+            layout(set = 0, binding = 0) uniform sampler2D vanillaDepthTex;
+            layout(set = 0, binding = 1) uniform sampler2D lodDepthTex;
+            layout(r32f, set = 0, binding = 2) writeonly uniform image2D dstMip0;
+
+            layout(push_constant) uniform HizInitPush {
+                ivec2 srcSize;
+                ivec2 dstSize;
+                float zNear;
+                float zFar;
+            } pc;
+
+            void main() {
+                ivec2 gid = ivec2(gl_GlobalInvocationID.xy);
+                if (gid.x >= pc.dstSize.x || gid.y >= pc.dstSize.y) {
+                    return;
+                }
+                int x0 = int(floor(float(gid.x) * float(pc.srcSize.x) / float(pc.dstSize.x)));
+                int x1 = min(pc.srcSize.x, max(x0 + 1, int(ceil(float(gid.x + 1) * float(pc.srcSize.x) / float(pc.dstSize.x)))));
+                int y0 = int(floor(float(gid.y) * float(pc.srcSize.y) / float(pc.dstSize.y)));
+                int y1 = min(pc.srcSize.y, max(y0 + 1, int(ceil(float(gid.y + 1) * float(pc.srcSize.y) / float(pc.dstSize.y)))));
+
+                float minCombinedZ = 1.0;
+                for (int py = y0; py < y1; py++) {
+                    for (int px = x0; px < x1; px++) {
+                        float vDepth = texelFetch(vanillaDepthTex, ivec2(px, py), 0).r;
+                        float vInfZ = 0.0;
+                        if (vDepth > 0.0) {
+                            float vViewZ = (pc.zNear * pc.zFar) / (vDepth * (pc.zFar - pc.zNear) + pc.zNear);
+                            vInfZ = pc.zNear / max(vViewZ, pc.zNear);
+                        }
+                        float lInfZ = texelFetch(lodDepthTex, ivec2(px, py), 0).r;
+                        float closestPixelZ = max(vInfZ, lInfZ);
+                        minCombinedZ = min(minCombinedZ, closestPixelZ);
+                    }
+                }
+                imageStore(dstMip0, gid, vec4(minCombinedZ, 0.0, 0.0, 0.0));
+            }
+            """;
+
+    /**
+     * Conservative 2x2 Reverse-Z Hi-Z mip-chain reduction ({@code min} = farthest occluder in tile).
+     */
+    public static final String HIZ_DOWNSAMPLE_COMPUTE_GLSL = """
+            #version 460
+            layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+            layout(r32f, set = 0, binding = 0) readonly uniform image2D srcMip;
+            layout(r32f, set = 0, binding = 1) writeonly uniform image2D dstMip;
+
+            layout(push_constant) uniform HizDownPush {
+                ivec2 srcSize;
+                ivec2 dstSize;
+            } pc;
+
+            void main() {
+                ivec2 gid = ivec2(gl_GlobalInvocationID.xy);
+                if (gid.x >= pc.dstSize.x || gid.y >= pc.dstSize.y) {
+                    return;
+                }
+                ivec2 base = gid * 2;
+                ivec2 p00 = min(base, pc.srcSize - ivec2(1));
+                ivec2 p10 = min(base + ivec2(1, 0), pc.srcSize - ivec2(1));
+                ivec2 p01 = min(base + ivec2(0, 1), pc.srcSize - ivec2(1));
+                ivec2 p11 = min(base + ivec2(1, 1), pc.srcSize - ivec2(1));
+
+                float d00 = imageLoad(srcMip, p00).r;
+                float d10 = imageLoad(srcMip, p10).r;
+                float d01 = imageLoad(srcMip, p01).r;
+                float d11 = imageLoad(srcMip, p11).r;
+                float reduced = min(min(d00, d10), min(d01, d11));
+                imageStore(dstMip, gid, vec4(reduced, 0.0, 0.0, 0.0));
+            }
+            """;
+
+    /**
      * Fragment shader with exact MC 26.3 Reverse-Z vanilla depth occlusion comparison, smooth
      * interleaved-gradient-noise near/far cross-fade, subtle voxel micro-grain, and MC 26.3 fog.
      */
@@ -380,9 +724,13 @@ public final class SeeMoreShaders {
 
             layout(std140, set = 0, binding = 8) uniform FrameUniformUBO {
                 mat4 viewProjInfReverseZ;
+                mat4 prevViewProjInfReverseZ;
                 vec4 frustumPlanes[6];
                 ivec4 camOriginAndCount;
                 vec4 camFracAndNear;
+                ivec4 prevCamOriginAndFlags;
+                vec4 prevCamFracAndHiz;
+                vec4 hizSizeAndVanilla;
                 vec4 vanillaRangeAndLodDist;
                 vec4 fogColor;
                 vec4 fogParams;
