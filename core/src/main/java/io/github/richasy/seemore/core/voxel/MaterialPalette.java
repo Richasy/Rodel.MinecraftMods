@@ -29,6 +29,25 @@ public final class MaterialPalette {
     public static final int GPU_MATERIAL_STRIDE_BYTES = 16;
     public static final int FLAG_EMISSIVE = 1 << 4;
     public static final int FLAG_TINTED_TOP_ONLY = 1 << 5;
+    public static final int DH_MATERIAL_SHIFT = 8;
+    public static final int DH_MATERIAL_MASK = 0xF << DH_MATERIAL_SHIFT;
+
+    public static final int DH_BLOCK_UNKNOWN = 0;
+    public static final int DH_BLOCK_LEAVES = 1;
+    public static final int DH_BLOCK_STONE = 2;
+    public static final int DH_BLOCK_WOOD = 3;
+    public static final int DH_BLOCK_METAL = 4;
+    public static final int DH_BLOCK_DIRT = 5;
+    public static final int DH_BLOCK_LAVA = 6;
+    public static final int DH_BLOCK_DEEPSLATE = 7;
+    public static final int DH_BLOCK_SNOW = 8;
+    public static final int DH_BLOCK_SAND = 9;
+    public static final int DH_BLOCK_TERRACOTTA = 10;
+    public static final int DH_BLOCK_NETHER_STONE = 11;
+    public static final int DH_BLOCK_WATER = 12;
+    public static final int DH_BLOCK_GRASS = 13;
+    public static final int DH_BLOCK_AIR = 14;
+    public static final int DH_BLOCK_ILLUMINATED = 15;
 
     private static final int PALETTE_MAGIC = 0x534D_5031; // "SMP1"
     private static final int PALETTE_VERSION = 1;
@@ -165,13 +184,98 @@ public final class MaterialPalette {
                 }
             }
             int matId = gpuMaterials.size();
-            gpuMaterials.add(new GpuMaterialEntry(top, side, bottom, spec.flags()));
+            int dhMatId = inferDhMaterialId(spec.stateKey(), spec.flags());
+            int gpuFlags = (spec.flags() & ~DH_MATERIAL_MASK) | ((dhMatId & 0xF) << DH_MATERIAL_SHIFT);
+            gpuMaterials.add(new GpuMaterialEntry(top, side, bottom, gpuFlags));
             pairToMaterialId.put(pairKey, matId);
             gpuMaterialRevision++;
             return matId;
         } finally {
             lock.writeLock().unlock();
         }
+    }
+
+    /**
+     * Classifies a Minecraft block state key and SeeMore flags into standard Iris/DH material IDs
+     * ({@code DH_BLOCK_*}) so shaderpacks apply native water waves, foliage SSS, and emission masks.
+     */
+    public static int inferDhMaterialId(String stateKey, int flags) {
+        if (stateKey == null || stateKey.isEmpty() || "minecraft:air".equals(stateKey)) {
+            return DH_BLOCK_AIR;
+        }
+        if ("minecraft:water".equals(stateKey)
+                || ((flags & VoxelData.FLAG_FLUID) != 0 && (flags & VoxelData.FLAG_TRANSLUCENT) != 0)) {
+            return DH_BLOCK_WATER;
+        }
+        if ("minecraft:lava".equals(stateKey) || stateKey.contains("lava")) {
+            return DH_BLOCK_LAVA;
+        }
+        if ((flags & FLAG_EMISSIVE) != 0) {
+            return DH_BLOCK_ILLUMINATED;
+        }
+        if (stateKey.endsWith("_leaves") || stateKey.contains("leaves")) {
+            return DH_BLOCK_LEAVES;
+        }
+        if (stateKey.contains("grass") || stateKey.contains("moss")) {
+            return DH_BLOCK_GRASS;
+        }
+        if (stateKey.contains("snow")) {
+            return DH_BLOCK_SNOW;
+        }
+        if (stateKey.contains("deepslate")) {
+            return DH_BLOCK_DEEPSLATE;
+        }
+        if (stateKey.contains("terracotta")) {
+            return DH_BLOCK_TERRACOTTA;
+        }
+        if (stateKey.contains("sand") && !stateKey.contains("sandstone")) {
+            return DH_BLOCK_SAND;
+        }
+        if (stateKey.contains("dirt")
+                || stateKey.contains("podzol")
+                || stateKey.contains("mycelium")
+                || stateKey.contains("mud")
+                || stateKey.contains("farmland")
+                || stateKey.contains("clay")) {
+            return DH_BLOCK_DIRT;
+        }
+        if (stateKey.contains("netherrack")
+                || stateKey.contains("blackstone")
+                || stateKey.contains("basalt")
+                || stateKey.contains("nylium")) {
+            return DH_BLOCK_NETHER_STONE;
+        }
+        if (stateKey.contains("log")
+                || stateKey.contains("wood")
+                || stateKey.contains("planks")
+                || stateKey.contains("stem")
+                || stateKey.contains("hyphae")
+                || stateKey.contains("bamboo")) {
+            return DH_BLOCK_WOOD;
+        }
+        if (stateKey.contains("iron")
+                || stateKey.contains("gold")
+                || stateKey.contains("copper")
+                || stateKey.contains("diamond")
+                || stateKey.contains("emerald")
+                || stateKey.contains("netherite")
+                || stateKey.contains("anvil")) {
+            return DH_BLOCK_METAL;
+        }
+        if (stateKey.contains("stone")
+                || stateKey.contains("granite")
+                || stateKey.contains("diorite")
+                || stateKey.contains("andesite")
+                || stateKey.contains("tuff")
+                || stateKey.contains("calcite")
+                || stateKey.contains("gravel")
+                || stateKey.contains("ore")
+                || stateKey.contains("prismarine")
+                || stateKey.contains("brick")
+                || stateKey.contains("bedrock")) {
+            return DH_BLOCK_STONE;
+        }
+        return DH_BLOCK_UNKNOWN;
     }
 
     public int stateFlags(int stateId) {

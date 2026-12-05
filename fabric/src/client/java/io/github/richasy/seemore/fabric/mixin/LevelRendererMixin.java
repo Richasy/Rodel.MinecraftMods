@@ -64,6 +64,7 @@ public abstract class LevelRendererMixin {
     @Inject(method = "render", at = @At("HEAD"))
     private void seemore$resetMainPassFlag(CallbackInfo ci) {
         this.seemore$renderedLodInMainPass = false;
+        SeeMoreVulkanBridge.captureLevelRenderState(this.levelRenderState, this.optionsRenderState);
     }
 
     @WrapOperation(
@@ -127,7 +128,9 @@ public abstract class LevelRendererMixin {
                     target = "Lorg/joml/Matrix4fStack;popMatrix()Lorg/joml/Matrix4fStack;",
                     shift = At.Shift.AFTER))
     private void seemore$afterIrisFinalPass(CallbackInfo ci) {
-        if (!this.seemore$renderedLodInMainPass && IrisShaderCompat.isShaderPackActive()) {
+        if (!this.seemore$renderedLodInMainPass
+                && IrisShaderCompat.isShaderPackActive()
+                && !IrisShaderCompat.isNativeGbufferLodActive()) {
             this.seemore$renderedLodInMainPass = true;
             this.seemore$renderLodPass(Minecraft.getInstance().gameRenderer.mainRenderTarget(), true);
         }

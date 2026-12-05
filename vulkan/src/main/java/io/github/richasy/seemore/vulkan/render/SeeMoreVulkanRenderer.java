@@ -190,6 +190,17 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
     private boolean indexBufferInitialized;
     private boolean closed;
 
+    // Cached external Iris G-Buffer pass state for post-opaque Hi-Z construction
+    private boolean lastExternalHizEnabled;
+    private long lastExternalMainDepthView;
+    private long lastExternalDhDepthView;
+    private int lastExternalWidth;
+    private int lastExternalHeight;
+    private float lastExternalVanillaNear;
+    private float lastExternalVanillaFar;
+    private float lastExternalDhNear;
+    private float lastExternalDhFar;
+
     // Reused math scratch (zero per-frame heap allocations)
     private final Matrix4f infReverseZProj = new Matrix4f();
     private final Matrix4f viewProj = new Matrix4f();
@@ -282,7 +293,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
             this.computePipelineLayout = createPipelineLayout(dev, new long[]{set0Layout, cullPushSet1Layout}, 0, 0);
             this.computePipeline = createComputePipeline(dev, computePipelineLayout, cullSpv);
             this.hizInitPipelineLayout = createPipelineLayout(
-                    dev, new long[]{hizInitPushLayout}, VK10.VK_SHADER_STAGE_COMPUTE_BIT, 24);
+                    dev, new long[]{hizInitPushLayout}, VK10.VK_SHADER_STAGE_COMPUTE_BIT, 32);
             this.hizInitPipeline = createComputePipeline(dev, hizInitPipelineLayout, hizInitSpv);
             this.hizDownPipelineLayout = createPipelineLayout(
                     dev, new long[]{hizDownPushLayout}, VK10.VK_SHADER_STAGE_COMPUTE_BIT, 16);
@@ -571,6 +582,371 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         }
     }
 
+    /**
+     * Exposes SeeMore's Set 0 descriptor set layout so Iris-Vulkan can bind SeeMore's SSBOs and
+     * frame UBO directly as Set 2 in native {@code dh_terrain} / {@code dh_water} graphics pipelines.
+     */
+    public long set0DescriptorSetLayout() {
+        return set0Layout;
+    }
+
+    /**
+     * Runs SeeMore's staging uploads and GPU compute culler (frustum + watertight LOD + Hi-Z +
+     * 6-face bucket culling) in MDI mode so Iris-Vulkan can draw SeeMore's opaque and translucent
+     * geometry directly inside the shaderpack's native {@code dh_terrain} / {@code dh_water} passes.
+     */
+    public boolean prepareExternalLodFrame(
+            FrameRenderParams params,
+            MaterialPalette palette,
+            long dhDepthView,
+            float dhNear,
+            float dhFar,
+            long[] outDrawState) {
+        if (closed || params.viewportWidth() <= 0 || params.viewportHeight() <= 0) {
+            outDrawState[0] = 0L;
+            return false;
+        }
+        frameIndex++;
+        stagingRing.beginFrame(frameIndex);
+        quadAllocator.reclaimUpTo(frameIndex);
+        frameCopies.clear();
+        lastCamBlockX = (int) Math.floor(params.cameraX());
+        lastCamBlockZ = (int) Math.floor(params.cameraZ());
+        evictIfUnderVramPressure();
+
+        ensureLodDepthTarget(params.viewportWidth(), params.viewportHeight());
+        readBackPreviousFrameTelemetry();
+
+        boolean useHiz = hizValid && params.hizOcclusionEnabled() && hasPrevCamera;
+        lastFrameUsedMeshShader = false;
+        lastFrameUsedHiz = useHiz;
+
+        if (!indexBufferInitialized) {
+            stageStaticQuadIndexBuffer();
+        }
+        stageMaterialPaletteDelta(palette);
+        drainPendingSectionUploads();
+        stageDirtySectionHeaders();
+        stageFrameUniforms(params, useHiz, false);
+        stageDrawCountReset();
+        stagingRing.flushActiveSlice();
+
+        VkCommandBuffer cmd = context.beginTransientGraphicsCommandBuffer();
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            int queryBase = Math.floorMod(frameIndex, FRAMES_IN_FLIGHT) * 2;
+            VK10.vkCmdResetQueryPool(cmd, timestampQueryPool, queryBase, 2);
+            VK10.vkCmdWriteTimestamp(cmd, VK10.VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, timestampQueryPool, queryBase);
+
+            if (!frameCopies.isEmpty()) {
+                VkBufferCopy.Buffer region = VkBufferCopy.calloc(1, stack);
+                for (PendingCopy copy : frameCopies) {
+                    region.get(0).srcOffset(copy.srcOffset).dstOffset(copy.dstOffset).size(copy.size);
+                    VK10.vkCmdCopyBuffer(cmd, copy.srcBuffer, copy.dstBuffer, region);
+                }
+            }
+
+            VkMemoryBarrier2.Buffer preComputeBarrier = VkMemoryBarrier2.calloc(1, stack)
+                    .sType$Default()
+                    .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COPY_BIT_KHR
+                            | KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                    .srcAccessMask(KHRSynchronization2.VK_ACCESS_2_TRANSFER_WRITE_BIT_KHR
+                            | KHRSynchronization2.VK_ACCESS_2_SHADER_WRITE_BIT_KHR)
+                    .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR
+                            | KHRSynchronization2.VK_PIPELINE_STAGE_2_INDEX_INPUT_BIT_KHR
+                            | KHRSynchronization2.VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT_KHR
+                            | KHRSynchronization2.VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT_KHR)
+                    .dstAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_READ_BIT_KHR
+                            | KHRSynchronization2.VK_ACCESS_2_SHADER_WRITE_BIT_KHR
+                            | KHRSynchronization2.VK_ACCESS_2_UNIFORM_READ_BIT_KHR
+                            | KHRSynchronization2.VK_ACCESS_2_INDEX_READ_BIT_KHR
+                            | KHRSynchronization2.VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT_KHR);
+
+            VkDependencyInfo dep1 = VkDependencyInfo.calloc(stack)
+                    .sType$Default()
+                    .pMemoryBarriers(preComputeBarrier);
+            if (hizNeedsInitialTransition) {
+                VkImageMemoryBarrier2.Buffer hizInitBar = VkImageMemoryBarrier2.calloc(1, stack)
+                        .sType$Default()
+                        .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT_KHR)
+                        .srcAccessMask(0L)
+                        .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                        .dstAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_READ_BIT_KHR)
+                        .oldLayout(VK10.VK_IMAGE_LAYOUT_UNDEFINED)
+                        .newLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                        .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+                        .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+                        .image(hizImage);
+                hizInitBar.subresourceRange()
+                        .aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
+                        .baseMipLevel(0)
+                        .levelCount(hizMipLevels)
+                        .baseArrayLayer(0)
+                        .layerCount(1);
+                dep1.pImageMemoryBarriers(hizInitBar);
+                hizNeedsInitialTransition = false;
+            }
+            KHRSynchronization2.vkCmdPipelineBarrier2KHR(cmd, dep1);
+
+            if (highWaterSectionSlot > 0) {
+                VK10.vkCmdBindPipeline(cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, computePipeline);
+                LongBuffer sets = stack.longs(set0DescriptorSet);
+                VK10.vkCmdBindDescriptorSets(
+                        cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, computePipelineLayout, 0, sets, null);
+
+                VkDescriptorImageInfo.Buffer hizInfo = VkDescriptorImageInfo.calloc(1, stack)
+                        .sampler(hizSampler)
+                        .imageView(hizSampledView)
+                        .imageLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+                VkWriteDescriptorSet.Buffer hizPush = VkWriteDescriptorSet.calloc(1, stack)
+                        .sType$Default()
+                        .dstSet(VK10.VK_NULL_HANDLE)
+                        .dstBinding(0)
+                        .descriptorCount(1)
+                        .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+                        .pImageInfo(hizInfo);
+                KHRPushDescriptor.vkCmdPushDescriptorSetKHR(
+                        cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, computePipelineLayout, 1, hizPush);
+
+                int groups = (highWaterSectionSlot + 63) / 64;
+                VK10.vkCmdDispatch(cmd, groups, 1, 1);
+            }
+
+            VkMemoryBarrier2.Buffer postCullBarrier = VkMemoryBarrier2.calloc(1, stack)
+                    .sType$Default()
+                    .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                    .srcAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_WRITE_BIT_KHR)
+                    .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT_KHR
+                            | KHRSynchronization2.VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT_KHR
+                            | KHRSynchronization2.VK_PIPELINE_STAGE_2_COPY_BIT_KHR)
+                    .dstAccessMask(KHRSynchronization2.VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT_KHR
+                            | KHRSynchronization2.VK_ACCESS_2_SHADER_READ_BIT_KHR
+                            | KHRSynchronization2.VK_ACCESS_2_TRANSFER_READ_BIT_KHR);
+            VkDependencyInfo dep2 = VkDependencyInfo.calloc(stack)
+                    .sType$Default()
+                    .pMemoryBarriers(postCullBarrier);
+            KHRSynchronization2.vkCmdPipelineBarrier2KHR(cmd, dep2);
+
+            int readbackSlot = Math.floorMod(frameIndex, FRAMES_IN_FLIGHT);
+            VkBufferCopy.Buffer statCopy = VkBufferCopy.calloc(1, stack)
+                    .srcOffset(0L)
+                    .dstOffset((long) readbackSlot * DRAW_COUNT_BYTES)
+                    .size(DRAW_COUNT_BYTES);
+            VK10.vkCmdCopyBuffer(cmd, drawCountBuffer.buffer, drawCountReadbackBuffer.buffer, statCopy);
+
+            VK10.vkCmdWriteTimestamp(cmd, VK10.VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, timestampQueryPool, queryBase + 1);
+            checkVk(VK10.vkEndCommandBuffer(cmd), "vkEndCommandBuffer(externalCull)");
+            context.enqueueGraphicsCommandBuffer(cmd);
+        }
+
+        prevViewProj.set(viewProj);
+        prevCamBlockX = (int) Math.floor(params.cameraX());
+        prevCamBlockY = (int) Math.floor(params.cameraY());
+        prevCamBlockZ = (int) Math.floor(params.cameraZ());
+        prevCamFracX = (float) (params.cameraX() - prevCamBlockX);
+        prevCamFracY = (float) (params.cameraY() - prevCamBlockY);
+        prevCamFracZ = (float) (params.cameraZ() - prevCamBlockZ);
+        hasPrevCamera = true;
+
+        lastExternalHizEnabled = params.hizOcclusionEnabled();
+        lastExternalMainDepthView = params.mainDepthView();
+        lastExternalDhDepthView = dhDepthView;
+        lastExternalWidth = params.viewportWidth();
+        lastExternalHeight = params.viewportHeight();
+        lastExternalVanillaNear = params.vanillaNear();
+        lastExternalVanillaFar = params.vanillaFar();
+        lastExternalDhNear = dhNear;
+        lastExternalDhFar = dhFar;
+
+        boolean active = highWaterSectionSlot > 0;
+        outDrawState[0] = active ? 1L : 0L;
+        outDrawState[1] = set0DescriptorSet;
+        outDrawState[2] = quadIndexBuffer.buffer;
+        outDrawState[3] = opaqueIndirectBuffer.buffer;
+        outDrawState[4] = drawCountBuffer.buffer;
+        outDrawState[5] = 0L;
+        outDrawState[6] = MAX_OPAQUE_DRAWS;
+        outDrawState[7] = DRAW_CMD_BYTES;
+        outDrawState[8] = context.capabilities().drawIndirectCount() ? 1L : 0L;
+        outDrawState[9] = Math.min(activeSectionCount * 6, MAX_OPAQUE_DRAWS);
+        return active;
+    }
+
+    /**
+     * Populates Iris-Vulkan's indirect draw descriptor for the translucent {@code dh_water} pass
+     * reusing the indirect buffers already generated during this frame's opaque prepare step.
+     */
+    public void fillExternalTranslucentDrawState(long[] outDrawState) {
+        boolean active = !closed && highWaterSectionSlot > 0;
+        outDrawState[0] = active ? 1L : 0L;
+        outDrawState[1] = set0DescriptorSet;
+        outDrawState[2] = quadIndexBuffer.buffer;
+        outDrawState[3] = translucentIndirectBuffer.buffer;
+        outDrawState[4] = drawCountBuffer.buffer;
+        outDrawState[5] = 4L;
+        outDrawState[6] = MAX_TRANSLUCENT_DRAWS;
+        outDrawState[7] = DRAW_CMD_BYTES;
+        outDrawState[8] = context.capabilities().drawIndirectCount() ? 1L : 0L;
+        outDrawState[9] = Math.min(activeSectionCount, MAX_TRANSLUCENT_DRAWS);
+    }
+
+    /**
+     * Builds next frame's unified Reverse-Z Hi-Z pyramid by fusing Minecraft's {@code MainTarget}
+     * depth and Iris-Vulkan's {@code dhDepthTex1} (both in {@code VK_IMAGE_LAYOUT_GENERAL}).
+     */
+    public void buildExternalHiz() {
+        if (closed
+                || !lastExternalHizEnabled
+                || highWaterSectionSlot <= 0
+                || hizImage == VK10.VK_NULL_HANDLE
+                || lastExternalMainDepthView == VK10.VK_NULL_HANDLE
+                || lastExternalDhDepthView == VK10.VK_NULL_HANDLE) {
+            hizValid = false;
+            return;
+        }
+        VkCommandBuffer cmd = context.beginTransientGraphicsCommandBuffer();
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            VkImageMemoryBarrier2.Buffer preHiz = VkImageMemoryBarrier2.calloc(1, stack)
+                    .sType$Default()
+                    .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                    .srcAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_READ_BIT_KHR)
+                    .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                    .dstAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_WRITE_BIT_KHR)
+                    .oldLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                    .newLayout(VK10.VK_IMAGE_LAYOUT_GENERAL)
+                    .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+                    .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+                    .image(hizImage);
+            preHiz.subresourceRange()
+                    .aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
+                    .baseMipLevel(0)
+                    .levelCount(hizMipLevels)
+                    .baseArrayLayer(0)
+                    .layerCount(1);
+            KHRSynchronization2.vkCmdPipelineBarrier2KHR(
+                    cmd, VkDependencyInfo.calloc(stack).sType$Default().pImageMemoryBarriers(preHiz));
+
+            VK10.vkCmdBindPipeline(cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, hizInitPipeline);
+            VkDescriptorImageInfo.Buffer vanillaImg = VkDescriptorImageInfo.calloc(1, stack)
+                    .sampler(nearestSampler)
+                    .imageView(lastExternalMainDepthView)
+                    .imageLayout(VK10.VK_IMAGE_LAYOUT_GENERAL);
+            VkDescriptorImageInfo.Buffer dhImg = VkDescriptorImageInfo.calloc(1, stack)
+                    .sampler(nearestSampler)
+                    .imageView(lastExternalDhDepthView)
+                    .imageLayout(VK10.VK_IMAGE_LAYOUT_GENERAL);
+            VkDescriptorImageInfo.Buffer mip0Img = VkDescriptorImageInfo.calloc(1, stack)
+                    .imageView(hizMipViews[0])
+                    .imageLayout(VK10.VK_IMAGE_LAYOUT_GENERAL);
+            VkWriteDescriptorSet.Buffer initWrites = VkWriteDescriptorSet.calloc(3, stack);
+            initWrites.get(0)
+                    .sType$Default()
+                    .dstBinding(0)
+                    .descriptorCount(1)
+                    .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+                    .pImageInfo(vanillaImg);
+            initWrites.get(1)
+                    .sType$Default()
+                    .dstBinding(1)
+                    .descriptorCount(1)
+                    .descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER)
+                    .pImageInfo(dhImg);
+            initWrites.get(2)
+                    .sType$Default()
+                    .dstBinding(2)
+                    .descriptorCount(1)
+                    .descriptorType(VK10.VK_DESCRIPTOR_TYPE_STORAGE_IMAGE)
+                    .pImageInfo(mip0Img);
+            KHRPushDescriptor.vkCmdPushDescriptorSetKHR(
+                    cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, hizInitPipelineLayout, 0, initWrites);
+
+            ByteBuffer initPc = stack.calloc(32);
+            initPc.putInt(0, lastExternalWidth);
+            initPc.putInt(4, lastExternalHeight);
+            initPc.putInt(8, hizWidth);
+            initPc.putInt(12, hizHeight);
+            initPc.putFloat(16, lastExternalVanillaNear);
+            initPc.putFloat(20, lastExternalVanillaFar);
+            initPc.putFloat(24, lastExternalDhNear);
+            initPc.putFloat(28, lastExternalDhFar);
+            VK10.vkCmdPushConstants(cmd, hizInitPipelineLayout, VK10.VK_SHADER_STAGE_COMPUTE_BIT, 0, initPc);
+            VK10.vkCmdDispatch(cmd, (hizWidth + 7) / 8, (hizHeight + 7) / 8, 1);
+
+            VK10.vkCmdBindPipeline(cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, hizDownPipeline);
+            VkMemoryBarrier2.Buffer mipBarrier = VkMemoryBarrier2.calloc(1, stack)
+                    .sType$Default()
+                    .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                    .srcAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_WRITE_BIT_KHR)
+                    .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                    .dstAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_READ_BIT_KHR);
+            VkDependencyInfo depMip = VkDependencyInfo.calloc(stack)
+                    .sType$Default()
+                    .pMemoryBarriers(mipBarrier);
+
+            VkDescriptorImageInfo.Buffer srcInfo = VkDescriptorImageInfo.calloc(1, stack)
+                    .imageLayout(VK10.VK_IMAGE_LAYOUT_GENERAL);
+            VkDescriptorImageInfo.Buffer dstInfo = VkDescriptorImageInfo.calloc(1, stack)
+                    .imageLayout(VK10.VK_IMAGE_LAYOUT_GENERAL);
+            VkWriteDescriptorSet.Buffer downWrites = VkWriteDescriptorSet.calloc(2, stack);
+            downWrites.get(0)
+                    .sType$Default()
+                    .dstBinding(0)
+                    .descriptorCount(1)
+                    .descriptorType(VK10.VK_DESCRIPTOR_TYPE_STORAGE_IMAGE)
+                    .pImageInfo(srcInfo);
+            downWrites.get(1)
+                    .sType$Default()
+                    .dstBinding(1)
+                    .descriptorCount(1)
+                    .descriptorType(VK10.VK_DESCRIPTOR_TYPE_STORAGE_IMAGE)
+                    .pImageInfo(dstInfo);
+            ByteBuffer downPc = stack.calloc(16);
+
+            int prevW = hizWidth;
+            int prevH = hizHeight;
+            for (int m = 1; m < hizMipLevels; m++) {
+                KHRSynchronization2.vkCmdPipelineBarrier2KHR(cmd, depMip);
+                int dstW = Math.max(1, prevW >> 1);
+                int dstH = Math.max(1, prevH >> 1);
+                srcInfo.get(0).imageView(hizMipViews[m - 1]);
+                dstInfo.get(0).imageView(hizMipViews[m]);
+                KHRPushDescriptor.vkCmdPushDescriptorSetKHR(
+                        cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, hizDownPipelineLayout, 0, downWrites);
+                downPc.putInt(0, prevW);
+                downPc.putInt(4, prevH);
+                downPc.putInt(8, dstW);
+                downPc.putInt(12, dstH);
+                VK10.vkCmdPushConstants(cmd, hizDownPipelineLayout, VK10.VK_SHADER_STAGE_COMPUTE_BIT, 0, downPc);
+                VK10.vkCmdDispatch(cmd, (dstW + 7) / 8, (dstH + 7) / 8, 1);
+                prevW = dstW;
+                prevH = dstH;
+            }
+
+            VkImageMemoryBarrier2.Buffer postHiz = VkImageMemoryBarrier2.calloc(1, stack)
+                    .sType$Default()
+                    .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                    .srcAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_WRITE_BIT_KHR)
+                    .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
+                    .dstAccessMask(KHRSynchronization2.VK_ACCESS_2_SHADER_READ_BIT_KHR)
+                    .oldLayout(VK10.VK_IMAGE_LAYOUT_GENERAL)
+                    .newLayout(VK10.VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+                    .srcQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+                    .dstQueueFamilyIndex(VK10.VK_QUEUE_FAMILY_IGNORED)
+                    .image(hizImage);
+            postHiz.subresourceRange()
+                    .aspectMask(VK10.VK_IMAGE_ASPECT_COLOR_BIT)
+                    .baseMipLevel(0)
+                    .levelCount(hizMipLevels)
+                    .baseArrayLayer(0)
+                    .layerCount(1);
+            KHRSynchronization2.vkCmdPipelineBarrier2KHR(
+                    cmd, VkDependencyInfo.calloc(stack).sType$Default().pImageMemoryBarriers(postHiz));
+
+            checkVk(VK10.vkEndCommandBuffer(cmd), "vkEndCommandBuffer(externalHiz)");
+            context.enqueueGraphicsCommandBuffer(cmd);
+            hizValid = true;
+        }
+    }
+
     public EngineMetrics latestMetrics() {
         return latestMetrics;
     }
@@ -849,13 +1225,15 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         KHRPushDescriptor.vkCmdPushDescriptorSetKHR(
                 cmd, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, hizInitPipelineLayout, 0, initWrites);
 
-        ByteBuffer initPc = stack.calloc(24);
+        ByteBuffer initPc = stack.calloc(32);
         initPc.putInt(0, params.viewportWidth());
         initPc.putInt(4, params.viewportHeight());
         initPc.putInt(8, hizWidth);
         initPc.putInt(12, hizHeight);
         initPc.putFloat(16, params.vanillaNear());
         initPc.putFloat(20, params.vanillaFar());
+        initPc.putFloat(24, 0.0f);
+        initPc.putFloat(28, 0.0f);
         VK10.vkCmdPushConstants(cmd, hizInitPipelineLayout, VK10.VK_SHADER_STAGE_COMPUTE_BIT, 0, initPc);
         VK10.vkCmdDispatch(cmd, (hizWidth + 7) / 8, (hizHeight + 7) / 8, 1);
 

@@ -10,6 +10,8 @@ import com.mojang.renderpearl.frontend.FrontendGpuDevice;
 import io.github.richasy.seemore.core.mesh.SectionMeshData;
 import io.github.richasy.seemore.core.metrics.EngineMetrics;
 import io.github.richasy.seemore.core.voxel.MaterialPalette;
+import io.github.richasy.seemore.fabric.SeeMoreClient;
+import io.github.richasy.seemore.fabric.config.SeeMoreConfig;
 import io.github.richasy.seemore.fabric.mixin.FrontendGpuDeviceAccessor;
 import io.github.richasy.seemore.fabric.mixin.VulkanDeviceAccessor;
 import io.github.richasy.seemore.vulkan.VulkanCapabilities;
@@ -17,6 +19,10 @@ import io.github.richasy.seemore.vulkan.VulkanContext;
 import io.github.richasy.seemore.vulkan.VulkanSmokeHarness;
 import io.github.richasy.seemore.vulkan.render.FrameRenderParams;
 import io.github.richasy.seemore.vulkan.render.SeeMoreVulkanRenderer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.state.OptionsRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VK10;
 import org.lwjgl.vulkan.VkPhysicalDevice;
@@ -36,6 +42,8 @@ public final class SeeMoreVulkanBridge {
     private static RenderPearlVulkanContext context;
     private static VulkanSmokeHarness smokeHarness;
     private static SeeMoreVulkanRenderer renderer;
+    private static LevelRenderState activeLevelRenderState;
+    private static OptionsRenderState activeOptionsRenderState;
 
     private SeeMoreVulkanBridge() {
     }
@@ -138,6 +146,115 @@ public final class SeeMoreVulkanBridge {
         }
     }
 
+    public static void captureLevelRenderState(LevelRenderState levelState, OptionsRenderState optionsState) {
+        activeLevelRenderState = levelState;
+        activeOptionsRenderState = optionsState;
+    }
+
+    public static long set0DescriptorSetLayout() {
+        if (!active && !attemptedInit) {
+            ensureInitialized();
+        }
+        SeeMoreVulkanRenderer r = renderer;
+        return active && r != null ? r.set0DescriptorSetLayout() : 0L;
+    }
+
+    /**
+     * Invoked directly by Iris-Vulkan during its native {@code dh_terrain} (opaque) and
+     * {@code dh_water} (translucent) G-Buffer passes.
+     */
+    public static void handleIrisExternalLodPass(boolean translucent, long[] io) {
+        SeeMoreVulkanRenderer r = renderer;
+        if (!active || r == null || !SeeMoreClient.isRenderingActive()) {
+            io[0] = 0L;
+            return;
+        }
+        if (translucent) {
+            r.fillExternalTranslucentDrawState(io);
+            return;
+        }
+        MaterialPalette palette = SeeMoreClient.ingestion().activePalette();
+        LevelRenderState levelState = activeLevelRenderState;
+        if (palette == null || levelState == null) {
+            io[0] = 0L;
+            return;
+        }
+        CameraRenderState cam = levelState.cameraRenderState;
+        if (cam == null || !cam.initialized || cam.pos == null || cam.viewRotationMatrix == null) {
+            io[0] = 0L;
+            return;
+        }
+        int width = (int) io[0];
+        int height = (int) io[1];
+        long dhDepthView = io[3];
+        float dhNear = Float.intBitsToFloat((int) io[4]);
+        float dhFar = Float.intBitsToFloat((int) io[5]);
+        long mainDepthImage = io[6];
+        long mainDepthView = io[7];
+
+        SeeMoreConfig cfg = SeeMoreClient.config();
+        float m11 = cam.projectionMatrix != null ? cam.projectionMatrix.m11() : 0.0f;
+        float fovYRadians =
+                m11 > 1.0e-4f ? (float) (2.0 * Math.atan(1.0 / m11)) : (float) Math.toRadians(70.0);
+        float vanillaNear = 0.05f;
+        float vanillaFar = Math.max(32.0f, cam.depthFar);
+        int effectiveRdChunks = activeOptionsRenderState != null
+                ? Math.max(2, activeOptionsRenderState.renderDistance)
+                : Math.max(2, Minecraft.getInstance().options.getEffectiveRenderDistance());
+        float vanillaRdBlocks = effectiveRdChunks * 16.0f;
+        float fadeEnd = Math.max(16.0f, vanillaRdBlocks - 10.0f);
+        float fadeStart = Math.max(8.0f, fadeEnd - Math.min(cfg.fadeMarginBlocks(), vanillaRdBlocks * 0.4f));
+
+        var localPlayer = Minecraft.getInstance().player;
+        double vanillaCenterX = localPlayer != null ? localPlayer.getX() : cam.pos.x;
+        double vanillaCenterZ = localPlayer != null ? localPlayer.getZ() : cam.pos.z;
+
+        FrameRenderParams params = new FrameRenderParams(
+                0L,
+                0L,
+                mainDepthImage,
+                mainDepthView,
+                width,
+                height,
+                cam.pos.x,
+                cam.pos.y,
+                cam.pos.z,
+                vanillaCenterX,
+                vanillaCenterZ,
+                cam.viewRotationMatrix,
+                fovYRadians,
+                vanillaNear,
+                vanillaFar,
+                fadeStart,
+                fadeEnd,
+                cfg.lodRenderDistanceBlocks(),
+                cfg.baseLodSplitDistanceBlocks(),
+                0.75f,
+                0.85f,
+                1.0f,
+                1.0f,
+                64.0f,
+                2048.0f,
+                vanillaRdBlocks * 0.8f,
+                vanillaRdBlocks,
+                1.0f,
+                (levelState.gameTime + levelState.worldPartialTicks) * 0.05f,
+                0.35f,
+                0.86f,
+                0.37f,
+                true,
+                cfg.hizOcclusionEnabled(),
+                false);
+        r.prepareExternalLodFrame(params, palette, dhDepthView, dhNear, dhFar, io);
+    }
+
+    public static void handleIrisAfterOpaquePass() {
+        SeeMoreVulkanRenderer r = renderer;
+        if (active && r != null) {
+            r.buildExternalHiz();
+        }
+    }
+
     public static EngineMetrics latestMetrics() {
         SeeMoreVulkanRenderer r = renderer;
         return r != null ? r.latestMetrics() : EngineMetrics.EMPTY;
@@ -189,6 +306,8 @@ public final class SeeMoreVulkanBridge {
             }
         }
         context = null;
+        activeLevelRenderState = null;
+        activeOptionsRenderState = null;
         active = false;
         attemptedInit = false;
     }

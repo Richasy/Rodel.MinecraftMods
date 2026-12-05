@@ -744,6 +744,8 @@ public final class SeeMoreShaders {
                 ivec2 dstSize;
                 float zNear;
                 float zFar;
+                float lodZNear;
+                float lodZFar;
             } pc;
 
             void main() {
@@ -765,7 +767,16 @@ public final class SeeMoreShaders {
                             float vViewZ = (pc.zNear * pc.zFar) / (vDepth * (pc.zFar - pc.zNear) + pc.zNear);
                             vInfZ = pc.zNear / max(vViewZ, pc.zNear);
                         }
-                        float lInfZ = texelFetch(lodDepthTex, ivec2(px, py), 0).r;
+                        float lDepth = texelFetch(lodDepthTex, ivec2(px, py), 0).r;
+                        float lInfZ = lDepth;
+                        if (pc.lodZNear > 0.0) {
+                            lInfZ = 0.0;
+                            if (lDepth > 0.0) {
+                                float lViewZ = (pc.lodZNear * pc.lodZFar)
+                                        / (lDepth * (pc.lodZFar - pc.lodZNear) + pc.lodZNear);
+                                lInfZ = pc.zNear / max(lViewZ, pc.zNear);
+                            }
+                        }
                         float closestPixelZ = max(vInfZ, lInfZ);
                         minCombinedZ = min(minCombinedZ, closestPixelZ);
                     }

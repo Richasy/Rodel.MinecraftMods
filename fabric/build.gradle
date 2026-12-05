@@ -2,6 +2,9 @@ plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
+evaluationDependsOn(':core')
+evaluationDependsOn(':vulkan')
+
 base {
     archivesName = "${project.archives_base_name}-fabric"
 }
@@ -30,8 +33,6 @@ dependencies {
 
     implementation project(':core')
     implementation project(':vulkan')
-    include project(':core')
-    include project(':vulkan')
     include "org.lz4:lz4-java:${project.lz4_version}"
     include "com.github.luben:zstd-jni:${project.zstd_version}"
 
@@ -80,6 +81,14 @@ processResources {
 }
 
 jar {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    dependsOn project(':core').tasks.named('jar'), project(':vulkan').tasks.named('jar')
+    from(zipTree(project(':core').tasks.named('jar').get().archiveFile)) {
+        exclude 'META-INF/MANIFEST.MF'
+    }
+    from(zipTree(project(':vulkan').tasks.named('jar').get().archiveFile)) {
+        exclude 'META-INF/MANIFEST.MF'
+    }
     from(rootProject.file('LICENSE')) {
         rename { "${it}_${project.archives_base_name}" }
     }

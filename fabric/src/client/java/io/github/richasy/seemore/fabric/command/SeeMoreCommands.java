@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import io.github.richasy.seemore.core.metrics.EngineMetrics;
 import io.github.richasy.seemore.fabric.SeeMoreClient;
+import io.github.richasy.seemore.fabric.compat.IrisShaderCompat;
 import io.github.richasy.seemore.fabric.config.SeeMoreConfig;
 import io.github.richasy.seemore.fabric.ingest.AnvilWorldImporter;
 import io.github.richasy.seemore.fabric.vulkan.SeeMoreVulkanBridge;
@@ -38,6 +39,7 @@ public final class SeeMoreCommands {
                     boolean next = !cfg.enabled();
                     cfg.setEnabled(next);
                     cfg.saveIfConfigured();
+                    IrisShaderCompat.notifyExternalLodStateChanged();
                     ctx.getSource()
                             .sendFeedback(Component.literal("[SeeMore] LOD rendering " + (next ? "ENABLED" : "DISABLED")));
                     return 1;
@@ -82,7 +84,9 @@ public final class SeeMoreCommands {
         }
         SeeMoreConfig cfg = SeeMoreClient.config();
         EngineMetrics m = SeeMoreVulkanBridge.latestMetrics();
-        String path = SeeMoreVulkanBridge.isMeshShaderActive() ? "VK_EXT_mesh_shader" : "Universal Compute+MDI";
+        String path = IrisShaderCompat.isNativeGbufferLodActive()
+                ? "Iris-Vulkan G-Buffer (dh_terrain/dh_water + Compute/MDI)"
+                : (SeeMoreVulkanBridge.isMeshShaderActive() ? "VK_EXT_mesh_shader" : "Universal Compute+MDI");
         double vramMiB = SeeMoreVulkanBridge.estimatedVramBytes() / (1024.0 * 1024.0);
         double ramMiB = SeeMoreClient.ingestion().offHeapAllocatedBytes() / (1024.0 * 1024.0);
         String msg = String.format(
