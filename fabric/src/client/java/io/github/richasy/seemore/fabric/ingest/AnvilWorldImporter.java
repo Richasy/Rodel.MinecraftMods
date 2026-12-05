@@ -5,6 +5,7 @@ import io.github.richasy.seemore.core.pipeline.LodPipelineScheduler;
 import io.github.richasy.seemore.core.voxel.LodWorld;
 import io.github.richasy.seemore.core.voxel.VoxelData;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -343,6 +344,7 @@ public final class AnvilWorldImporter {
         Int2ObjectOpenHashMap<CompoundTag> sectionByY = new Int2ObjectOpenHashMap<>(sectionsTag.size());
         Int2ObjectOpenHashMap<DataLayer> skyByY = new Int2ObjectOpenHashMap<>(sectionsTag.size());
         Int2ObjectOpenHashMap<DataLayer> blockByY = new Int2ObjectOpenHashMap<>(sectionsTag.size());
+        IntOpenHashSet skyNonZeroY = new IntOpenHashSet(sectionsTag.size());
         int minSecY = Integer.MAX_VALUE;
         int maxSecY = Integer.MIN_VALUE;
         boolean hasAnyNonZeroSky = false;
@@ -361,7 +363,8 @@ public final class AnvilWorldImporter {
             if (skyBytes != null && skyBytes.length == DataLayer.SIZE) {
                 DataLayer layer = new DataLayer(skyBytes);
                 skyByY.put(secY, layer);
-                if (!hasAnyNonZeroSky && hasNonZeroByte(skyBytes)) {
+                if (hasNonZeroByte(skyBytes)) {
+                    skyNonZeroY.add(secY);
                     hasAnyNonZeroSky = true;
                 }
             }
@@ -373,6 +376,7 @@ public final class AnvilWorldImporter {
         if (minSecY > maxSecY) {
             return -1;
         }
+        boolean chunkSkyReliable = isLightOn && hasAnyNonZeroSky;
 
         int sx = chunkX >> 1;
         int sz = chunkZ >> 1;
@@ -389,6 +393,17 @@ public final class AnvilWorldImporter {
             if (secTag == null) {
                 continue;
             }
+            // Skip completely sealed subterranean sections below Y=0 in skylit Overworld
+            // dimensions (saves >50% off-heap RAM, disk cache, and import time on deep worlds
+            // like TerraVista Y=-256..+528 while preserving every open ravine or crater exposed
+            // to skylight; subterranean glow lichen/lava below Y=0 is invisible outside vanilla RD).
+            if (hasSkyLight
+                    && chunkSkyReliable
+                    && secY < 0
+                    && !skyNonZeroY.contains(secY)
+                    && !skyNonZeroY.contains(secY + 1)) {
+                continue;
+            }
             DecodedSection ds = decodeSection(secTag, biomeRegistry, extractor);
             if (ds != null) {
                 decoded[idx] = ds;
@@ -399,7 +414,6 @@ public final class AnvilWorldImporter {
             return 0;
         }
 
-        boolean chunkSkyReliable = isLightOn && hasAnyNonZeroSky;
         int[] fallbackSkyTop = hasSkyLight ? computeFallbackSurfaceTop(decoded) : null;
 
         for (int idx = 0; idx < secCount; idx++) {

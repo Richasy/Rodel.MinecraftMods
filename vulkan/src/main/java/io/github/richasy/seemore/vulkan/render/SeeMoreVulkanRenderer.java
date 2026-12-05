@@ -98,7 +98,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
     private static final Logger LOGGER = LoggerFactory.getLogger("SeeMore-Renderer");
 
     public static final int FRAMES_IN_FLIGHT = 3;
-    public static final int QUAD_ARENA_CAPACITY = 16 * 1024 * 1024; // 16M quads = 128 MiB VRAM
+    public static final int QUAD_ARENA_CAPACITY = 32 * 1024 * 1024; // 32M quads = 256 MiB VRAM
     public static final int MAX_SECTIONS = 65_536; // 65,536 * 64B = 4 MiB
     public static final int MAX_MATERIALS = 262_144; // 262,144 * 16B = 4 MiB
     public static final int MAX_OPAQUE_DRAWS = 131_072; // 131K * 20B = 2.5 MiB
@@ -109,8 +109,8 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
     private static final int DRAW_META_BYTES = 16;
     private static final int DRAW_COUNT_BYTES = 48;
     private static final int FRAME_UBO_BYTES = 384;
-    private static final long STAGING_SLICE_BYTES = 12L * 1024L * 1024L; // 12 MiB per frame in flight
-    private static final int MAX_UPLOADS_PER_FRAME = 128;
+    private static final long STAGING_SLICE_BYTES = 16L * 1024L * 1024L; // 16 MiB per frame in flight
+    private static final int MAX_UPLOADS_PER_FRAME = 256;
 
     private final VulkanContext context;
     private final long vmaAllocator;
@@ -1141,7 +1141,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         double cz = LodSectionKey.sectionToBlockOrigin(lod, LodSectionKey.sectionZ(sectionKey)) + span * 0.5;
         double dx = cx - camBlockX;
         double dz = cz - camBlockZ;
-        return Math.hypot(dx, dz) / (double) (1 << lod);
+        return Math.hypot(dx, dz) / (double) (1 << (lod * 2));
     }
 
     private void evictIfUnderVramPressure() {

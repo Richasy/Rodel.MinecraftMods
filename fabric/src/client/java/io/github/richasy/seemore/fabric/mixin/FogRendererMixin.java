@@ -7,6 +7,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.FogRenderer;
+import net.minecraft.world.level.material.FogType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -36,5 +37,15 @@ public abstract class FogRendererMixin {
         float lodDist = SeeMoreClient.config().lodRenderDistanceBlocks();
         fogData.renderDistanceStart = Math.max(fogData.renderDistanceStart, lodDist * 0.65f);
         fogData.renderDistanceEnd = Math.max(fogData.renderDistanceEnd, lodDist * 0.98f);
+
+        // Align clear-air overworld atmospheric fog with SeeMore's distant horizon so vanilla
+        // terrain does not turn hazy at RD=12 right in front of crisp LOD terrain, while still
+        // preserving water, lava, powder snow, blindness, boss, Nether, and dense rain fog.
+        FogType fluid = camera.getFluidInCamera();
+        boolean clearAir = fluid == FogType.NONE || fluid == FogType.ATMOSPHERIC;
+        if (clearAir && fogData.environmentalEnd >= 120.0f && level != null && level.dimensionType().hasSkyLight()) {
+            fogData.environmentalStart = Math.max(fogData.environmentalStart, lodDist * 0.55f);
+            fogData.environmentalEnd = Math.max(fogData.environmentalEnd, lodDist * 0.98f);
+        }
     }
 }

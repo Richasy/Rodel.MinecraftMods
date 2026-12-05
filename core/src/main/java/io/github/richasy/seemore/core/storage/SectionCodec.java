@@ -21,8 +21,24 @@ public final class SectionCodec {
     private static final LZ4Factory LZ4 = LZ4Factory.fastestInstance();
     private static final LZ4Compressor LZ4_COMPRESSOR = LZ4.fastCompressor();
     private static final LZ4FastDecompressor LZ4_DECOMPRESSOR = LZ4.fastDecompressor();
+    private static final int MAX_REUSED_DIRECT_BYTES = 512 * 1024;
+    private static final ThreadLocal<ByteBuffer> RAW_SCRATCH = new ThreadLocal<>();
+    private static final ThreadLocal<ByteBuffer> COMP_SCRATCH = new ThreadLocal<>();
 
     private SectionCodec() {
+    }
+
+    private static ByteBuffer borrowDirect(ThreadLocal<ByteBuffer> slot, int minCapacity) {
+        ByteBuffer buf = slot.get();
+        if (buf == null || buf.capacity() < minCapacity) {
+            int cap = Math.max(minCapacity, 64 * 1024);
+            buf = ByteBuffer.allocateDirect(cap).order(ByteOrder.LITTLE_ENDIAN);
+            if (cap <= MAX_REUSED_DIRECT_BYTES) {
+                slot.set(buf);
+            }
+        }
+        buf.clear().limit(minCapacity);
+        return buf;
     }
 
     /**
@@ -53,7 +69,7 @@ public final class SectionCodec {
         int packedLongs = bitsPerEntry == 0 ? 0 : (int) (((long) VoxelSection.VOLUME * bitsPerEntry + 63L) >>> 6);
         int uncompressedLen = 4 + 1 + (paletteSize * Long.BYTES) + (packedLongs * Long.BYTES);
 
-        ByteBuffer raw = ByteBuffer.allocateDirect(uncompressedLen).order(ByteOrder.LITTLE_ENDIAN);
+        ByteBuffer raw = borrowDirect(RAW_SCRATCH, uncompressedLen);
         raw.putInt(paletteSize);
         raw.put((byte) bitsPerEntry);
         for (int i = 0; i < paletteSize; i++) {
@@ -87,7 +103,7 @@ public final class SectionCodec {
             }
             case LZ4 -> {
                 int maxLen = LZ4_COMPRESSOR.maxCompressedLength(uncompressedLen);
-                ByteBuffer dst = ByteBuffer.allocateDirect(maxLen);
+                ByteBuffer dst = borrowDirect(COMP_SCRATCH, maxLen);
                 LZ4_COMPRESSOR.compress(raw, dst);
                 dst.flip();
                 byte[] out = new byte[dst.remaining()];
@@ -96,13 +112,13 @@ public final class SectionCodec {
             }
             case ZSTD -> {
                 long bound = Zstd.compressBound(uncompressedLen);
-                ByteBuffer dst = ByteBuffer.allocateDirect((int) bound);
-                long written = Zstd.compressDirectByteBuffer(dst, 0, dst.capacity(), raw, 0, uncompressedLen, ZSTD_DEFAULT_LEVEL);
+                ByteBuffer dst = borrowDirect(COMP_SCRATCH, (int) bound);
+                long written = Zstd.compressDirectByteBuffer(dst, 0, (int) bound, raw, 0, uncompressedLen, ZSTD_DEFAULT_LEVEL);
                 if (Zstd.isError(written)) {
                     throw new IllegalStateException("Zstd compression failed: " + Zstd.getErrorName(written));
                 }
                 byte[] out = new byte[(int) written];
-                dst.limit((int) written);
+                dst.position(0).limit((int) written);
                 dst.get(out);
                 yield out;
             }
@@ -123,17 +139,17 @@ public final class SectionCodec {
             throw new IOException("CRC32C verification failed for section " + encoded.sectionKey());
         }
 
-        ByteBuffer raw = ByteBuffer.allocateDirect(encoded.uncompressedLength()).order(ByteOrder.LITTLE_ENDIAN);
+        ByteBuffer raw = borrowDirect(RAW_SCRATCH, encoded.uncompressedLength());
         switch (encoded.codec()) {
             case NONE -> raw.put(encoded.payload());
             case LZ4 -> {
-                ByteBuffer src = ByteBuffer.allocateDirect(encoded.payload().length);
+                ByteBuffer src = borrowDirect(COMP_SCRATCH, encoded.payload().length);
                 src.put(encoded.payload()).flip();
                 LZ4_DECOMPRESSOR.decompress(src, 0, raw, 0, encoded.uncompressedLength());
                 raw.position(encoded.uncompressedLength());
             }
             case ZSTD -> {
-                ByteBuffer src = ByteBuffer.allocateDirect(encoded.payload().length);
+                ByteBuffer src = borrowDirect(COMP_SCRATCH, encoded.payload().length);
                 src.put(encoded.payload()).flip();
                 long res = Zstd.decompressDirectByteBuffer(
                         raw, 0, encoded.uncompressedLength(), src, 0, encoded.payload().length);

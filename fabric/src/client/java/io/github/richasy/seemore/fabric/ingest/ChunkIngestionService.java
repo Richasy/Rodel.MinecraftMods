@@ -11,6 +11,7 @@ import io.github.richasy.seemore.core.voxel.VoxelSection;
 import io.github.richasy.seemore.fabric.config.SeeMoreConfig;
 import io.github.richasy.seemore.fabric.vulkan.SeeMoreVulkanBridge;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientChunkCache;
@@ -59,6 +60,7 @@ public final class ChunkIngestionService implements AutoCloseable {
     private static final int FLUSH_INTERVAL_TICKS = 100;
     private static final int BLOCK_EDIT_DEBOUNCE_TICKS = 10;
     private static final int LIGHT_SETTLE_DELAY_TICKS = 3;
+    private static final int MAX_SNAPSHOTS_PER_TICK = 16;
 
     private final SeeMoreConfig config;
     private volatile WorldSession activeSession;
@@ -136,7 +138,8 @@ public final class ChunkIngestionService implements AutoCloseable {
         closeActiveSession();
 
         Path cacheRoot = resolveCacheDir(mc, level);
-        WorldSession session = new WorldSession(key, cacheRoot, config);
+        boolean hasSkyLight = level.dimensionType().hasSkyLight();
+        WorldSession session = new WorldSession(key, cacheRoot, config, config.diskPersistenceEnabled(), hasSkyLight);
         activeSession = session;
         LOGGER.info("Started SeeMore LOD session '{}' (cache={})", key, cacheRoot);
 
@@ -288,7 +291,7 @@ public final class ChunkIngestionService implements AutoCloseable {
                     var it = pendingChunkLoads.long2IntEntrySet().fastIterator();
                     while (it.hasNext()) {
                         var entry = it.next();
-                        if (tickCounter >= entry.getIntValue()) {
+                        if (tickCounter >= entry.getIntValue() && ready.size() < MAX_SNAPSHOTS_PER_TICK) {
                             ready.add(entry.getLongKey());
                             it.remove();
                         }
@@ -388,7 +391,8 @@ public final class ChunkIngestionService implements AutoCloseable {
         }
         String key = computeSessionKey(mc, level);
         Path cacheRoot = resolveCacheDir(mc, level);
-        WorldSession session = new WorldSession(key, cacheRoot, config, hydrateDisk);
+        boolean hasSkyLight = level.dimensionType().hasSkyLight();
+        WorldSession session = new WorldSession(key, cacheRoot, config, hydrateDisk, hasSkyLight);
         activeSession = session;
         if (hydrateDisk && config.diskPersistenceEnabled()) {
             session.storageExecutor.execute(() -> hydrateFromDisk(session));
@@ -434,15 +438,38 @@ public final class ChunkIngestionService implements AutoCloseable {
         LayerLightEventListener skyListener = lightEngine.getLayerListener(LightLayer.SKY);
         LayerLightEventListener blockListener = lightEngine.getLayerListener(LightLayer.BLOCK);
         ChunkPos pos = chunk.getPos();
+        boolean hasSkyLight = level.dimensionType().hasSkyLight();
+
+        DataLayer[] liveSky = new DataLayer[count];
+        boolean[] skyZero = new boolean[count];
+        boolean hasAnyNonZeroSky = false;
+        for (int i = 0; i < count; i++) {
+            SectionPos sp = SectionPos.of(pos.x(), minSectionY + i, pos.z());
+            DataLayer sky = skyListener.getDataLayerData(sp);
+            liveSky[i] = sky;
+            boolean isZero = sky == null || sky.isDefinitelyFilledWith(0);
+            skyZero[i] = isZero;
+            if (!isZero) {
+                hasAnyNonZeroSky = true;
+            }
+        }
 
         boolean anyNonEmpty = false;
         for (int i = 0; i < count; i++) {
+            int cy = minSectionY + i;
+            boolean skipSealedSubZero = hasSkyLight
+                    && hasAnyNonZeroSky
+                    && cy < 0
+                    && skyZero[i]
+                    && (i + 1 >= count || skyZero[i + 1]);
+            if (liveSky[i] != null && !skyZero[i]) {
+                skyCopies[i] = liveSky[i].copy();
+            }
+            if (skipSealedSubZero) {
+                continue;
+            }
             LevelChunkSection sec = sections[i];
             SectionPos sp = SectionPos.of(pos.x(), minSectionY + i, pos.z());
-            DataLayer sky = skyListener.getDataLayerData(sp);
-            if (sky != null) {
-                skyCopies[i] = sky.copy();
-            }
             DataLayer blk = blockListener.getDataLayerData(sp);
             if (blk != null) {
                 blockCopies[i] = blk.copy();
@@ -457,7 +484,6 @@ public final class ChunkIngestionService implements AutoCloseable {
             return null;
         }
         Registry<Biome> biomeRegistry = level.registryAccess().lookupOrThrow(Registries.BIOME);
-        boolean hasSkyLight = level.dimensionType().hasSkyLight();
         return new ChunkSnapshot(
                 pos.x(), pos.z(), minSectionY, hasSkyLight, copies, skyCopies, blockCopies, biomeRegistry);
     }
@@ -480,6 +506,16 @@ public final class ChunkIngestionService implements AutoCloseable {
             int oy = (cy & 1) << 4;
             long l0Key = LodSectionKey.pack(0, sx, sy, sz);
 
+            DataLayer skyLayer = snap.skyLights[i];
+            DataLayer skyLayerAbove = (i + 1 < snap.sections.length) ? snap.skyLights[i + 1] : null;
+            if (snap.hasSkyLight
+                    && hasAnyNonZeroSkyLayer
+                    && cy < 0
+                    && (skyLayer == null || skyLayer.isDefinitelyFilledWith(0))
+                    && (skyLayerAbove == null || skyLayerAbove.isDefinitelyFilledWith(0))) {
+                continue;
+            }
+
             LevelChunkSection secCopy = snap.sections[i];
             if (secCopy == null) {
                 if (session.lodWorld.containsSection(l0Key)) {
@@ -500,6 +536,7 @@ public final class ChunkIngestionService implements AutoCloseable {
                 }
                 continue;
             }
+            DataLayer blockLayer = snap.blockLights[i];
 
             for (int qy = 0; qy < 4; qy++) {
                 for (int qz = 0; qz < 4; qz++) {
@@ -511,9 +548,6 @@ public final class ChunkIngestionService implements AutoCloseable {
                 }
             }
 
-            DataLayer skyLayer = snap.skyLights[i];
-            DataLayer blockLayer = snap.blockLights[i];
-            DataLayer skyLayerAbove = (i + 1 < snap.sections.length) ? snap.skyLights[i + 1] : null;
             DataLayer blockLayerAbove = (i + 1 < snap.sections.length) ? snap.blockLights[i + 1] : null;
             DataLayer skyLayerBelow = (i > 0) ? snap.skyLights[i - 1] : null;
             DataLayer blockLayerBelow = (i > 0) ? snap.blockLights[i - 1] : null;
@@ -705,13 +739,15 @@ public final class ChunkIngestionService implements AutoCloseable {
             if (session.closed) {
                 return;
             }
-            int loaded = session.storage.loadAllIntoWorld(session.lodWorld, config.maxLodLevel(), key -> {
-                if (!session.closed) {
-                    session.scheduler.scheduleMesh(key);
-                }
-            });
+            // Load all persisted sections into LodWorld before scheduling meshing so every section
+            // sees all 6 real neighbors on the very first mesh pass (zero stale boundary walls).
+            LongArrayList loadedKeys = new LongArrayList(4096);
+            int loaded = session.storage.loadAllIntoWorld(session.lodWorld, config.maxLodLevel(), loadedKeys::add);
             session.hydratedSections.set(loaded);
-            if (loaded > 0) {
+            if (!session.closed && !loadedKeys.isEmpty()) {
+                for (int i = 0; i < loadedKeys.size(); i++) {
+                    session.scheduler.scheduleMesh(loadedKeys.getLong(i));
+                }
                 LOGGER.info("Hydrated {} persisted LOD sections from {}", loaded, session.storage.rootDir());
             }
         } finally {
@@ -812,11 +848,12 @@ public final class ChunkIngestionService implements AutoCloseable {
         final AtomicBoolean cancelImport = new AtomicBoolean();
         volatile boolean closed;
 
-        WorldSession(String sessionKey, Path cacheRoot, SeeMoreConfig config) {
-            this(sessionKey, cacheRoot, config, config.diskPersistenceEnabled());
-        }
-
-        WorldSession(String sessionKey, Path cacheRoot, SeeMoreConfig config, boolean loadSavedPalette) {
+        WorldSession(
+                String sessionKey,
+                Path cacheRoot,
+                SeeMoreConfig config,
+                boolean loadSavedPalette,
+                boolean cullSealedDarkCaves) {
             this.sessionKey = sessionKey;
             this.storage = new RegionStorageEngine(cacheRoot, CompressionCodec.ZSTD);
 
@@ -838,6 +875,7 @@ public final class ChunkIngestionService implements AutoCloseable {
                     this.lodWorld,
                     config.maxLodLevel(),
                     config.meshWorkerThreads(),
+                    cullSealedDarkCaves,
                     SeeMoreVulkanBridge::enqueueSectionMesh,
                     this.dirtyDiskKeys::add);
             this.ingestExecutor = Executors.newSingleThreadExecutor(r -> {

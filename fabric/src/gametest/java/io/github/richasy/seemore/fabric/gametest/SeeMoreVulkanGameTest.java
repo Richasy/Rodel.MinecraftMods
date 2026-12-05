@@ -252,9 +252,9 @@ public final class SeeMoreVulkanGameTest implements FabricClientGameTest {
 
             context.waitFor(
                     mc -> SeeMoreClient.ingestion().isHydrationComplete()
-                            && SeeMoreClient.ingestion().hydratedSectionCount() >= 200
+                            && SeeMoreClient.ingestion().hydratedSectionCount() >= 120
                             && SeeMoreClient.ingestion().pendingMeshJobs() == 0
-                            && SeeMoreVulkanBridge.activeGpuSectionCount() >= 200
+                            && SeeMoreVulkanBridge.activeGpuSectionCount() >= 120
                             && SeeMoreVulkanBridge.pendingGpuUploadCount() == 0,
                     600);
             context.waitTicks(16);
@@ -268,7 +268,7 @@ public final class SeeMoreVulkanGameTest implements FabricClientGameTest {
                     hydratedCount,
                     SeeMoreVulkanBridge.activeGpuSectionCount(),
                     hydratedMetrics);
-            if (hydratedCount < 200 || hydratedMetrics.renderedSections() <= 0 || hydratedMetrics.visibleQuads() < 5000) {
+            if (hydratedCount < 120 || hydratedMetrics.renderedSections() <= 0 || hydratedMetrics.visibleQuads() < 5000) {
                 throw new AssertionError(
                         "Cross-session .smr hydration failed: hydrated=" + hydratedCount + " metrics=" + hydratedMetrics);
             }
@@ -291,7 +291,7 @@ public final class SeeMoreVulkanGameTest implements FabricClientGameTest {
 
             context.waitFor(
                     mc -> SeeMoreClient.ingestion().pendingMeshJobs() == 0
-                            && SeeMoreVulkanBridge.activeGpuSectionCount() >= 150
+                            && SeeMoreVulkanBridge.activeGpuSectionCount() >= 100
                             && SeeMoreVulkanBridge.pendingGpuUploadCount() == 0,
                     600);
             context.waitTicks(16);

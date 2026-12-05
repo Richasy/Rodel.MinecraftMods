@@ -27,6 +27,7 @@ public final class LodPipelineScheduler implements AutoCloseable {
 
     private final LodWorld world;
     private final int maxLod;
+    private final boolean cullSealedDarkCaves;
     private final Consumer<SectionMeshData> meshReadySink;
     private final @Nullable LongConsumer onParentModified;
     private final ExecutorService mipPool;
@@ -53,8 +54,19 @@ public final class LodPipelineScheduler implements AutoCloseable {
             int meshThreads,
             Consumer<SectionMeshData> meshReadySink,
             @Nullable LongConsumer onParentModified) {
+        this(world, maxLod, meshThreads, false, meshReadySink, onParentModified);
+    }
+
+    public LodPipelineScheduler(
+            LodWorld world,
+            int maxLod,
+            int meshThreads,
+            boolean cullSealedDarkCaves,
+            Consumer<SectionMeshData> meshReadySink,
+            @Nullable LongConsumer onParentModified) {
         this.world = world;
         this.maxLod = Math.max(LodSectionKey.MIN_LOD, Math.min(maxLod, LodSectionKey.MAX_LOD));
+        this.cullSealedDarkCaves = cullSealedDarkCaves;
         this.meshReadySink = meshReadySink;
         this.onParentModified = onParentModified;
         int effectiveMeshThreads = Math.max(1, meshThreads);
@@ -116,11 +128,32 @@ public final class LodPipelineScheduler implements AutoCloseable {
                     onParentModified.accept(parentKey);
                 }
                 scheduleMesh(parentKey);
+                scheduleExistingNeighbors(parentKey);
             });
         } catch (Throwable t) {
             LOGGER.error("MIP propagation failed for {}", LodSectionKey.format(l0Key), t);
         } finally {
             pendingMipJobs.decrementAndGet();
+        }
+    }
+
+    private void scheduleExistingNeighbors(long key) {
+        int lod = LodSectionKey.lodLevel(key);
+        int sx = LodSectionKey.sectionX(key);
+        int sy = LodSectionKey.sectionY(key);
+        int sz = LodSectionKey.sectionZ(key);
+        long[] neighbors = {
+            LodSectionKey.pack(lod, sx + 1, sy, sz),
+            LodSectionKey.pack(lod, sx - 1, sy, sz),
+            LodSectionKey.pack(lod, sx, sy + 1, sz),
+            LodSectionKey.pack(lod, sx, sy - 1, sz),
+            LodSectionKey.pack(lod, sx, sy, sz + 1),
+            LodSectionKey.pack(lod, sx, sy, sz - 1)
+        };
+        for (long nk : neighbors) {
+            if (world.containsSection(nk)) {
+                scheduleMesh(nk);
+            }
         }
     }
 
@@ -155,7 +188,8 @@ public final class LodPipelineScheduler implements AutoCloseable {
                     negZ,
                     posX,
                     negX,
-                    scratchPool.get());
+                    scratchPool.get(),
+                    cullSealedDarkCaves);
             if (!closed) {
                 meshReadySink.accept(mesh);
             }

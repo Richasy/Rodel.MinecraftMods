@@ -164,4 +164,119 @@ final class MipAndMesherTest {
             assertTrue(secondRun.isEmpty());
         }
     }
+
+    @Test
+    void sealedDarkCavesCullBelowSeaLevelWhileWorldEdgeAndOpenSkyCliffsReceiveDaylight() {
+        MaterialPalette palette = new MaterialPalette();
+        int stoneId = palette.registerState(
+                "minecraft:stone",
+                MaterialPalette.packRgba(125, 125, 125, 255),
+                MaterialPalette.packRgba(125, 125, 125, 255),
+                MaterialPalette.packRgba(125, 125, 125, 255),
+                VoxelData.FLAG_OPAQUE,
+                TintMode.NONE);
+        long darkStone = VoxelData.pack(stoneId, 0, 0, 0, VoxelData.FLAG_OPAQUE, 15, 0);
+        long litStone = VoxelData.pack(stoneId, 0, 0, 12, VoxelData.FLAG_OPAQUE, 15, 0);
+
+        try (LodWorld world = new LodWorld(palette)) {
+            // Section at Y=0..31 (below sea level)
+            long k = LodSectionKey.pack(0, 0, 0, 0);
+            world.withSectionWrite(k, sec -> {
+                // Sealed subterranean cave box: solid dark stone walls + roof + floor around air (10,10,10)
+                for (int y = 9; y <= 11; y++) {
+                    for (int z = 9; z <= 11; z++) {
+                        for (int x = 9; x <= 11; x++) {
+                            if (x != 10 || y != 10 || z != 10) {
+                                sec.set(x, y, z, darkStone);
+                            }
+                        }
+                    }
+                }
+                // Lit interior stone block at (20, 10, 20)
+                sec.set(20, 10, 20, litStone);
+                // World-edge stone block at x=0 bordering missing -X neighbor
+                sec.set(0, 15, 15, darkStone);
+                // Interior world-edge vertical cliff at z=16 bordering completely empty column z=15
+                sec.set(5, 15, 16, darkStone);
+                return null;
+            });
+            VoxelSection sec = world.getSection(k);
+            assertNotNull(sec);
+            SectionMeshData mesh = GreedyMesher.mesh(
+                    sec, palette, null, null, null, null, null, null, new GreedyMesher.Scratch(), true);
+
+            // Verify ZERO interior cave faces emitted into the sealed air cavity at (10,10,10)
+            for (long q : mesh.quads()) {
+                int qx = PackedQuad.x(q);
+                int qy = PackedQuad.y(q);
+                int qz = PackedQuad.z(q);
+                int dir = PackedQuad.faceDir(q);
+                boolean facesCavity = (dir == PackedQuad.FACE_POS_Y && qx == 10 && qy == 9 && qz == 10)
+                        || (dir == PackedQuad.FACE_NEG_Y && qx == 10 && qy == 11 && qz == 10)
+                        || (dir == PackedQuad.FACE_POS_Z && qx == 10 && qy == 10 && qz == 9)
+                        || (dir == PackedQuad.FACE_NEG_Z && qx == 10 && qy == 10 && qz == 11)
+                        || (dir == PackedQuad.FACE_POS_X && qx == 9 && qy == 10 && qz == 10)
+                        || (dir == PackedQuad.FACE_NEG_X && qx == 11 && qy == 10 && qz == 10);
+                assertFalse(facesCavity, "Sealed subterranean cave interior face must be culled");
+            }
+
+            int negXStart = 0;
+            for (int b = 0; b < PackedQuad.FACE_NEG_X; b++) {
+                negXStart += mesh.bucketCount(b);
+            }
+            boolean foundDaylitEdge = false;
+            for (int i = 0; i < mesh.bucketCount(PackedQuad.FACE_NEG_X); i++) {
+                long q = mesh.quads()[negXStart + i];
+                if (PackedQuad.x(q) == 0 && PackedQuad.y(q) == 15 && PackedQuad.z(q) == 15) {
+                    assertEquals(15, PackedQuad.skyLight(q));
+                    foundDaylitEdge = true;
+                }
+            }
+            assertTrue(foundDaylitEdge, "Exposed world-edge cliff face must receive daylight fallback");
+
+            int negZStart = 0;
+            for (int b = 0; b < PackedQuad.FACE_NEG_Z; b++) {
+                negZStart += mesh.bucketCount(b);
+            }
+            boolean foundInteriorCliff = false;
+            for (int i = 0; i < mesh.bucketCount(PackedQuad.FACE_NEG_Z); i++) {
+                long q = mesh.quads()[negZStart + i];
+                if (PackedQuad.x(q) == 5 && PackedQuad.y(q) == 15 && PackedQuad.z(q) == 16) {
+                    assertEquals(15, PackedQuad.skyLight(q));
+                    foundInteriorCliff = true;
+                }
+            }
+            assertTrue(foundInteriorCliff, "Interior world-edge cliff bordering empty column must receive daylight");
+
+            // Section at Y=64..95 (above sea level): roofed cave stays dark, open-sky chunk-border step gets sky=15
+            long hiKey = LodSectionKey.pack(0, 0, 2, 0);
+            world.withSectionWrite(hiKey, sec2 -> {
+                // Chunk-border cliff step at z=16 with floor below at z=15, y=4 and open sky above y=5..31
+                sec2.set(8, 5, 16, darkStone);
+                sec2.set(8, 4, 15, darkStone);
+                // Roofed dark cave face at (20, 5, 16) with opaque ceiling directly above air (20, 5, 15)
+                sec2.set(20, 5, 16, darkStone);
+                sec2.set(20, 8, 15, darkStone);
+                return null;
+            });
+            SectionMeshData hiMesh = GreedyMesher.mesh(
+                    world.getSection(hiKey), palette, null, null, null, null, null, null, new GreedyMesher.Scratch(), true);
+            int hiNegZStart = 0;
+            for (int b = 0; b < PackedQuad.FACE_NEG_Z; b++) {
+                hiNegZStart += hiMesh.bucketCount(b);
+            }
+            int stepSky = -1;
+            int caveSky = -1;
+            for (int i = 0; i < hiMesh.bucketCount(PackedQuad.FACE_NEG_Z); i++) {
+                long q = hiMesh.quads()[hiNegZStart + i];
+                if (PackedQuad.x(q) == 8 && PackedQuad.y(q) == 5 && PackedQuad.z(q) == 16) {
+                    stepSky = PackedQuad.skyLight(q);
+                } else if (PackedQuad.x(q) == 20 && PackedQuad.y(q) == 5 && PackedQuad.z(q) == 16) {
+                    caveSky = PackedQuad.skyLight(q);
+                }
+            }
+            assertEquals(15, stepSky, "Open-sky chunk-border hillside step above sea level must get daylight");
+            assertEquals(0, caveSky, "Roofed mountain cave interior must remain dark");
+        }
+    }
 }
