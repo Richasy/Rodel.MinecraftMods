@@ -97,6 +97,7 @@ public final class SeeMoreShaders {
                 vec4 fogParams;                // x = envStart, y = envEnd, z = rdStart, w = rdEnd
                 vec4 lightingAndSplit;         // x = skyBrightness, y = ambientMin, z = baseSplitDist, w = timeSec
                 vec4 vanillaCenterRelCam;      // xy = (vanillaCenterXZ - camXZ) for Freecam-aware near-fade
+                vec4 sunDirAndParams;          // xyz = normalized sun dir, w = daylight elevation
             };
 
             layout(set = 1, binding = 0) uniform sampler2D hizPyramid;
@@ -385,6 +386,7 @@ public final class SeeMoreShaders {
                 vec4 fogParams;
                 vec4 lightingAndSplit;
                 vec4 vanillaCenterRelCam;
+                vec4 sunDirAndParams;
             };
 
             layout(location = 0) out vec4 vColor;
@@ -400,6 +402,48 @@ public final class SeeMoreShaders {
                     float((c >> 16u) & 255u),
                     float((c >> 24u) & 255u)
                 ) * (1.0 / 255.0);
+            }
+
+            vec3 faceNormalForDir(uint d) {
+                if (d == 0u) return vec3(0.0, 1.0, 0.0);
+                if (d == 1u) return vec3(0.0, -1.0, 0.0);
+                if (d == 2u) return vec3(0.0, 0.0, 1.0);
+                if (d == 3u) return vec3(0.0, 0.0, -1.0);
+                if (d == 4u) return vec3(1.0, 0.0, 0.0);
+                return vec3(-1.0, 0.0, 0.0);
+            }
+
+            vec3 acesTonemap(vec3 x) {
+                return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+            }
+
+            vec3 shadeShaderPackVoxel(vec3 albedoSrgb, uint faceDir, uint matFlags, float skyLight, float blkLight) {
+                vec3 lin = pow(max(albedoSrgb, vec3(0.0001)), vec3(2.2));
+                if ((matFlags & 16u) != 0u) {
+                    return pow(acesTonemap(lin * 1.45), vec3(1.0 / 2.2));
+                }
+                // Soften raw vanilla chroma so distant terrain harmonizes with filmic shaderpacks (Photon/Complementary/Solas).
+                float luma = dot(lin, vec3(0.2126, 0.7152, 0.0722));
+                lin = mix(vec3(luma), lin, 0.80);
+                vec3 n = faceNormalForDir(faceDir);
+                vec3 sunDir = sunDirAndParams.xyz;
+                float elev = sunDirAndParams.w;
+                float skyFactor = skyLight * lightingAndSplit.x;
+                float sunVis = smoothstep(0.55, 0.96, skyLight) * smoothstep(0.02, 0.18, elev);
+                float ndotl = max(dot(n, sunDir), 0.0);
+                vec3 warmSun = mix(vec3(1.18, 0.58, 0.28), vec3(0.96, 0.91, 0.83), smoothstep(0.05, 0.45, elev));
+                vec3 skyAmb = mix(vec3(0.09, 0.13, 0.23), vec3(0.30, 0.42, 0.62), smoothstep(0.0, 0.35, elev));
+                float hemi = 0.50 + 0.50 * n.y;
+                float slopeShade = (faceDir == 0u) ? 1.0 : ((faceDir == 1u) ? 0.65 : 0.86);
+                vec3 direct = warmSun * (ndotl * sunVis * 0.76);
+                vec3 ambient = skyAmb * (hemi * max(skyFactor, 0.10) * 0.50) + vec3(0.020);
+                vec3 torch = vec3(1.35, 0.92, 0.48) * (blkLight * blkLight * 1.20);
+                vec3 lit = lin * ((direct + ambient) * slopeShade + torch);
+                if ((matFlags & 8u) != 0u) {
+                    vec3 waterSky = mix(vec3(0.08, 0.16, 0.28), vec3(0.24, 0.40, 0.60), smoothstep(0.0, 0.4, elev));
+                    lit = mix(lit * 0.70, waterSky, 0.52);
+                }
+                return pow(acesTonemap(lit), vec3(1.0 / 2.2));
             }
 
             void main() {
@@ -458,7 +502,10 @@ public final class SeeMoreShaders {
                     light = 1.0;
                 }
 
-                vColor = vec4(albedo.rgb * (dirShade * light), albedo.a);
+                vec3 shadedRgb = ((prevCamOriginAndFlags.w & 4) != 0)
+                        ? shadeShaderPackVoxel(albedo.rgb, faceDir, mat.w, skyLight, blkLight)
+                        : (albedo.rgb * (dirShade * light));
+                vColor = vec4(shadedRgb, albedo.a);
                 vRelPos = relPos;
                 vWorldBlockPos = vec3(sec.originAndLod.xyz) + localPos * scale;
                 vViewZ = clipPos.w;
@@ -528,6 +575,7 @@ public final class SeeMoreShaders {
                 vec4 fogParams;
                 vec4 lightingAndSplit;
                 vec4 vanillaCenterRelCam;
+                vec4 sunDirAndParams;
             };
 
             layout(location = 0) out vec4 vColor[];
@@ -543,6 +591,48 @@ public final class SeeMoreShaders {
                     float((c >> 16u) & 255u),
                     float((c >> 24u) & 255u)
                 ) * (1.0 / 255.0);
+            }
+
+            vec3 faceNormalForDir(uint d) {
+                if (d == 0u) return vec3(0.0, 1.0, 0.0);
+                if (d == 1u) return vec3(0.0, -1.0, 0.0);
+                if (d == 2u) return vec3(0.0, 0.0, 1.0);
+                if (d == 3u) return vec3(0.0, 0.0, -1.0);
+                if (d == 4u) return vec3(1.0, 0.0, 0.0);
+                return vec3(-1.0, 0.0, 0.0);
+            }
+
+            vec3 acesTonemap(vec3 x) {
+                return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+            }
+
+            vec3 shadeShaderPackVoxel(vec3 albedoSrgb, uint faceDir, uint matFlags, float skyLight, float blkLight) {
+                vec3 lin = pow(max(albedoSrgb, vec3(0.0001)), vec3(2.2));
+                if ((matFlags & 16u) != 0u) {
+                    return pow(acesTonemap(lin * 1.45), vec3(1.0 / 2.2));
+                }
+                // Soften raw vanilla chroma so distant terrain harmonizes with filmic shaderpacks (Photon/Complementary/Solas).
+                float luma = dot(lin, vec3(0.2126, 0.7152, 0.0722));
+                lin = mix(vec3(luma), lin, 0.80);
+                vec3 n = faceNormalForDir(faceDir);
+                vec3 sunDir = sunDirAndParams.xyz;
+                float elev = sunDirAndParams.w;
+                float skyFactor = skyLight * lightingAndSplit.x;
+                float sunVis = smoothstep(0.55, 0.96, skyLight) * smoothstep(0.02, 0.18, elev);
+                float ndotl = max(dot(n, sunDir), 0.0);
+                vec3 warmSun = mix(vec3(1.18, 0.58, 0.28), vec3(0.96, 0.91, 0.83), smoothstep(0.05, 0.45, elev));
+                vec3 skyAmb = mix(vec3(0.09, 0.13, 0.23), vec3(0.30, 0.42, 0.62), smoothstep(0.0, 0.35, elev));
+                float hemi = 0.50 + 0.50 * n.y;
+                float slopeShade = (faceDir == 0u) ? 1.0 : ((faceDir == 1u) ? 0.65 : 0.86);
+                vec3 direct = warmSun * (ndotl * sunVis * 0.76);
+                vec3 ambient = skyAmb * (hemi * max(skyFactor, 0.10) * 0.50) + vec3(0.020);
+                vec3 torch = vec3(1.35, 0.92, 0.48) * (blkLight * blkLight * 1.20);
+                vec3 lit = lin * ((direct + ambient) * slopeShade + torch);
+                if ((matFlags & 8u) != 0u) {
+                    vec3 waterSky = mix(vec3(0.08, 0.16, 0.28), vec3(0.24, 0.40, 0.60), smoothstep(0.0, 0.4, elev));
+                    lit = mix(lit * 0.70, waterSky, 0.52);
+                }
+                return pow(acesTonemap(lit), vec3(1.0 / 2.2));
             }
 
             void main() {
@@ -584,7 +674,10 @@ public final class SeeMoreShaders {
                 if ((mat.w & 16u) != 0u) {
                     light = 1.0;
                 }
-                vec4 outCol = vec4(albedo.rgb * (dirShade * light), albedo.a);
+                vec3 shadedRgb = ((prevCamOriginAndFlags.w & 4) != 0)
+                        ? shadeShaderPackVoxel(albedo.rgb, faceDir, mat.w, skyLight, blkLight)
+                        : (albedo.rgb * (dirShade * light));
+                vec4 outCol = vec4(shadedRgb, albedo.a);
                 uint outFlag = mat.w | (faceDir << 16u);
 
                 float scale = float(meta.lodScale);
@@ -739,6 +832,7 @@ public final class SeeMoreShaders {
                 vec4 fogParams;
                 vec4 lightingAndSplit;
                 vec4 vanillaCenterRelCam;
+                vec4 sunDirAndParams;
             };
 
             layout(location = 0) in vec4 vColor;
@@ -792,16 +886,33 @@ public final class SeeMoreShaders {
                 vec3 rgb = clamp(vColor.rgb * (1.0 + grain * grainWeight), 0.0, 1.0);
 
                 float maxLodDist = vanillaRangeAndLodDist.w;
-                float lodFogStart = max(fogParams.x, maxLodDist * 0.55);
-                float lodFogEnd = max(maxLodDist * 0.98, lodFogStart + 64.0);
-                float fogFactor = smoothstep(lodFogStart, lodFogEnd, horizDist);
-                if (fogParams.y < 128.0 && fogParams.y > fogParams.x) {
-                    float envFog = clamp((length(vRelPos) - fogParams.x) / (fogParams.y - fogParams.x), 0.0, 1.0);
-                    fogFactor = max(fogFactor, envFog);
+                if ((prevCamOriginAndFlags.w & 4) != 0) {
+                    // Shaderpack mode: exponential Rayleigh/Mie aerial perspective + smooth alpha melt into Iris sky.
+                    float distBeyond = max(horizDist - fadeStart, 0.0);
+                    float aerial = 1.0 - exp(-distBeyond * 0.00072);
+                    float elevTint = clamp(sunDirAndParams.w * 2.5, 0.15, 1.0);
+                    vec3 dayMist = mix(vec3(0.46, 0.59, 0.76), vec3(0.64, 0.73, 0.84), clamp(vRelPos.y * 0.0018 + 0.45, 0.0, 1.0));
+                    vec3 aerialTint = mix(fogColor.rgb * 0.55, dayMist, elevTint);
+                    rgb = mix(rgb, aerialTint, aerial * 0.58);
+                    float skyFadeStart = max(fogParams.x, maxLodDist * 0.52);
+                    float skyFadeEnd = max(maxLodDist * 0.97, skyFadeStart + 96.0);
+                    float skyFade = smoothstep(skyFadeStart, skyFadeEnd, horizDist);
+                    if (fogParams.y < 128.0 && fogParams.y > fogParams.x) {
+                        float envFog = clamp((length(vRelPos) - fogParams.x) / (fogParams.y - fogParams.x), 0.0, 1.0);
+                        skyFade = max(skyFade, envFog);
+                    }
+                    outColor = vec4(rgb, vColor.a * (1.0 - skyFade));
+                } else {
+                    float lodFogStart = max(fogParams.x, maxLodDist * 0.55);
+                    float lodFogEnd = max(maxLodDist * 0.98, lodFogStart + 64.0);
+                    float fogFactor = smoothstep(lodFogStart, lodFogEnd, horizDist);
+                    if (fogParams.y < 128.0 && fogParams.y > fogParams.x) {
+                        float envFog = clamp((length(vRelPos) - fogParams.x) / (fogParams.y - fogParams.x), 0.0, 1.0);
+                        fogFactor = max(fogFactor, envFog);
+                    }
+                    rgb = mix(rgb, fogColor.rgb, fogFactor * fogColor.a);
+                    outColor = vec4(rgb, vColor.a);
                 }
-                rgb = mix(rgb, fogColor.rgb, fogFactor * fogColor.a);
-
-                outColor = vec4(rgb, vColor.a);
             }
             """;
 }

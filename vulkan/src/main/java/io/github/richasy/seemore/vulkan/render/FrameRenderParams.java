@@ -36,6 +36,10 @@ public record FrameRenderParams(
         float fogRdEnd,
         float skyBrightness,
         float timeSeconds,
+        float sunDirX,
+        float sunDirY,
+        float sunDirZ,
+        boolean shaderPackActive,
         boolean hizOcclusionEnabled,
         boolean meshShaderEnabled) {
 }

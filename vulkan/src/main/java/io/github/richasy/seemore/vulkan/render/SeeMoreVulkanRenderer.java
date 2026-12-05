@@ -108,7 +108,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
     private static final int DRAW_CMD_BYTES = 20;
     private static final int DRAW_META_BYTES = 16;
     private static final int DRAW_COUNT_BYTES = 48;
-    private static final int FRAME_UBO_BYTES = 384;
+    private static final int FRAME_UBO_BYTES = 400;
     private static final long STAGING_SLICE_BYTES = 16L * 1024L * 1024L; // 16 MiB per frame in flight
     private static final int MAX_UPLOADS_PER_FRAME = 256;
 
@@ -401,13 +401,15 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
                 }
             }
 
-            // Barrier: transfer writes + prior RenderPearl solid pass color/depth -> Compute + Fragment
+            // Barrier: transfer writes + prior RenderPearl solid/shader pass color/depth -> Compute + Fragment
             VkMemoryBarrier2.Buffer preComputeBarrier = VkMemoryBarrier2.calloc(1, stack)
                     .sType$Default()
                     .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COPY_BIT_KHR
+                            | KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR
                             | KHRSynchronization2.VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR
                             | KHRSynchronization2.VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT_KHR)
                     .srcAccessMask(KHRSynchronization2.VK_ACCESS_2_TRANSFER_WRITE_BIT_KHR
+                            | KHRSynchronization2.VK_ACCESS_2_SHADER_WRITE_BIT_KHR
                             | KHRSynchronization2.VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT_KHR
                             | KHRSynchronization2.VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT_KHR)
                     .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR
@@ -549,12 +551,13 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
             prevCamFracZ = (float) (params.cameraZ() - prevCamBlockZ);
             hasPrevCamera = true;
 
-            // Final Sync2 barrier so RenderPearl's OIT / outline / PostChain sees SeeMore's color writes
+            // Final Sync2 barrier so RenderPearl / Iris color-space / OIT / UI passes see SeeMore's color writes
             VkMemoryBarrier2.Buffer postRenderBarrier = VkMemoryBarrier2.calloc(1, stack)
                     .sType$Default()
                     .srcStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT_KHR)
                     .srcAccessMask(KHRSynchronization2.VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT_KHR)
-                    .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT_KHR)
+                    .dstStageMask(KHRSynchronization2.VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT_KHR
+                            | KHRSynchronization2.VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR)
                     .dstAccessMask(KHRSynchronization2.VK_ACCESS_2_MEMORY_READ_BIT_KHR
                             | KHRSynchronization2.VK_ACCESS_2_MEMORY_WRITE_BIT_KHR);
             VkDependencyInfo dep3 = VkDependencyInfo.calloc(stack)
@@ -1357,7 +1360,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         cursor += 16L;
 
         // ivec4 prevCamOriginAndFlags
-        int flags = (useHiz ? 1 : 0) | (useMeshShader ? 2 : 0);
+        int flags = (useHiz ? 1 : 0) | (useMeshShader ? 2 : 0) | (params.shaderPackActive() ? 4 : 0);
         MemoryUtil.memPutInt(cursor, hasPrevCamera ? prevCamBlockX : camBlockX);
         MemoryUtil.memPutInt(cursor + 4L, hasPrevCamera ? prevCamBlockY : camBlockY);
         MemoryUtil.memPutInt(cursor + 8L, hasPrevCamera ? prevCamBlockZ : camBlockZ);
@@ -1411,6 +1414,20 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         MemoryUtil.memPutFloat(cursor + 4L, (float) (params.vanillaCenterZ() - params.cameraZ()));
         MemoryUtil.memPutFloat(cursor + 8L, 0.0f);
         MemoryUtil.memPutFloat(cursor + 12L, 0.0f);
+        cursor += 16L;
+
+        // vec4 sunDirAndParams (xyz = normalized world sun direction, w = clamped daylight elevation)
+        float sunLen = (float) Math.sqrt(
+                params.sunDirX() * params.sunDirX()
+                        + params.sunDirY() * params.sunDirY()
+                        + params.sunDirZ() * params.sunDirZ());
+        float sx = sunLen > 1.0e-4f ? params.sunDirX() / sunLen : 0.35f;
+        float sy = sunLen > 1.0e-4f ? params.sunDirY() / sunLen : 0.86f;
+        float sz = sunLen > 1.0e-4f ? params.sunDirZ() / sunLen : 0.37f;
+        MemoryUtil.memPutFloat(cursor, sx);
+        MemoryUtil.memPutFloat(cursor + 4L, sy);
+        MemoryUtil.memPutFloat(cursor + 8L, sz);
+        MemoryUtil.memPutFloat(cursor + 12L, Math.max(0.0f, Math.min(1.0f, sy)));
 
         frameCopies.add(new PendingCopy(alloc.vkBuffer(), alloc.bufferOffset(), frameUboBuffer.buffer, 0L, FRAME_UBO_BYTES));
     }
@@ -2122,7 +2139,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
                             | VK10.VK_COLOR_COMPONENT_G_BIT
                             | VK10.VK_COLOR_COMPONENT_B_BIT
                             | VK10.VK_COLOR_COMPONENT_A_BIT)
-                    .blendEnable(translucent)
+                    .blendEnable(true)
                     .srcColorBlendFactor(VK10.VK_BLEND_FACTOR_SRC_ALPHA)
                     .dstColorBlendFactor(VK10.VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
                     .colorBlendOp(VK10.VK_BLEND_OP_ADD)
@@ -2207,7 +2224,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
                             | VK10.VK_COLOR_COMPONENT_G_BIT
                             | VK10.VK_COLOR_COMPONENT_B_BIT
                             | VK10.VK_COLOR_COMPONENT_A_BIT)
-                    .blendEnable(translucent)
+                    .blendEnable(true)
                     .srcColorBlendFactor(VK10.VK_BLEND_FACTOR_SRC_ALPHA)
                     .dstColorBlendFactor(VK10.VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
                     .colorBlendOp(VK10.VK_BLEND_OP_ADD)
