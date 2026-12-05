@@ -32,6 +32,8 @@ dependencies {
     implementation project(':vulkan')
     include project(':core')
     include project(':vulkan')
+    include "org.lz4:lz4-java:${project.lz4_version}"
+    include "com.github.luben:zstd-jni:${project.zstd_version}"
 
     testImplementation platform("org.junit:junit-bom:${project.junit_bom_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'

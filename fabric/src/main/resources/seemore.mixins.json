@@ -3,7 +3,11 @@
   "package": "io.github.richasy.seemore.fabric.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "ClientLevelMixin",
+    "DebugScreenOverlayMixin",
+    "FogRendererMixin",
     "FrontendGpuDeviceAccessor",
+    "LevelRendererMixin",
     "VulkanDeviceAccessor",
     "VulkanDeviceMixin",
     "VulkanFeatureSetsMixin"

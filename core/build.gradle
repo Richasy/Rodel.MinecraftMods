@@ -12,6 +12,8 @@ dependencies {
     api "org.jspecify:jspecify:${project.jspecify_version}"
     api "org.slf4j:slf4j-api:${project.slf4j_version}"
     api "it.unimi.dsi:fastutil:${project.fastutil_version}"
+    implementation "org.lz4:lz4-java:${project.lz4_version}"
+    implementation "com.github.luben:zstd-jni:${project.zstd_version}"
 
     errorprone "com.google.errorprone:error_prone_core:${project.errorprone_version}"
     errorprone "com.uber.nullaway:nullaway:${project.nullaway_version}"

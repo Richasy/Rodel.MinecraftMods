@@ -7,11 +7,16 @@ import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import com.mojang.renderpearl.backend.vulkan.VulkanFeatureSets;
 import com.mojang.renderpearl.backend.vulkan.init.FeatureSet;
 import com.mojang.renderpearl.frontend.FrontendGpuDevice;
+import io.github.richasy.seemore.core.mesh.SectionMeshData;
+import io.github.richasy.seemore.core.metrics.EngineMetrics;
+import io.github.richasy.seemore.core.voxel.MaterialPalette;
 import io.github.richasy.seemore.fabric.mixin.FrontendGpuDeviceAccessor;
 import io.github.richasy.seemore.fabric.mixin.VulkanDeviceAccessor;
 import io.github.richasy.seemore.vulkan.VulkanCapabilities;
 import io.github.richasy.seemore.vulkan.VulkanContext;
 import io.github.richasy.seemore.vulkan.VulkanSmokeHarness;
+import io.github.richasy.seemore.vulkan.render.FrameRenderParams;
+import io.github.richasy.seemore.vulkan.render.SeeMoreVulkanRenderer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VK10;
 import org.lwjgl.vulkan.VkPhysicalDevice;
@@ -30,6 +35,7 @@ public final class SeeMoreVulkanBridge {
     private static boolean active;
     private static RenderPearlVulkanContext context;
     private static VulkanSmokeHarness smokeHarness;
+    private static SeeMoreVulkanRenderer renderer;
 
     private SeeMoreVulkanBridge() {
     }
@@ -60,6 +66,7 @@ public final class SeeMoreVulkanBridge {
         VulkanCapabilities caps = probeCapabilities(vulkanDevice);
         context = new RenderPearlVulkanContext(vulkanDevice, caps);
         smokeHarness = new VulkanSmokeHarness(context);
+        renderer = new SeeMoreVulkanRenderer(context);
         active = true;
 
         LOGGER.info(
@@ -110,7 +117,55 @@ public final class SeeMoreVulkanBridge {
         return smokeHarness.executedSubmissions();
     }
 
+    public static void enqueueSectionMesh(SectionMeshData mesh) {
+        SeeMoreVulkanRenderer r = renderer;
+        if (active && r != null) {
+            r.enqueueSectionMesh(mesh);
+        }
+    }
+
+    public static void clearRendererSections() {
+        SeeMoreVulkanRenderer r = renderer;
+        if (active && r != null) {
+            r.clearAllSections();
+        }
+    }
+
+    public static void renderLodPass(FrameRenderParams params, MaterialPalette palette) {
+        SeeMoreVulkanRenderer r = renderer;
+        if (active && r != null && palette != null) {
+            r.renderFrame(params, palette);
+        }
+    }
+
+    public static EngineMetrics latestMetrics() {
+        SeeMoreVulkanRenderer r = renderer;
+        return r != null ? r.latestMetrics() : EngineMetrics.EMPTY;
+    }
+
+    public static int activeGpuSectionCount() {
+        SeeMoreVulkanRenderer r = renderer;
+        return r != null ? r.activeSectionCount() : 0;
+    }
+
+    public static int pendingGpuUploadCount() {
+        SeeMoreVulkanRenderer r = renderer;
+        return r != null ? r.pendingUploadCount() : 0;
+    }
+
+    public static long estimatedVramBytes() {
+        SeeMoreVulkanRenderer r = renderer;
+        return r != null ? r.estimatedVramBytes() : 0L;
+    }
+
     public static void shutdown() {
+        if (renderer != null) {
+            try {
+                renderer.close();
+            } finally {
+                renderer = null;
+            }
+        }
         if (smokeHarness != null) {
             try {
                 smokeHarness.close();
