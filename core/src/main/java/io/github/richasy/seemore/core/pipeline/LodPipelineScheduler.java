@@ -5,6 +5,7 @@ import io.github.richasy.seemore.core.mesh.GreedyMesher;
 import io.github.richasy.seemore.core.mesh.SectionMeshData;
 import io.github.richasy.seemore.core.voxel.LodWorld;
 import io.github.richasy.seemore.core.voxel.VoxelSection;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,6 +16,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.function.LongConsumer;
 
 /**
  * Stage-isolated, coalesced asynchronous worker pipeline:
@@ -26,6 +28,7 @@ public final class LodPipelineScheduler implements AutoCloseable {
     private final LodWorld world;
     private final int maxLod;
     private final Consumer<SectionMeshData> meshReadySink;
+    private final @Nullable LongConsumer onParentModified;
     private final ExecutorService mipPool;
     private final ExecutorService meshPool;
     private final ThreadLocal<GreedyMesher.Scratch> scratchPool = ThreadLocal.withInitial(GreedyMesher.Scratch::new);
@@ -41,9 +44,19 @@ public final class LodPipelineScheduler implements AutoCloseable {
             int maxLod,
             int meshThreads,
             Consumer<SectionMeshData> meshReadySink) {
+        this(world, maxLod, meshThreads, meshReadySink, null);
+    }
+
+    public LodPipelineScheduler(
+            LodWorld world,
+            int maxLod,
+            int meshThreads,
+            Consumer<SectionMeshData> meshReadySink,
+            @Nullable LongConsumer onParentModified) {
         this.world = world;
         this.maxLod = Math.max(LodSectionKey.MIN_LOD, Math.min(maxLod, LodSectionKey.MAX_LOD));
         this.meshReadySink = meshReadySink;
+        this.onParentModified = onParentModified;
         int effectiveMeshThreads = Math.max(1, meshThreads);
         this.mipPool = Executors.newFixedThreadPool(2, runnable -> {
             Thread t = new Thread(runnable, "SeeMore-MIP");
@@ -98,7 +111,12 @@ public final class LodPipelineScheduler implements AutoCloseable {
             if (closed) {
                 return;
             }
-            world.propagateUpward(l0Key, maxLod, this::scheduleMesh);
+            world.propagateUpward(l0Key, maxLod, parentKey -> {
+                if (onParentModified != null) {
+                    onParentModified.accept(parentKey);
+                }
+                scheduleMesh(parentKey);
+            });
         } catch (Throwable t) {
             LOGGER.error("MIP propagation failed for {}", LodSectionKey.format(l0Key), t);
         } finally {
@@ -154,10 +172,13 @@ public final class LodPipelineScheduler implements AutoCloseable {
             return;
         }
         closed = true;
-        mipPool.shutdownNow();
+        mipPool.shutdown();
         meshPool.shutdownNow();
         try {
-            mipPool.awaitTermination(2, TimeUnit.SECONDS);
+            if (!mipPool.awaitTermination(500, TimeUnit.MILLISECONDS)) {
+                mipPool.shutdownNow();
+                mipPool.awaitTermination(1500, TimeUnit.MILLISECONDS);
+            }
             meshPool.awaitTermination(2, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

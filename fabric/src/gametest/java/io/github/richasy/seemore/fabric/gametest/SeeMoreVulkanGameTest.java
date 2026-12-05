@@ -3,17 +3,22 @@ package io.github.richasy.seemore.fabric.gametest;
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.github.richasy.seemore.core.metrics.EngineMetrics;
 import io.github.richasy.seemore.fabric.SeeMoreClient;
+import io.github.richasy.seemore.fabric.ingest.AnvilWorldImporter;
 import io.github.richasy.seemore.fabric.vulkan.SeeMoreVulkanBridge;
 import io.github.richasy.seemore.vulkan.VulkanCapabilities;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Real Minecraft 26.3 Vulkan E2E smoke test verifying:
@@ -55,7 +60,16 @@ public final class SeeMoreVulkanGameTest implements FabricClientGameTest {
         if (count != 1) {
             throw new AssertionError("Expected 1 executed smoke submission, got: " + count);
         }
+        context.runOnClient(mc -> {
+            SeeMoreClient.config().setMaxLodLevel(5);
+            SeeMoreClient.config().setLodRenderDistanceChunks(256);
+            SeeMoreClient.config().setDiskPersistenceEnabled(true);
+        });
         context.waitTicks(2);
+
+        TestWorldSave savedWorld;
+        Path smrCacheDir;
+        int camY;
 
         try (TestSingleplayerContext sp = context.worldBuilder()
                 .adjustSettings(ui -> {
@@ -65,10 +79,11 @@ public final class SeeMoreVulkanGameTest implements FabricClientGameTest {
                     ui.setSeed("202604");
                 })
                 .create()) {
+            savedWorld = sp.getWorldSave();
             int surfaceY = sp.getServer()
                     .computeOnServer(server -> server.overworld()
                             .getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 0, 0));
-            int camY = Math.max(115, surfaceY + 48);
+            camY = Math.max(115, surfaceY + 48);
             LOGGER.info("Normal overworld generated (seed=202604): surfaceY={} -> cameraY={}", surfaceY, camY);
 
             context.runOnClient(mc -> {
@@ -200,6 +215,87 @@ public final class SeeMoreVulkanGameTest implements FabricClientGameTest {
                 SeeMoreClient.ingestion().flushActiveSessionNow();
             });
             context.waitTicks(6);
+            smrCacheDir = context.computeOnClient(mc -> SeeMoreClient.ingestion().activeCacheDir());
+        }
+
+        // Verify L0 and higher-LOD (L1..L5) .smr region files were persisted to disk
+        if (smrCacheDir == null
+                || !Files.isDirectory(smrCacheDir.resolve("lod0"))
+                || !Files.isDirectory(smrCacheDir.resolve("lod1"))
+                || !Files.isDirectory(smrCacheDir.resolve("lod5"))) {
+            throw new AssertionError("Expected persisted lod0, lod1, and lod5 .smr directories in " + smrCacheDir);
+        }
+        LOGGER.info("Verified L0..L5 Zstd .smr cache persisted at {}", smrCacheDir);
+
+        // Re-open the exact same world strictly at RD=3 to verify cross-session .smr hydration AND Anvil .mca import
+        context.runOnClient(mc -> {
+            mc.options.renderDistance().set(3);
+            SeeMoreClient.config().setEnabled(true);
+            SeeMoreClient.config().setMeshShaderEnabled(true);
+            SeeMoreClient.config().setHizOcclusionEnabled(true);
+        });
+        try (TestSingleplayerContext sp2 = savedWorld.open()) {
+            sp2.getServer().runCommand("gamemode spectator @a");
+            sp2.getServer().runCommand("time set 4000");
+            sp2.getServer().runCommand("weather clear 100000");
+            sp2.getServer().runCommand("tp @a 0 " + camY + " 0 35 22");
+
+            context.waitFor(
+                    mc -> SeeMoreClient.ingestion().isHydrationComplete()
+                            && SeeMoreClient.ingestion().hydratedSectionCount() >= 200
+                            && SeeMoreClient.ingestion().pendingMeshJobs() == 0
+                            && SeeMoreVulkanBridge.activeGpuSectionCount() >= 200
+                            && SeeMoreVulkanBridge.pendingGpuUploadCount() == 0,
+                    600);
+            context.waitTicks(16);
+
+            Path shot5 = context.takeScreenshot("seemore_05_rd3_hydrated_from_smr");
+            EngineMetrics hydratedMetrics = context.computeOnClient(mc -> SeeMoreVulkanBridge.latestMetrics());
+            int hydratedCount = context.computeOnClient(mc -> SeeMoreClient.ingestion().hydratedSectionCount());
+            LOGGER.info(
+                    "Shot 5 (Cross-session .smr hydration at RD=3) saved to {} | hydrated={} gpuSections={} metrics={}",
+                    shot5,
+                    hydratedCount,
+                    SeeMoreVulkanBridge.activeGpuSectionCount(),
+                    hydratedMetrics);
+            if (hydratedCount < 200 || hydratedMetrics.renderedSections() <= 0 || hydratedMetrics.visibleQuads() < 5000) {
+                throw new AssertionError(
+                        "Cross-session .smr hydration failed: hydrated=" + hydratedCount + " metrics=" + hydratedMetrics);
+            }
+
+            // Now wipe in-memory + GPU state without reading .smr and verify read-only Anvil .mca fast-import!
+            CompletableFuture<AnvilWorldImporter.ImportResult> importFuture = context.computeOnClient(mc -> {
+                SeeMoreClient.ingestion().resetSessionFresh(mc, mc.level, false);
+                return SeeMoreClient.ingestion().importActiveWorldAnvilAsync(mc, mc.level, 16);
+            });
+            AnvilWorldImporter.ImportResult importRes;
+            try {
+                importRes = importFuture.get(30, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                throw new AssertionError("Anvil .mca import failed", e);
+            }
+            LOGGER.info("Anvil .mca import result: {}", importRes);
+            if (importRes.chunksImported() < 100 || importRes.sectionsModified() < 100) {
+                throw new AssertionError("Expected Anvil importer to load >= 100 chunks, got: " + importRes);
+            }
+
+            context.waitFor(
+                    mc -> SeeMoreClient.ingestion().pendingMeshJobs() == 0
+                            && SeeMoreVulkanBridge.activeGpuSectionCount() >= 150
+                            && SeeMoreVulkanBridge.pendingGpuUploadCount() == 0,
+                    600);
+            context.waitTicks(16);
+
+            Path shot6 = context.takeScreenshot("seemore_06_rd3_anvil_imported");
+            EngineMetrics anvilMetrics = context.computeOnClient(mc -> SeeMoreVulkanBridge.latestMetrics());
+            LOGGER.info(
+                    "Shot 6 (Read-only Anvil .mca import at RD=3) saved to {} | gpuSections={} metrics={}",
+                    shot6,
+                    SeeMoreVulkanBridge.activeGpuSectionCount(),
+                    anvilMetrics);
+            if (anvilMetrics.renderedSections() <= 0 || anvilMetrics.visibleQuads() < 5000) {
+                throw new AssertionError("Expected Anvil-imported LODs to render, got: " + anvilMetrics);
+            }
         }
 
         LOGGER.info("SeeMore Vulkan E2E smoke test passed on {}", caps.deviceName());

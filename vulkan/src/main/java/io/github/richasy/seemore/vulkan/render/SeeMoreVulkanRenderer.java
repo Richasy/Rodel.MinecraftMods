@@ -108,7 +108,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
     private static final int DRAW_CMD_BYTES = 20;
     private static final int DRAW_META_BYTES = 16;
     private static final int DRAW_COUNT_BYTES = 48;
-    private static final int FRAME_UBO_BYTES = 368;
+    private static final int FRAME_UBO_BYTES = 384;
     private static final long STAGING_SLICE_BYTES = 12L * 1024L * 1024L; // 12 MiB per frame in flight
     private static final int MAX_UPLOADS_PER_FRAME = 128;
 
@@ -1282,6 +1282,13 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         MemoryUtil.memPutFloat(cursor + 4L, 0.08f);
         MemoryUtil.memPutFloat(cursor + 8L, params.baseLodSplitDistanceBlocks());
         MemoryUtil.memPutFloat(cursor + 12L, params.timeSeconds());
+        cursor += 16L;
+
+        // vec4 vanillaCenterRelCam (xy = vanilla chunk center minus render camera XZ)
+        MemoryUtil.memPutFloat(cursor, (float) (params.vanillaCenterX() - params.cameraX()));
+        MemoryUtil.memPutFloat(cursor + 4L, (float) (params.vanillaCenterZ() - params.cameraZ()));
+        MemoryUtil.memPutFloat(cursor + 8L, 0.0f);
+        MemoryUtil.memPutFloat(cursor + 12L, 0.0f);
 
         frameCopies.add(new PendingCopy(alloc.vkBuffer(), alloc.bufferOffset(), frameUboBuffer.buffer, 0L, FRAME_UBO_BYTES));
     }

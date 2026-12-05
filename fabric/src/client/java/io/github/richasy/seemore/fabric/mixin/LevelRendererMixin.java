@@ -103,6 +103,9 @@ public abstract class LevelRendererMixin {
 
         float skyBrightness = resolveSkyBrightness(cam.pos);
         float timeSeconds = (this.levelRenderState.gameTime + this.levelRenderState.worldPartialTicks) * 0.05f;
+        var localPlayer = Minecraft.getInstance().player;
+        double vanillaCenterX = localPlayer != null ? localPlayer.getX() : cam.pos.x;
+        double vanillaCenterZ = localPlayer != null ? localPlayer.getZ() : cam.pos.z;
 
         FrameRenderParams params = new FrameRenderParams(
                 colorView.texture().vkImage(),
@@ -114,6 +117,8 @@ public abstract class LevelRendererMixin {
                 cam.pos.x,
                 cam.pos.y,
                 cam.pos.z,
+                vanillaCenterX,
+                vanillaCenterZ,
                 cam.viewRotationMatrix,
                 fovYRadians,
                 vanillaNear,

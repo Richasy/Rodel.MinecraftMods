@@ -18,14 +18,16 @@ public final class SeeMoreConfig {
 
     private volatile boolean enabled = true;
     private volatile int lodRenderDistanceChunks = 128;
-    private volatile int maxLodLevel = 4;
+    private volatile int maxLodLevel = 5;
     private volatile float baseLodSplitDistanceBlocks = 256.0f;
     private volatile float fadeMarginBlocks = 24.0f;
     private volatile boolean diskPersistenceEnabled = true;
+    private volatile boolean autoImportAnvilOnJoin = false;
     private volatile int meshWorkerThreads =
             Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() / 2));
     private volatile boolean hizOcclusionEnabled = true;
     private volatile boolean meshShaderEnabled = true;
+    private volatile Path backingFile;
 
     // Optional runtime overrides (<= 0 means automatic vanilla-distance matching)
     private volatile float overrideVanillaFadeStartBlocks = -1.0f;
@@ -34,6 +36,7 @@ public final class SeeMoreConfig {
     public static SeeMoreConfig loadOrCreate(Path configDir) {
         SeeMoreConfig cfg = new SeeMoreConfig();
         Path file = configDir.resolve("seemore.properties");
+        cfg.backingFile = file;
         if (Files.exists(file)) {
             Properties props = new Properties();
             try (InputStream in = Files.newInputStream(file)) {
@@ -49,6 +52,7 @@ public final class SeeMoreConfig {
                 cfg.fadeMarginBlocks =
                         clampFloat(parseFloat(props, "fadeMarginBlocks", cfg.fadeMarginBlocks), 4.0f, 128.0f);
                 cfg.diskPersistenceEnabled = parseBool(props, "diskPersistenceEnabled", cfg.diskPersistenceEnabled);
+                cfg.autoImportAnvilOnJoin = parseBool(props, "autoImportAnvilOnJoin", cfg.autoImportAnvilOnJoin);
                 cfg.meshWorkerThreads = clampInt(
                         parseInt(props, "meshWorkerThreads", cfg.meshWorkerThreads),
                         1,
@@ -64,6 +68,13 @@ public final class SeeMoreConfig {
         return cfg;
     }
 
+    public void saveIfConfigured() {
+        Path file = backingFile;
+        if (file != null) {
+            save(file);
+        }
+    }
+
     public void save(Path file) {
         try {
             Path parent = file.getParent();
@@ -77,6 +88,7 @@ public final class SeeMoreConfig {
             props.setProperty("baseLodSplitDistanceBlocks", Float.toString(baseLodSplitDistanceBlocks));
             props.setProperty("fadeMarginBlocks", Float.toString(fadeMarginBlocks));
             props.setProperty("diskPersistenceEnabled", Boolean.toString(diskPersistenceEnabled));
+            props.setProperty("autoImportAnvilOnJoin", Boolean.toString(autoImportAnvilOnJoin));
             props.setProperty("meshWorkerThreads", Integer.toString(meshWorkerThreads));
             props.setProperty("hizOcclusionEnabled", Boolean.toString(hizOcclusionEnabled));
             props.setProperty("meshShaderEnabled", Boolean.toString(meshShaderEnabled));
@@ -134,6 +146,18 @@ public final class SeeMoreConfig {
 
     public boolean diskPersistenceEnabled() {
         return diskPersistenceEnabled;
+    }
+
+    public void setDiskPersistenceEnabled(boolean diskPersistenceEnabled) {
+        this.diskPersistenceEnabled = diskPersistenceEnabled;
+    }
+
+    public boolean autoImportAnvilOnJoin() {
+        return autoImportAnvilOnJoin;
+    }
+
+    public void setAutoImportAnvilOnJoin(boolean autoImportAnvilOnJoin) {
+        this.autoImportAnvilOnJoin = autoImportAnvilOnJoin;
     }
 
     public int meshWorkerThreads() {

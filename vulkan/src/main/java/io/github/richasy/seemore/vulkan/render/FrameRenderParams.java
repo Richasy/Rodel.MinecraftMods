@@ -16,6 +16,8 @@ public record FrameRenderParams(
         double cameraX,
         double cameraY,
         double cameraZ,
+        double vanillaCenterX,
+        double vanillaCenterZ,
         Matrix4fc viewRotationMatrix,
         float fovYRadians,
         float vanillaNear,

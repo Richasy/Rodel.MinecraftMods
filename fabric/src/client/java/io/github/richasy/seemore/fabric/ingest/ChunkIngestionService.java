@@ -29,6 +29,7 @@ import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.lighting.LayerLightEventListener;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.storage.LevelResource;
@@ -40,10 +41,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
@@ -101,6 +104,26 @@ public final class ChunkIngestionService implements AutoCloseable {
         return s != null ? s.ingestedChunks.get() : 0;
     }
 
+    public int hydratedSectionCount() {
+        WorldSession s = activeSession;
+        return s != null ? s.hydratedSections.get() : 0;
+    }
+
+    public boolean isHydrationComplete() {
+        WorldSession s = activeSession;
+        return s == null || s.hydrationComplete.get();
+    }
+
+    public boolean isImportingAnvil() {
+        WorldSession s = activeSession;
+        return s != null && s.importingAnvil.get();
+    }
+
+    public Path activeCacheDir() {
+        WorldSession s = activeSession;
+        return s != null ? s.storage.rootDir() : null;
+    }
+
     public void ensureSessionForLevel(Minecraft mc, ClientLevel level) {
         if (!SeeMoreVulkanBridge.isActive() || level == null) {
             return;
@@ -119,8 +142,80 @@ public final class ChunkIngestionService implements AutoCloseable {
 
         if (config.diskPersistenceEnabled()) {
             session.storageExecutor.execute(() -> hydrateFromDisk(session));
+        } else {
+            session.hydrationComplete.set(true);
         }
         sweepLoadedChunks(level, session);
+        if (config.autoImportAnvilOnJoin() && mc.getSingleplayerServer() != null) {
+            importActiveWorldAnvilAsync(mc, level, config.lodRenderDistanceChunks());
+        }
+    }
+
+    /**
+     * Triggers an asynchronous read-only Anvil ({@code region/r.*.mca}) import for the active
+     * singleplayer world and dimension within {@code maxRadiusChunks} of the player.
+     */
+    public CompletableFuture<AnvilWorldImporter.ImportResult> importActiveWorldAnvilAsync(
+            Minecraft mc, ClientLevel level, int maxRadiusChunks) {
+        WorldSession session = activeSession;
+        IntegratedServer server = mc != null ? mc.getSingleplayerServer() : null;
+        if (session == null || session.closed || server == null || level == null) {
+            return CompletableFuture.completedFuture(new AnvilWorldImporter.ImportResult(0, 0, 0, 0, 0L, true));
+        }
+        if (!session.importingAnvil.compareAndSet(false, true)) {
+            return CompletableFuture.completedFuture(new AnvilWorldImporter.ImportResult(0, 0, 0, 0, 0L, true));
+        }
+        Path worldRoot = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
+        Path dimRoot = DimensionType.getStorageFolder(level.dimension(), worldRoot);
+        Path regionDir = dimRoot.resolve("region");
+        // Center Anvil imports on the active camera (supports detached Freecam cameras cleanly)
+        int centerCx;
+        int centerCz;
+        if (mc.gameRenderer != null && mc.gameRenderer.mainCamera() != null) {
+            var camPos = mc.gameRenderer.mainCamera().position();
+            centerCx = ((int) Math.floor(camPos.x)) >> 4;
+            centerCz = ((int) Math.floor(camPos.z)) >> 4;
+        } else if (mc.player != null) {
+            centerCx = mc.player.chunkPosition().x();
+            centerCz = mc.player.chunkPosition().z();
+        } else {
+            centerCx = 0;
+            centerCz = 0;
+        }
+        boolean hasSkyLight = level.dimensionType().hasSkyLight();
+        Registry<Biome> biomeRegistry = level.registryAccess().lookupOrThrow(Registries.BIOME);
+        int workers = Math.max(1, Math.min(4, config.meshWorkerThreads()));
+
+        CompletableFuture<AnvilWorldImporter.ImportResult> future = new CompletableFuture<>();
+        Thread t = new Thread(
+                () -> {
+                    try {
+                        AnvilWorldImporter.ImportResult res = AnvilWorldImporter.importRegionDirectory(
+                                regionDir,
+                                centerCx,
+                                centerCz,
+                                maxRadiusChunks,
+                                hasSkyLight,
+                                biomeRegistry,
+                                session.extractor,
+                                session.lodWorld,
+                                session.scheduler,
+                                session.dirtyDiskKeys,
+                                session.cancelImport,
+                                workers);
+                        session.ingestedChunks.addAndGet(res.chunksImported());
+                        future.complete(res);
+                    } catch (Throwable ex) {
+                        LOGGER.error("Anvil import failed for {}", regionDir, ex);
+                        future.completeExceptionally(ex);
+                    } finally {
+                        session.importingAnvil.set(false);
+                    }
+                },
+                "SeeMore-AnvilCoord");
+        t.setDaemon(true);
+        t.start();
+        return future;
     }
 
     public void onChunkLoaded(ClientLevel level, LevelChunk chunk) {
@@ -269,6 +364,37 @@ public final class ChunkIngestionService implements AutoCloseable {
             old.close(config.diskPersistenceEnabled());
         }
         SeeMoreVulkanBridge.clearRendererSections();
+    }
+
+    /**
+     * Drops all in-memory and GPU sections for the current level and starts a clean session without
+     * loading or overwriting the persisted {@code .smr} cache (useful for clean Anvil re-imports).
+     */
+    public void resetSessionFresh(Minecraft mc, ClientLevel level, boolean hydrateDisk) {
+        synchronized (pendingChunkLoads) {
+            pendingChunkLoads.clear();
+        }
+        synchronized (dirtyChunksForEdit) {
+            dirtyChunksForEdit.clear();
+        }
+        WorldSession old = activeSession;
+        activeSession = null;
+        if (old != null) {
+            old.close(false);
+        }
+        SeeMoreVulkanBridge.clearRendererSections();
+        if (!SeeMoreVulkanBridge.isActive() || level == null) {
+            return;
+        }
+        String key = computeSessionKey(mc, level);
+        Path cacheRoot = resolveCacheDir(mc, level);
+        WorldSession session = new WorldSession(key, cacheRoot, config, hydrateDisk);
+        activeSession = session;
+        if (hydrateDisk && config.diskPersistenceEnabled()) {
+            session.storageExecutor.execute(() -> hydrateFromDisk(session));
+        } else {
+            session.hydrationComplete.set(true);
+        }
     }
 
     @Override
@@ -468,7 +594,7 @@ public final class ChunkIngestionService implements AutoCloseable {
      * block light reside in the adjacent air/fluid cells; sampling the 6-neighbor maximum preserves
      * crisp sunlight, natural tree-canopy shadows, dark caves, and emissive torch illumination.
      */
-    private static int sampleExposedLight(
+    static int sampleExposedLight(
             DataLayer self,
             DataLayer above,
             DataLayer below,
@@ -551,6 +677,10 @@ public final class ChunkIngestionService implements AutoCloseable {
     }
 
     private static void rescheduleExistingNeighbors(WorldSession session, long key) {
+        rescheduleExistingNeighbors(session.lodWorld, session.scheduler, key);
+    }
+
+    static void rescheduleExistingNeighbors(LodWorld lodWorld, LodPipelineScheduler scheduler, long key) {
         int lod = LodSectionKey.lodLevel(key);
         int sx = LodSectionKey.sectionX(key);
         int sy = LodSectionKey.sectionY(key);
@@ -564,23 +694,28 @@ public final class ChunkIngestionService implements AutoCloseable {
             LodSectionKey.pack(lod, sx, sy, sz - 1)
         };
         for (long nk : neighbors) {
-            if (session.lodWorld.containsSection(nk)) {
-                session.scheduler.scheduleMesh(nk);
+            if (lodWorld.containsSection(nk)) {
+                scheduler.scheduleMesh(nk);
             }
         }
     }
 
     private void hydrateFromDisk(WorldSession session) {
-        if (session.closed) {
-            return;
-        }
-        int loaded = session.storage.loadAllIntoWorld(session.lodWorld, config.maxLodLevel(), key -> {
-            if (!session.closed) {
-                session.scheduler.scheduleMesh(key);
+        try {
+            if (session.closed) {
+                return;
             }
-        });
-        if (loaded > 0) {
-            LOGGER.info("Hydrated {} persisted LOD sections from {}", loaded, session.storage.rootDir());
+            int loaded = session.storage.loadAllIntoWorld(session.lodWorld, config.maxLodLevel(), key -> {
+                if (!session.closed) {
+                    session.scheduler.scheduleMesh(key);
+                }
+            });
+            session.hydratedSections.set(loaded);
+            if (loaded > 0) {
+                LOGGER.info("Hydrated {} persisted LOD sections from {}", loaded, session.storage.rootDir());
+            }
+        } finally {
+            session.hydrationComplete.set(true);
         }
     }
 
@@ -671,14 +806,22 @@ public final class ChunkIngestionService implements AutoCloseable {
         final Set<Long> dirtyDiskKeys = ConcurrentHashMap.newKeySet();
         final AtomicInteger pendingIngestJobs = new AtomicInteger();
         final AtomicInteger ingestedChunks = new AtomicInteger();
+        final AtomicInteger hydratedSections = new AtomicInteger();
+        final AtomicBoolean hydrationComplete = new AtomicBoolean();
+        final AtomicBoolean importingAnvil = new AtomicBoolean();
+        final AtomicBoolean cancelImport = new AtomicBoolean();
         volatile boolean closed;
 
         WorldSession(String sessionKey, Path cacheRoot, SeeMoreConfig config) {
+            this(sessionKey, cacheRoot, config, config.diskPersistenceEnabled());
+        }
+
+        WorldSession(String sessionKey, Path cacheRoot, SeeMoreConfig config, boolean loadSavedPalette) {
             this.sessionKey = sessionKey;
             this.storage = new RegionStorageEngine(cacheRoot, CompressionCodec.ZSTD);
 
             MaterialPalette loadedPalette = null;
-            if (config.diskPersistenceEnabled()) {
+            if (loadSavedPalette) {
                 try {
                     loadedPalette = storage.loadPaletteIfPresent();
                 } catch (IOException e) {
@@ -695,7 +838,8 @@ public final class ChunkIngestionService implements AutoCloseable {
                     this.lodWorld,
                     config.maxLodLevel(),
                     config.meshWorkerThreads(),
-                    SeeMoreVulkanBridge::enqueueSectionMesh);
+                    SeeMoreVulkanBridge::enqueueSectionMesh,
+                    this.dirtyDiskKeys::add);
             this.ingestExecutor = Executors.newSingleThreadExecutor(r -> {
                 Thread t = new Thread(r, "SeeMore-Ingest");
                 t.setDaemon(true);
@@ -713,6 +857,7 @@ public final class ChunkIngestionService implements AutoCloseable {
                 return;
             }
             closed = true;
+            cancelImport.set(true);
             ingestExecutor.shutdown();
             try {
                 ingestExecutor.awaitTermination(2, TimeUnit.SECONDS);

@@ -96,6 +96,7 @@ public final class SeeMoreShaders {
                 vec4 fogColor;
                 vec4 fogParams;                // x = envStart, y = envEnd, z = rdStart, w = rdEnd
                 vec4 lightingAndSplit;         // x = skyBrightness, y = ambientMin, z = baseSplitDist, w = timeSec
+                vec4 vanillaCenterRelCam;      // xy = (vanillaCenterXZ - camXZ) for Freecam-aware near-fade
             };
 
             layout(set = 1, binding = 0) uniform sampler2D hizPyramid;
@@ -383,6 +384,7 @@ public final class SeeMoreShaders {
                 vec4 fogColor;
                 vec4 fogParams;
                 vec4 lightingAndSplit;
+                vec4 vanillaCenterRelCam;
             };
 
             layout(location = 0) out vec4 vColor;
@@ -525,6 +527,7 @@ public final class SeeMoreShaders {
                 vec4 fogColor;
                 vec4 fogParams;
                 vec4 lightingAndSplit;
+                vec4 vanillaCenterRelCam;
             };
 
             layout(location = 0) out vec4 vColor[];
@@ -735,6 +738,7 @@ public final class SeeMoreShaders {
                 vec4 fogColor;
                 vec4 fogParams;
                 vec4 lightingAndSplit;
+                vec4 vanillaCenterRelCam;
             };
 
             layout(location = 0) in vec4 vColor;
@@ -768,13 +772,16 @@ public final class SeeMoreShaders {
                 }
 
                 float horizDist = length(vRelPos.xz);
+                // Anchor vanilla near-fade circle to the server chunk-loading center (player XZ),
+                // so detached Freecam cameras never punch an empty hole through distant cached LODs.
+                float vanillaCenterDist = length(vRelPos.xz - vanillaCenterRelCam.xy);
                 float fadeStart = vanillaRangeAndLodDist.y;
                 float fadeEnd = vanillaRangeAndLodDist.z;
-                if (fadeEnd > fadeStart && horizDist < fadeEnd) {
-                    if (horizDist <= fadeStart) {
+                if (fadeEnd > fadeStart && vanillaCenterDist < fadeEnd) {
+                    if (vanillaCenterDist <= fadeStart) {
                         discard;
                     }
-                    float t = (horizDist - fadeStart) / max(fadeEnd - fadeStart, 0.001);
+                    float t = (vanillaCenterDist - fadeStart) / max(fadeEnd - fadeStart, 0.001);
                     if (interleavedGradientNoise(gl_FragCoord.xy) > t) {
                         discard;
                     }
