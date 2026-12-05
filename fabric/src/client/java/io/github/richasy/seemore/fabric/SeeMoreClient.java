@@ -1,6 +1,7 @@
 package io.github.richasy.seemore.fabric;
 
 import io.github.richasy.seemore.core.metrics.EngineMetrics;
+import io.github.richasy.seemore.fabric.command.SeeMoreCommands;
 import io.github.richasy.seemore.fabric.config.SeeMoreConfig;
 import io.github.richasy.seemore.fabric.ingest.ChunkIngestionService;
 import io.github.richasy.seemore.fabric.vulkan.SeeMoreVulkanBridge;
@@ -31,6 +32,7 @@ public final class SeeMoreClient implements ClientModInitializer {
         LOGGER.info("Registering SeeMore client lifecycle hooks (pure Vulkan target)");
         config = SeeMoreConfig.loadOrCreate(FabricLoader.getInstance().getConfigDir());
         ingestionService = new ChunkIngestionService(config);
+        SeeMoreCommands.register();
 
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> SeeMoreVulkanBridge.ensureInitialized());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {

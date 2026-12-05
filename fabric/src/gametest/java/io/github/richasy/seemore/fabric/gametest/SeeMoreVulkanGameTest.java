@@ -6,6 +6,7 @@ import io.github.richasy.seemore.fabric.SeeMoreClient;
 import io.github.richasy.seemore.fabric.ingest.AnvilWorldImporter;
 import io.github.richasy.seemore.fabric.vulkan.SeeMoreVulkanBridge;
 import io.github.richasy.seemore.vulkan.VulkanCapabilities;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -85,6 +86,15 @@ public final class SeeMoreVulkanGameTest implements FabricClientGameTest {
                             .getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 0, 0));
             camY = Math.max(115, surfaceY + 48);
             LOGGER.info("Normal overworld generated (seed=202604): surfaceY={} -> cameraY={}", surfaceY, camY);
+
+            boolean commandsRegistered = context.computeOnClient(mc -> {
+                var dispatcher = ClientCommands.getActiveDispatcher();
+                return dispatcher != null && dispatcher.getRoot().getChild("seemore") != null;
+            });
+            if (!commandsRegistered) {
+                throw new AssertionError("Expected /seemore client command tree to be registered");
+            }
+            LOGGER.info("Verified /seemore client command tree registered");
 
             context.runOnClient(mc -> {
                 mc.options.renderDistance().set(10);

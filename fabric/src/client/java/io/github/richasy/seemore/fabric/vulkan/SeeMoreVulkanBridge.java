@@ -148,6 +148,11 @@ public final class SeeMoreVulkanBridge {
         return r != null ? r.activeSectionCount() : 0;
     }
 
+    public static long evictedSectionCount() {
+        SeeMoreVulkanRenderer r = renderer;
+        return r != null ? r.evictedSectionCount() : 0L;
+    }
+
     public static int pendingGpuUploadCount() {
         SeeMoreVulkanRenderer r = renderer;
         return r != null ? r.pendingUploadCount() : 0;

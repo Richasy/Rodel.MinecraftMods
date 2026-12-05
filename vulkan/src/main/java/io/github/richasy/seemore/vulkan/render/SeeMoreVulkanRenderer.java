@@ -12,8 +12,8 @@ import io.github.richasy.seemore.vulkan.shader.SeeMoreShaders;
 import io.github.richasy.seemore.vulkan.shader.ShaderCompiler;
 import io.github.richasy.seemore.vulkan.shader.ShaderStage;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import org.joml.Matrix4f;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
@@ -179,10 +179,13 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
     private final IntArrayList freeSectionSlots = new IntArrayList();
     private final SectionSlot[] sectionSlots = new SectionSlot[MAX_SECTIONS];
     private final Long2IntOpenHashMap childMeshCountByParent = new Long2IntOpenHashMap(2048);
-    private final LongOpenHashSet dirtyHeaderKeys = new LongOpenHashSet(256);
+    private final IntOpenHashSet dirtyHeaderSlots = new IntOpenHashSet(256);
     private int highWaterSectionSlot;
     private int activeSectionCount;
+    private long evictedSectionCount;
     private int uploadedMaterialCount;
+    private int lastCamBlockX;
+    private int lastCamBlockZ;
     private long frameIndex;
     private boolean indexBufferInitialized;
     private boolean closed;
@@ -341,7 +344,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         }
         keyToSlot.clear();
         childMeshCountByParent.clear();
-        dirtyHeaderKeys.clear();
+        dirtyHeaderSlots.clear();
         activeSectionCount = 0;
         highWaterSectionSlot = 0;
         freeSectionSlots.clear();
@@ -361,6 +364,9 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         stagingRing.beginFrame(frameIndex);
         quadAllocator.reclaimUpTo(frameIndex);
         frameCopies.clear();
+        lastCamBlockX = (int) Math.floor(params.cameraX());
+        lastCamBlockZ = (int) Math.floor(params.cameraZ());
+        evictIfUnderVramPressure();
 
         ensureLodDepthTarget(params.viewportWidth(), params.viewportHeight());
         readBackPreviousFrameTelemetry();
@@ -568,6 +574,10 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
 
     public int activeSectionCount() {
         return activeSectionCount;
+    }
+
+    public long evictedSectionCount() {
+        return evictedSectionCount;
     }
 
     public int pendingUploadCount() {
@@ -1003,7 +1013,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
                 slot.active = false;
                 slot.quadCount = 0;
                 activeSectionCount--;
-                dirtyHeaderKeys.add(key);
+                dirtyHeaderSlots.add(slotIdx);
                 updateParentChildCount(key, -1);
                 if (LodSectionKey.lodLevel(key) > 0) {
                     markDirectChildrenDirty(key);
@@ -1015,11 +1025,15 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
         int totalQuads = mesh.totalQuadCount();
         int arenaOffset = quadAllocator.allocate(totalQuads);
         if (arenaOffset < 0) {
+            evictFarthestSections(Math.max(totalQuads * 4, 262_144), 256, key);
             LOGGER.warn("SeeMore QuadArenaSSBO full (used={}/{}); skipping section {}", quadAllocator.usedSlots(), quadAllocator.capacitySlots(), LodSectionKey.format(key));
             return;
         }
 
         if (slotIdx < 0) {
+            if (freeSectionSlots.isEmpty() && highWaterSectionSlot >= MAX_SECTIONS) {
+                evictFarthestSections(0, 256, key);
+            }
             if (!freeSectionSlots.isEmpty()) {
                 slotIdx = freeSectionSlots.removeInt(freeSectionSlots.size() - 1);
             } else if (highWaterSectionSlot < MAX_SECTIONS) {
@@ -1071,7 +1085,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
                     (long) totalQuads * PackedQuad.BYTES));
         }
 
-        dirtyHeaderKeys.add(key);
+        dirtyHeaderSlots.add(slotIdx);
         // Notify direct children if this section is a newly active parent
         int lod = LodSectionKey.lodLevel(key);
         if (lod > 0 && !wasPresent) {
@@ -1093,7 +1107,7 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
             childMeshCountByParent.put(parentKey, next);
         }
         if ((prev == 0) != (next == 0) && keyToSlot.get(parentKey) >= 0) {
-            dirtyHeaderKeys.add(parentKey);
+            dirtyHeaderSlots.add(keyToSlot.get(parentKey));
         }
     }
 
@@ -1106,24 +1120,132 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
             for (int dz = 0; dz < 2; dz++) {
                 for (int dx = 0; dx < 2; dx++) {
                     long ck = LodSectionKey.pack(childLod, bx + dx, by + dy, bz + dz);
-                    if (keyToSlot.get(ck) >= 0) {
-                        dirtyHeaderKeys.add(ck);
+                    int cSlot = keyToSlot.get(ck);
+                    if (cSlot >= 0) {
+                        dirtyHeaderSlots.add(cSlot);
                     }
                 }
             }
         }
     }
 
-    private void stageDirtySectionHeaders() {
-        if (dirtyHeaderKeys.isEmpty()) {
+    /**
+     * Computes distance-over-scale eviction priority relative to the active render camera.
+     * Far fine-LOD sections (L0/L1 outside their detail ring) evict first while nearby L0 sections
+     * and distant coarse L3..L5 horizon shells stay resident.
+     */
+    public static double computeEvictionScore(long sectionKey, int camBlockX, int camBlockZ) {
+        int lod = LodSectionKey.lodLevel(sectionKey);
+        int span = LodSectionKey.sectionSpanBlocks(lod);
+        double cx = LodSectionKey.sectionToBlockOrigin(lod, LodSectionKey.sectionX(sectionKey)) + span * 0.5;
+        double cz = LodSectionKey.sectionToBlockOrigin(lod, LodSectionKey.sectionZ(sectionKey)) + span * 0.5;
+        double dx = cx - camBlockX;
+        double dz = cz - camBlockZ;
+        return Math.hypot(dx, dz) / (double) (1 << lod);
+    }
+
+    private void evictIfUnderVramPressure() {
+        int quadHighWater = (int) (QUAD_ARENA_CAPACITY * 0.90);
+        int quadLowWater = (int) (QUAD_ARENA_CAPACITY * 0.80);
+        boolean quadPressure = quadAllocator.usedSlots() > quadHighWater;
+        boolean slotPressure = activeSectionCount > (MAX_SECTIONS - 512);
+        if (!quadPressure && !slotPressure) {
             return;
         }
-        long[] keys = dirtyHeaderKeys.toLongArray();
-        dirtyHeaderKeys.clear();
-        for (int i = 0; i < keys.length; i++) {
-            long key = keys[i];
-            int slotIdx = keyToSlot.get(key);
-            if (slotIdx < 0) {
+        int targetFreeQuads = quadPressure ? (quadAllocator.usedSlots() - quadLowWater) : 0;
+        int targetFreeSlots = slotPressure ? 1024 : 256;
+        evictFarthestSections(targetFreeQuads, targetFreeSlots, Long.MIN_VALUE);
+    }
+
+    private void evictFarthestSections(int targetFreeQuads, int targetFreeSlots, long protectKey) {
+        int maxEvict = Math.max(64, targetFreeSlots);
+        int[] topSlots = new int[maxEvict];
+        double[] topScores = new double[maxEvict];
+        int count = 0;
+        int minIdx = 0;
+        double minScore = Double.POSITIVE_INFINITY;
+
+        for (int i = 0; i < highWaterSectionSlot; i++) {
+            SectionSlot slot = sectionSlots[i];
+            if (slot == null || !slot.active || slot.key == protectKey) {
+                continue;
+            }
+            double score = computeEvictionScore(slot.key, lastCamBlockX, lastCamBlockZ);
+            if (count < maxEvict) {
+                topSlots[count] = i;
+                topScores[count] = score;
+                if (score < minScore) {
+                    minScore = score;
+                    minIdx = count;
+                }
+                count++;
+            } else if (score > minScore) {
+                topSlots[minIdx] = i;
+                topScores[minIdx] = score;
+                minScore = topScores[0];
+                minIdx = 0;
+                for (int k = 1; k < count; k++) {
+                    if (topScores[k] < minScore) {
+                        minScore = topScores[k];
+                        minIdx = k;
+                    }
+                }
+            }
+        }
+        if (count == 0) {
+            return;
+        }
+
+        long retireFrame = frameIndex + FRAMES_IN_FLIGHT;
+        int freedQuads = 0;
+        int evictedNow = 0;
+        for (int k = 0; k < count; k++) {
+            int slotIdx = topSlots[k];
+            SectionSlot slot = sectionSlots[slotIdx];
+            if (slot == null || !slot.active) {
+                continue;
+            }
+            long evictedKey = slot.key;
+            if (slot.quadCount > 0) {
+                quadAllocator.freeDeferred(slot.quadOffset, slot.quadCount, retireFrame);
+                freedQuads += slot.quadCount;
+            }
+            slot.active = false;
+            slot.quadCount = 0;
+            activeSectionCount--;
+            evictedSectionCount++;
+            evictedNow++;
+            keyToSlot.remove(evictedKey);
+            freeSectionSlots.add(slotIdx);
+            dirtyHeaderSlots.add(slotIdx);
+            updateParentChildCount(evictedKey, -1);
+            if (LodSectionKey.lodLevel(evictedKey) > 0) {
+                markDirectChildrenDirty(evictedKey);
+            }
+            if (evictedNow >= targetFreeSlots && freedQuads >= targetFreeQuads) {
+                break;
+            }
+        }
+        if (evictedNow > 0) {
+            LOGGER.info(
+                    "Evicted {} distant GPU sections ({} quads deferred) to keep VRAM within budget (active={}, quadUsed={}/{})",
+                    evictedNow,
+                    freedQuads,
+                    activeSectionCount,
+                    quadAllocator.usedSlots(),
+                    quadAllocator.capacitySlots());
+        }
+    }
+
+    private void stageDirtySectionHeaders() {
+        if (dirtyHeaderSlots.isEmpty()) {
+            return;
+        }
+        int[] slots = dirtyHeaderSlots.toIntArray();
+        dirtyHeaderSlots.clear();
+        for (int i = 0; i < slots.length; i++) {
+            int slotIdx = slots[i];
+            if (slotIdx < 0 || slotIdx >= MAX_SECTIONS) {
                 continue;
             }
             SectionSlot slot = sectionSlots[slotIdx];
@@ -1132,8 +1254,8 @@ public final class SeeMoreVulkanRenderer implements AutoCloseable {
             }
             StagingRingBuffer.Allocation alloc = stagingRing.allocate(SECTION_HEADER_BYTES, 16L);
             if (alloc == null) {
-                for (int j = i; j < keys.length; j++) {
-                    dirtyHeaderKeys.add(keys[j]);
+                for (int j = i; j < slots.length; j++) {
+                    dirtyHeaderSlots.add(slots[j]);
                 }
                 break;
             }

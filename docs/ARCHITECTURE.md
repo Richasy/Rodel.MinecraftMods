@@ -1,6 +1,6 @@
 # SeeMore — System Architecture & Engineering Roadmap
 
-> **Status**: Phase 0 Verified (Live MC 26.3 Vulkan 1.4.341 + Validation Layers Passing on RTX 4090)
+> **Status**: Phase 0 + Phase 1 + Phase 2 Verified (Live MC 26.3 Vulkan 1.4.341 + Validation Layers Passing on RTX 4090 with 0 Errors & 0 Leaks)
 > **Target Platform**: Minecraft 26.3+ / Fabric Loader 0.19.5 / Fabric API 0.162.0+26.3 / Java 25
 > **Graphics Policy**: 100% Pure Vulkan (Zero OpenGL Fallback)
 
@@ -304,6 +304,7 @@ Naive averaging turns distant forests, snowy peaks, and coastal cliffs into grey
 - [x] Verified live MC 26.3 Vulkan 1.4.341 GameTest on RTX 4090 with `--vulkanValidation`: negotiated `drawIndirectCount`, `samplerFilterMinmax`, `shaderInt64`, `VK_EXT_mesh_shader`, dedicated compute/transfer queues, dedicated VMA allocator, Sync2 barriers, GPU timestamps, and **0 validation errors / 0 leaks**.
 
 ### Phase 1 — Runnable Pure-Vulkan MVP (64–256 Chunks)
+**Status**: *Completed & Verified (`64306b0`)*
 **Deliverables:**
 1. **`:core`**:
    - Off-heap FFM `SectionArenaPool` & `VoxelSection` (32x32x32 `long`)
@@ -337,11 +338,13 @@ Naive averaging turns distant forests, snowy peaks, and coastal cliffs into grey
   - Clean verification on both vanilla MC 26.3 Vulkan and the local RMCL modded profile with **Sodium 0.9.2+mc26.3** and **TerraVista 0.2.0** active.
 
 ### Phase 2 — Extreme Scale (512+ Chunks), Reverse-Z Hi-Z & `VK_EXT_mesh_shader`
-- Reverse-Z Hi-Z pyramid compute builder (`VK_SAMPLER_REDUCTION_MODE_MIN`) + two-phase occlusion culling (target `> 60%` hidden-section rejection in mountainous TerraVista scenes).
-- Optional `VK_EXT_mesh_shader` Task+Mesh pipeline with built-in A/B GPU timestamp benchmarking against Compute+MDI.
-- Async `transferQueue` DMA uploads overlapped with graphics frames via RenderPearl timeline semaphores.
-- L5 (`1024^3` block sections) enabling 512–1024+ chunk horizons + background Anvil `.mca` region importer for instant cold-start world population.
-- Optional L0/L1 procedural/atlas micro-detail shading & screen-space distant ambient occlusion.
+**Status**: *Completed & Verified on RTX 4090 (0 Vulkan Validation Errors, 0 Leaks)*
+- [x] Unified Reverse-Z Hi-Z `R32_SFLOAT` mip pyramid fusing Minecraft's `MainTarget` depth and SeeMore's opaque `LodDepth` with tight conservative 4x4 texel-fetch occlusion culling (`hizCulledSections` verified live on both open-air cliffs and underground caves).
+- [x] Hardware `VK_EXT_mesh_shader` 32-quad meshlet pipelines (`vkCmdDrawMeshTasksIndirectCountEXT`) with runtime A/B toggling against Universal Compute+MDI (`0.10 ms` vs `0.11 ms` at 32K quads, pixel-identical output).
+- [x] L0–L5 (`1024^3` block L5 sections) Zstd `.smr` persistence and instant cross-session disk hydration on world rejoin.
+- [x] Strictly read-only MC 26.3 Anvil `.mca` fast-importer supporting MC 26.3 compact `StringTag` / `{id, properties}` palettes, legacy `{Name, Properties}` palettes, and unlit border-chunk skylight reconstruction (~1,590 chunks/sec).
+- [x] Freecam-aware camera separation (vanilla near-fade ring anchored to server chunk-loading player XZ; culling, LOD split, Anvil import, and VRAM eviction anchored to active render camera).
+- [x] Distance-over-scale VRAM section eviction keeping the 128 MiB `QuadArenaSSBO` and 65,536-slot section table bounded across infinite flights, plus `/seemore` client commands.
 
 ### Phase 3 — Distant World Generation, Multiplayer Sync & Vulkan Shader Ecosystem
 - C2ME-friendly background distant world generation (supporting modded worldgen presets including TerraVista) with strict CPU/memory backpressure.
