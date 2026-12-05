@@ -1,32 +1,127 @@
 package io.github.richasy.rodel.ui.mc.mixin;
 
+import io.github.richasy.rodel.ui.mc.RodelUiClient;
+import io.github.richasy.rodel.ui.mc.adapter.RodelAbuseReportScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelAccessibilityOnboardingScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelAdvancementsScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelBackupConfirmScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelChatSelectionScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelCodeOfConductScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelConfirmScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelConnectScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelCreateBuffetWorldScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelCreateFlatWorldScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelCreateWorldScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelCreditsAndAttributionScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelDeathScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelDialogWarningScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelDiscardReportScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelDisconnectedScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelEditWorldScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelExperimentsScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelExternalLinkScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelFileFixerProgressScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelFriendsOverlayScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelGenericMessageScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelGenericWaitingScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelInWorldGameRulesScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelLevelLoadingScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelMultiplayerScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelOnlineOptionsScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelOptimizeWorldScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelPackSelectionScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelPauseScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelPresetFlatWorldScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelProgressScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelRecoverWorldDataScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelReportPlayerScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelReportReasonScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelRestrictionsScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelSelectWorldScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelServerDialogScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelServerReconfigScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelSettingsScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelSocialInteractionsScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelStatsScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelTelemetryInfoScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelTitleScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelUnsupportedGraphicsScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelWaitingForResponseScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelWinScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelWorldOptionsScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelOverhaulConfig;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.screens.settings.SettingsCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
+import net.minecraft.client.gui.screens.AlertScreen;
+import net.minecraft.client.gui.screens.BackupConfirmScreen;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.CreateBuffetWorldScreen;
+import net.minecraft.client.gui.screens.CreateFlatWorldScreen;
+import net.minecraft.client.gui.screens.CreditsAndAttributionScreen;
+import net.minecraft.client.gui.screens.DatapackLoadFailureScreen;
+import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
+import net.minecraft.client.gui.screens.ErrorScreen;
+import net.minecraft.client.gui.screens.FileFixerAbortedScreen;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
+import net.minecraft.client.gui.screens.GenericWaitingScreen;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
+import net.minecraft.client.gui.screens.NoticeWithLinkScreen;
+import net.minecraft.client.gui.screens.OutOfMemoryScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.PresetFlatWorldScreen;
+import net.minecraft.client.gui.screens.PrivacyConfirmLinkScreen;
+import net.minecraft.client.gui.screens.ProgressScreen;
+import net.minecraft.client.gui.screens.RecoverWorldDataScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.WinScreen;
 import net.minecraft.client.gui.screens.WorldOptionsScreen;
+import net.minecraft.client.gui.screens.achievement.StatsScreen;
+import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
+import net.minecraft.client.gui.screens.dialog.DialogListDialogScreen;
+import net.minecraft.client.gui.screens.dialog.DialogScreen;
+import net.minecraft.client.gui.screens.dialog.MultiButtonDialogScreen;
+import net.minecraft.client.gui.screens.dialog.ServerLinksDialogScreen;
+import net.minecraft.client.gui.screens.dialog.SimpleDialogScreen;
+import net.minecraft.client.gui.screens.dialog.WaitingForResponseScreen;
+import net.minecraft.client.gui.screens.friends.FriendsListConfirmScreen;
+import net.minecraft.client.gui.screens.friends.FriendsOverlayScreen;
+import net.minecraft.client.gui.screens.multiplayer.CodeOfConductScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.multiplayer.RestrictionsScreen;
+import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
+import net.minecraft.client.gui.screens.multiplayer.ServerReconfigScreen;
 import net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen;
+import net.minecraft.client.gui.screens.options.ChatOptionsScreen;
+import net.minecraft.client.gui.screens.options.InWorldGameRulesScreen;
 import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
+import net.minecraft.client.gui.screens.options.OnlineOptionsScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
+import net.minecraft.client.gui.screens.options.UnsupportedGraphicsWarningScreen;
 import net.minecraft.client.gui.screens.packs.PackSelectionModel;
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
+import net.minecraft.client.gui.screens.reporting.AbstractReportScreen;
+import net.minecraft.client.gui.screens.reporting.ChatReportScreen;
+import net.minecraft.client.gui.screens.reporting.ChatSelectionScreen;
+import net.minecraft.client.gui.screens.reporting.NameReportScreen;
+import net.minecraft.client.gui.screens.reporting.ReportPlayerScreen;
+import net.minecraft.client.gui.screens.reporting.ReportReasonSelectionScreen;
+import net.minecraft.client.gui.screens.reporting.SkinReportScreen;
+import net.minecraft.client.gui.screens.social.SocialInteractionsScreen;
+import net.minecraft.client.gui.screens.telemetry.TelemetryInfoScreen;
+import net.minecraft.client.gui.screens.worldselection.ConfirmExperimentalFeaturesScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.EditWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.ExperimentsScreen;
+import net.minecraft.client.gui.screens.worldselection.FileFixerProgressScreen;
+import net.minecraft.client.gui.screens.worldselection.OptimizeWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -61,6 +156,7 @@ public abstract class GuiMixin {
 
         Class<?> cls = screen.getClass();
         RodelOverhaulConfig overhaul = RodelOverhaulConfig.get();
+        Screen currentScreen = minecraft != null ? minecraft.gui.screen() : null;
 
         if (overhaul.settingsWorkbenchEnabled()) {
             if (cls == OptionsScreen.class) {
@@ -75,6 +171,21 @@ public abstract class GuiMixin {
             if (cls == AccessibilityOptionsScreen.class) {
                 return new RodelSettingsScreen(((OptionsSubScreen) screen).lastScreen, SettingsCategory.ACCESSIBILITY);
             }
+            if (cls == ChatOptionsScreen.class) {
+                return new RodelSettingsScreen(((OptionsSubScreen) screen).lastScreen, SettingsCategory.CHAT);
+            }
+        }
+
+        if (overhaul.infoScreensEnabled()) {
+            if (cls == CreditsAndAttributionScreen.class) {
+                return RodelCreditsAndAttributionScreen.fromVanilla((CreditsAndAttributionScreen) screen);
+            }
+            if (cls == TelemetryInfoScreen.class) {
+                return RodelTelemetryInfoScreen.fromVanilla((TelemetryInfoScreen) screen);
+            }
+            if (cls == OnlineOptionsScreen.class && minecraft != null) {
+                return RodelOnlineOptionsScreen.fromVanilla((OnlineOptionsScreen) screen, minecraft.options);
+            }
         }
 
         if (cls == PauseScreen.class && overhaul.pauseMenuEnabled()) {
@@ -84,14 +195,162 @@ public abstract class GuiMixin {
             }
         }
 
-        if (cls == WorldOptionsScreen.class && overhaul.worldOptionsEnabled()) {
-            WorldOptionsScreen wo = (WorldOptionsScreen) screen;
-            return new RodelWorldOptionsScreen(wo.lastScreen, wo.level);
+        if (overhaul.worldOptionsEnabled()) {
+            if (cls == WorldOptionsScreen.class) {
+                WorldOptionsScreen wo = (WorldOptionsScreen) screen;
+                return new RodelWorldOptionsScreen(wo.lastScreen, wo.level);
+            }
+            if (cls == InWorldGameRulesScreen.class) {
+                return RodelInWorldGameRulesScreen.fromVanilla((InWorldGameRulesScreen) screen);
+            }
+            if (cls == RestrictionsScreen.class) {
+                return RodelRestrictionsScreen.fromVanilla((RestrictionsScreen) screen);
+            }
         }
 
-        if (cls == DisconnectedScreen.class) {
-            DisconnectedScreen ds = (DisconnectedScreen) screen;
-            return new RodelDisconnectedScreen(ds.parent, ds.getTitle(), ds.details, ds.buttonText);
+        if (overhaul.progressionScreensEnabled()) {
+            if (cls == StatsScreen.class) {
+                return RodelStatsScreen.fromVanilla((StatsScreen) screen);
+            }
+            if (cls == AdvancementsScreen.class) {
+                return RodelAdvancementsScreen.fromVanilla((AdvancementsScreen) screen);
+            }
+        }
+
+        if (cls == DeathScreen.class && overhaul.deathScreenEnabled()) {
+            return RodelDeathScreen.fromVanilla((DeathScreen) screen);
+        }
+
+        if (overhaul.socialScreensEnabled()) {
+            if (cls == CodeOfConductScreen.class) {
+                return RodelCodeOfConductScreen.fromVanilla((CodeOfConductScreen) screen);
+            }
+            if (cls == FriendsListConfirmScreen.class) {
+                return RodelConfirmScreen.fromFriendsListConfirm((FriendsListConfirmScreen) screen, currentScreen);
+            }
+            if (cls == FriendsOverlayScreen.class) {
+                return RodelFriendsOverlayScreen.fromVanilla((FriendsOverlayScreen) screen);
+            }
+            if (cls == SocialInteractionsScreen.class) {
+                return RodelSocialInteractionsScreen.fromVanilla((SocialInteractionsScreen) screen);
+            }
+        }
+
+        if (overhaul.serverDialogsEnabled()) {
+            if (cls == SimpleDialogScreen.class
+                || cls == MultiButtonDialogScreen.class
+                || cls == DialogListDialogScreen.class
+                || cls == ServerLinksDialogScreen.class) {
+                return RodelServerDialogScreen.fromVanilla((DialogScreen<?>) screen);
+            }
+            if (cls == WaitingForResponseScreen.class) {
+                return RodelWaitingForResponseScreen.fromVanilla((WaitingForResponseScreen) screen);
+            }
+            if (cls == DialogScreen.WarningScreen.class && minecraft != null) {
+                return RodelDialogWarningScreen.fromVanilla((DialogScreen.WarningScreen) screen, minecraft);
+            }
+        }
+
+        if (overhaul.reportingScreensEnabled()) {
+            if (cls == ReportPlayerScreen.class) {
+                return RodelReportPlayerScreen.fromVanilla((ReportPlayerScreen) screen);
+            }
+            if (cls == ChatReportScreen.class
+                || cls == SkinReportScreen.class
+                || cls == NameReportScreen.class) {
+                return RodelAbuseReportScreen.fromVanilla((AbstractReportScreen<?>) screen);
+            }
+            if (cls == ChatSelectionScreen.class) {
+                return RodelChatSelectionScreen.fromVanilla((ChatSelectionScreen) screen);
+            }
+            if (cls == ReportReasonSelectionScreen.class) {
+                return RodelReportReasonScreen.fromVanilla((ReportReasonSelectionScreen) screen);
+            }
+            if (cls == AbstractReportScreen.DiscardReportWarningScreen.class) {
+                return RodelDiscardReportScreen.fromVanilla(screen, currentScreen);
+            }
+        }
+
+        if (overhaul.recoveryScreensEnabled()) {
+            if (cls == DatapackLoadFailureScreen.class) {
+                return RodelConfirmScreen.fromDatapackLoadFailure((DatapackLoadFailureScreen) screen, currentScreen);
+            }
+            if (cls == RecoverWorldDataScreen.class) {
+                return RodelRecoverWorldDataScreen.fromVanilla((RecoverWorldDataScreen) screen, currentScreen);
+            }
+            if (cls == FileFixerProgressScreen.class) {
+                return RodelFileFixerProgressScreen.fromVanilla((FileFixerProgressScreen) screen, currentScreen);
+            }
+            if (cls == FileFixerAbortedScreen.class) {
+                return RodelConfirmScreen.fromFileFixerAborted((FileFixerAbortedScreen) screen, currentScreen);
+            }
+            if (cls == ErrorScreen.class) {
+                return RodelConfirmScreen.fromError((ErrorScreen) screen, minecraft, currentScreen);
+            }
+            if (cls == OutOfMemoryScreen.class) {
+                return RodelConfirmScreen.fromOutOfMemory((OutOfMemoryScreen) screen, minecraft);
+            }
+            if (cls == UnsupportedGraphicsWarningScreen.class) {
+                return RodelUnsupportedGraphicsScreen.fromVanilla((UnsupportedGraphicsWarningScreen) screen, currentScreen);
+            }
+        }
+
+        if (overhaul.onboardingAndCreditsEnabled() && RodelUiClient.isInitialized()) {
+            if (cls == AccessibilityOnboardingScreen.class) {
+                return RodelAccessibilityOnboardingScreen.fromVanilla((AccessibilityOnboardingScreen) screen);
+            }
+            if (cls == WinScreen.class) {
+                return RodelWinScreen.fromVanilla((WinScreen) screen, currentScreen);
+            }
+        }
+
+        if (overhaul.systemDialogsEnabled()) {
+            if (cls == DisconnectedScreen.class) {
+                DisconnectedScreen ds = (DisconnectedScreen) screen;
+                return new RodelDisconnectedScreen(ds.parent, ds.getTitle(), ds.details, ds.buttonText);
+            }
+            if (cls == SafetyScreen.class) {
+                return RodelConfirmScreen.fromSafety((SafetyScreen) screen, minecraft);
+            }
+            if (cls == PrivacyConfirmLinkScreen.class) {
+                return RodelExternalLinkScreen.fromPrivacyConfirmLink((PrivacyConfirmLinkScreen) screen, currentScreen);
+            }
+            if (cls == ConfirmLinkScreen.class) {
+                return RodelExternalLinkScreen.fromConfirmLink((ConfirmLinkScreen) screen, currentScreen);
+            }
+            if (cls == NoticeWithLinkScreen.class) {
+                return RodelExternalLinkScreen.fromNoticeWithLink((NoticeWithLinkScreen) screen, currentScreen);
+            }
+            if (cls == ConfirmExperimentalFeaturesScreen.class) {
+                return RodelConfirmScreen.fromExperimentalFeatures((ConfirmExperimentalFeaturesScreen) screen);
+            }
+            if (cls == ConfirmScreen.class) {
+                return RodelConfirmScreen.fromVanilla((ConfirmScreen) screen);
+            }
+            if (cls == AlertScreen.class) {
+                return RodelConfirmScreen.fromAlert((AlertScreen) screen);
+            }
+        }
+
+        if (overhaul.loadingScreensEnabled() && RodelUiClient.isInitialized()) {
+            if (cls == LevelLoadingScreen.class) {
+                return RodelLevelLoadingScreen.fromVanilla((LevelLoadingScreen) screen);
+            }
+            if (cls == ConnectScreen.class) {
+                return RodelConnectScreen.fromVanilla((ConnectScreen) screen);
+            }
+            if (cls == ServerReconfigScreen.class) {
+                return RodelServerReconfigScreen.fromVanilla((ServerReconfigScreen) screen);
+            }
+            if (cls == ProgressScreen.class) {
+                return RodelProgressScreen.fromVanilla((ProgressScreen) screen);
+            }
+            if (cls == GenericWaitingScreen.class) {
+                return RodelGenericWaitingScreen.fromVanilla((GenericWaitingScreen) screen, currentScreen);
+            }
+            if (cls == GenericMessageScreen.class && (minecraft == null || minecraft.gui.overlay() == null)) {
+                return RodelGenericMessageScreen.fromVanilla((GenericMessageScreen) screen);
+            }
         }
 
         if (overhaul.worldHubEnabled()) {
@@ -100,6 +359,30 @@ public abstract class GuiMixin {
             }
             if (cls == CreateWorldScreen.class && minecraft != null) {
                 return RodelCreateWorldScreen.fromVanilla(minecraft, (CreateWorldScreen) screen);
+            }
+            if (cls == EditWorldScreen.class && minecraft != null) {
+                return RodelEditWorldScreen.fromVanilla(minecraft, (EditWorldScreen) screen);
+            }
+            if (cls == OptimizeWorldScreen.class) {
+                return RodelOptimizeWorldScreen.fromVanilla((OptimizeWorldScreen) screen);
+            }
+            if (cls == BackupConfirmScreen.class) {
+                return RodelBackupConfirmScreen.fromVanilla((BackupConfirmScreen) screen);
+            }
+            if (cls == ExperimentsScreen.class) {
+                return RodelExperimentsScreen.fromVanilla((ExperimentsScreen) screen);
+            }
+        }
+
+        if (overhaul.worldCustomizersEnabled()) {
+            if (cls == CreateFlatWorldScreen.class) {
+                return RodelCreateFlatWorldScreen.fromVanilla((CreateFlatWorldScreen) screen);
+            }
+            if (cls == PresetFlatWorldScreen.class) {
+                return RodelPresetFlatWorldScreen.fromVanilla((PresetFlatWorldScreen) screen);
+            }
+            if (cls == CreateBuffetWorldScreen.class) {
+                return RodelCreateBuffetWorldScreen.fromVanilla((CreateBuffetWorldScreen) screen);
             }
         }
 
@@ -111,13 +394,12 @@ public abstract class GuiMixin {
             PackSelectionScreen vanilla = (PackSelectionScreen) screen;
             vanilla.closeWatcher();
             PackSelectionModel model = vanilla.model;
-            Screen previous = minecraft != null ? minecraft.gui.screen() : null;
             return new RodelPackSelectionScreen(
                 model.repository,
                 model.output,
                 vanilla.packDir,
                 vanilla.getTitle(),
-                previous
+                currentScreen
             );
         }
 

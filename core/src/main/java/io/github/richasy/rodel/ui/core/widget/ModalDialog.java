@@ -21,14 +21,17 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Composable architectural desktop modal dialog hosting a header (optional icon, title, subtitle,
- * close button), arbitrary body content, and primary/secondary/critical footer actions.
+ * Composable architectural desktop modal dialog hosting a header (optional icon, title, subtitle),
+ * arbitrary body content, and equal-width primary/secondary/critical footer actions.
+ *
+ * <p>Per design policy, dialogs omit any top-right close ({@code x}) button by default and rely on
+ * explicit footer Cancel/Close actions instead.
  */
 public final class ModalDialog extends UiNode<ModalDialog> {
     private String title;
     private @Nullable String subtitle;
     private @Nullable IconId icon;
-    private boolean showCloseButton = true;
+    private boolean showCloseButton = false;
     private @Nullable UiNode<?> bodyNode;
 
     private final List<ActionSpec> footerActions = new ArrayList<>();
@@ -176,19 +179,38 @@ public final class ModalDialog extends UiNode<ModalDialog> {
 
         if (!footerActions.isEmpty()) {
             add(new ModalDivider());
+            // Enforce uniform desktop dialog convention: primary/critical actions always lead on
+            // the left while secondary/cancel actions always anchor on the right.
+            List<ActionSpec> orderedActions = new ArrayList<>(footerActions.size());
+            for (ActionSpec spec : footerActions) {
+                if (spec.role() == BevelButton.Role.ACCENT || spec.role() == BevelButton.Role.CRITICAL) {
+                    orderedActions.add(spec);
+                }
+            }
+            for (ActionSpec spec : footerActions) {
+                if (spec.role() != BevelButton.Role.ACCENT && spec.role() != BevelButton.Role.CRITICAL) {
+                    orderedActions.add(spec);
+                }
+            }
+
             Box footer = new Box()
                 .row()
                 .widthPercent(1f)
-                .padding(18f, 12f, 18f, 12f)
-                .gap(8f)
-                .alignItems(FlexAlign.CENTER)
-                .justifyContent(Justify.END);
-            for (ActionSpec spec : footerActions) {
+                .padding(18f, 14f, 18f, 14f)
+                .gap(10f)
+                .alignItems(FlexAlign.CENTER);
+            if (orderedActions.size() == 1) {
+                // WinUI ContentDialog convention: a lone footer button occupies the right half column.
+                footer.add(new Box().grow(1f).minWidth(0f));
+            }
+            for (ActionSpec spec : orderedActions) {
                 BevelButton btn = new BevelButton(spec.label())
                     .role(spec.role())
-                    .height(34f)
+                    .grow(1f)
+                    .minWidth(0f)
+                    .height(36f)
                     .fontSize(13.5f)
-                    .horizontalPadding(16f)
+                    .horizontalPadding(14f)
                     .onClick(() -> {
                         if (spec.onClick() != null) {
                             spec.onClick().run();

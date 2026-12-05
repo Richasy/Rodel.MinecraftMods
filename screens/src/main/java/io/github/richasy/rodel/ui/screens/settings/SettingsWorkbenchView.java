@@ -31,6 +31,7 @@ import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
 import io.github.richasy.rodel.ui.screens.common.LanguageRowNode;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
@@ -53,20 +54,20 @@ public final class SettingsWorkbenchView {
     private SettingsWorkbenchView() {}
 
     public static Box compose(SettingsWorkbenchState state, float logicalWidth, float logicalHeight) {
-        boolean ultraNarrow = logicalWidth < 680f;
-        boolean compact = logicalWidth < 960f || (logicalHeight > 0f && (logicalWidth / logicalHeight) < 1.5f);
+        boolean ultraNarrow = EditorialHeader.isUltraNarrow(logicalWidth);
+        boolean compact = EditorialHeader.isCompact(logicalWidth, logicalHeight);
         boolean dense = !compact && (logicalWidth < 1120f || logicalHeight < 620f);
 
-        float leftPad = ultraNarrow ? 12f : (compact ? 24f : 44f);
-        float topPad = ultraNarrow ? 14f : (compact ? 22f : 34f);
-        float bottomPad = ultraNarrow ? 12f : (compact ? 18f : 28f);
+        float leftPad = EditorialHeader.pageSideInset(compact, ultraNarrow);
+        float leftRailTop = EditorialHeader.backButtonTop(compact, ultraNarrow);
+        float bottomPad = EditorialHeader.pageBottomInset(compact, ultraNarrow);
         float colW = ultraNarrow
             ? Math.max(128f, Math.min(180f, logicalWidth * 0.30f))
             : (compact ? Math.min(244f, Math.max(176f, logicalWidth * 0.30f)) : (dense ? 276f : 304f));
 
         float stageGap = ultraNarrow ? 14f : (compact ? 28f : 52f);
-        float stageTop = topPad;
-        float rightPad = ultraNarrow ? 12f : (compact ? 20f : 44f);
+        float stageTop = EditorialHeader.pageTopInset(compact, ultraNarrow);
+        float rightPad = leftPad;
 
         SettingsStrings strings = state.strings();
 
@@ -131,8 +132,10 @@ public final class SettingsWorkbenchView {
         BevelButton resetAllKeybindsBtn = Ui.criticalButton(strings.keybindResetAll())
             .id("settings-keybind-reset-all")
             .flat(true)
+            .frosted(true)
             .leadingIcon(IconId.RESET)
-            .fontSize(12.5f)
+            .fontSize(13f)
+            .iconSize(15f)
             .height(34f)
             .horizontalPadding(12f)
             .shrink(0f)
@@ -163,10 +166,13 @@ public final class SettingsWorkbenchView {
             state.keybindCategoryFilter().get()
         )
             .id("settings-keybind-category-combo")
+            .frosted(true)
             .searchPlaceholder(strings.comboFilterPlaceholder())
             .searchable(keybindCategoryItems.size() > 6)
             .width(compact ? 184f : 248f)
             .height(34f)
+            .fontSize(13f)
+            .iconSize(15f)
             .shrink(0f)
             .onChange(catId -> {
                 state.keybindCategoryFilter().set(catId);
@@ -179,6 +185,7 @@ public final class SettingsWorkbenchView {
             .id("settings-keybind-filter")
             .frosted(true)
             .text(state.keybindFilterQuery().get())
+            .fontSize(13f)
             .grow(1f)
             .minWidth(110f)
             .height(34f)
@@ -441,20 +448,16 @@ public final class SettingsWorkbenchView {
             .children(stagePane);
 
         // --- 5. Left Title-Screen-Aligned Floating Architectural Column ---
-        EditorialButton backButton = Ui.editorialButton(strings.backLabel())
-            .id("settings-back")
-            .variant(EditorialButton.Variant.MINIMAL_ICON)
-            .icon(IconId.ARROW_LEFT)
-            .tooltip(strings.backLabel())
-            .size(34f, 34f)
-            .iconSize(17f)
-            .shrink(0f)
-            .onClick(state::invokeBack);
+        EditorialButton backButton = EditorialHeader.createBackButton(
+            "settings-back",
+            strings.backLabel(),
+            state::invokeBack
+        );
 
         Label pageTitle = Ui.label(strings.title())
             .id("settings-title")
             .fontRole(FontRole.UI_BOLD)
-            .fontSize(compact ? 22f : 26f)
+            .fontSize(EditorialHeader.titleFontSize(compact))
             .color(t -> t.isHighContrast() ? t.ink() : t.semantics().editorialInkActive())
             .grow(1f)
             .minWidth(0f);
@@ -464,7 +467,7 @@ public final class SettingsWorkbenchView {
             .widthPercent(1f)
             .shrink(0f)
             .alignItems(FlexAlign.CENTER)
-            .gap(8f)
+            .gap(EditorialHeader.titleGap(compact))
             .children(backButton, pageTitle);
 
         Box metaHeader = Ui.column()
@@ -529,7 +532,7 @@ public final class SettingsWorkbenchView {
             .id("settings-left-rail")
             .absolute()
             .left(leftPad)
-            .top(topPad)
+            .top(leftRailTop)
             .bottom(bottomPad)
             .width(colW)
             .gap(compact ? 9f : 12f)
@@ -1074,7 +1077,7 @@ public final class SettingsWorkbenchView {
 
             String displayTitle = title != null ? title.trim().toUpperCase(Locale.ROOT) : "";
             this.titleLabel = new Label(displayTitle)
-                .fontRole(FontRole.UI_BOLD)
+                .fontRole(FontRole.UI_SEMIBOLD)
                 .fontSize(11.5f)
                 .color(UiTheme::muted)
                 .widthPercent(1f);

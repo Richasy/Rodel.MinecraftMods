@@ -28,6 +28,17 @@ public final class RodelOverhaulConfig {
     private boolean multiplayerHubEnabled = true;
     private boolean packManagerEnabled = true;
     private boolean worldOptionsEnabled = true;
+    private boolean systemDialogsEnabled = true;
+    private boolean loadingScreensEnabled = true;
+    private boolean deathScreenEnabled = true;
+    private boolean infoScreensEnabled = true;
+    private boolean worldCustomizersEnabled = true;
+    private boolean progressionScreensEnabled = true;
+    private boolean socialScreensEnabled = true;
+    private boolean serverDialogsEnabled = true;
+    private boolean reportingScreensEnabled = true;
+    private boolean recoveryScreensEnabled = true;
+    private boolean onboardingAndCreditsEnabled = true;
 
     public static RodelOverhaulConfig get() {
         if (current == null) {
@@ -90,6 +101,94 @@ public final class RodelOverhaulConfig {
 
     public void setWorldOptionsEnabled(boolean enabled) {
         this.worldOptionsEnabled = enabled;
+    }
+
+    public boolean systemDialogsEnabled() {
+        return systemDialogsEnabled;
+    }
+
+    public void setSystemDialogsEnabled(boolean enabled) {
+        this.systemDialogsEnabled = enabled;
+    }
+
+    public boolean loadingScreensEnabled() {
+        return loadingScreensEnabled;
+    }
+
+    public void setLoadingScreensEnabled(boolean enabled) {
+        this.loadingScreensEnabled = enabled;
+    }
+
+    public boolean deathScreenEnabled() {
+        return deathScreenEnabled;
+    }
+
+    public void setDeathScreenEnabled(boolean enabled) {
+        this.deathScreenEnabled = enabled;
+    }
+
+    public boolean infoScreensEnabled() {
+        return infoScreensEnabled;
+    }
+
+    public void setInfoScreensEnabled(boolean enabled) {
+        this.infoScreensEnabled = enabled;
+    }
+
+    public boolean worldCustomizersEnabled() {
+        return worldCustomizersEnabled;
+    }
+
+    public void setWorldCustomizersEnabled(boolean enabled) {
+        this.worldCustomizersEnabled = enabled;
+    }
+
+    public boolean progressionScreensEnabled() {
+        return progressionScreensEnabled;
+    }
+
+    public void setProgressionScreensEnabled(boolean enabled) {
+        this.progressionScreensEnabled = enabled;
+    }
+
+    public boolean socialScreensEnabled() {
+        return socialScreensEnabled;
+    }
+
+    public void setSocialScreensEnabled(boolean enabled) {
+        this.socialScreensEnabled = enabled;
+    }
+
+    public boolean serverDialogsEnabled() {
+        return serverDialogsEnabled;
+    }
+
+    public void setServerDialogsEnabled(boolean enabled) {
+        this.serverDialogsEnabled = enabled;
+    }
+
+    public boolean reportingScreensEnabled() {
+        return reportingScreensEnabled;
+    }
+
+    public void setReportingScreensEnabled(boolean enabled) {
+        this.reportingScreensEnabled = enabled;
+    }
+
+    public boolean recoveryScreensEnabled() {
+        return recoveryScreensEnabled;
+    }
+
+    public void setRecoveryScreensEnabled(boolean enabled) {
+        this.recoveryScreensEnabled = enabled;
+    }
+
+    public boolean onboardingAndCreditsEnabled() {
+        return onboardingAndCreditsEnabled;
+    }
+
+    public void setOnboardingAndCreditsEnabled(boolean enabled) {
+        this.onboardingAndCreditsEnabled = enabled;
     }
 
     public static RodelOverhaulConfig load() {

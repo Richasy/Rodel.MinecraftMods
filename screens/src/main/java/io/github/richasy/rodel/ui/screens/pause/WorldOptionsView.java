@@ -49,12 +49,19 @@ import java.util.List;
  */
 public final class WorldOptionsView {
     private static final String LOCK_DIALOG_ID = "world-options-lock-dialog";
+    private static final float CONTENT_MAX_WIDTH = 860f;
 
     private WorldOptionsView() {}
 
     public static Box compose(WorldOptionsState state, float logicalWidth, float logicalHeight) {
-        boolean compact = logicalWidth < 920f;
-        float horizPad = compact ? 18f : 28f;
+        boolean ultraNarrow = EditorialHeader.isUltraNarrow(logicalWidth);
+        boolean compact = EditorialHeader.isCompact(logicalWidth, logicalHeight);
+        float horizPad = EditorialHeader.pageSideInset(compact, ultraNarrow);
+        boolean splitHeader = EditorialHeader.supportsSplitCenteredHeader(
+            logicalWidth,
+            logicalHeight,
+            CONTENT_MAX_WIDTH
+        );
         WorldOptionsStrings strings = state.strings();
         boolean[] syncing = {false};
 
@@ -62,27 +69,53 @@ public final class WorldOptionsView {
             .id("world-options-root")
             .fillSize();
 
-        LivingBackdropNode backdrop = LivingBackdropNode.cinematicStage()
+        LivingBackdropNode backdrop = LivingBackdropNode.fullscreenExpand()
             .id("world-options-backdrop");
 
         // --- 1. Frameless Floating Editorial Header ---
         String worldName = state.worldName();
+        String eyebrow = worldName != null && !worldName.isBlank() ? worldName : null;
         Badge hardcoreBadge = state.isHardcore()
             ? Ui.badge(strings.hardcoreBadge(), Badge.Tone.CRITICAL)
                 .id("world-options-hardcore-badge")
                 .icon(IconId.SHIELD)
             : null;
 
-        Box headerBar = EditorialHeader.builder(strings.title())
-            .id("world-options-header")
-            .eyebrow(worldName != null && !worldName.isBlank() ? worldName : null)
-            .eyebrowId("world-options-world-badge")
-            .titleId("world-options-title")
-            .badge(hardcoreBadge)
-            .compact(compact)
-            .horizontalPadding(horizPad)
-            .backButton("world-options-back", strings.backLabel(), state::invokeBack)
-            .build();
+        Box headerBar;
+        @org.jspecify.annotations.Nullable Box floatingBackAnchor;
+        if (splitHeader) {
+            headerBar = EditorialHeader.createSplitCenteredHeaderSlot(
+                "world-options-header",
+                eyebrow,
+                "world-options-world-badge",
+                strings.title(),
+                "world-options-title",
+                hardcoreBadge,
+                CONTENT_MAX_WIDTH,
+                logicalWidth,
+                logicalHeight,
+                10f
+            );
+            floatingBackAnchor = EditorialHeader.createFloatingBackAnchor(
+                "world-options-back-anchor",
+                "world-options-back",
+                strings.backLabel(),
+                logicalWidth,
+                logicalHeight,
+                state::invokeBack
+            );
+        } else {
+            headerBar = EditorialHeader.builder(strings.title())
+                .id("world-options-header")
+                .eyebrow(eyebrow)
+                .eyebrowId("world-options-world-badge")
+                .titleId("world-options-title")
+                .badge(hardcoreBadge)
+                .viewport(logicalWidth, logicalHeight)
+                .backButton("world-options-back", strings.backLabel(), state::invokeBack)
+                .build();
+            floatingBackAnchor = null;
+        }
 
         // --- 2. General World Card ---
         List<SegmentedControl.Item<DifficultyOption>> difficultyItems = new ArrayList<>();
@@ -360,7 +393,7 @@ public final class WorldOptionsView {
         Box contentColumn = Ui.column()
             .id("world-options-content")
             .widthPercent(1f)
-            .maxWidth(860f)
+            .maxWidth(CONTENT_MAX_WIDTH)
             .shrink(0f)
             .gap(18f)
             .children(generalCard, multiplayerCard);
@@ -369,7 +402,7 @@ public final class WorldOptionsView {
             .widthPercent(1f)
             .shrink(0f)
             .alignItems(FlexAlign.CENTER)
-            .padding(horizPad, 12f, horizPad, 24f)
+            .padding(horizPad, 6f, horizPad, 24f)
             .children(contentColumn);
 
         ScrollArea scrollArea = Ui.scrollArea()
@@ -409,7 +442,7 @@ public final class WorldOptionsView {
         FrostedActionBar footerBar = new FrostedActionBar()
             .id("world-options-footer")
             .widthPercent(1f)
-            .maxWidth(860f)
+            .maxWidth(CONTENT_MAX_WIDTH)
             .shrink(0f)
             .padding(20f, 12f, 18f, 12f)
             .gap(12f)
@@ -522,19 +555,30 @@ public final class WorldOptionsView {
         Box layout = Ui.column()
             .id("world-options-layout")
             .fillSize()
-            .padding(0f, 6f, 0f, 0f)
             .children(headerBar, scrollArea, footerSlot);
 
+        if (floatingBackAnchor != null) {
+            return root.children(backdrop, layout, floatingBackAnchor);
+        }
         return root.children(backdrop, layout);
     }
 
     public static void playEntrance(Box root, MotionController motion, boolean instant) {
+        playEntrance(root, motion, instant, false);
+    }
+
+    public static void playEntrance(
+        Box root,
+        MotionController motion,
+        boolean instant,
+        boolean preserveBackdropCurtain
+    ) {
         boolean snap = instant || motion.isReducedMotion();
-        ScreenMotion.playBackdropCurtain(root.findById("world-options-backdrop"), snap);
+        ScreenMotion.playBackdropCurtain(root.findById("world-options-backdrop"), snap || preserveBackdropCurtain);
         ScreenMotion.playWorkbenchEntrance(
             motion,
             root.findById("world-options-header"),
-            null,
+            root.findById("world-options-back-anchor"),
             root.findById("world-options-scroll"),
             snap
         );
@@ -572,8 +616,8 @@ public final class WorldOptionsView {
             .id(LOCK_DIALOG_ID)
             .icon(IconId.LOCK)
             .body(body)
-            .secondaryAction(strings.lockDifficultyDialogCancel(), null)
-            .criticalAction(strings.lockDifficultyDialogConfirm(), state::confirmLockDifficulty);
+            .criticalAction(strings.lockDifficultyDialogConfirm(), state::confirmLockDifficulty)
+            .secondaryAction(strings.lockDifficultyDialogCancel(), null);
 
         dialog.openOn(uiRoot, LOCK_DIALOG_ID, true, null);
     }
@@ -597,7 +641,7 @@ public final class WorldOptionsView {
             }
             if (theme.acrylicBlurRadius() > 0f) {
                 canvas.shadow(r, radius, 14f, 0f, 0f, 5f, ColorUtil.withAlpha(theme.shadow(), 0.45f), false, false);
-                int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.84f : 0.78f);
+                int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.88f : 0.78f);
                 canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
                 int border = ColorUtil.withAlpha(theme.edge(), 0.78f);
                 canvas.surface(r, radius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);

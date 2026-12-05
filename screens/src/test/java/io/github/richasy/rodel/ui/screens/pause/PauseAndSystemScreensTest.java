@@ -16,10 +16,12 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.AbstractButtonNode;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.Checkbox;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
 import io.github.richasy.rodel.ui.core.widget.Slider;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.pause.PauseScreenState.BadgeKind;
 import io.github.richasy.rodel.ui.screens.pause.PauseScreenState.IdentityBadge;
 import io.github.richasy.rodel.ui.screens.pause.WorldOptionsState.DifficultyOption;
@@ -29,13 +31,22 @@ import io.github.richasy.rodel.ui.screens.system.ConfirmDialogState;
 import io.github.richasy.rodel.ui.screens.system.ConfirmDialogView;
 import io.github.richasy.rodel.ui.screens.system.DisconnectedState;
 import io.github.richasy.rodel.ui.screens.system.DisconnectedView;
+import io.github.richasy.rodel.ui.screens.system.ExternalLinkDialogState;
+import io.github.richasy.rodel.ui.screens.system.ExternalLinkDialogView;
+import io.github.richasy.rodel.ui.screens.system.LevelLoadingState;
+import io.github.richasy.rodel.ui.screens.system.LevelLoadingView;
+import io.github.richasy.rodel.ui.screens.system.LoadingDioramaNode;
+import io.github.richasy.rodel.ui.screens.system.StatusProgressState;
+import io.github.richasy.rodel.ui.screens.system.StatusProgressView;
 import io.github.richasy.rodel.ui.screens.title.ProgressiveAtmosphereNode;
+import io.github.richasy.rodel.ui.screens.worlds.GameRuleEntryModel;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
@@ -250,6 +261,8 @@ final class PauseAndSystemScreensTest {
         WorldOptionsView.playEntrance(root, ui.motion(), true);
         RecordingCanvas canvas = new RecordingCanvas();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        LivingBackdropNode woBackdrop = assertInstanceOf(LivingBackdropNode.class, ui.findById("world-options-backdrop"));
+        assertEquals(LivingBackdropNode.Style.FULLSCREEN_EXPAND, woBackdrop.style());
 
         AbstractButtonNode<?> applyBtn = assertInstanceOf(AbstractButtonNode.class, ui.findById("world-options-apply"));
         TextInput portInput = (TextInput) ui.findById("world-options-port");
@@ -354,12 +367,19 @@ final class PauseAndSystemScreensTest {
 
         RecordingCanvas canvas = new RecordingCanvas();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        LivingBackdropNode confirmBackdrop = assertInstanceOf(LivingBackdropNode.class, ui.findById("confirm-backdrop"));
+        assertEquals(LivingBackdropNode.Style.FULLSCREEN_EXPAND, confirmBackdrop.style());
 
         AbstractButtonNode<?> acceptBtn = assertInstanceOf(AbstractButtonNode.class, ui.findById("confirm-accept"));
         BevelButton cancelBtn = (BevelButton) ui.findById("confirm-cancel");
         assertNotNull(acceptBtn);
         assertNotNull(cancelBtn);
         assertNotNull(ui.findById("confirm-warning"));
+        // Footer buttons must evenly divide full width with Cancel always on the right.
+        assertEquals(acceptBtn.bounds().width(), cancelBtn.bounds().width(), 1.5f,
+            "ConfirmDialog footer buttons must evenly divide footer width");
+        assertTrue(acceptBtn.bounds().right() < cancelBtn.bounds().x(),
+            "ConfirmDialog Cancel button must always sit on the right");
 
         // While delayed, buttons and shortcuts are gated
         assertFalse(acceptBtn.isEnabled());
@@ -440,6 +460,8 @@ final class PauseAndSystemScreensTest {
 
         RecordingCanvas canvas = new RecordingCanvas();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        LivingBackdropNode discBackdrop = assertInstanceOf(LivingBackdropNode.class, ui.findById("disconnected-backdrop"));
+        assertEquals(LivingBackdropNode.Style.FULLSCREEN_EXPAND, discBackdrop.style());
 
         BevelButton copyBtn = (BevelButton) ui.findById("disconnected-copy");
         assertNotNull(copyBtn);
@@ -458,6 +480,456 @@ final class PauseAndSystemScreensTest {
 
         clickCenter(ui, ui.findById("disconnected-back"));
         assertEquals(1, backClicks.get());
+    }
+
+    // =========================================================================
+    // 5. Batch 1 — Safety, External Links, Death, Live Game Rules, Restrictions & Status/Loading
+    // =========================================================================
+
+    @Test
+    void confirmDialogSupportsEyebrowAndOptInCheckboxForSafetyScreen() {
+        AtomicInteger confirms = new AtomicInteger();
+        AtomicInteger cancels = new AtomicInteger();
+
+        ConfirmDialogState state = new ConfirmDialogState(
+            IconId.SHIELD,
+            "Online Safety",
+            "Caution: Third-Party Online Play",
+            "Online play is offered by third-party servers.",
+            ConfirmDialogState.NoticeTone.WARNING,
+            null,
+            null,
+            "Do not show this screen again",
+            false,
+            "Proceed",
+            "Back",
+            false,
+            true,
+            0,
+            confirms::incrementAndGet,
+            cancels::incrementAndGet
+        );
+
+        Box root = ConfirmDialogView.compose(state, 1280f, 720f);
+        UiRoot ui = new UiRoot(root);
+        ui.setTheme(RodelThemes.LIGHT);
+        ConfirmDialogView.registerShortcuts(ui, state);
+        ConfirmDialogView.playEntrance(root, ui.motion(), true, false);
+        ui.render(new RecordingCanvas(), 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        assertNotNull(ui.findById("confirm-eyebrow"));
+        Checkbox checkbox = assertInstanceOf(Checkbox.class, ui.findById("confirm-checkbox"));
+        assertFalse(state.isCheckboxChecked());
+        clickCenter(ui, checkbox);
+        assertTrue(state.isCheckboxChecked());
+
+        clickCenter(ui, ui.findById("confirm-accept"));
+        assertEquals(1, confirms.get());
+        clickCenter(ui, ui.findById("confirm-cancel"));
+        assertEquals(1, cancels.get());
+    }
+
+    @Test
+    void externalLinkDialogCopiesWithoutClosingAndDividesFooterEvenly() {
+        AtomicReference<String> clipboard = new AtomicReference<>("");
+        AtomicInteger openClicks = new AtomicInteger();
+        AtomicInteger cancelClicks = new AtomicInteger();
+
+        ExternalLinkDialogState state = new ExternalLinkDialogState(
+            ExternalLinkDialogState.Tone.UNTRUSTED,
+            IconId.WARNING,
+            "Untrusted Link",
+            "Are you sure you want to open the following website?",
+            null,
+            "https://example.invalid/very/long/path?token=abcdef",
+            "Verify Destination",
+            "Never open links from people that you don't trust!",
+            "Yes",
+            "Copy Link",
+            "Copied",
+            "No",
+            true,
+            openClicks::incrementAndGet,
+            cancelClicks::incrementAndGet,
+            null
+        );
+
+        Box root = ExternalLinkDialogView.compose(state, 1280f, 720f);
+        UiRoot ui = new UiRoot(root);
+        ui.setPlatformServices(new PlatformServices() {
+            @Override
+            public String getClipboard() {
+                return clipboard.get();
+            }
+
+            @Override
+            public void setClipboard(String text) {
+                clipboard.set(text);
+            }
+
+            @Override
+            public void setCursor(CursorShape shape) {}
+
+            @Override
+            public void updateTextInput(boolean active, @Nullable Rect logicalBounds) {}
+        });
+        ui.setTheme(RodelThemes.DARK);
+        ExternalLinkDialogView.registerShortcuts(ui, state);
+        ExternalLinkDialogView.playEntrance(root, ui.motion(), true, true);
+        ui.render(new RecordingCanvas(), 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        AbstractButtonNode<?> openBtn = assertInstanceOf(AbstractButtonNode.class, ui.findById("external-link-open"));
+        BevelButton cancelBtn = assertInstanceOf(BevelButton.class, ui.findById("external-link-cancel"));
+        BevelButton copyBtn = assertInstanceOf(BevelButton.class, ui.findById("external-link-copy"));
+        assertEquals(openBtn.bounds().width(), cancelBtn.bounds().width(), 1.5f);
+        assertTrue(openBtn.bounds().right() < cancelBtn.bounds().x());
+        assertNotNull(ui.findById("external-link-notice"));
+
+        ui.keyDown(KeyCode.ENTER, 0);
+        assertEquals(1, openClicks.get());
+
+        clickCenter(ui, copyBtn);
+        assertEquals("https://example.invalid/very/long/path?token=abcdef", clipboard.get());
+        assertEquals("Copied", copyBtn.label());
+        assertEquals(0, cancelClicks.get(), "Copying a link must keep the confirmation dialog open");
+
+        ui.keyDown(KeyCode.ESCAPE, 0);
+        assertEquals(1, cancelClicks.get());
+    }
+
+    @Test
+    void deathScreenHonorsLockoutInlineConfirmModalAndThemes() {
+        AtomicInteger respawns = new AtomicInteger();
+        AtomicInteger exitRequests = new AtomicInteger();
+        AtomicInteger confirmedExits = new AtomicInteger();
+        AtomicInteger confirmRespawns = new AtomicInteger();
+        AtomicInteger linkClicks = new AtomicInteger();
+
+        DeathScreenState state = new DeathScreenState(
+            false,
+            "Eliminated",
+            "You Died!",
+            "Steve fell from a high place",
+            "Open Link",
+            "Score",
+            "1420",
+            "Respawn",
+            "Title Screen",
+            true,
+            "Draft Report",
+            "Are you sure you want to quit?",
+            "Return to title or respawn.",
+            "Title Screen",
+            "Respawn",
+            2,
+            respawns::incrementAndGet,
+            exitRequests::incrementAndGet,
+            confirmedExits::incrementAndGet,
+            confirmRespawns::incrementAndGet,
+            linkClicks::incrementAndGet
+        );
+
+        for (UiTheme theme : List.of(RodelThemes.DARK, RodelThemes.LIGHT, RodelThemes.HIGH_CONTRAST)) {
+            Box root = DeathScreenView.compose(state, 1280f, 720f);
+            UiRoot ui = new UiRoot(root);
+            ui.setTheme(theme);
+            DeathScreenView.playEntrance(root, ui.motion(), true);
+            ui.render(new RecordingCanvas(), 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertNotNull(ui.findById("death-panel"));
+            assertNotNull(ui.findById("death-draft-report-badge"));
+        }
+
+        Box root = DeathScreenView.compose(state, 1280f, 720f);
+        UiRoot ui = new UiRoot(root);
+        ui.setTheme(RodelThemes.DARK);
+        DeathScreenView.playEntrance(root, ui.motion(), true);
+        ui.render(new RecordingCanvas(), 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        AbstractButtonNode<?> respawnBtn = assertInstanceOf(AbstractButtonNode.class, ui.findById("death-respawn"));
+        BevelButton titleBtn = assertInstanceOf(BevelButton.class, ui.findById("death-title-btn"));
+        assertFalse(respawnBtn.isEnabled());
+        assertFalse(titleBtn.isEnabled());
+        assertTrue(
+            respawnBtn.bounds().right() < titleBtn.bounds().x(),
+            "DeathScreen buttons must be arranged side-by-side horizontally, not stacked"
+        );
+        assertEquals(respawnBtn.bounds().y(), titleBtn.bounds().y(), 0.5f, "DeathScreen buttons must share baseline y");
+        assertEquals(respawnBtn.bounds().height(), titleBtn.bounds().height(), 0.5f, "DeathScreen buttons must have equal height");
+        assertEquals(respawnBtn.bounds().width(), titleBtn.bounds().width(), 1.0f, "DeathScreen buttons must have equal width");
+
+        clickCenter(ui, ui.findById("death-cause-link"));
+        assertEquals(1, linkClicks.get());
+
+        state.tickDelay();
+        assertFalse(respawnBtn.isEnabled());
+        state.tickDelay();
+        assertTrue(respawnBtn.isEnabled());
+        assertTrue(titleBtn.isEnabled());
+
+        // Inline delayed quit confirm modal
+        DeathScreenView.openQuitConfirmModal(ui, state, 2);
+        assertTrue(ui.overlays().isOpen(DeathScreenView.QUIT_CONFIRM_OVERLAY_ID));
+        ui.render(new RecordingCanvas(), 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertFalse(state.isConfirmActionsEnabled());
+        state.tickDelay();
+        state.tickDelay();
+        assertTrue(state.isConfirmActionsEnabled());
+        state.invokeConfirmedExitToTitle();
+        assertEquals(1, confirmedExits.get());
+        ui.overlays().dismiss(DeathScreenView.QUIT_CONFIRM_OVERLAY_ID);
+
+        // Clicking Respawn disables the button immediately to avoid duplicate packets
+        clickCenter(ui, respawnBtn);
+        assertEquals(1, respawns.get());
+        assertFalse(respawnBtn.isEnabled());
+    }
+
+    @Test
+    void inWorldGameRulesSupportsAsyncLoadValidationDirtyTrackingAndDiscardPrompt() {
+        AtomicBoolean keepInv = new AtomicBoolean(false);
+        AtomicReference<String> tickSpeed = new AtomicReference<>("3");
+        AtomicInteger applied = new AtomicInteger();
+        AtomicInteger discarded = new AtomicInteger();
+
+        GameRuleEntryModel boolRule = GameRuleEntryModel.boolRule(
+            "keepInventory", "player", "Player", "Keep inventory after death", null, false, false,
+            keepInv::get, keepInv::set, () -> !keepInv.get(), () -> keepInv.set(false), "keepInventory"
+        );
+        GameRuleEntryModel intRule = GameRuleEntryModel.intRule(
+            "randomTickSpeed", "updates", "World updates", "Random tick speed", null, false, 3,
+            tickSpeed::get,
+            s -> s.matches("\\d+") ? null : "Invalid integer",
+            tickSpeed::set,
+            () -> "3".equals(tickSpeed.get()),
+            () -> tickSpeed.set("3"),
+            "randomTickSpeed"
+        );
+
+        InWorldGameRulesState state = new InWorldGameRulesState(
+            true,
+            List.of(),
+            () -> (keepInv.get() ? 1 : 0) + ("3".equals(tickSpeed.get()) ? 0 : 1),
+            () -> keepInv.get() || !"3".equals(tickSpeed.get()),
+            applied::incrementAndGet,
+            discarded::incrementAndGet,
+            () -> {
+                keepInv.set(false);
+                tickSpeed.set("3");
+            },
+            InWorldGameRulesStrings.englishDefaults()
+        );
+
+        // Loading phase disables Done while keeping Cancel usable
+        Box loadingRoot = InWorldGameRulesView.compose(state, 1280f, 720f);
+        UiRoot ui = new UiRoot(loadingRoot);
+        ui.setTheme(RodelThemes.DARK);
+        ui.render(new RecordingCanvas(), 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(ui.findById("gamerules-loading-card").isVisible());
+        assertFalse(assertInstanceOf(AbstractButtonNode.class, ui.findById("gamerules-done")).isEnabled());
+
+        // Server response loads live rules
+        state.setRulesLoaded(List.of(boolRule, intRule));
+        Box loadedRoot = InWorldGameRulesView.compose(state, 1280f, 720f);
+        ui.setRoot(loadedRoot);
+        RecordingCanvas loadedCanvas = new RecordingCanvas();
+        ui.render(loadedCanvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        assertFalse(ui.findById("gamerules-loading-card").isVisible());
+        UiNode<?> catCombo = ui.findById("gamerules-category-combo");
+        UiNode<?> searchInput = ui.findById("gamerules-search");
+        UiNode<?> revertAllBtn = ui.findById("gamerules-revert-all");
+        assertEquals(catCombo.bounds().height(), searchInput.bounds().height(), 0.5f, "ComboBox and SearchBox must share exact height");
+        assertEquals(searchInput.bounds().height(), revertAllBtn.bounds().height(), 0.5f, "SearchBox and Reset button must share exact height");
+        assertEquals(catCombo.bounds().y(), searchInput.bounds().y(), 0.5f, "Toolbar controls must align on y");
+        assertEquals(searchInput.bounds().y(), revertAllBtn.bounds().y(), 0.5f, "Toolbar controls must align on y");
+        assertTrue(
+            loadedCanvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Acrylic ac && ac.bounds().equals(catCombo.bounds())
+            ),
+            "Frosted category ComboBox must emit Acrylic matching frosted SearchBox"
+        );
+        AbstractButtonNode<?> doneBtn = assertInstanceOf(AbstractButtonNode.class, ui.findById("gamerules-done"));
+        assertTrue(doneBtn.isEnabled());
+
+        // Invalid int disables Done
+        state.setRuleInvalid("randomTickSpeed", true);
+        assertFalse(doneBtn.isEnabled());
+        state.setRuleInvalid("randomTickSpeed", false);
+        assertTrue(doneBtn.isEnabled());
+
+        // Pending change triggers inline discard modal on Cancel
+        keepInv.set(true);
+        state.syncView();
+        state.invokeCancelOrBack();
+        assertTrue(ui.overlays().isOpen(InWorldGameRulesView.DISCARD_DIALOG_ID));
+        assertEquals(0, discarded.get());
+        ui.overlays().dismiss(InWorldGameRulesView.DISCARD_DIALOG_ID);
+
+        clickCenter(ui, doneBtn);
+        assertEquals(1, applied.get());
+    }
+
+    @Test
+    void restrictionsViewRendersBothClearAndRestrictedStatesCleanly() {
+        AtomicInteger actionClicks = new AtomicInteger();
+        AtomicInteger closeClicks = new AtomicInteger();
+
+        RestrictionsState clearState = new RestrictionsState(
+            List.of(),
+            List.of(
+                new RestrictionsState.PermissionEntry("send_messages", "You can send chat messages", true),
+                new RestrictionsState.PermissionEntry("send_commands", "You can send commands", true)
+            ),
+            closeClicks::incrementAndGet,
+            RestrictionsStrings.englishDefaults()
+        );
+        Box clearRoot = RestrictionsView.compose(clearState, 1280f, 720f);
+        UiRoot ui = new UiRoot(clearRoot);
+        ui.setTheme(RodelThemes.LIGHT);
+        ui.render(new RecordingCanvas(), 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertNotNull(ui.findById("restrictions-clear-bar"));
+        assertNull(ui.findById("restrictions-active-group"));
+
+        RestrictionsState restrictedState = new RestrictionsState(
+            List.of(new RestrictionsState.RestrictionEntry(
+                "chat_disabled",
+                "Chat is restricted in client settings.",
+                "Go to Chat Settings",
+                actionClicks::incrementAndGet
+            )),
+            List.of(
+                new RestrictionsState.PermissionEntry("send_messages", "You can't send chat messages", false)
+            ),
+            closeClicks::incrementAndGet,
+            RestrictionsStrings.englishDefaults()
+        );
+        Box restrictedRoot = RestrictionsView.compose(restrictedState, 1280f, 720f);
+        ui.setRoot(restrictedRoot);
+        ui.setTheme(RodelThemes.DARK);
+        RecordingCanvas restrictedCanvas = new RecordingCanvas();
+        ui.render(restrictedCanvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        UiNode<?> permsGroup = ui.findById("restrictions-permissions-group");
+        assertNotNull(permsGroup);
+        Rect cardRect = permsGroup.bounds();
+        boolean edgeToEdgeDivider = restrictedCanvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Surface s
+                && Math.abs(s.bounds().height() - 1f) < 0.1f
+                && Math.abs(s.bounds().x() - (cardRect.x() + 1f)) < 0.5f
+                && Math.abs(s.bounds().width() - (cardRect.width() - 2f)) < 0.5f
+        );
+        assertTrue(edgeToEdgeDivider, "SettingGroupCard dividers must span border-to-border cleanly");
+
+        clickCenter(ui, ui.findById("restriction-action-chat_disabled"));
+        assertEquals(1, actionClicks.get());
+        assertNotNull(ui.findById("restrictions-status-badge"));
+        clickCenter(ui, ui.findById("restrictions-back"));
+        assertEquals(1, closeClicks.get());
+    }
+
+    @Test
+    void statusProgressAndLevelLoadingViewsRenderAcrossModesAndThemes() {
+        AtomicInteger cancelClicks = new AtomicInteger();
+        StatusProgressState statusState = new StatusProgressState(
+            IconId.SERVER,
+            "Multiplayer Connection",
+            "Connecting to the server",
+            null,
+            null,
+            StatusProgressState.Mode.INDETERMINATE,
+            0f,
+            true,
+            "Cancel",
+            true,
+            null,
+            true,
+            cancelClicks::incrementAndGet
+        );
+
+        Box statusRoot = StatusProgressView.compose(statusState, 1280f, 720f);
+        UiRoot ui = new UiRoot(statusRoot);
+        ui.setTheme(RodelThemes.DARK);
+        StatusProgressView.registerShortcuts(ui, statusState);
+        ui.render(new RecordingCanvas(), 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        statusState.updateStatus("Loading", "Preparing chunks", StatusProgressState.Mode.DETERMINATE, 0.65f);
+        ui.render(new RecordingCanvas(), 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(ui.findById("status-progress-percent").isVisible());
+        clickCenter(ui, ui.findById("status-progress-action"));
+        assertEquals(1, cancelClicks.get());
+
+        // Level loading with live chunk grid across Dark, Light, and High-Contrast
+        LevelLoadingState loadingState = new LevelLoadingState(
+            LevelLoadingState.DimensionStyle.STANDARD,
+            "World Loading",
+            "Loading terrain",
+            "Preparing spawn chunks",
+            true,
+            0.42f
+        );
+        byte[] stages = new byte[25];
+        for (int i = 0; i < stages.length; i++) {
+            stages[i] = (byte) (i % 11);
+        }
+        loadingState.updateFrame(
+            LevelLoadingState.DimensionStyle.STANDARD,
+            "World Loading",
+            "Preparing spawn chunks",
+            true,
+            0.42f,
+            new LevelLoadingState.ChunkGridSnapshot(5, stages, true)
+        );
+        for (UiTheme theme : List.of(RodelThemes.DARK, RodelThemes.LIGHT, RodelThemes.HIGH_CONTRAST)) {
+            Box loadRoot = LevelLoadingView.compose(loadingState, 1280f, 720f);
+            UiRoot loadUi = new UiRoot(loadRoot);
+            loadUi.setTheme(theme);
+            LevelLoadingView.playEntrance(loadRoot, loadUi.motion(), true, true);
+            RecordingCanvas loadCanvas = new RecordingCanvas();
+            loadUi.render(loadCanvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertNull(loadUi.findById("level-loading-panel"), "LevelLoadingView must be frameless without an outer dialog shell");
+            UiNode<?> diorama = loadUi.findById("level-loading-diorama");
+            assertNotNull(diorama);
+            assertTrue(diorama.isVisible());
+            assertTrue(loadUi.findById("level-loading-backdrop").isVisible());
+            assertEquals(
+                640f,
+                diorama.bounds().x() + diorama.bounds().width() * 0.5f,
+                1.5f,
+                "3D loading diorama must be horizontally centered"
+            );
+            assertTrue(
+                loadCanvas.commands().stream().anyMatch(
+                    cmd -> cmd instanceof DrawCommand.Custom custom
+                        && LoadingDioramaNode.EFFECT_ID.equals(custom.effectId())
+                        && custom.payload() instanceof LoadingDioramaNode.Payload
+                ),
+                "LevelLoadingView must emit 3D progressive loading diorama custom effect"
+            );
+        }
+
+        // Portal transit hides LivingBackdropNode so Mojang's Nether/End portal shader shines through
+        loadingState.updateFrame(
+            LevelLoadingState.DimensionStyle.END_PORTAL,
+            "End Transit",
+            "Synchronizing world state",
+            false,
+            0f,
+            null
+        );
+        Box portalRoot = LevelLoadingView.compose(loadingState, 1280f, 720f);
+        UiRoot portalUi = new UiRoot(portalRoot);
+        portalUi.setTheme(RodelThemes.DARK);
+        RecordingCanvas portalCanvas = new RecordingCanvas();
+        portalUi.render(portalCanvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertFalse(portalUi.findById("level-loading-backdrop").isVisible());
+        assertTrue(portalUi.findById("level-loading-diorama").isVisible());
+        assertTrue(
+            portalCanvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Custom custom
+                    && custom.payload() instanceof LoadingDioramaNode.Payload p
+                    && p.style() == LevelLoadingState.DimensionStyle.END_PORTAL
+            ),
+            "Portal transit must switch 3D diorama style to END_PORTAL"
+        );
     }
 
     private static PauseScreenState samplePauseState(

@@ -12,12 +12,12 @@ public record WorldHubStrings(
     String backLabel,
     String searchPlaceholder,
     String clearSearchLabel,
-    String refreshTooltip,
     String createNewWorldLabel,
-    String themeToLightTooltip,
-    String themeToDarkTooltip,
+    String quickPlayTooltip,
+    String manageWorldTooltip,
     String worldCountFormat,
     String filteredCountFormat,
+    String otherWorldsFormat,
     Map<WorldSortMode, String> sortLabels,
     Map<WorldFilterMode, String> filterLabels,
     String loadingLabel,
@@ -27,14 +27,9 @@ public record WorldHubStrings(
     String emptyNoWorldsDescription,
     String emptyNoMatchesTitle,
     String emptyNoMatchesDescription,
-    String noSelectionTitle,
-    String noSelectionDescription,
     String folderPathFormat,
-    String detailsSectionTitle,
     String lastPlayedLabel,
     String neverPlayedLabel,
-    String versionLabel,
-    String gameModeLabel,
     String commandsBadge,
     String experimentalBadge,
     String lockedBadge,
@@ -88,6 +83,10 @@ public record WorldHubStrings(
         return String.format(filteredCountFormat, shown, total);
     }
 
+    public String formatOtherWorlds(int count) {
+        return String.format(otherWorldsFormat, count);
+    }
+
     public String formatFolderPath(String levelId) {
         return String.format(folderPathFormat, levelId);
     }
@@ -125,12 +124,12 @@ public record WorldHubStrings(
             "Back",
             "Search worlds…",
             "Clear Search",
-            "Refresh world list",
             "Create New World",
-            "Switch to light theme",
-            "Switch to dark theme",
+            "Play Now",
+            "Manage world",
             "%d worlds",
             "Showing %d of %d",
+            "Other Worlds · %d",
             sorts,
             filters,
             "Loading saved worlds…",
@@ -140,14 +139,9 @@ public record WorldHubStrings(
             "Create your first Minecraft world to begin building and exploring.",
             "No Matching Worlds",
             "Try adjusting your search keywords or switching the game mode filter.",
-            "Select a World",
-            "Choose a world from the list to inspect details, launch, or manage backups.",
             "saves/%s",
-            "World Information",
             "Last Played",
             "Not played yet",
-            "Version",
-            "Game Mode",
             "Commands",
             "Experimental",
             "Locked",
@@ -166,7 +160,7 @@ public record WorldHubStrings(
             "Backup",
             "Open Folder",
             "Recreate",
-            "More Edit Options…",
+            "More Edit Options",
             "Delete World",
             "Rename World",
             "Update the display name shown for this world save",

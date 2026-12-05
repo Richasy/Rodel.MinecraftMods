@@ -10,6 +10,7 @@ import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.StylizedBackdropRenderer;
 import io.github.richasy.rodel.ui.mc.render.TitleEffectsRegistrar;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.worlds.CreateWorldSection;
 import io.github.richasy.rodel.ui.screens.worlds.CreateWorldState;
 import io.github.richasy.rodel.ui.screens.worlds.CreateWorldStrings;
@@ -27,6 +28,7 @@ import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.tabs.Tab;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldCallback;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.PresetEditor;
@@ -73,11 +75,14 @@ import java.util.Set;
  */
 public final class RodelCreateWorldScreen extends CreateWorldScreen {
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI");
+    private static boolean pendingPreserveFullscreenBlur;
 
     private final RodelScreenHost host = new RodelScreenHost();
     private final Map<String, WorldCreationUiState.WorldTypeEntry> worldTypesById = new LinkedHashMap<>();
     private final List<ModOptionEntryModel> harvestedModOptions = new ArrayList<>();
 
+    private final Screen originScreen;
+    private final boolean preserveBackdropCurtain;
     private CreateWorldState state;
     private boolean shadowTabsHarvested;
     private boolean syncingFromUiState;
@@ -89,9 +94,22 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
         WorldCreationContext settings,
         Optional<ResourceKey<WorldPreset>> preset,
         OptionalLong seed,
-        CreateWorldCallback createWorldCallback
+        CreateWorldCallback createWorldCallback,
+        Screen originScreen,
+        boolean preserveBackdropCurtain
     ) {
         super(minecraft, onClose, settings, preset, seed, createWorldCallback);
+        this.originScreen = originScreen;
+        this.preserveBackdropCurtain = preserveBackdropCurtain;
+    }
+
+    /**
+     * Marks the upcoming Create World open as originating from an already full-screen blurred
+     * workbench (such as {@link RodelSelectWorldScreen}) so the progressive blur curtain stays
+     * continuously expanded with zero unblur-reblur flash.
+     */
+    public static void preserveFullscreenBlurOnNextOpen() {
+        pendingPreserveFullscreenBlur = true;
     }
 
     /**
@@ -117,13 +135,19 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
             ? OptionalLong.empty()
             : WorldOptions.parseSeed(src.getSeed());
 
+        Screen previousScreen = minecraft != null ? minecraft.gui.screen() : null;
+        boolean preserveBlur = pendingPreserveFullscreenBlur || previousScreen instanceof RodelSelectWorldScreen;
+        pendingPreserveFullscreenBlur = false;
+
         RodelCreateWorldScreen screen = new RodelCreateWorldScreen(
             minecraft,
             vanilla.onClose,
             src.getSettings(),
             presetKey,
             initialSeed,
-            vanilla.createWorldCallback
+            vanilla.createWorldCallback,
+            previousScreen,
+            preserveBlur
         );
         screen.recreated = vanilla.recreated;
         screen.tempDataPackDir = vanilla.tempDataPackDir;
@@ -220,7 +244,7 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
         host.attachTree(tree, host.resolveTheme(minecraft, currentTheme), w, h);
         if (!playedEntrance) {
             playedEntrance = true;
-            CreateWorldView.playEntrance(tree, host.uiRoot().motion(), isHighContrast());
+            CreateWorldView.playEntrance(tree, host.uiRoot().motion(), isHighContrast(), preserveBackdropCurtain);
         }
     }
 
@@ -498,6 +522,19 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
     public void removed() {
         host.onRemoved(minecraft);
         super.removed();
+    }
+
+    @Override
+    public void onClose() {
+        float curtain = host.uiRoot().findById("create-world-backdrop") instanceof LivingBackdropNode backdrop
+            ? backdrop.curtainProgress()
+            : 1f;
+        if (originScreen instanceof RodelTitleScreen titleScreen) {
+            titleScreen.prepareReturnFromFullscreenBlur(curtain);
+        } else if (originScreen instanceof RodelPauseScreen pauseScreen) {
+            pauseScreen.prepareReturnFromFullscreenBlur(curtain);
+        }
+        super.onClose();
     }
 
     @Override

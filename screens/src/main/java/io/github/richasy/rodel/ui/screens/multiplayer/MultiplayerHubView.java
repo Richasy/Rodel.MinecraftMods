@@ -57,13 +57,23 @@ public final class MultiplayerHubView {
      * Plays the 3-layer staggered workbench entrance choreography on initial screen open.
      */
     public static void playEntrance(Box root, MotionController motion, boolean instant) {
-        ScreenMotion.playBackdropCurtain(root.findById("mp-backdrop"), instant);
+        playEntrance(root, motion, instant, false);
+    }
+
+    public static void playEntrance(
+        Box root,
+        MotionController motion,
+        boolean instant,
+        boolean preserveBackdropCurtain
+    ) {
+        boolean snap = instant || motion.isReducedMotion();
+        ScreenMotion.playBackdropCurtain(root.findById("mp-backdrop"), snap || preserveBackdropCurtain);
         ScreenMotion.playWorkbenchEntrance(
             motion,
             root.findById("mp-header"),
             root.findById("mp-list-pane"),
             root.findById("mp-inspector-pane"),
-            instant
+            snap
         );
     }
 
@@ -103,13 +113,14 @@ public final class MultiplayerHubView {
     }
 
     public static Box compose(MultiplayerHubState state, float logicalWidth, float logicalHeight) {
-        boolean compact = logicalWidth < 960f;
-        float outerPadX = compact ? 16f : 28f;
-        float outerPadBottom = compact ? 16f : 26f;
+        boolean ultraNarrow = EditorialHeader.isUltraNarrow(logicalWidth);
+        boolean compact = EditorialHeader.isCompact(logicalWidth, logicalHeight);
+        float outerPadX = EditorialHeader.pageSideInset(compact, ultraNarrow);
+        float outerPadBottom = EditorialHeader.pageBottomInset(compact, ultraNarrow);
         float paneGap = compact ? 14f : 20f;
         MultiplayerStrings strings = state.strings();
 
-        LivingBackdropNode backdrop = LivingBackdropNode.cinematicStage()
+        LivingBackdropNode backdrop = LivingBackdropNode.fullscreenExpand()
             .id("mp-backdrop");
 
         Box root = Ui.column()
@@ -128,7 +139,7 @@ public final class MultiplayerHubView {
             IconId.SERVER,
             strings.emptyServersTitle(),
             strings.emptyServersDescription()
-        ).id("mp-empty-state");
+        ).id("mp-empty-state").framed(false);
         listEmpty.visible(false);
 
         Box listWrapper = Ui.column()
@@ -158,6 +169,7 @@ public final class MultiplayerHubView {
             strings.selectServerDescription()
         )
             .id("mp-inspector-empty")
+            .framed(false)
             .grow(1f);
 
         ImageView inspectorIcon = Ui.image(null)
@@ -436,8 +448,7 @@ public final class MultiplayerHubView {
             .id("mp-header")
             .titleId("mp-title")
             .eyebrow("MULTIPLAYER")
-            .compact(compact)
-            .horizontalPadding(outerPadX)
+            .viewport(logicalWidth, logicalHeight)
             .backButton("mp-back", strings.backLabel(), state::invokeBack)
             .rightContent(searchBox, refreshBtn, directConnectBtn, addServerBtn)
             .build();
@@ -727,8 +738,8 @@ public final class MultiplayerHubView {
             );
 
         dialog.body(body)
-            .secondaryAction(strings.cancelLabel(), null)
-            .primaryAction(strings.connectActionLabel(), submit, false);
+            .primaryAction(strings.connectActionLabel(), submit, false)
+            .secondaryAction(strings.cancelLabel(), null);
 
         dialog.openOn(uiRoot, "mp-modal-direct-connect", true, null);
         uiRoot.focus(ipInput);
@@ -800,8 +811,8 @@ public final class MultiplayerHubView {
             );
 
         dialog.body(body)
-            .secondaryAction(strings.cancelLabel(), null)
-            .primaryAction(strings.addServerLabel(), submit, false);
+            .primaryAction(strings.addServerLabel(), submit, false)
+            .secondaryAction(strings.cancelLabel(), null);
 
         dialog.openOn(uiRoot, "mp-modal-add-server", true, null);
         uiRoot.focus(ipInput);
@@ -872,8 +883,8 @@ public final class MultiplayerHubView {
             );
 
         dialog.body(body)
-            .secondaryAction(strings.cancelLabel(), null)
-            .primaryAction(strings.saveLabel(), submit, false);
+            .primaryAction(strings.saveLabel(), submit, false)
+            .secondaryAction(strings.cancelLabel(), null);
 
         dialog.openOn(uiRoot, "mp-modal-edit-server", true, null);
         uiRoot.focus(nameInput);
@@ -896,8 +907,8 @@ public final class MultiplayerHubView {
                     .fontSize(13.5f)
                     .widthPercent(1f)
             )
-            .secondaryAction(strings.cancelLabel(), null)
-            .criticalAction(strings.removeLabel(), () -> state.invokeDeleteServer(server.id()));
+            .criticalAction(strings.removeLabel(), () -> state.invokeDeleteServer(server.id()))
+            .secondaryAction(strings.cancelLabel(), null);
 
         dialog.openOn(uiRoot, "mp-modal-delete-server", true, null);
     }
@@ -1088,7 +1099,7 @@ public final class MultiplayerHubView {
                 .fallbackIcon(initialModel.lan() ? IconId.WIFI : IconId.SERVER);
 
             this.nameLabel = Ui.label("")
-                .fontRole(FontRole.UI_BOLD)
+                .fontRole(FontRole.UI_SEMIBOLD)
                 .fontSize(14.5f)
                 .widthPercent(1f)
                 .color(t -> selected && t.isHighContrast() ? t.selectionInk() : t.ink());

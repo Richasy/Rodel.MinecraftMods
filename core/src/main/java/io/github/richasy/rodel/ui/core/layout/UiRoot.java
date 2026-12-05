@@ -700,6 +700,15 @@ public final class UiRoot {
                 pressedNode.setPressed(true);
                 return true;
             }
+            if (button == 1) {
+                UiNode<?> ancestor = hoveredNode.parent();
+                while (ancestor != null) {
+                    if (ancestor.onPointerDown(x, y, button)) {
+                        return true;
+                    }
+                    ancestor = ancestor.parent();
+                }
+            }
         } else if (focusedNode != null) {
             focus(null);
         }

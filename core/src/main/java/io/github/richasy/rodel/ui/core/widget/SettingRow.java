@@ -225,10 +225,10 @@ public final class SettingRow extends UiNode<SettingRow> {
                 border = ColorUtil.withAlpha(theme.primary(), theme.isLight() ? 0.45f : 0.48f);
             } else {
                 int restFill = theme.isLight()
-                    ? ColorUtil.withAlpha(theme.surface(), 0.52f)
+                    ? ColorUtil.withAlpha(theme.surface(), 0.74f)
                     : ColorUtil.withAlpha(theme.surface(), 0.38f);
                 int hoverFill = theme.isLight()
-                    ? ColorUtil.withAlpha(theme.surfaceTopSheen(), 0.78f)
+                    ? ColorUtil.withAlpha(theme.surfaceTopSheen(), 0.90f)
                     : ColorUtil.withAlpha(theme.surfaceHover(), 0.54f);
                 fill = ColorUtil.lerp(restFill, hoverFill, hT);
                 int restBorder = ColorUtil.withAlpha(theme.edge(), theme.isLight() ? 0.22f : 0.20f);

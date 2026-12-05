@@ -75,6 +75,8 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
     private String searchPlaceholder = "Filter options…";
     private boolean searchable;
     private boolean enabled = true;
+    private boolean frosted;
+    private boolean borderless;
     private float maxPopupHeight = 280f;
     private float fontSize = 13.5f;
     private float iconSize = 15.5f;
@@ -131,6 +133,40 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
 
     public ComboBox<T> searchPlaceholder(@Nullable String searchPlaceholder) {
         this.searchPlaceholder = searchPlaceholder != null ? searchPlaceholder : "";
+        return this;
+    }
+
+    public boolean isBorderless() {
+        return borderless;
+    }
+
+    public boolean isFrosted() {
+        return frosted;
+    }
+
+    public ComboBox<T> frosted(boolean frosted) {
+        this.frosted = frosted;
+        return this;
+    }
+
+    public ComboBox<T> fontSize(float fontSize) {
+        this.fontSize = Math.max(10f, fontSize);
+        markLayoutDirty();
+        return this;
+    }
+
+    public ComboBox<T> iconSize(float iconSize) {
+        this.iconSize = Math.max(10f, iconSize);
+        markLayoutDirty();
+        return this;
+    }
+
+    /**
+     * Removes the resting 1px box outline in non-High-Contrast themes so the selector blends cleanly
+     * into open control ribbons and lights up via localized 64px Fluent Reveal on hover.
+     */
+    public ComboBox<T> borderless(boolean borderless) {
+        this.borderless = borderless;
         return this;
     }
 
@@ -396,18 +432,57 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
 
         int bg;
         int border;
+        float borderW;
         if (theme.isHighContrast()) {
             bg = !enabled ? theme.surfaceDisabled() : (isHovered() ? sem.inputSurfaceHover() : sem.inputSurface());
             border = (open || isFocused()) ? theme.focus() : theme.edge();
+            borderW = (open || isFocused()) ? 1.5f : 1f;
         } else if (!enabled) {
             bg = theme.surfaceDisabled();
-            border = sem.inputBorder();
+            border = borderless ? 0 : sem.inputBorder();
+            borderW = borderless ? 0f : 1f;
+        } else if (borderless) {
+            boolean light = theme.isLight();
+            int restFill = ColorUtil.withAlpha(sem.inputSurface(), light ? 0.62f : 0.48f);
+            int hoverFill = ColorUtil.withAlpha(sem.inputSurfaceHover(), light ? 0.78f : 0.62f);
+            int openFill = ColorUtil.withAlpha(sem.inputSurfaceFocus(), light ? 0.88f : 0.74f);
+            bg = open ? openFill : ColorUtil.lerp(restFill, hoverFill, hT);
+            border = (open || isFocused()) ? sem.inputBorderFocus() : 0;
+            borderW = (open || isFocused()) ? 1.25f : 0f;
         } else {
             bg = open ? sem.inputSurfaceFocus() : ColorUtil.lerp(sem.inputSurface(), sem.inputSurfaceHover(), hT);
             border = (open || isFocused()) ? sem.inputBorderFocus() : ColorUtil.lerp(sem.inputBorder(), theme.edge(), hT);
+            borderW = (open || isFocused()) ? 1.5f : 1f;
         }
 
-        canvas.surface(bounds(), radius, bg, bg, (open || isFocused()) ? 1.5f : 1f, border, BevelStyle.FLAT, 0, 0, 0);
+        if (frosted && !theme.isHighContrast() && theme.acrylicBlurRadius() > 0f) {
+            int glassTint = borderless
+                ? bg
+                : ColorUtil.withAlpha(bg, theme.isLight() ? 0.80f : 0.72f);
+            canvas.acrylic(bounds(), radius, glassTint, theme.acrylicBlurRadius());
+            if (borderW > 0f && (border >>> 24) > 0) {
+                canvas.surface(bounds(), radius, 0, 0, borderW, border, BevelStyle.FLAT, 0, 0, 0);
+            }
+        } else {
+            canvas.surface(bounds(), radius, bg, bg, borderW, border, BevelStyle.FLAT, 0, 0, 0);
+        }
+
+        if (borderless && enabled && !theme.isHighContrast() && isWithinRevealRange(ctx, 64f)) {
+            boolean light = theme.isLight();
+            int lightBase = light ? theme.primary() : sem.selectionIndicator();
+            canvas.reveal(
+                bounds(),
+                radius,
+                toLocalPointerX(ctx),
+                toLocalPointerY(ctx),
+                64f,
+                104f,
+                1.0f,
+                ColorUtil.withAlpha(lightBase, light ? 0.42f : 0.56f),
+                ColorUtil.withAlpha(lightBase, hT * (light ? 0.045f : 0.075f)),
+                0f
+            );
+        }
 
         float cy = bounds().y() + bounds().height() * 0.5f;
         float cx = bounds().x() + PAD_X;
@@ -632,9 +707,9 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
                 cx += iconSize + 8f;
             }
 
-            float checkReserve = selected ? 24f : 8f;
+            float checkReserve = 10f;
             float availW = Math.max(0f, r.right() - checkReserve - cx);
-            FontRole role = selected ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;
+            FontRole role = FontRole.UI_SEMIBOLD;
             String sub = item.subtitle();
             float lineH = ctx.textMeasurer().lineHeight(role, 13f);
             boolean labelTrunc = ctx.textMeasurer().measureWidth(item.label(), role, 13f) > availW + 0.5f;
@@ -648,12 +723,6 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
                 canvas.text(sub, cx, topY + lineH + 2f, availW, FontRole.UI_REGULAR, 11f, subCol, DrawCommand.TextAlign.LEFT, true);
             } else {
                 canvas.text(item.label(), cx, cy - lineH * 0.5f, availW, role, 13f, ink, DrawCommand.TextAlign.LEFT, true);
-            }
-
-            if (selected) {
-                float ck = 14f;
-                int ckCol = theme.isHighContrast() ? theme.selectionInk() : theme.primary();
-                canvas.icon(IconId.CHECK, r.right() - 10f - ck, cy - ck * 0.5f, ck, ckCol, false);
             }
 
             if (isFocused() && ctx.focusVisible()) {

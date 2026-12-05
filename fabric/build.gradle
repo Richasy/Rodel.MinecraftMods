@@ -62,7 +62,17 @@ fabricApi {
 
 loom.runConfigs.named('clientGameTest') {
     runDirectory = layout.buildDirectory.dir('run/clientGameTest').get().asFile
-    programArgs '--graphicsBackend', 'vulkan', '--vulkanValidation'
+    def backendProp = (System.getProperty('rodel.gametest.backend') ?: 'vulkan').toLowerCase(Locale.ROOT)
+    if (backendProp == 'opengl') {
+        programArgs '--graphicsBackend', 'opengl'
+        vmArg '-Drodel.gametest.backend=opengl'
+    } else {
+        programArgs '--graphicsBackend', 'vulkan', '--vulkanValidation'
+    }
+    def focusProp = System.getProperty('rodel.gametest.focus')
+    if (focusProp != null && !focusProp.isBlank()) {
+        vmArg "-Drodel.gametest.focus=${focusProp}"
+    }
 }
 
 def resourceTokens = [

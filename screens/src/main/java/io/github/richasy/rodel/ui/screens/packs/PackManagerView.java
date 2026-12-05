@@ -47,24 +47,40 @@ public final class PackManagerView {
      * Plays the 3-layer staggered workbench entrance choreography on initial screen open.
      */
     public static void playEntrance(Box root, MotionController motion, boolean instant) {
-        ScreenMotion.playBackdropCurtain(root.findById("packs-backdrop"), instant);
+        playEntrance(root, motion, instant, false);
+    }
+
+    /**
+     * Plays the 3-layer staggered workbench entrance choreography. Pass
+     * {@code preserveBackdropCurtain = true} when opening from a parent screen that already
+     * displays a full-screen frosted backdrop so the background frost remains continuous.
+     */
+    public static void playEntrance(
+        Box root,
+        MotionController motion,
+        boolean instant,
+        boolean preserveBackdropCurtain
+    ) {
+        boolean snap = instant || motion.isReducedMotion();
+        ScreenMotion.playBackdropCurtain(root.findById("packs-backdrop"), snap || preserveBackdropCurtain);
         ScreenMotion.playWorkbenchEntrance(
             motion,
             root.findById("packs-header"),
             root.findById("packs-available-pane"),
             root.findById("packs-selected-pane"),
-            instant
+            snap
         );
     }
 
     public static Box compose(PackManagerState state, float logicalWidth, float logicalHeight) {
-        boolean compact = logicalWidth < 960f;
-        float outerPadX = compact ? 16f : 28f;
-        float outerPadBottom = compact ? 16f : 26f;
+        boolean ultraNarrow = EditorialHeader.isUltraNarrow(logicalWidth);
+        boolean compact = EditorialHeader.isCompact(logicalWidth, logicalHeight);
+        float outerPadX = EditorialHeader.pageSideInset(compact, ultraNarrow);
+        float outerPadBottom = EditorialHeader.pageBottomInset(compact, ultraNarrow);
         float paneGap = compact ? 14f : 20f;
         PackManagerStrings strings = state.strings();
 
-        LivingBackdropNode backdrop = LivingBackdropNode.cinematicStage()
+        LivingBackdropNode backdrop = LivingBackdropNode.fullscreenExpand()
             .id("packs-backdrop");
 
         Box root = Ui.column()
@@ -119,9 +135,8 @@ public final class PackManagerView {
         EditorialHeader.Builder headerBuilder = EditorialHeader.builder(state.title())
             .id("packs-header")
             .titleId("packs-title")
-            .eyebrow("RESOURCES")
-            .compact(compact)
-            .horizontalPadding(outerPadX)
+            .eyebrow(state.eyebrow())
+            .viewport(logicalWidth, logicalHeight)
             .backButton("packs-back", strings.backLabel(), state::invokeBack)
             .rightContent(searchBox, openFolderBtn, refreshBtn, applyButton);
 
@@ -162,7 +177,7 @@ public final class PackManagerView {
             IconId.PACK,
             strings.emptyAvailableTitle(),
             strings.emptyAvailableDescription()
-        ).id("packs-available-empty");
+        ).id("packs-available-empty").framed(false);
         availableEmpty.visible(false);
 
         ScrollArea availableScroll = Ui.scrollArea()
@@ -183,7 +198,7 @@ public final class PackManagerView {
                     .alignItems(FlexAlign.CENTER)
                     .children(
                         Ui.icon(IconId.PACK).iconSize(16.5f).shrink(0f).color(UiTheme::muted),
-                        Ui.label(strings.availablePaneTitle()).fontRole(FontRole.UI_BOLD).fontSize(15f),
+                        Ui.label(strings.availablePaneTitle()).fontRole(FontRole.UI_SEMIBOLD).fontSize(15f),
                         availableCountBadge
                     ),
                 createPaneHairline(),
@@ -201,7 +216,7 @@ public final class PackManagerView {
             IconId.CHECK,
             strings.emptySelectedTitle(),
             strings.emptySelectedDescription()
-        ).id("packs-selected-empty");
+        ).id("packs-selected-empty").framed(false);
         selectedEmpty.visible(false);
 
         ScrollArea selectedScroll = Ui.scrollArea()
@@ -222,7 +237,7 @@ public final class PackManagerView {
                     .alignItems(FlexAlign.CENTER)
                     .children(
                         Ui.icon(IconId.CHECK).iconSize(16.5f).shrink(0f).color(UiTheme::primary),
-                        Ui.label(strings.selectedPaneTitle()).fontRole(FontRole.UI_BOLD).fontSize(15f),
+                        Ui.label(strings.selectedPaneTitle()).fontRole(FontRole.UI_SEMIBOLD).fontSize(15f),
                         selectedCountBadge,
                         Ui.spacer(),
                         Ui.label(strings.priorityHint()).fontRole(FontRole.UI_REGULAR).fontSize(11.5f).muted()
@@ -414,7 +429,7 @@ public final class PackManagerView {
             float radius = theme.cornerRadius();
             if (theme.acrylicBlurRadius() > 0f) {
                 canvas.shadow(r, radius, 14f, 0f, 0f, 5f, ColorUtil.withAlpha(theme.shadow(), 0.45f), false, false);
-                int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.78f : 0.72f);
+                int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.85f : 0.72f);
                 canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
                 int border = ColorUtil.withAlpha(theme.edge(), 0.75f);
                 canvas.surface(r, radius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
@@ -444,7 +459,8 @@ public final class PackManagerView {
     /**
      * Interactive pack card showing a 44x44 framed thumbnail, title, description, semantic status
      * badges, lightweight hover wash with +3px visual micro-glide on the thumbnail/text cluster
-     * (keeping outer hitbox and action buttons stationary), and one-click transfer/reorder controls.
+     * (keeping outer hitbox, status badges, and action buttons stationary and vertically aligned),
+     * and one-click transfer/reorder controls.
      */
     private static final class PackRowNode extends UiNode<PackRowNode> {
         private final PackEntryModel pack;
@@ -485,49 +501,18 @@ public final class PackManagerView {
                 .shrink(0f)
                 .fallbackIcon(IconId.PACK);
 
-            Box titleRow = Ui.row()
-                .widthPercent(1f)
-                .gap(6f)
-                .alignItems(FlexAlign.CENTER)
-                .children(
-                    Ui.label(pack.title().isBlank() ? pack.id() : pack.title())
-                        .fontRole(inSelectedPane ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD)
-                        .fontSize(14f)
-                        .grow(1f)
-                        .minWidth(0f)
-                        .color(t -> this.focusedEntry && t.isHighContrast() ? t.selectionInk() : t.ink())
-                );
-
-            if (pack.required()) {
-                titleRow.add(
-                    Ui.badge(strings.requiredBadgeLabel(), Badge.Tone.INFO)
-                        .id("pack-required-badge-" + suffix)
-                        .icon(IconId.LOCK)
-                );
-            }
-            if (!pack.compatible()) {
-                String compatText = pack.compatibilityHint().isBlank()
-                    ? strings.incompatibleBadgeLabel()
-                    : pack.compatibilityHint();
-                titleRow.add(
-                    Ui.badge(compatText, Badge.Tone.WARNING)
-                        .id("pack-compat-badge-" + suffix)
-                        .icon(IconId.WARNING)
-                );
-            }
-            if (!pack.sourceLabel().isBlank()) {
-                titleRow.add(
-                    Ui.badge(pack.sourceLabel(), Badge.Tone.NEUTRAL)
-                        .id("pack-source-badge-" + suffix)
-                );
-            }
-
             Box textCol = Ui.column()
                 .grow(1f)
                 .minWidth(0f)
                 .gap(4f)
                 .justifyContent(Justify.CENTER)
-                .children(titleRow);
+                .children(
+                    Ui.label(pack.title().isBlank() ? pack.id() : pack.title())
+                        .fontRole(FontRole.UI_SEMIBOLD)
+                        .fontSize(14f)
+                        .widthPercent(1f)
+                        .color(t -> this.focusedEntry && t.isHighContrast() ? t.selectionInk() : t.ink())
+                );
 
             if (!pack.description().isBlank()) {
                 textCol.add(
@@ -545,6 +530,35 @@ public final class PackManagerView {
                 .gap(12f)
                 .alignItems(FlexAlign.CENTER)
                 .children(iconView, textCol);
+
+            Box badgeGroup = Ui.row()
+                .shrink(0f)
+                .gap(6f)
+                .alignItems(FlexAlign.CENTER);
+
+            if (pack.required()) {
+                badgeGroup.add(
+                    Ui.badge(strings.requiredBadgeLabel(), Badge.Tone.INFO)
+                        .id("pack-required-badge-" + suffix)
+                        .icon(IconId.LOCK)
+                );
+            }
+            if (!pack.compatible()) {
+                String compatText = pack.compatibilityHint().isBlank()
+                    ? strings.incompatibleBadgeLabel()
+                    : pack.compatibilityHint();
+                badgeGroup.add(
+                    Ui.badge(compatText, Badge.Tone.WARNING)
+                        .id("pack-compat-badge-" + suffix)
+                        .icon(IconId.WARNING)
+                );
+            }
+            if (!pack.sourceLabel().isBlank()) {
+                badgeGroup.add(
+                    Ui.badge(pack.sourceLabel(), Badge.Tone.NEUTRAL)
+                        .id("pack-source-badge-" + suffix)
+                );
+            }
 
             Box actions = Ui.row()
                 .shrink(0f)
@@ -590,7 +604,16 @@ public final class PackManagerView {
                 );
             }
 
-            children(contentGroup, actions);
+            Box trailingCluster = Ui.row()
+                .shrink(0f)
+                .gap(10f)
+                .alignItems(FlexAlign.CENTER);
+            if (!badgeGroup.children().isEmpty()) {
+                trailingCluster.add(badgeGroup);
+            }
+            trailingCluster.add(actions);
+
+            children(contentGroup, trailingCluster);
         }
 
         private String packId() {

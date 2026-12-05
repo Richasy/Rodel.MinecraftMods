@@ -4,8 +4,12 @@ import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.TextureRegistry;
 import io.github.richasy.rodel.ui.mc.render.TitlePipelines;
+import io.github.richasy.rodel.ui.mc.render.diorama.DioramaPipelines;
+import io.github.richasy.rodel.ui.mc.render.diorama.WorldDioramaLiveCapture;
+import io.github.richasy.rodel.ui.screens.common.BiomeIconCatalog;
 import io.github.richasy.rodel.ui.screens.common.LanguageBadgeCatalog;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,13 +21,26 @@ public final class RodelUiClient implements ClientModInitializer {
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI");
     private static final Identifier LANGUAGE_EMBLEMS_ATLAS =
         Identifier.fromNamespaceAndPath("rodel_ui", "textures/ui/language_emblems.png");
+    private static final Identifier BIOME_ICONS_ATLAS =
+        Identifier.fromNamespaceAndPath("rodel_ui", "textures/ui/biome_icons.png");
+    private static volatile boolean initialized;
+
+    public static boolean isInitialized() {
+        return initialized;
+    }
 
     @Override
     public void onInitializeClient() {
         RodelUiConfig cfg = RodelUiConfig.get();
         RodelPipelines.invalidate();
         TitlePipelines.invalidate();
+        DioramaPipelines.invalidate();
         TextureRegistry.register(LanguageBadgeCatalog.ATLAS_TEXTURE_ID, LANGUAGE_EMBLEMS_ATLAS);
+        TextureRegistry.register(BiomeIconCatalog.ATLAS_TEXTURE_ID, BIOME_ICONS_ATLAS);
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+            WorldDioramaLiveCapture.captureCurrentWorld(client)
+        );
+        initialized = true;
         LOGGER.info("Rodel UI initialized (preferredTheme={}, titleScreenEnabled={})",
             cfg.preferredThemeMode(), cfg.titleScreenEnabled());
     }

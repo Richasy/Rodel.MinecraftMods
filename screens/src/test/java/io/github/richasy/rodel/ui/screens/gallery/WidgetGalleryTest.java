@@ -15,6 +15,7 @@ import io.github.richasy.rodel.ui.core.widget.ComboBox;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -37,6 +38,8 @@ final class WidgetGalleryTest {
                 ui.render(canvas, viewport[0], viewport[1], 0.016f, TextMeasurer.MONOSPACE_TEST);
 
                 assertFalse(canvas.commands().isEmpty());
+                LivingBackdropNode galleryBackdrop = assertInstanceOf(LivingBackdropNode.class, ui.findById("gallery-backdrop"));
+                assertEquals(LivingBackdropNode.Style.FULLSCREEN_EXPAND, galleryBackdrop.style());
                 assertNotNull(ui.findById("gallery-nav"));
                 assertNotNull(ui.findById("gallery-search"));
                 assertNotNull(ui.findById("gallery-text-input"));

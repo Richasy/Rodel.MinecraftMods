@@ -366,8 +366,8 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
             } else {
                 if (selected) {
                     fill = ColorUtil.lerp(
-                        ColorUtil.withAlpha(theme.selectionSurface(), 0.55f),
-                        ColorUtil.withAlpha(theme.surfaceHover(), 0.80f),
+                        ColorUtil.withAlpha(theme.selectionSurface(), theme.isLight() ? 0.76f : 0.55f),
+                        ColorUtil.withAlpha(theme.surfaceHover(), theme.isLight() ? 0.88f : 0.80f),
                         hT
                     );
                     border = ColorUtil.withAlpha(theme.edge(), 0.35f);
@@ -493,7 +493,7 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
                 }
             }
 
-            FontRole role = selected ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;
+            FontRole role = FontRole.UI_SEMIBOLD;
             float lineH = ctx.textMeasurer().lineHeight(role, fontSize);
             float availLabelW = Math.max(0f, rightLimit - cx);
             float fullLabelW = ctx.textMeasurer().measureWidth(item.label(), role, fontSize);

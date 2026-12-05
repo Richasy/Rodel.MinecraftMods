@@ -37,6 +37,7 @@ import io.github.richasy.rodel.ui.core.widget.SettingRow;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 import org.jspecify.annotations.Nullable;
@@ -59,9 +60,17 @@ import java.util.function.Consumer;
 public final class CreateWorldView {
     private CreateWorldView() {}
 
-    public static void playEntrance(Box root, MotionController motion, boolean instant) {
+    public static void playEntrance(
+        Box root,
+        MotionController motion,
+        boolean instant,
+        boolean preserveBackdropCurtain
+    ) {
         boolean snap = instant || motion.isReducedMotion();
-        ScreenMotion.playBackdropCurtain(root.findById("create-world-backdrop"), snap);
+        ScreenMotion.playBackdropCurtain(
+            root.findById("create-world-backdrop"),
+            snap || preserveBackdropCurtain
+        );
         UiNode<?> leftRail = root.findById("create-world-left-rail");
         UiNode<?> stagePane = root.findById("create-world-stage-pane");
         UiNode<?> stageHeader = root.findById("create-world-stage-header");
@@ -79,20 +88,20 @@ public final class CreateWorldView {
     }
 
     public static Box compose(CreateWorldState state, float logicalWidth, float logicalHeight) {
-        boolean ultraNarrow = logicalWidth < 680f;
-        boolean compact = logicalWidth < 960f || (logicalHeight > 0f && (logicalWidth / logicalHeight) < 1.5f);
+        boolean ultraNarrow = EditorialHeader.isUltraNarrow(logicalWidth);
+        boolean compact = EditorialHeader.isCompact(logicalWidth, logicalHeight);
         boolean dense = !compact && (logicalWidth < 1120f || logicalHeight < 620f);
 
-        float leftPad = ultraNarrow ? 12f : (compact ? 24f : 44f);
-        float topPad = ultraNarrow ? 14f : (compact ? 22f : 34f);
-        float bottomPad = ultraNarrow ? 12f : (compact ? 18f : 28f);
+        float leftPad = EditorialHeader.pageSideInset(compact, ultraNarrow);
+        float leftRailTop = EditorialHeader.backButtonTop(compact, ultraNarrow);
+        float bottomPad = EditorialHeader.pageBottomInset(compact, ultraNarrow);
         float colW = ultraNarrow
             ? Math.max(128f, Math.min(180f, logicalWidth * 0.30f))
             : (compact ? Math.min(244f, Math.max(176f, logicalWidth * 0.30f)) : (dense ? 276f : 304f));
 
         float stageGap = ultraNarrow ? 14f : (compact ? 28f : 52f);
-        float stageTop = topPad;
-        float rightPad = ultraNarrow ? 12f : (compact ? 20f : 44f);
+        float stageTop = EditorialHeader.pageTopInset(compact, ultraNarrow);
+        float rightPad = leftPad;
 
         CreateWorldStrings strings = state.strings();
 
@@ -414,10 +423,13 @@ public final class CreateWorldView {
 
         ComboBox<String> ruleCategoryCombo = Ui.comboBox(ruleCategoryItems, state.ruleCategoryFilter().get())
             .id("create-world-rules-category-combo")
+            .frosted(true)
             .searchPlaceholder(strings.comboFilterPlaceholder())
             .searchable(ruleCategoryItems.size() > 6)
             .width(compact ? 172f : 228f)
             .height(34f)
+            .fontSize(13f)
+            .iconSize(15f)
             .shrink(0f)
             .onChange(catId -> {
                 state.ruleCategoryFilter().set(catId);
@@ -430,6 +442,7 @@ public final class CreateWorldView {
             .id("create-world-rules-filter")
             .frosted(true)
             .text(state.ruleFilterQuery().get())
+            .fontSize(13f)
             .grow(1f)
             .minWidth(110f)
             .height(34f)
@@ -443,8 +456,10 @@ public final class CreateWorldView {
         BevelButton resetAllRulesBtn = Ui.criticalButton(strings.rulesResetAllLabel())
             .id("create-world-rules-reset-all")
             .flat(true)
+            .frosted(true)
             .leadingIcon(IconId.RESET)
-            .fontSize(12.5f)
+            .fontSize(13f)
+            .iconSize(15f)
             .height(34f)
             .horizontalPadding(12f)
             .shrink(0f)
@@ -494,6 +509,8 @@ public final class CreateWorldView {
             strings.rulesNoResultsDesc()
         )
             .id("create-world-rules-empty")
+            .actionIcon(IconId.CLOSE)
+            .actionRole(BevelButton.Role.STANDARD)
             .action(strings.rulesClearFilterLabel(), () -> {
                 ruleFilterInput.clear();
                 state.ruleFilterQuery().set("");
@@ -673,20 +690,16 @@ public final class CreateWorldView {
         // =========================================================================
         // 6. LEFT TITLE-SCREEN-ALIGNED ARCHITECTURAL RAIL (Back + Nav + Live Dossier + Hero CTA)
         // =========================================================================
-        EditorialButton backButton = Ui.editorialButton(strings.backLabel())
-            .id("create-world-back")
-            .variant(Variant.MINIMAL_ICON)
-            .icon(IconId.ARROW_LEFT)
-            .tooltip(strings.backLabel())
-            .size(34f, 34f)
-            .iconSize(17f)
-            .shrink(0f)
-            .onClick(state::invokeBack);
+        EditorialButton backButton = EditorialHeader.createBackButton(
+            "create-world-back",
+            strings.backLabel(),
+            state::invokeBack
+        );
 
         Label pageTitle = Ui.label(strings.title())
             .id("create-world-title")
             .fontRole(FontRole.UI_BOLD)
-            .fontSize(compact ? 21f : 24f)
+            .fontSize(EditorialHeader.titleFontSize(compact))
             .color(t -> t.isHighContrast() ? t.ink() : t.semantics().editorialInkActive())
             .grow(1f)
             .minWidth(0f);
@@ -696,7 +709,7 @@ public final class CreateWorldView {
             .widthPercent(1f)
             .shrink(0f)
             .alignItems(FlexAlign.CENTER)
-            .gap(8f)
+            .gap(EditorialHeader.titleGap(compact))
             .children(backButton, pageTitle);
 
         Label folderMetaLabel = Ui.label(strings.formatFolderBadge(state.targetFolder().get()).toUpperCase(Locale.ROOT))
@@ -740,7 +753,7 @@ public final class CreateWorldView {
         // Compact live world dossier right above the sculpted primary CTA
         Label dossierNameLabel = Ui.label("")
             .id("create-world-summary-name")
-            .fontRole(FontRole.UI_BOLD)
+            .fontRole(FontRole.UI_SEMIBOLD)
             .fontSize(13.5f)
             .color(t -> t.isHighContrast() ? t.ink() : t.semantics().editorialInkActive())
             .widthPercent(1f);
@@ -792,7 +805,7 @@ public final class CreateWorldView {
             .id("create-world-left-rail")
             .absolute()
             .left(leftPad)
-            .top(topPad)
+            .top(leftRailTop)
             .bottom(bottomPad)
             .width(colW)
             .gap(compact ? 9f : 12f)
@@ -1276,7 +1289,7 @@ public final class CreateWorldView {
 
             String displayTitle = title != null ? title.trim().toUpperCase(Locale.ROOT) : "";
             Label titleLabel = new Label(displayTitle)
-                .fontRole(FontRole.UI_BOLD)
+                .fontRole(FontRole.UI_SEMIBOLD)
                 .fontSize(11.5f)
                 .color(UiTheme::muted)
                 .grow(1f)
@@ -1663,29 +1676,21 @@ public final class CreateWorldView {
                 ? theme.quiet()
                 : (selected && theme.isHighContrast() ? theme.selectionInk() : theme.muted());
 
-            // Top row: mode icon (Filled when selected, Regular otherwise) + bold mode name + check on selected
+            // Top row: mode icon (Filled when selected, Regular otherwise) + bold mode name (left bar indicates selection)
             float headerRowH = 22f;
             float headerCy = r.y() + padTop + headerRowH * 0.5f;
             canvas.icon(icon, leftX, headerCy - iconSize * 0.5f, iconSize, iconColor, selected);
 
-            float checkReserve = 0f;
-            if (selected) {
-                float checkSz = 15f;
-                int checkCol = theme.isHighContrast() ? theme.selectionInk() : accentColor;
-                canvas.icon(IconId.CHECK, rightX - checkSz, headerCy - checkSz * 0.5f, checkSz, checkCol, true);
-                checkReserve = checkSz + 6f;
-            }
-
             float titleFont = compact ? 14f : 15f;
-            float titleLineH = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, titleFont);
+            float titleLineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, titleFont);
             float titleX = leftX + iconSize + 8f;
-            float titleMaxW = Math.max(0f, rightX - checkReserve - titleX);
+            float titleMaxW = Math.max(0f, rightX - titleX);
             canvas.text(
                 title,
                 titleX,
                 headerCy - titleLineH * 0.5f,
                 titleMaxW,
-                FontRole.UI_BOLD,
+                FontRole.UI_SEMIBOLD,
                 titleFont,
                 titleColor,
                 DrawCommand.TextAlign.LEFT,

@@ -45,14 +45,15 @@ public final class WidgetGalleryView {
     private WidgetGalleryView() {}
 
     public static Box compose(WidgetGalleryState state, float logicalWidth, float logicalHeight) {
-        boolean compact = logicalWidth < 920f;
-        float outerH = compact ? 16f : 28f;
+        boolean ultraNarrow = EditorialHeader.isUltraNarrow(logicalWidth);
+        boolean compact = EditorialHeader.isCompact(logicalWidth, logicalHeight);
+        float outerH = EditorialHeader.pageSideInset(compact, ultraNarrow);
 
         Box root = Ui.box()
             .id("gallery-root")
             .fillSize();
 
-        LivingBackdropNode backdrop = LivingBackdropNode.leftRail()
+        LivingBackdropNode backdrop = LivingBackdropNode.fullscreenExpand()
             .id("gallery-backdrop");
 
         List<IndexedRow> searchableRows = new ArrayList<>();
@@ -333,12 +334,12 @@ public final class WidgetGalleryView {
                 .icon(IconId.SHIELD)
                 .width(460f)
                 .body(modalBody)
-                .secondaryAction("Cancel", null)
                 .primaryAction("Apply Changes", () -> {
                     int next = state.modalConfirmedCount().get() + 1;
                     state.modalConfirmedCount().set(next);
                     modalCounterBadge.text("Confirmed: " + next).tone(Badge.Tone.ACCENT);
-                });
+                })
+                .secondaryAction("Cancel", null);
             dialog.openOn(uiRoot, "gallery-modal", true, null);
         });
 
@@ -400,7 +401,7 @@ public final class WidgetGalleryView {
                             IconId.FOLDER_OPEN,
                             "No Saved Presets Yet",
                             "Create a preset to reuse your favorite graphics, audio, and keybind profiles."
-                        ).action("Return to Controls", () -> {
+                        ).framed(false).action("Return to Controls", () -> {
                             state.activeTab().set("overview");
                             UiRoot r = root.root();
                             if (r != null && r.findById("gallery-tabs") instanceof TabStrip<?> rawTabs) {
@@ -524,10 +525,10 @@ public final class WidgetGalleryView {
 
         Box headerBar = EditorialHeader.builder("Desktop Widget Gallery")
             .id("gallery-header")
+            .titleId("gallery-title")
             .eyebrow("RODEL UI · DESIGN SYSTEM")
             .badge(Ui.badge("v0.2 SDK", Badge.Tone.ACCENT))
-            .compact(compact)
-            .horizontalPadding(0f)
+            .viewport(logicalWidth, logicalHeight)
             .backButton("gallery-back", "Back", state::invokeBack)
             .rightContent(globalSearch, themeButton)
             .build();
@@ -558,13 +559,13 @@ public final class WidgetGalleryView {
             .widthPercent(1f)
             .grow(1f)
             .minHeight(0f)
+            .padding(outerH, 0f, outerH, 0f)
             .gap(compact ? 16f : 28f)
             .children(navRail, contentScroll);
 
         Box layout = Ui.column()
             .id("gallery-layout")
             .fillSize()
-            .padding(outerH, 6f, outerH, 0f)
             .children(headerBar, bodyRow);
 
         syncVisibility.run();
@@ -573,8 +574,17 @@ public final class WidgetGalleryView {
     }
 
     public static void playEntrance(Box root, MotionController motion, boolean instant) {
+        playEntrance(root, motion, instant, false);
+    }
+
+    public static void playEntrance(
+        Box root,
+        MotionController motion,
+        boolean instant,
+        boolean preserveBackdropCurtain
+    ) {
         boolean snap = instant || motion.isReducedMotion();
-        ScreenMotion.playBackdropCurtain(root.findById("gallery-backdrop"), snap);
+        ScreenMotion.playBackdropCurtain(root.findById("gallery-backdrop"), snap || preserveBackdropCurtain);
         ScreenMotion.playWorkbenchEntrance(
             motion,
             root.findById("gallery-header"),

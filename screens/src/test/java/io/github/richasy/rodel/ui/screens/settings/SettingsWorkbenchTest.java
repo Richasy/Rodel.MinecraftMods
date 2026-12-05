@@ -24,6 +24,7 @@ import io.github.richasy.rodel.ui.core.widget.Slider;
 import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
+import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
 import io.github.richasy.rodel.ui.screens.common.LanguageBadgeCatalog;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.title.ProgressiveAtmosphereNode;
@@ -497,15 +498,19 @@ final class SettingsWorkbenchTest {
         assertEquals(3f, atmos.styleMode(), 1e-4f);
         assertEquals(1f, atmos.curtainProgress(), 1e-4f);
 
-        // Exact Title-Screen-aligned left column (leftPad=44, top=34, bottom=28, colW=304)
+        // Unified canonical page header geometry (sideInset=44, backButtonTop=31, stageTop=28, bottom=28, colW=304)
         // + generous 52px open breathing gutter + top-aligned borderless settings column.
-        assertEquals(44f, leftRail.bounds().x(), 0.5f);
-        assertEquals(34f, leftRail.bounds().y(), 0.5f);
+        float expectedSide = EditorialHeader.pageSideInset(1280f, 720f);
+        float expectedBackTop = EditorialHeader.backButtonTop(1280f, 720f);
+        float expectedStageTop = EditorialHeader.pageTopInset(1280f, 720f);
+        float expectedBottom = EditorialHeader.pageBottomInset(1280f, 720f);
+        assertEquals(expectedSide, leftRail.bounds().x(), 0.5f);
+        assertEquals(expectedBackTop, leftRail.bounds().y(), 0.5f);
         assertEquals(304f, leftRail.bounds().width(), 0.5f);
-        assertEquals(720f - 28f, leftRail.bounds().bottom(), 0.5f);
-        assertEquals(44f + 304f + 52f, stagePane.bounds().x(), 0.5f);
-        assertEquals(34f, stagePane.bounds().y(), 0.5f);
-        assertEquals(720f - 28f, stagePane.bounds().bottom(), 0.5f);
+        assertEquals(720f - expectedBottom, leftRail.bounds().bottom(), 0.5f);
+        assertEquals(expectedSide + 304f + 52f, stagePane.bounds().x(), 0.5f);
+        assertEquals(expectedStageTop, stagePane.bounds().y(), 0.5f);
+        assertEquals(720f - expectedBottom, stagePane.bounds().bottom(), 0.5f);
 
         // ScrollArea sits strictly flush against the right edge of the window while cards retain right breathing margin.
         UiNode<?> contentScroll = ui.findById("settings-scroll");

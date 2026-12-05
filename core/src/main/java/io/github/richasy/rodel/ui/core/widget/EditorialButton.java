@@ -119,7 +119,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
             float s = known.hasWidth() ? known.width() : 38f;
             return new Size2f(s, known.hasHeight() ? known.height() : s);
         }
-        FontRole role = variant == Variant.PRIMARY_SOLID ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;
+        FontRole role = FontRole.UI_SEMIBOLD;
         float textW = measurer.measureWidth(label, role, fontSize);
         float iconW = icon != null ? iconSize + 9f : 0f;
         float padH = variant == Variant.TYPO_HORIZONTAL ? 14f : 22f;
@@ -223,19 +223,19 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
             int ink = ColorUtil.withAlpha(theme.ink(), 0.45f);
             int metaInk = ColorUtil.withAlpha(theme.muted(), 0.45f);
             float cy = r.y() + r.height() * 0.5f;
-            float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, fontSize);
+            float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, fontSize);
             if (!metaRight.isEmpty()) {
                 float cx = r.x() + 20f;
                 if (icon != null) {
                     canvas.icon(icon, cx, cy - iconSize * 0.5f, iconSize, ink, selected);
                     cx += iconSize + 10f;
                 }
-                canvas.text(label, cx, cy - lineH * 0.5f, r.width() - 124f, FontRole.UI_BOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
+                canvas.text(label, cx, cy - lineH * 0.5f, r.width() - 124f, FontRole.UI_SEMIBOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
                 float metaH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, 10.5f);
                 float metaW = ctx.textMeasurer().measureWidth(metaRight, FontRole.UI_SEMIBOLD, 10.5f);
                 canvas.text(metaRight, r.right() - 20f - metaW, cy - metaH * 0.5f, metaW + 4f, FontRole.UI_SEMIBOLD, 10.5f, metaInk, DrawCommand.TextAlign.LEFT, false);
             } else {
-                drawCenteredIconAndText(canvas, ctx, r, cy, FontRole.UI_BOLD, ink, ink);
+                drawCenteredIconAndText(canvas, ctx, r, cy, FontRole.UI_SEMIBOLD, ink, ink);
             }
             return;
         }
@@ -273,7 +273,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         int ink = cta.ink();
         int metaInk = ColorUtil.lerp(cta.metaInk(), cta.metaInkHover(), hT);
         float cy = r.y() + r.height() * 0.5f + (pressed ? 1.0f : -0.5f);
-        float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, fontSize);
+        float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, fontSize);
 
         if (!metaRight.isEmpty()) {
             float cx = r.x() + 20f + hT * 2.5f;
@@ -283,13 +283,13 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
             }
             float availLabelW = Math.max(0f, r.width() - 124f);
             lastTextTruncated = !label.isEmpty()
-                && ctx.textMeasurer().measureWidth(label, FontRole.UI_BOLD, fontSize) > availLabelW + 0.5f;
-            canvas.text(label, cx, cy - lineH * 0.5f, availLabelW, FontRole.UI_BOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
+                && ctx.textMeasurer().measureWidth(label, FontRole.UI_SEMIBOLD, fontSize) > availLabelW + 0.5f;
+            canvas.text(label, cx, cy - lineH * 0.5f, availLabelW, FontRole.UI_SEMIBOLD, fontSize, ink, DrawCommand.TextAlign.LEFT, true);
             float metaH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, 10.5f);
             float metaW = ctx.textMeasurer().measureWidth(metaRight, FontRole.UI_SEMIBOLD, 10.5f);
             canvas.text(metaRight, r.right() - 20f - hT * 2.5f - metaW, cy - metaH * 0.5f, metaW + 4f, FontRole.UI_SEMIBOLD, 10.5f, metaInk, DrawCommand.TextAlign.LEFT, false);
         } else {
-            drawCenteredIconAndText(canvas, ctx, r, cy, FontRole.UI_BOLD, ink, ink);
+            drawCenteredIconAndText(canvas, ctx, r, cy, FontRole.UI_SEMIBOLD, ink, ink);
         }
     }
 
@@ -528,7 +528,7 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
             float s = Math.min(iconSize, r.width() - 12f);
             canvas.icon(icon, r.x() + (r.width() - s) * 0.5f, r.y() + (r.height() - s) * 0.5f, s, ink, selected);
         } else {
-            drawCenteredIconAndText(canvas, ctx, r, r.y() + r.height() * 0.5f, FontRole.UI_BOLD, ink, ink);
+            drawCenteredIconAndText(canvas, ctx, r, r.y() + r.height() * 0.5f, FontRole.UI_SEMIBOLD, ink, ink);
         }
     }
 }

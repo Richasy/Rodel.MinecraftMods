@@ -146,7 +146,12 @@ public final class RodelMultiplayerScreen extends RodelBackdropScreen {
 
     @Override
     protected void playEntranceOnce(Box root) {
-        MultiplayerHubView.playEntrance(root, uiRoot().motion(), isHighContrast());
+        MultiplayerHubView.playEntrance(
+            root,
+            uiRoot().motion(),
+            isHighContrast(),
+            shouldPreserveBackdropCurtain(parentScreen)
+        );
     }
 
     @Override
@@ -215,6 +220,12 @@ public final class RodelMultiplayerScreen extends RodelBackdropScreen {
         disposed = true;
         stopBackendServices();
         super.removed();
+    }
+
+    @Override
+    public void onClose() {
+        handoffFullscreenBlurReturn(parentScreen, "mp-backdrop");
+        super.onClose();
     }
 
     @Override

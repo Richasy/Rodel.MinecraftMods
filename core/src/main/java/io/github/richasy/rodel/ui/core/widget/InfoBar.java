@@ -57,7 +57,7 @@ public final class InfoBar extends UiNode<InfoBar> {
             .shrink(0f)
             .color(this::resolveAccent);
         this.titleLabel = new Label(this.title)
-            .fontRole(FontRole.UI_BOLD)
+            .fontRole(FontRole.UI_SEMIBOLD)
             .fontSize(13.5f)
             .widthPercent(1f);
         this.messageLabel = new Label(this.message)

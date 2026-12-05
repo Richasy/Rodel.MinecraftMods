@@ -81,7 +81,7 @@ public final class Flyout extends UiNode<Flyout> {
             }
             Box textCol = new Box().column().grow(1f).gap(2f);
             if (title != null && !title.isBlank()) {
-                textCol.add(new Label(title).fontRole(FontRole.UI_BOLD).fontSize(13.5f));
+                textCol.add(new Label(title).fontRole(FontRole.UI_SEMIBOLD).fontSize(13.5f));
             }
             if (subtitle != null && !subtitle.isBlank()) {
                 textCol.add(new Label(subtitle).fontRole(FontRole.UI_REGULAR).fontSize(11.5f).muted());

@@ -11,6 +11,7 @@ import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.mc.render.GpuResourceRegistry;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.SurfaceSdfRenderState;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -33,8 +34,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * True device-pixel Vulkan font &amp; Microsoft Fluent System Icons engine powered by Minecraft's
@@ -54,17 +57,28 @@ public final class RodelFontEngine {
     private static final int ICON_LOAD_FLAGS = FreeType.FT_LOAD_RENDER | FreeType.FT_LOAD_TARGET_NORMAL;
     private static final String FLUENT_REGULAR_RES = "/assets/rodel_ui/fonts/FluentSystemIcons-Regular.ttf";
     private static final String FLUENT_FILLED_RES = "/assets/rodel_ui/fonts/FluentSystemIcons-Filled.ttf";
+    private static final String[] MISANS_REGULAR_FILES = {
+        "MiSans-Regular.ttf", "MiSans-Regular.otf", "MiSans-Normal.ttf", "MiSans-Normal.otf", "MiSans.ttf"
+    };
+    private static final String[] MISANS_SEMIBOLD_FILES = {
+        "MiSans-Medium.ttf", "MiSans-Medium.otf", "MiSans-Demibold.ttf", "MiSans-Demibold.otf",
+        "MiSans-Semibold.ttf", "MiSans-Semibold.otf", "MiSans-Bold.ttf", "MiSans-Bold.otf"
+    };
+    private static final String[] MISANS_BOLD_FILES = {
+        "MiSans-Bold.ttf", "MiSans-Bold.otf", "MiSans-Semibold.ttf", "MiSans-Semibold.otf",
+        "MiSans-Demibold.ttf", "MiSans-Demibold.otf", "MiSans-Medium.ttf", "MiSans-Medium.otf"
+    };
 
     private static volatile RodelFontEngine instance;
 
-    private record FaceSet(FT_Face latin, ByteBuffer latinMem, FT_Face cjk, ByteBuffer cjkMem, List<FT_Face> fallbacks) {}
+    private record FaceSet(FT_Face latin, FT_Face cjk, List<FT_Face> fallbacks) {}
     private record GlyphKey(int faceTag, int pixelSize, int codePoint) {}
     private record AtlasPage(int index, GpuTexture texture, GpuTextureView view) {}
     private record GlyphMetrics(
         int pageIndex,
         float u0, float v0, float u1, float v1,
         int bearingX, int bearingY, int width, int height,
-        float advancePx, int glyphIndex, boolean fromCjk
+        float advancePx, int glyphIndex, FT_Face face
     ) {}
 
     private long ftLibrary;
@@ -73,6 +87,7 @@ public final class RodelFontEngine {
     private final List<ByteBuffer> ownedBuffers = new ArrayList<>();
     private FT_Face fluentRegularFace;
     private FT_Face fluentFilledFace;
+    private String activeFontFamily = "Vanilla";
     private final Map<GlyphKey, GlyphMetrics> cache = new HashMap<>();
     private final Map<Long, float[]> opticalSpanCache = new HashMap<>();
 
@@ -111,6 +126,13 @@ public final class RodelFontEngine {
         return cache.size();
     }
 
+    public String activeFontFamily() {
+        if (!initialized) {
+            initialize();
+        }
+        return activeFontFamily;
+    }
+
     private void initialize() {
         initialized = true;
         try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -139,8 +161,8 @@ public final class RodelFontEngine {
             if (usable) {
                 GpuResourceRegistry.registerCloseable(this::close);
                 LOGGER.info(
-                    "RodelFontEngine initialized (FreeType 2 + paged {}x{} Vulkan R8_UNORM atlas, fluentIcons={})",
-                    ATLAS_SIZE, ATLAS_SIZE, fluentRegularFace != null
+                    "RodelFontEngine initialized (FreeType 2 + paged {}x{} Vulkan R8_UNORM atlas, primaryFont={}, fluentIcons={})",
+                    ATLAS_SIZE, ATLAS_SIZE, activeFontFamily, fluentRegularFace != null
                 );
             }
         } catch (Throwable t) {
@@ -150,12 +172,46 @@ public final class RodelFontEngine {
     }
 
     private void loadPlatformSystemFonts() {
+        List<Path> customAndUserDirs = collectFontSearchDirs();
+        Map<Path, ByteBuffer> loadedBuffers = new HashMap<>();
+        FT_Face miRegular = loadFirstFaceInDirs(customAndUserDirs, loadedBuffers, MISANS_REGULAR_FILES);
+        FT_Face miSemibold = miRegular != null
+            ? loadFirstFaceInDirs(customAndUserDirs, loadedBuffers, MISANS_SEMIBOLD_FILES)
+            : null;
+        FT_Face miBold = miRegular != null
+            ? loadFirstFaceInDirs(customAndUserDirs, loadedBuffers, MISANS_BOLD_FILES)
+            : null;
+
         String windir = System.getenv("WINDIR");
         if (windir != null && !windir.isBlank()) {
             Path fontsDir = Path.of(windir, "Fonts");
-            Map<Path, ByteBuffer> loadedBuffers = new HashMap<>();
             List<FT_Face> regFallbacks = loadWindowsFallbacks(fontsDir, loadedBuffers, false);
             List<FT_Face> boldFallbacks = loadWindowsFallbacks(fontsDir, loadedBuffers, true);
+            if (miRegular != null) {
+                FT_Face semi = miSemibold != null ? miSemibold : miRegular;
+                FT_Face bold = miBold != null ? miBold : semi;
+                faces.put(FontRole.UI_REGULAR, buildMiSansFaceSet(
+                    miRegular,
+                    loadCachedFace(fontsDir.resolve("segoeui.ttf"), loadedBuffers, 0L),
+                    loadCachedFace(fontsDir.resolve("msyh.ttc"), loadedBuffers, 0L),
+                    regFallbacks
+                ));
+                faces.put(FontRole.UI_SEMIBOLD, buildMiSansFaceSet(
+                    semi,
+                    loadCachedFace(fontsDir.resolve("seguisb.ttf"), loadedBuffers, 0L),
+                    loadCachedFace(fontsDir.resolve("msyhbd.ttc"), loadedBuffers, 0L),
+                    boldFallbacks
+                ));
+                faces.put(FontRole.UI_BOLD, buildMiSansFaceSet(
+                    bold,
+                    loadCachedFace(fontsDir.resolve("segoeuib.ttf"), loadedBuffers, 0L),
+                    loadCachedFace(fontsDir.resolve("msyhbd.ttc"), loadedBuffers, 0L),
+                    boldFallbacks
+                ));
+                loadWindowsLiterarySerifFaces(fontsDir, loadedBuffers, regFallbacks);
+                activeFontFamily = "MiSans";
+                return;
+            }
             FaceSet regular = loadFaceSet(fontsDir, loadedBuffers, "segoeui.ttf", "msyh.ttc", regFallbacks);
             FaceSet semibold = loadFaceSet(fontsDir, loadedBuffers, "seguisb.ttf", "msyhbd.ttc", boldFallbacks);
             FaceSet bold = loadFaceSet(fontsDir, loadedBuffers, "segoeuib.ttf", "msyhbd.ttc", boldFallbacks);
@@ -163,11 +219,23 @@ public final class RodelFontEngine {
                 faces.put(FontRole.UI_REGULAR, regular);
                 faces.put(FontRole.UI_SEMIBOLD, semibold != null ? semibold : regular);
                 faces.put(FontRole.UI_BOLD, bold != null ? bold : (semibold != null ? semibold : regular));
+                loadWindowsLiterarySerifFaces(fontsDir, loadedBuffers, regFallbacks);
+                activeFontFamily = "Segoe UI + Microsoft YaHei";
                 return;
             }
         }
         // Cross-platform macOS & Linux fallbacks.
-        Map<Path, ByteBuffer> loadedBuffers = new HashMap<>();
+        if (miRegular != null) {
+            FT_Face semi = miSemibold != null ? miSemibold : miRegular;
+            FT_Face bold = miBold != null ? miBold : semi;
+            List<FT_Face> platformFallbacks = loadUnixPlatformFallbacks(loadedBuffers);
+            faces.put(FontRole.UI_REGULAR, new FaceSet(miRegular, miRegular, platformFallbacks));
+            faces.put(FontRole.UI_SEMIBOLD, new FaceSet(semi, semi, platformFallbacks));
+            faces.put(FontRole.UI_BOLD, new FaceSet(bold, bold, platformFallbacks));
+            loadUnixLiterarySerifFaces(loadedBuffers, platformFallbacks);
+            activeFontFamily = "MiSans";
+            return;
+        }
         for (String[] pair : new String[][] {
             {"/System/Library/Fonts", "SFNS.ttf", "PingFang.ttc"},
             {"/System/Library/Fonts", "Helvetica.ttc", "STHeiti Medium.ttc"},
@@ -181,10 +249,215 @@ public final class RodelFontEngine {
                     faces.put(FontRole.UI_REGULAR, fallback);
                     faces.put(FontRole.UI_SEMIBOLD, fallback);
                     faces.put(FontRole.UI_BOLD, fallback);
+                    loadUnixLiterarySerifFaces(loadedBuffers, List.of());
+                    activeFontFamily = pair[1] + " + " + pair[2];
                     return;
                 }
             }
         }
+    }
+
+    private void loadWindowsLiterarySerifFaces(
+        Path fontsDir,
+        Map<Path, ByteBuffer> loadedBuffers,
+        List<FT_Face> regFallbacks
+    ) {
+        FT_Face latinRegular = loadFirstExistingFace(fontsDir, loadedBuffers, "georgia.ttf", "SitkaVF.ttf", "cambria.ttc");
+        FT_Face latinItalic = loadFirstExistingFace(fontsDir, loadedBuffers, "georgiai.ttf", "SitkaVF-Italic.ttf", "cambriai.ttf");
+        FT_Face cjkSerif = loadFirstExistingFace(fontsDir, loadedBuffers, "NotoSerifSC-VF.ttf", "STSONG.TTF", "simsun.ttc");
+        FaceSet uiReg = faces.get(FontRole.UI_REGULAR);
+        if (latinRegular == null && uiReg != null) {
+            latinRegular = uiReg.latin();
+        }
+        if (cjkSerif == null && uiReg != null) {
+            cjkSerif = uiReg.cjk();
+        }
+        if (latinRegular == null) {
+            return;
+        }
+        FT_Face effectiveCjk = cjkSerif != null ? cjkSerif : latinRegular;
+        List<FT_Face> merged = new ArrayList<>(regFallbacks.size() + 2);
+        if (uiReg != null && uiReg.latin() != latinRegular) {
+            merged.add(uiReg.latin());
+        }
+        if (uiReg != null && uiReg.cjk() != effectiveCjk) {
+            merged.add(uiReg.cjk());
+        }
+        merged.addAll(regFallbacks);
+        List<FT_Face> immutableFallbacks = List.copyOf(merged);
+        faces.put(FontRole.SERIF_REGULAR, new FaceSet(latinRegular, effectiveCjk, immutableFallbacks));
+        faces.put(
+            FontRole.SERIF_ITALIC,
+            new FaceSet(latinItalic != null ? latinItalic : latinRegular, effectiveCjk, immutableFallbacks)
+        );
+    }
+
+    private void loadUnixLiterarySerifFaces(
+        Map<Path, ByteBuffer> loadedBuffers,
+        List<FT_Face> platformFallbacks
+    ) {
+        FT_Face latinRegular = loadFirstExistingAbsolute(loadedBuffers,
+            "/System/Library/Fonts/Supplemental/Georgia.ttf",
+            "/System/Library/Fonts/NewYork.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSerif-Regular.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
+        );
+        FT_Face latinItalic = loadFirstExistingAbsolute(loadedBuffers,
+            "/System/Library/Fonts/Supplemental/Georgia Italic.ttf",
+            "/System/Library/Fonts/NewYorkItalic.ttf",
+            "/usr/share/fonts/truetype/noto/NotoSerif-Italic.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Oblique.ttf"
+        );
+        FT_Face cjkSerif = loadFirstExistingAbsolute(loadedBuffers,
+            "/System/Library/Fonts/Supplemental/Songti.ttc",
+            "/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc",
+            "/usr/share/fonts/noto-cjk/NotoSerifCJK-Regular.ttc"
+        );
+        FaceSet uiReg = faces.get(FontRole.UI_REGULAR);
+        if (latinRegular == null) {
+            if (uiReg != null) {
+                faces.put(FontRole.SERIF_REGULAR, uiReg);
+                faces.put(FontRole.SERIF_ITALIC, uiReg);
+            }
+            return;
+        }
+        FT_Face effectiveCjk = cjkSerif != null ? cjkSerif : (uiReg != null ? uiReg.cjk() : latinRegular);
+        List<FT_Face> merged = new ArrayList<>(platformFallbacks.size() + 2);
+        if (uiReg != null) {
+            merged.add(uiReg.latin());
+        }
+        merged.addAll(platformFallbacks);
+        List<FT_Face> immutableFallbacks = List.copyOf(merged);
+        faces.put(FontRole.SERIF_REGULAR, new FaceSet(latinRegular, effectiveCjk, immutableFallbacks));
+        faces.put(
+            FontRole.SERIF_ITALIC,
+            new FaceSet(latinItalic != null ? latinItalic : latinRegular, effectiveCjk, immutableFallbacks)
+        );
+    }
+
+    private FT_Face loadFirstExistingFace(Path dir, Map<Path, ByteBuffer> loadedBuffers, String... names) {
+        for (String name : names) {
+            FT_Face face = loadCachedFace(dir.resolve(name), loadedBuffers, 0L);
+            if (face != null) {
+                return face;
+            }
+        }
+        return null;
+    }
+
+    private FT_Face loadFirstExistingAbsolute(Map<Path, ByteBuffer> loadedBuffers, String... paths) {
+        for (String p : paths) {
+            FT_Face face = loadCachedFace(Path.of(p), loadedBuffers, 0L);
+            if (face != null) {
+                return face;
+            }
+        }
+        return null;
+    }
+
+    private static FaceSet buildMiSansFaceSet(
+        FT_Face miSansFace,
+        FT_Face latinFallback,
+        FT_Face cjkFallback,
+        List<FT_Face> scriptFallbacks
+    ) {
+        List<FT_Face> merged = new ArrayList<>(scriptFallbacks.size() + 2);
+        if (latinFallback != null) {
+            merged.add(latinFallback);
+        }
+        if (cjkFallback != null) {
+            merged.add(cjkFallback);
+        }
+        merged.addAll(scriptFallbacks);
+        return new FaceSet(miSansFace, miSansFace, List.copyOf(merged));
+    }
+
+    private List<FT_Face> loadUnixPlatformFallbacks(Map<Path, ByteBuffer> loadedBuffers) {
+        List<FT_Face> list = new ArrayList<>();
+        for (String[] cand : new String[][] {
+            {"/System/Library/Fonts", "SFNS.ttf"},
+            {"/System/Library/Fonts", "PingFang.ttc"},
+            {"/usr/share/fonts/noto", "NotoSans-Regular.ttf"},
+            {"/usr/share/fonts/noto", "NotoSansCJK-Regular.ttc"},
+            {"/usr/share/fonts/truetype/dejavu", "DejaVuSans.ttf"}
+        }) {
+            Path dir = Path.of(cand[0]);
+            if (Files.isDirectory(dir)) {
+                FT_Face face = loadCachedFace(dir.resolve(cand[1]), loadedBuffers, 0L);
+                if (face != null) {
+                    list.add(face);
+                }
+            }
+        }
+        return List.copyOf(list);
+    }
+
+    private static List<Path> collectFontSearchDirs() {
+        Set<Path> dirs = new LinkedHashSet<>();
+        try {
+            Path configFonts = FabricLoader.getInstance().getConfigDir().resolve("rodel-ui").resolve("fonts");
+            if (Files.isDirectory(configFonts)) {
+                dirs.add(configFonts);
+            }
+        } catch (Throwable ignored) {
+            // FabricLoader may not be initialized in standalone test contexts.
+        }
+        String localAppData = System.getenv("LOCALAPPDATA");
+        if (localAppData != null && !localAppData.isBlank()) {
+            Path userWinFonts = Path.of(localAppData, "Microsoft", "Windows", "Fonts");
+            if (Files.isDirectory(userWinFonts)) {
+                dirs.add(userWinFonts);
+            }
+        }
+        String windir = System.getenv("WINDIR");
+        if (windir != null && !windir.isBlank()) {
+            Path sysWinFonts = Path.of(windir, "Fonts");
+            if (Files.isDirectory(sysWinFonts)) {
+                dirs.add(sysWinFonts);
+            }
+        }
+        String userHome = System.getProperty("user.home");
+        if (userHome != null && !userHome.isBlank()) {
+            for (Path p : new Path[] {
+                Path.of(userHome, "Library", "Fonts"),
+                Path.of(userHome, ".local", "share", "fonts"),
+                Path.of(userHome, ".fonts")
+            }) {
+                if (Files.isDirectory(p)) {
+                    dirs.add(p);
+                }
+            }
+        }
+        for (String p : new String[] {
+            "/Library/Fonts",
+            "/usr/local/share/fonts",
+            "/usr/share/fonts",
+            "/usr/share/fonts/misans",
+            "/usr/share/fonts/truetype/misans",
+            "/usr/share/fonts/opentype/misans"
+        }) {
+            Path dir = Path.of(p);
+            if (Files.isDirectory(dir)) {
+                dirs.add(dir);
+            }
+        }
+        return List.copyOf(dirs);
+    }
+
+    private FT_Face loadFirstFaceInDirs(
+        List<Path> dirs,
+        Map<Path, ByteBuffer> bufferCache,
+        String[] fileNames
+    ) {
+        for (Path dir : dirs) {
+            for (String fileName : fileNames) {
+                FT_Face face = loadCachedFace(dir.resolve(fileName), bufferCache, 0L);
+                if (face != null) {
+                    return face;
+                }
+            }
+        }
+        return null;
     }
 
     /**
@@ -275,13 +548,9 @@ public final class RodelFontEngine {
         if (latinFace == null && cjkFace == null) {
             return null;
         }
-        ByteBuffer latinMem = bufferCache.get(latinPath);
-        ByteBuffer cjkMem = bufferCache.get(cjkPath);
         return new FaceSet(
             latinFace != null ? latinFace : cjkFace,
-            latinFace != null ? latinMem : cjkMem,
             cjkFace != null ? cjkFace : latinFace,
-            cjkFace != null ? cjkMem : latinMem,
             fallbacks != null ? fallbacks : List.of()
         );
     }
@@ -372,19 +641,19 @@ public final class RodelFontEngine {
         FaceSet set = faces.getOrDefault(role, faces.get(FontRole.UI_REGULAR));
         float totalPx = 0f;
         int prevGlyph = 0;
-        boolean prevCjk = false;
+        FT_Face prevFace = null;
         int i = 0;
         while (i < text.length()) {
             int cp = text.codePointAt(i);
             i += Character.charCount(cp);
             GlyphMetrics g = getOrRasterize(role, set, pxSize, cp);
             if (g == null) continue;
-            if (prevGlyph != 0 && prevCjk == g.fromCjk()) {
-                totalPx += queryKerning(g.fromCjk() ? set.cjk() : set.latin(), pxSize, prevGlyph, g.glyphIndex());
+            if (prevGlyph != 0 && prevFace != null && prevFace == g.face()) {
+                totalPx += queryKerning(prevFace, pxSize, prevGlyph, g.glyphIndex());
             }
             totalPx += g.advancePx();
             prevGlyph = g.glyphIndex();
-            prevCjk = g.fromCjk();
+            prevFace = g.face();
         }
         return totalPx / deviceScale;
     }
@@ -426,41 +695,100 @@ public final class RodelFontEngine {
         float baselinePx = Math.round(boxCenterPx + (capTopPx - descBotPx) * 0.5f);
         float cursorPx = Math.round(x * deviceScale);
 
-        Map<Integer, List<TextGlyphRenderState.GlyphQuad>> quadsByPage = new HashMap<>();
-        Map<Integer, float[]> boundsByPage = new HashMap<>();
+        int singlePageIdx = -1;
+        List<TextGlyphRenderState.GlyphQuad> singleQuads = null;
+        float sMinX = Float.POSITIVE_INFINITY;
+        float sMinY = Float.POSITIVE_INFINITY;
+        float sMaxX = Float.NEGATIVE_INFINITY;
+        float sMaxY = Float.NEGATIVE_INFINITY;
+        Map<Integer, List<TextGlyphRenderState.GlyphQuad>> quadsByPage = null;
+        Map<Integer, float[]> boundsByPage = null;
+        int estimatedQuads = Math.min(text.length(), 64);
 
         int prevGlyph = 0;
-        boolean prevCjk = false;
+        FT_Face prevFace = null;
         int i = 0;
         while (i < text.length()) {
             int cp = text.codePointAt(i);
             i += Character.charCount(cp);
             GlyphMetrics g = getOrRasterize(role, set, pxSize, cp);
             if (g == null) continue;
-            if (prevGlyph != 0 && prevCjk == g.fromCjk()) {
-                cursorPx += queryKerning(g.fromCjk() ? set.cjk() : set.latin(), pxSize, prevGlyph, g.glyphIndex());
+            if (prevGlyph != 0 && prevFace != null && prevFace == g.face()) {
+                cursorPx += queryKerning(prevFace, pxSize, prevGlyph, g.glyphIndex());
             }
             if (g.width() > 0 && g.height() > 0 && g.pageIndex() >= 0 && g.pageIndex() < atlasPages.size()) {
                 float gx0 = (Math.round(cursorPx) + g.bearingX()) * invScale;
                 float gy0 = (baselinePx - g.bearingY()) * invScale;
                 float gx1 = gx0 + g.width() * invScale;
                 float gy1 = gy0 + g.height() * invScale;
-                quadsByPage.computeIfAbsent(g.pageIndex(), ignored -> new ArrayList<>())
-                    .add(new TextGlyphRenderState.GlyphQuad(gx0, gy0, gx1, gy1, g.u0(), g.v0(), g.u1(), g.v1()));
-                float[] b = boundsByPage.computeIfAbsent(g.pageIndex(), ignored -> new float[] {
-                    Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY
-                });
-                b[0] = Math.min(b[0], gx0);
-                b[1] = Math.min(b[1], gy0);
-                b[2] = Math.max(b[2], gx1);
-                b[3] = Math.max(b[3], gy1);
+                TextGlyphRenderState.GlyphQuad quad = new TextGlyphRenderState.GlyphQuad(
+                    gx0, gy0, gx1, gy1, g.u0(), g.v0(), g.u1(), g.v1()
+                );
+                int pIdx = g.pageIndex();
+                if (quadsByPage == null) {
+                    if (singlePageIdx < 0) {
+                        singlePageIdx = pIdx;
+                        singleQuads = new ArrayList<>(estimatedQuads);
+                    }
+                    if (singlePageIdx == pIdx) {
+                        singleQuads.add(quad);
+                        if (gx0 < sMinX) sMinX = gx0;
+                        if (gy0 < sMinY) sMinY = gy0;
+                        if (gx1 > sMaxX) sMaxX = gx1;
+                        if (gy1 > sMaxY) sMaxY = gy1;
+                    } else {
+                        quadsByPage = new HashMap<>(4);
+                        boundsByPage = new HashMap<>(4);
+                        quadsByPage.put(singlePageIdx, singleQuads);
+                        boundsByPage.put(singlePageIdx, new float[] {sMinX, sMinY, sMaxX, sMaxY});
+                        singleQuads = null;
+                    }
+                }
+                if (quadsByPage != null) {
+                    List<TextGlyphRenderState.GlyphQuad> list = quadsByPage.get(pIdx);
+                    if (list == null) {
+                        list = new ArrayList<>(8);
+                        quadsByPage.put(pIdx, list);
+                        boundsByPage.put(pIdx, new float[] {gx0, gy0, gx1, gy1});
+                    } else {
+                        float[] b = boundsByPage.get(pIdx);
+                        if (gx0 < b[0]) b[0] = gx0;
+                        if (gy0 < b[1]) b[1] = gy0;
+                        if (gx1 > b[2]) b[2] = gx1;
+                        if (gy1 > b[3]) b[3] = gy1;
+                    }
+                    list.add(quad);
+                }
             }
             cursorPx += g.advancePx();
             prevGlyph = g.glyphIndex();
-            prevCjk = g.fromCjk();
+            prevFace = g.face();
         }
 
-        if (quadsByPage.isEmpty()) {
+        if (quadsByPage == null) {
+            if (singleQuads == null || singleQuads.isEmpty()) {
+                return;
+            }
+            AtlasPage page = atlasPages.get(singlePageIdx);
+            if (page.view().isClosed()) {
+                return;
+            }
+            ScreenRectangle scissor = graphics.scissorStack.peek();
+            ScreenRectangle rawBounds = SurfaceSdfRenderState.computeScreenBounds(graphics.pose(), sMinX, sMinY, sMaxX, sMaxY);
+            ScreenRectangle clipped = scissor != null ? rawBounds.intersection(scissor) : rawBounds;
+            if (clipped == null) {
+                return;
+            }
+            GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+            graphics.guiRenderState.addGuiElement(new TextGlyphRenderState(
+                graphics.pose(),
+                singleQuads,
+                argbColor,
+                page.view(),
+                sampler,
+                scissor,
+                clipped
+            ));
             return;
         }
 
@@ -625,7 +953,7 @@ public final class RodelFontEngine {
         if (glyphIndex == 0) {
             return null;
         }
-        return rasterizeAndPack(key, face, glyphIndex, pxSize, loadFlags, false);
+        return rasterizeAndPack(key, face, glyphIndex, pxSize, loadFlags);
     }
 
     private GlyphMetrics getOrRasterize(FontRole role, FaceSet set, int pxSize, int codePoint) {
@@ -638,7 +966,6 @@ public final class RodelFontEngine {
             return existing;
         }
 
-        boolean useCjk = false;
         FT_Face face = set.latin();
         int glyphIndex = FreeType.FT_Get_Char_Index(face, codePoint);
         if (glyphIndex == 0 && set.cjk() != face) {
@@ -646,7 +973,6 @@ public final class RodelFontEngine {
             if (cjkIndex != 0) {
                 face = set.cjk();
                 glyphIndex = cjkIndex;
-                useCjk = true;
             }
         }
         if (glyphIndex == 0) {
@@ -655,7 +981,6 @@ public final class RodelFontEngine {
                 if (fbIndex != 0) {
                     face = fb;
                     glyphIndex = fbIndex;
-                    useCjk = codePoint >= 0x2E80;
                     break;
                 }
             }
@@ -663,7 +988,7 @@ public final class RodelFontEngine {
         if (glyphIndex == 0 && codePoint != ' ') {
             glyphIndex = FreeType.FT_Get_Char_Index(face, '?');
         }
-        return rasterizeAndPack(key, face, glyphIndex, pxSize, LOAD_FLAGS, useCjk);
+        return rasterizeAndPack(key, face, glyphIndex, pxSize, LOAD_FLAGS);
     }
 
     private GlyphMetrics rasterizeAndPack(
@@ -671,8 +996,7 @@ public final class RodelFontEngine {
         FT_Face face,
         int glyphIndex,
         int pxSize,
-        int loadFlags,
-        boolean fromCjk
+        int loadFlags
     ) {
         FreeType.FT_Set_Pixel_Sizes(face, 0, pxSize);
         if (FreeType.FT_Load_Glyph(face, glyphIndex, loadFlags) != 0) {
@@ -686,7 +1010,7 @@ public final class RodelFontEngine {
         float advancePx = slot.advance().x() / 64f;
 
         if (bw <= 0 || bh <= 0) {
-            GlyphMetrics empty = new GlyphMetrics(-1, 0, 0, 0, 0, 0, 0, 0, 0, advancePx, glyphIndex, fromCjk);
+            GlyphMetrics empty = new GlyphMetrics(-1, 0, 0, 0, 0, 0, 0, 0, 0, advancePx, glyphIndex, face);
             cache.put(key, empty);
             return empty;
         }
@@ -751,7 +1075,7 @@ public final class RodelFontEngine {
             bh,
             advancePx,
             glyphIndex,
-            fromCjk
+            face
         );
         cache.put(key, metrics);
         return metrics;

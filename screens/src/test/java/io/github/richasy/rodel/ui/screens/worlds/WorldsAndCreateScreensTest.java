@@ -4,6 +4,8 @@ import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
+import io.github.richasy.rodel.ui.core.scene.FontRole;
+import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.RecordingCanvas;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
@@ -11,8 +13,10 @@ import io.github.richasy.rodel.ui.core.scene.TextureHandle;
 import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.core.widget.AbstractButtonNode;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.Checkbox;
 import io.github.richasy.rodel.ui.core.widget.ComboBox;
 import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.Label;
@@ -20,12 +24,14 @@ import io.github.richasy.rodel.ui.core.widget.ModalDialog;
 import io.github.richasy.rodel.ui.core.widget.NavRail;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
+import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -148,7 +154,7 @@ final class WorldsAndCreateScreensTest {
             null,
             false,
             themeMode,
-            null,
+            "26.3 · Vulkan",
             null,
             null,
             createClicks != null ? createClicks::incrementAndGet : null,
@@ -334,7 +340,7 @@ final class WorldsAndCreateScreensTest {
                 Box root = WorldHubView.compose(state, viewport[0], viewport[1]);
                 UiRoot ui = new UiRoot(root);
                 ui.setTheme(theme);
-                WorldHubView.playEntrance(root, ui.motion(), theme.isHighContrast());
+                WorldHubView.playEntrance(root, ui.motion(), theme.isHighContrast(), false);
 
                 RecordingCanvas canvas = new RecordingCanvas();
                 for (int frame = 0; frame < 30; frame++) {
@@ -344,30 +350,84 @@ final class WorldsAndCreateScreensTest {
                 assertFalse(ui.motion().isAnimating());
 
                 assertFalse(canvas.commands().isEmpty());
-                assertNotNull(ui.findById("world-hub-backdrop"));
-                assertNotNull(ui.findById("world-hub-header"));
+                LivingBackdropNode backdrop = assertInstanceOf(LivingBackdropNode.class, ui.findById("world-hub-backdrop"));
+                assertEquals(LivingBackdropNode.Style.FULLSCREEN_EXPAND, backdrop.style());
+                assertNotNull(ui.findById("world-hub-header-band"));
                 assertNotNull(ui.findById("world-hub-filter"));
-                assertInstanceOf(EditorialButton.class, ui.findById("world-detail-play"));
-
-                // Default sort is RECENT, so creative_lab (5000ms) is first and selected.
-                UiNode<?> selectedRow = ui.findById("world-row-creative_lab");
-                UiNode<?> unselectedRow = ui.findById("world-row-alpha_survival");
-                assertNotNull(selectedRow);
-                assertNotNull(unselectedRow);
-
-                // Hover the unselected row — it must STILL never render a 3px left selection pill.
-                ui.pointerMoved(unselectedRow.bounds().x() + 20f, unselectedRow.bounds().y() + 20f);
-                RecordingCanvas hoverCanvas = new RecordingCanvas();
-                ui.render(hoverCanvas, viewport[0], viewport[1], 0.05f, TextMeasurer.MONOSPACE_TEST);
-
+                assertNotNull(ui.findById("world-hero-diorama"));
+                assertInstanceOf(EditorialButton.class, ui.findById("world-hero-play"));
+                assertNull(ui.findById("world-hub-theme-toggle"), "Corner theme toggle must appear only on Title Screen");
                 assertTrue(
-                    hasLeftSelectionPill(hoverCanvas, selectedRow.bounds()),
-                    "Selected world row MUST render 3px left Fluent Selection Indicator"
+                    canvas.commands().stream().anyMatch(cmd -> cmd instanceof DrawCommand.Custom c
+                        && WorldDioramaNode.EFFECT_ID.equals(c.effectId())
+                        && c.payload() instanceof WorldDioramaNode.Payload p
+                        && p.interactive()),
+                    "Hero world card must emit interactive 3D diorama effect"
+                );
+                assertTrue(
+                    canvas.commands().stream().anyMatch(cmd -> cmd instanceof DrawCommand.Custom c
+                        && WorldDioramaNode.EFFECT_ID.equals(c.effectId())
+                        && c.payload() instanceof WorldDioramaNode.Payload p
+                        && !p.interactive()),
+                    "Grid world cards must emit pre-baked 3D diorama effect"
+                );
+
+                if (viewport[0] >= 1200f) {
+                    ScrollArea listScroll = assertInstanceOf(ScrollArea.class, ui.findById("world-hub-list-scroll"));
+                    assertEquals(viewport[0], listScroll.bounds().right(), 0.5f, "World list ScrollArea must sit flush right");
+                }
+
+                for (DrawCommand cmd : canvas.commands()) {
+                    if (cmd instanceof DrawCommand.Surface s) {
+                        assertEquals(0f, s.cornerRadius(), 1e-4f, "World Hub must strictly use 90-degree corners");
+                    } else if (cmd instanceof DrawCommand.Reveal rev) {
+                        assertEquals(0f, rev.cornerRadius(), 1e-4f, "World Hub Reveal must strictly use 90-degree corners");
+                    } else if (cmd instanceof DrawCommand.Acrylic ac) {
+                        assertEquals(0f, ac.cornerRadius(), 1e-4f, "World Hub Acrylic must strictly use 90-degree corners");
+                    }
+                }
+
+                // Default sort is RECENT, so creative_lab (5000ms) is the featured Hero card (no 3px bar!).
+                UiNode<?> heroCard = ui.findById("world-row-creative_lab");
+                UiNode<?> gridCardA = ui.findById("world-row-alpha_survival");
+                UiNode<?> gridCardB = ui.findById("world-row-hardcore_citadel");
+                assertNotNull(heroCard);
+                assertNotNull(gridCardA);
+                assertNotNull(gridCardB);
+                assertFalse(
+                    hasLeftSelectionPill(canvas, heroCard.bounds()),
+                    "Featured Hero spotlight card must NOT render a 3px left selection indicator"
+                );
+
+                // Direct-launch world cards must never render meaningless 3px left selection indicators,
+                // while hovering still emits localized Win10 Fluent Reveal in non-High-Contrast themes.
+                state.selectWorld("alpha_survival");
+                ui.pointerMoved(gridCardB.bounds().x() + 120f, gridCardB.bounds().y() + 24f);
+                RecordingCanvas hoverCanvas = new RecordingCanvas();
+                for (int frame = 0; frame < 15; frame++) {
+                    hoverCanvas.clear();
+                    ui.render(hoverCanvas, viewport[0], viewport[1], 0.016f, TextMeasurer.MONOSPACE_TEST);
+                }
+
+                assertFalse(
+                    hasLeftSelectionPill(hoverCanvas, gridCardA.bounds()),
+                    "Direct-launch grid world card must NOT render a 3px left selection pill"
                 );
                 assertFalse(
-                    hasLeftSelectionPill(hoverCanvas, unselectedRow.bounds()),
-                    "Non-selected hovered world row MUST NEVER render a 3px left selection pill"
+                    hasLeftSelectionPill(hoverCanvas, gridCardB.bounds()),
+                    "Non-selected hovered grid world card MUST NEVER render a 3px left selection pill"
                 );
+                if (!theme.isHighContrast()) {
+                    assertTrue(
+                        hoverCanvas.commands().stream().anyMatch(DrawCommand.Reveal.class::isInstance),
+                        "Hovered world card must emit tightly localized Win10 Fluent Reveal"
+                    );
+                } else {
+                    assertTrue(
+                        hoverCanvas.commands().stream().noneMatch(DrawCommand.Reveal.class::isInstance),
+                        "High Contrast mode must suppress Fluent Reveal"
+                    );
+                }
 
                 if (theme.isHighContrast()) {
                     assertTrue(
@@ -392,6 +452,13 @@ final class WorldsAndCreateScreensTest {
         ui.setTheme(RodelThemes.DARK);
         RecordingCanvas canvas = new RecordingCanvas();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        // Toolbar omits redundant Refresh button and aligns Sort ComboBox flush with toolbar right edge.
+        assertNull(ui.findById("world-hub-refresh"), "Redundant Refresh icon must not be present in toolbar");
+        UiNode<?> toolbar = ui.findById("world-hub-toolbar");
+        UiNode<?> sortCombo = ui.findById("world-hub-sort");
+        assertNotNull(toolbar);
+        assertNotNull(sortCombo);
+        assertEquals(toolbar.bounds().right(), sortCombo.bounds().right(), 1.5f);
 
         // Verify RECENT sort order: creative_lab (5000), alpha_survival (3000), hardcore_citadel (2000), locked_archive (1000)
         List<WorldEntryModel> recent = state.filteredAndSortedWorlds();
@@ -418,11 +485,20 @@ final class WorldsAndCreateScreensTest {
 
         // Filter modes: SURVIVAL / CREATIVE / HARDCORE / ALL
         @SuppressWarnings("unchecked")
-        SegmentedControl<WorldFilterMode> filter = assertInstanceOf(SegmentedControl.class, ui.findById("world-hub-filter"));
+        TabStrip<WorldFilterMode> filter = assertInstanceOf(TabStrip.class, ui.findById("world-hub-filter"));
         ui.focus(filter);
         assertTrue(ui.keyDown(KeyCode.RIGHT, 0));
         assertEquals(WorldFilterMode.SURVIVAL, state.filterMode().get());
         assertEquals(2, state.filteredAndSortedWorlds().size());
+
+        // Selected = Filled icon discipline on active mode filter tab
+        canvas.clear();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(canvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Icon ic
+                && ic.icon() == io.github.richasy.rodel.ui.core.scene.IconId.GAMEPAD
+                && ic.filled()
+        ), "Active Survival filter tab must render filled GAMEPAD icon");
 
         assertTrue(ui.keyDown(KeyCode.RIGHT, 0));
         assertEquals(WorldFilterMode.CREATIVE, state.filterMode().get());
@@ -434,6 +510,16 @@ final class WorldsAndCreateScreensTest {
 
         state.filterMode().set(WorldFilterMode.ALL);
         state.syncView();
+
+        // Relative keyboard selection navigation moves cleanly through the visible list.
+        state.sortMode().set(WorldSortMode.RECENT);
+        state.selectWorld("creative_lab");
+        WorldEntryModel nextWorld = state.selectRelative(1);
+        assertNotNull(nextWorld);
+        assertEquals("alpha_survival", nextWorld.levelId());
+        WorldEntryModel prevWorld = state.selectRelative(-1);
+        assertNotNull(prevWorld);
+        assertEquals("creative_lab", prevWorld.levelId());
 
         // Live search narrows list and shows EmptyState on zero matches.
         TextInput search = assertInstanceOf(TextInput.class, ui.findById("world-hub-search"));
@@ -451,16 +537,27 @@ final class WorldsAndCreateScreensTest {
             assertTrue(ui.charTyped(c));
         }
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
-        assertTrue(ui.findById("world-hub-empty-search").isVisible());
-        assertTrue(ui.findById("world-hub-inspector-empty").isVisible());
+        UiNode<?> emptySearchCard = ui.findById("world-hub-empty-search");
+        UiNode<?> ribbon = ui.findById("world-hub-ribbon");
+        assertNotNull(emptySearchCard);
+        assertNotNull(ribbon);
+        assertTrue(emptySearchCard.isVisible());
+        // Unified empty stage card sits horizontally centered inside the open gallery stage.
+        float ribbonCenterX = ribbon.bounds().x() + ribbon.bounds().width() * 0.5f;
+        float emptyCenterX = emptySearchCard.bounds().x() + emptySearchCard.bounds().width() * 0.5f;
+        assertEquals(ribbonCenterX, emptyCenterX, 1.5f);
 
-        // Zero worlds state shows EmptyState with Create New World CTA.
+        // Zero worlds state hides filter ribbon & shows centered EmptyState with Create New World CTA.
         WorldHubState emptyState = buildWorldHubState(List.of(), ThemeMode.DARK, null, null, null, createClicks);
         Box emptyRoot = WorldHubView.compose(emptyState, 1280f, 720f);
         UiRoot emptyUi = new UiRoot(emptyRoot);
         emptyUi.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
-        assertTrue(emptyUi.findById("world-hub-empty-worlds").isVisible());
-        EditorialButton createCta = assertInstanceOf(EditorialButton.class, emptyUi.findById("world-hub-create"));
+        UiNode<?> zeroEmpty = emptyUi.findById("world-hub-empty-worlds");
+        assertNotNull(zeroEmpty);
+        assertTrue(zeroEmpty.isVisible());
+        assertFalse(emptyUi.findById("world-hub-ribbon").isVisible(), "Zero-worlds view should hide empty filter ribbon");
+        BevelButton createCta = findButtonByLabel(zeroEmpty, WorldHubStrings.englishDefaults().createNewWorldLabel());
+        assertNotNull(createCta);
         createCta.triggerClick();
         assertEquals(1, createClicks.get());
     }
@@ -480,29 +577,59 @@ final class WorldsAndCreateScreensTest {
         RecordingCanvas canvas = new RecordingCanvas();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
 
-        // Double-click on alpha_survival row selects AND launches world immediately.
+        // Overflow [...] buttons must not exist on Hero or Grid cards.
+        assertNull(ui.findById("world-hero-more"), "Hero card must not render an overflow [...] button");
+        assertNull(ui.findById("world-card-more-alpha_survival"), "Grid cards must not render overflow [...] buttons");
+
+        // Single left-click anywhere on a Grid card launches immediately.
         UiNode<?> alphaRow = ui.findById("world-row-alpha_survival");
         assertNotNull(alphaRow);
-        float clickX = alphaRow.bounds().x() + 24f;
-        float clickY = alphaRow.bounds().y() + 24f;
+        float clickX = alphaRow.bounds().x() + 140f;
+        float clickY = alphaRow.bounds().y() + 30f;
         ui.pointerDown(clickX, clickY, 0);
         ui.pointerUp(clickX, clickY, 0);
-        assertEquals("alpha_survival", state.selectedLevelId().get());
-        assertNull(playedId.get(), "Single click must only select, not launch");
+        assertEquals("alpha_survival", playedId.get(), "Single left-click anywhere on a Grid card must launch world immediately");
 
-        ui.pointerDown(clickX, clickY, 0);
-        ui.pointerUp(clickX, clickY, 0);
-        assertEquals("alpha_survival", playedId.get(), "Double click must immediately launch world");
+        // Single left-click anywhere on the Hero card (including its 3D diorama) launches immediately.
+        playedId.set(null);
+        UiNode<?> creativeRow = ui.findById("world-row-creative_lab");
+        assertNotNull(creativeRow);
+        float thumbX = creativeRow.bounds().x() + 50f;
+        float thumbY = creativeRow.bounds().y() + 50f;
+        ui.pointerDown(thumbX, thumbY, 0);
+        ui.pointerUp(thumbX, thumbY, 0);
+        assertEquals("creative_lab", playedId.get(), "Single left-click on Hero card must launch world immediately");
+
+        // Keyboard Enter on a focused Grid card launches immediately in 1 press (no prior selection step).
+        playedId.set(null);
+        ui.focus(alphaRow);
+        assertTrue(ui.keyDown(KeyCode.ENTER, 0));
+        assertEquals("alpha_survival", playedId.get(), "Pressing Enter on a focused card must launch immediately");
+
+        // Open frosted Acrylic management Flyout for alpha_survival via right-click on the card.
+        assertTrue(ui.pointerDown(clickX, clickY, 1));
+        ui.pointerUp(clickX, clickY, 1);
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(ui.overlays().isOpen("world-manage-flyout"), "Right-clicking a world card must open world management flyout");
+        assertNull(ui.overlays().top().content().findById("modal-close"), "Light-dismiss flyout must not render a close button");
 
         // Inline Rename ModalDialog with prefilled TextInput & live blank validation.
-        BevelButton renameBtn = assertInstanceOf(BevelButton.class, ui.findById("world-detail-rename"));
+        AbstractButtonNode<?> renameBtn = assertInstanceOf(AbstractButtonNode.class, ui.overlays().top().content().findById("world-menu-rename"));
         renameBtn.triggerClick();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertFalse(ui.overlays().isOpen("world-manage-flyout"));
         assertTrue(ui.overlays().hasModal());
 
         ModalDialog renameModal = assertInstanceOf(ModalDialog.class, ui.overlays().topModal().content());
+        assertNull(renameModal.findById("modal-close"), "Rename ModalDialog must not render a top-right close button");
         TextInput renameInput = assertInstanceOf(TextInput.class, renameModal.findById("world-rename-input"));
         assertEquals("Alpine Base", renameInput.text());
+        BevelButton renameCancelBtn = findButtonByLabel(renameModal, WorldHubStrings.englishDefaults().cancelLabel());
+        BevelButton saveNameBtnCheck = findButtonByLabel(renameModal, WorldHubStrings.englishDefaults().renameConfirm());
+        assertNotNull(renameCancelBtn);
+        assertNotNull(saveNameBtnCheck);
+        assertEquals(saveNameBtnCheck.bounds().width(), renameCancelBtn.bounds().width(), 1.5f);
+        assertTrue(saveNameBtnCheck.bounds().right() < renameCancelBtn.bounds().x());
 
         // Blank input blocks commit and displays validation error.
         ui.focus(renameInput);
@@ -526,15 +653,24 @@ final class WorldsAndCreateScreensTest {
         assertFalse(ui.overlays().hasModal());
 
         // Destructive Delete confirmation ModalDialog displays world name and fires callback on confirm.
-        BevelButton deleteBtn = assertInstanceOf(BevelButton.class, ui.findById("world-detail-delete"));
+        ui.focus(alphaRow);
+        assertTrue(ui.keyDown(KeyCode.F10, KeyCode.MOD_SHIFT), "Shift+F10 on a focused card must open management flyout");
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(ui.overlays().isOpen("world-manage-flyout"));
+        AbstractButtonNode<?> deleteBtn = assertInstanceOf(AbstractButtonNode.class, ui.overlays().top().content().findById("world-menu-delete"));
         deleteBtn.triggerClick();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
         assertTrue(ui.overlays().hasModal());
 
         ModalDialog deleteModal = assertInstanceOf(ModalDialog.class, ui.overlays().topModal().content());
+        assertNull(deleteModal.findById("modal-close"), "Delete ModalDialog must not render a top-right close button");
         assertNotNull(deleteModal.findById("world-delete-warning-bar"));
         BevelButton confirmDeleteBtn = findButtonByLabel(deleteModal, WorldHubStrings.englishDefaults().deleteConfirm());
+        BevelButton deleteCancelBtn = findButtonByLabel(deleteModal, WorldHubStrings.englishDefaults().cancelLabel());
         assertNotNull(confirmDeleteBtn);
+        assertNotNull(deleteCancelBtn);
+        assertEquals(confirmDeleteBtn.bounds().width(), deleteCancelBtn.bounds().width(), 1.5f);
+        assertTrue(confirmDeleteBtn.bounds().right() < deleteCancelBtn.bounds().x());
         confirmDeleteBtn.triggerClick();
         assertEquals("alpha_survival", deletedId.get());
         assertFalse(ui.overlays().hasModal());
@@ -553,7 +689,7 @@ final class WorldsAndCreateScreensTest {
             Box root = CreateWorldView.compose(themeState, 1280f, 720f);
             UiRoot ui = new UiRoot(root);
             ui.setTheme(theme);
-            CreateWorldView.playEntrance(root, ui.motion(), theme.isHighContrast());
+            CreateWorldView.playEntrance(root, ui.motion(), theme.isHighContrast(), false);
             RecordingCanvas canvas = new RecordingCanvas();
             for (int frame = 0; frame < 30; frame++) {
                 canvas.clear();
@@ -613,7 +749,7 @@ final class WorldsAndCreateScreensTest {
         Box root = CreateWorldView.compose(state, 1280f, 720f);
         UiRoot ui = new UiRoot(root);
         ui.setTheme(RodelThemes.DARK);
-        CreateWorldView.playEntrance(root, ui.motion(), true);
+        CreateWorldView.playEntrance(root, ui.motion(), true, false);
         RecordingCanvas canvas = new RecordingCanvas();
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
 
@@ -788,5 +924,166 @@ final class WorldsAndCreateScreensTest {
         assertTrue(state.canCreateWorld());
         submitBtn.triggerClick();
         assertEquals(1, createdCount.get());
+    }
+
+    @Test
+    void worldGridCardGroupsSubtitleAndTimestampTightlyWithDistinctTypography() {
+        WorldHubState state = new WorldHubState(
+            sampleWorlds(),
+            "alpha_survival",
+            false,
+            ThemeMode.DARK,
+            "26.3 · Vulkan",
+            null, null, null, null, null, null, null, null, null, null,
+            WorldHubStrings.englishDefaults()
+        );
+        Box root = WorldHubView.compose(state, 1280f, 720f);
+        UiRoot ui = new UiRoot(root);
+        ui.setTheme(RodelThemes.DARK);
+        WorldHubView.playEntrance(root, ui.motion(), true, false);
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        DrawCommand.Text subCmd = canvas.commands().stream()
+            .filter(DrawCommand.Text.class::isInstance)
+            .map(DrawCommand.Text.class::cast)
+            .filter(t -> t.text().contains("saves/alpha_survival"))
+            .findFirst()
+            .orElse(null);
+        DrawCommand.Text timeCmd = canvas.commands().stream()
+            .filter(DrawCommand.Text.class::isInstance)
+            .map(DrawCommand.Text.class::cast)
+            .filter(t -> "2026/12/03 20:00".equals(t.text()))
+            .findFirst()
+            .orElse(null);
+
+        assertNotNull(subCmd, "Grid card subtitle text must be rendered");
+        assertNotNull(timeCmd, "Grid card timestamp text must be rendered");
+        assertNotEquals(subCmd.fontRole(), timeCmd.fontRole(), "Subtitle and timestamp must use distinct font roles");
+        assertTrue(subCmd.size() > timeCmd.size(), "Subtitle must be larger than micro-caption timestamp");
+        assertNotEquals(subCmd.color(), timeCmd.color(), "Subtitle and timestamp must use distinct text contrast");
+        float subBottom = subCmd.y() + TextMeasurer.MONOSPACE_TEST.lineHeight(FontRole.UI_REGULAR, subCmd.size());
+        float verticalGap = timeCmd.y() - subBottom;
+        assertTrue(verticalGap >= 3f && verticalGap <= 10f, "Subtitle-to-timestamp gap must be tight and balanced, got " + verticalGap);
+        assertTrue(
+            canvas.commands().stream().anyMatch(c -> c instanceof DrawCommand.Icon ic && ic.icon() == IconId.CLOCK),
+            "World cards must render a clock icon alongside last-played timestamps"
+        );
+    }
+
+    @Test
+    void editOptimizeBackupConfirmAndExperimentsViewsWorkEndToEndWithoutCloseButtons() {
+        AtomicReference<String> savedName = new AtomicReference<>();
+        AtomicInteger resetIcons = new AtomicInteger();
+        AtomicInteger backups = new AtomicInteger();
+        AtomicReference<String> optimizeArgs = new AtomicReference<>();
+
+        for (UiTheme theme : new UiTheme[] {RodelThemes.DARK, RodelThemes.LIGHT, RodelThemes.HIGH_CONTRAST}) {
+            EditWorldState editState = new EditWorldState(
+                "alpha_survival",
+                "Alpine Base",
+                "26.3 · Survival",
+                true,
+                theme.mode(),
+                null,
+                savedName::set,
+                resetIcons::incrementAndGet,
+                backups::incrementAndGet,
+                null,
+                null,
+                (backup, erase) -> optimizeArgs.set(backup + ":" + erase),
+                EditWorldStrings.englishDefaults()
+            );
+            Box root = EditWorldView.compose(editState, 1280f, 720f);
+            UiRoot ui = new UiRoot(root);
+            ui.setTheme(theme);
+            EditWorldView.playEntrance(root, ui.motion(), true, true);
+            RecordingCanvas canvas = new RecordingCanvas();
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertFalse(canvas.commands().isEmpty());
+        }
+
+        EditWorldState editState = new EditWorldState(
+            "alpha_survival",
+            "Alpine Base",
+            "26.3 · Survival",
+            true,
+            ThemeMode.DARK,
+            null,
+            name -> {
+                savedName.set(name);
+            },
+            resetIcons::incrementAndGet,
+            backups::incrementAndGet,
+            null,
+            null,
+            (backup, erase) -> optimizeArgs.set(backup + ":" + erase),
+            EditWorldStrings.englishDefaults()
+        );
+        Box editRoot = EditWorldView.compose(editState, 1280f, 720f);
+        UiRoot editUi = new UiRoot(editRoot);
+        editUi.setTheme(RodelThemes.DARK);
+        RecordingCanvas canvas = new RecordingCanvas();
+        editUi.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        assertInstanceOf(BevelButton.class, editUi.findById("edit-world-backup")).triggerClick();
+        assertEquals(1, backups.get());
+        assertInstanceOf(BevelButton.class, editUi.findById("edit-world-reset-icon")).triggerClick();
+        assertEquals(1, resetIcons.get());
+        editState.markIconReset();
+        assertFalse(editState.hasIcon().get());
+
+        assertInstanceOf(BevelButton.class, editUi.findById("edit-world-optimize")).triggerClick();
+        editUi.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(editUi.overlays().hasModal());
+        ModalDialog optModal = assertInstanceOf(ModalDialog.class, editUi.overlays().topModal().content());
+        assertNull(optModal.findById("modal-close"), "Optimize modal must not render a top-right close button");
+        Checkbox eraseCb = assertInstanceOf(Checkbox.class, optModal.findById("edit-world-erase-cache"));
+        eraseCb.toggle();
+        BevelButton backupAndOptBtn = findButtonByLabel(optModal, EditWorldStrings.englishDefaults().optimizeBackupAndProceedLabel());
+        assertNotNull(backupAndOptBtn);
+        backupAndOptBtn.triggerClick();
+        assertEquals("true:true", optimizeArgs.get());
+
+        // OptimizeWorldView
+        AtomicInteger optCancelled = new AtomicInteger();
+        OptimizeWorldState optState = new OptimizeWorldState("Converting chunks…", optCancelled::incrementAndGet, OptimizeWorldStrings.englishDefaults("Alpine Base"));
+        Box optRoot = OptimizeWorldView.compose(optState, 1280f, 720f);
+        UiRoot optUi = new UiRoot(optRoot);
+        optUi.setTheme(RodelThemes.DARK);
+        optState.updateProgress("Upgrading…", 0.5f, 40, 10, 100, false);
+        optUi.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertInstanceOf(BevelButton.class, optUi.findById("optimize-world-cancel")).triggerClick();
+        assertEquals(1, optCancelled.get());
+
+        // BackupConfirmView
+        AtomicReference<String> backupDecision = new AtomicReference<>();
+        BackupConfirmState bcState = new BackupConfirmState(
+            "Backup?", "Backup recommended.", "Backup & Join", "Skip", "Cancel",
+            true, "Erase cache", (b, e) -> backupDecision.set(b + ":" + e), null
+        );
+        Box bcRoot = BackupConfirmView.compose(bcState, 1280f, 720f);
+        UiRoot bcUi = new UiRoot(bcRoot);
+        bcUi.setTheme(RodelThemes.DARK);
+        bcUi.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertInstanceOf(Checkbox.class, bcUi.findById("backup-confirm-erase-cache")).toggle();
+        assertInstanceOf(EditorialButton.class, bcUi.findById("backup-confirm-backup")).triggerClick();
+        assertEquals("true:true", backupDecision.get());
+
+        // ExperimentsView
+        AtomicReference<Map<String, Boolean>> expResult = new AtomicReference<>();
+        ExperimentsState expState = new ExperimentsState(
+            List.of(new ExperimentsState.ExperimentOption("trade_rebalance", "Villager Trade Rebalance", "Preview villager trades", false)),
+            null,
+            expResult::set,
+            ExperimentsStrings.englishDefaults()
+        );
+        Box expRoot = ExperimentsView.compose(expState, 1280f, 720f);
+        UiRoot expUi = new UiRoot(expRoot);
+        expUi.setTheme(RodelThemes.DARK);
+        expUi.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertInstanceOf(ToggleSwitch.class, expUi.findById("experiment-toggle-trade_rebalance")).toggle();
+        assertInstanceOf(EditorialButton.class, expUi.findById("experiments-done")).triggerClick();
+        assertEquals(true, expResult.get().get("trade_rebalance"));
     }
 }

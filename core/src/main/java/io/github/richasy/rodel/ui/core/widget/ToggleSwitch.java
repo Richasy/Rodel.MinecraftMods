@@ -189,8 +189,8 @@ public final class ToggleSwitch extends UiNode<ToggleSwitch> {
             int offBg = ColorUtil.lerp(theme.semantics().inputSurface(), theme.surfaceHover(), enabled ? hT : 0f);
             int onBg = ColorUtil.lerp(theme.primary(), theme.primaryHover(), enabled ? hT : 0f);
             if (!enabled) {
-                track = theme.surfaceDisabled();
-                thumb = theme.muted();
+                track = ColorUtil.withAlpha(theme.surfaceDisabled(), theme.isLight() ? 0.65f : 0.55f);
+                thumb = ColorUtil.withAlpha(theme.ink(), 0.35f);
             } else if (isPressed()) {
                 track = checked ? theme.primaryPressed() : theme.surfacePressed();
                 thumb = checked ? theme.primaryInk() : theme.ink();
@@ -201,7 +201,7 @@ public final class ToggleSwitch extends UiNode<ToggleSwitch> {
 
             int offBorder = ColorUtil.lerp(theme.semantics().inputBorder(), theme.edge(), enabled ? hT : 0f);
             int onBorder = ColorUtil.lerp(theme.primaryBorder(), theme.primaryHighlight(), enabled ? hT * 0.45f : 0f);
-            border = !enabled ? theme.muted() : ColorUtil.lerp(offBorder, onBorder, t);
+            border = !enabled ? ColorUtil.withAlpha(theme.semantics().inputBorder(), 0.45f) : ColorUtil.lerp(offBorder, onBorder, t);
         }
 
         canvas.surface(switchRect, radius, track, track, 1f, border, BevelStyle.FLAT, 0, 0, 0);
@@ -216,7 +216,9 @@ public final class ToggleSwitch extends UiNode<ToggleSwitch> {
             String stateText = checked ? onText : offText;
             float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, STATE_TEXT_SIZE);
             float labelW = Math.max(0f, switchRect.x() - TEXT_GAP - bounds().x());
-            int textInk = !enabled ? theme.quiet() : (checked ? theme.ink() : theme.muted());
+            int textInk = !enabled
+                ? (theme.isHighContrast() ? theme.quiet() : ColorUtil.withAlpha(theme.ink(), 0.36f))
+                : (checked ? theme.ink() : theme.muted());
             canvas.text(
                 stateText,
                 bounds().x(),

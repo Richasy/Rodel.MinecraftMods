@@ -367,7 +367,7 @@ public final class KeybindRecorder extends UiNode<KeybindRecorder> {
         canvas.surface(cap, radius, bg, bg, borderW, border, BevelStyle.FLAT, 0, 0, 0);
 
         String displayText = recording ? listeningLabel : bindingLabel;
-        FontRole role = recording ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;
+        FontRole role = FontRole.UI_SEMIBOLD;
         float fontSize = 12.5f;
         float lineH = ctx.textMeasurer().lineHeight(role, fontSize);
         float cy = cap.y() + cap.height() * 0.5f;

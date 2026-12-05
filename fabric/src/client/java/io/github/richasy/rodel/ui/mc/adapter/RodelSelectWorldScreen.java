@@ -4,27 +4,26 @@ import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.datafixers.util.Pair;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
+import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.TextureHandle;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
+import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.TextureRegistry;
+import io.github.richasy.rodel.ui.mc.render.diorama.WorldDioramaRenderer;
 import io.github.richasy.rodel.ui.screens.worlds.WorldEntryModel;
 import io.github.richasy.rodel.ui.screens.worlds.WorldFilterMode;
 import io.github.richasy.rodel.ui.screens.worlds.WorldHubState;
 import io.github.richasy.rodel.ui.screens.worlds.WorldHubStrings;
 import io.github.richasy.rodel.ui.screens.worlds.WorldHubView;
 import io.github.richasy.rodel.ui.screens.worlds.WorldSortMode;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.components.toasts.SystemToast;
-import net.minecraft.client.gui.screens.AlertScreen;
-import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.FaviconTexture;
-import net.minecraft.client.gui.screens.GenericMessageScreen;
-import net.minecraft.client.gui.screens.NoticeWithLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
-import net.minecraft.client.gui.screens.worldselection.EditWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
 import net.minecraft.client.input.KeyEvent;
@@ -58,6 +57,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -82,6 +82,8 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
     private WorldHubState state;
     private long loadGeneration;
     private boolean disposed;
+    private boolean hasLoadedOnce;
+    private boolean pendingReturnFromFullscreenBlur;
     private boolean shortcutsRegistered;
 
     public RodelSelectWorldScreen(Screen parent) {
@@ -91,6 +93,15 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
 
     public WorldHubState state() {
         return state;
+    }
+
+    /**
+     * Marks the next reopen of this screen as returning from another full-screen blurred workbench
+     * (such as {@link RodelCreateWorldScreen}) so the backdrop curtain remains continuously expanded
+     * while the foreground layers glide smoothly into place.
+     */
+    public void prepareReturnFromFullscreenBlur() {
+        this.pendingReturnFromFullscreenBlur = true;
     }
 
     public void setThemeMode(ThemeMode mode) {
@@ -124,6 +135,9 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
 
     @Override
     protected void init() {
+        boolean reuseLoaded = !disposed && hasLoadedOnce && state != null && !state.loading().get();
+        List<WorldEntryModel> preservedWorlds = reuseLoaded ? state.worlds().get() : List.of();
+        String preservedError = reuseLoaded ? state.loadError().get() : "";
         disposed = false;
         String preservedSelection = state != null ? state.selectedLevelId().get() : "";
         String preservedSearch = state != null ? state.searchQuery().get() : "";
@@ -131,26 +145,35 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
         WorldFilterMode preservedFilter = state != null ? state.filterMode().get() : WorldFilterMode.ALL;
         ThemeMode preservedTheme = state != null ? state.themeMode().get() : RodelUiConfig.get().preferredThemeMode();
 
-        state = buildState(preservedSelection, preservedTheme);
+        state = buildState(preservedWorlds, preservedSelection, !reuseLoaded, preservedTheme);
+        state.setLoadError(preservedError);
         state.searchQuery().set(preservedSearch);
         state.sortMode().set(preservedSort);
         state.filterMode().set(preservedFilter);
 
         super.init();
-        reloadWorlds();
+        if (pendingReturnFromFullscreenBlur && uiRoot().rootNode() instanceof Box root) {
+            pendingReturnFromFullscreenBlur = false;
+            WorldHubView.playEntrance(root, uiRoot().motion(), isHighContrast(), true);
+        }
+        if (!reuseLoaded) {
+            reloadWorlds();
+        }
     }
 
     @Override
     protected Box compose(float logicalWidth, float logicalHeight) {
         if (state == null) {
-            state = buildState("", RodelUiConfig.get().preferredThemeMode());
+            state = buildState(List.of(), "", true, RodelUiConfig.get().preferredThemeMode());
         }
         return WorldHubView.compose(state, logicalWidth, logicalHeight);
     }
 
     @Override
     protected void playEntranceOnce(Box root) {
-        WorldHubView.playEntrance(root, uiRoot().motion(), isHighContrast());
+        boolean preserveCurtain = pendingReturnFromFullscreenBlur;
+        pendingReturnFromFullscreenBlur = false;
+        WorldHubView.playEntrance(root, uiRoot().motion(), isHighContrast(), preserveCurtain);
     }
 
     @Override
@@ -189,10 +212,18 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
     }
 
     @Override
+    public void onClose() {
+        handoffFullscreenBlurReturn(parentScreen, "world-hub-backdrop");
+        super.onClose();
+    }
+
+    @Override
     public void removed() {
         disposed = true;
+        hasLoadedOnce = false;
         loadGeneration++;
         disposeWorldIcons();
+        WorldDioramaRenderer.get().releaseSessionResources();
         super.removed();
     }
 
@@ -260,6 +291,10 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
 
         WorldHubStrings strings = state.strings();
         List<WorldEntryModel> entries = new ArrayList<>(batch.summaries().size());
+        java.util.UUID clientUuid = (minecraft != null && minecraft.getUser() != null)
+            ? minecraft.getUser().getProfileId()
+            : null;
+        WorldDioramaRenderer dioramaRenderer = WorldDioramaRenderer.get();
         for (LevelSummary summary : batch.summaries()) {
             String levelId = summary.getLevelId();
             summariesById.put(levelId, summary);
@@ -269,26 +304,59 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
             if (iconData != null && minecraft != null) {
                 iconHandle = uploadWorldIcon(levelId, generation, iconData);
             }
-            entries.add(toEntryModel(summary, iconHandle, strings));
+            WorldEntryModel entry = toEntryModel(summary, iconHandle, strings);
+            entries.add(entry);
+            if (minecraft != null) {
+                Path worldDir = minecraft.getLevelSource().getLevelPath(levelId);
+                dioramaRenderer.registerWorld(
+                    levelId,
+                    worldDir,
+                    entry.lastPlayedEpochMs(),
+                    entry.gameModeId(),
+                    entry.hardcore(),
+                    clientUuid
+                );
+            }
         }
 
         state.loading().set(false);
         state.setLoadError("");
         state.worlds().set(entries);
+        hasLoadedOnce = true;
         state.syncView();
     }
 
     private TextureHandle uploadWorldIcon(String levelId, long generation, byte[] pngBytes) {
         FaviconTexture favicon = FaviconTexture.forWorld(minecraft.getTextureManager(), levelId);
+        NativeImage image = null;
         try (ByteArrayInputStream in = new ByteArrayInputStream(pngBytes)) {
-            NativeImage image = NativeImage.read(in);
-            favicon.upload(image);
+            image = NativeImage.read(in);
+            if (image.getWidth() != 64 || image.getHeight() != 64) {
+                LOGGER.warn(
+                    "Skipping non-64x64 icon ({}x{}) for world {}",
+                    image.getWidth(),
+                    image.getHeight(),
+                    levelId
+                );
+                image.close();
+                image = null;
+                if (!favicon.isClosed()) {
+                    favicon.close();
+                }
+                return null;
+            }
+            NativeImage toUpload = image;
+            image = null;
+            favicon.upload(toUpload);
             String registryId = "rodel_ui:world_icon/" + levelId + "/" + generation;
             TextureRegistry.register(registryId, favicon.textureLocation());
             loadedIcons.put(levelId, new LoadedIcon(registryId, favicon));
             return new TextureHandle(registryId, 64, 64);
         } catch (Throwable t) {
             LOGGER.warn("Invalid icon for world {}", levelId, t);
+            if (image != null) {
+                image.close();
+            }
             if (!favicon.isClosed()) {
                 favicon.close();
             }
@@ -430,9 +498,7 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
             return;
         }
         if (summary instanceof LevelSummary.SymlinkLevelSummary) {
-            minecraft.gui.setScreen(
-                NoticeWithLinkScreen.createWorldSymlinkWarningScreen(() -> minecraft.gui.setScreen(this))
-            );
+            showSymlinkWarningModal();
             return;
         }
         minecraft.createWorldOpenFlows().openWorld(levelId, () -> minecraft.gui.setScreen(this));
@@ -449,9 +515,7 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
             renamed = true;
         } catch (ContentValidationException e) {
             LOGGER.warn("{}", e.getMessage());
-            minecraft.gui.setScreen(
-                NoticeWithLinkScreen.createWorldSymlinkWarningScreen(() -> minecraft.gui.setScreen(this))
-            );
+            showSymlinkWarningModal();
             return;
         } catch (IOException | NbtException | ReportedNbtException e) {
             LOGGER.error("Failed to rename world {}", levelId, e);
@@ -472,9 +536,7 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
             access = minecraft.getLevelSource().validateAndCreateAccess(levelId);
         } catch (ContentValidationException e) {
             LOGGER.warn("{}", e.getMessage());
-            minecraft.gui.setScreen(
-                NoticeWithLinkScreen.createWorldSymlinkWarningScreen(() -> minecraft.gui.setScreen(this))
-            );
+            showSymlinkWarningModal();
             return;
         } catch (IOException e) {
             LOGGER.error("Failed to access world {} for backup", levelId, e);
@@ -482,16 +544,9 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
             return;
         }
 
-        // makeBackupAndShowToast() immediately transitions to a buttonless GenericWaitingScreen,
-        // triggering this screen's removed() callback; track the waiting screen so we return cleanly!
-        var future = EditWorldScreen.makeBackupAndShowToast(access);
-        Screen waitingScreen = minecraft.gui.screen();
-        future.whenCompleteAsync((ok, err) -> {
-            access.safeClose();
-            if (minecraft != null && minecraft.gui.screen() == waitingScreen) {
-                minecraft.gui.setScreen(this);
-            }
-        }, minecraft);
+        LevelSummary summary = summariesById.get(levelId);
+        String displayName = summary != null ? summary.getLevelName() : levelId;
+        WorldBackupRunner.run(minecraft, uiRoot(), access, displayName, true, null);
     }
 
     private void openWorldFolder(String levelId) {
@@ -506,34 +561,45 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
         if (minecraft == null) {
             return;
         }
-        minecraft.setScreenAndShow(new GenericMessageScreen(Component.translatable("selectWorld.data_read")));
         LevelStorageSource.LevelStorageAccess access;
         try {
             access = minecraft.getLevelSource().validateAndCreateAccess(levelId);
         } catch (ContentValidationException e) {
             LOGGER.warn("{}", e.getMessage());
-            minecraft.gui.setScreen(
-                NoticeWithLinkScreen.createWorldSymlinkWarningScreen(() -> minecraft.gui.setScreen(this))
-            );
+            showSymlinkWarningModal();
             return;
         } catch (IOException e) {
             LOGGER.error("Failed to access level {}", levelId, e);
             SystemToast.onWorldAccessFailure(minecraft, levelId);
-            minecraft.gui.setScreen(this);
             return;
         }
 
+        LevelSummary summary = summariesById.get(levelId);
+        String subtitle = "";
+        if (summary != null) {
+            String ver = summary.levelVersion() != null ? summary.getWorldVersionName().getString() : "";
+            String mode = summary.getSettings() != null
+                ? (summary.isHardcore() ? tr("gameMode.hardcore") : summary.getGameMode().getShortDisplayName().getString())
+                : "";
+            subtitle = (!ver.isEmpty() && !mode.isEmpty()) ? (ver + " · " + mode) : (ver.isEmpty() ? mode : ver);
+        }
+
         try {
-            EditWorldScreen editScreen = EditWorldScreen.create(minecraft, access, edited -> {
-                access.safeClose();
-                minecraft.gui.setScreen(this);
-            });
+            RodelEditWorldScreen editScreen = RodelEditWorldScreen.open(
+                access,
+                subtitle,
+                edited -> {
+                    access.safeClose();
+                    prepareReturnFromFullscreenBlur();
+                    minecraft.gui.setScreen(this);
+                },
+                true
+            );
             minecraft.gui.setScreen(editScreen);
         } catch (IOException | NbtException | ReportedNbtException e) {
             access.safeClose();
             LOGGER.error("Failed to load world data {}", levelId, e);
             SystemToast.onWorldAccessFailure(minecraft, levelId);
-            minecraft.gui.setScreen(this);
         }
     }
 
@@ -541,7 +607,6 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
         if (minecraft == null) {
             return;
         }
-        minecraft.setScreenAndShow(new GenericMessageScreen(Component.translatable("selectWorld.data_read")));
         try (LevelStorageSource.LevelStorageAccess access = minecraft.getLevelSource().validateAndCreateAccess(levelId)) {
             Pair<LevelSettings, WorldCreationContext> pair = minecraft.createWorldOpenFlows().recreateWorldData(access);
             LevelSettings settings = pair.getFirst();
@@ -552,30 +617,45 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
                 minecraft
             );
             if (context.options().isOldCustomizedWorld()) {
-                minecraft.gui.setScreen(new ConfirmScreen(
+                minecraft.gui.setScreen(new RodelConfirmScreen(
                     proceed -> {
                         if (proceed) {
+                            RodelCreateWorldScreen.preserveFullscreenBlurOnNextOpen();
                             minecraft.gui.setScreen(CreateWorldScreen.createFromExisting(
                                 minecraft,
-                                () -> minecraft.gui.setScreen(this),
+                                () -> {
+                                    prepareReturnFromFullscreenBlur();
+                                    minecraft.gui.setScreen(this);
+                                },
                                 settings,
                                 context,
                                 tempPacks
                             ));
                         } else {
                             deleteTempDirectoryQuietly(tempPacks);
+                            prepareReturnFromFullscreenBlur();
                             minecraft.gui.setScreen(this);
                         }
                     },
                     Component.translatable("selectWorld.recreate.customized.title"),
                     Component.translatable("selectWorld.recreate.customized.text"),
                     CommonComponents.GUI_PROCEED,
-                    CommonComponents.GUI_CANCEL
+                    CommonComponents.GUI_CANCEL,
+                    false,
+                    true,
+                    true,
+                    null,
+                    null,
+                    IconId.WARNING
                 ));
             } else {
+                RodelCreateWorldScreen.preserveFullscreenBlurOnNextOpen();
                 minecraft.gui.setScreen(CreateWorldScreen.createFromExisting(
                     minecraft,
-                    () -> minecraft.gui.setScreen(this),
+                    () -> {
+                        prepareReturnFromFullscreenBlur();
+                        minecraft.gui.setScreen(this);
+                    },
                     settings,
                     context,
                     tempPacks
@@ -583,17 +663,29 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
             }
         } catch (ContentValidationException e) {
             LOGGER.warn("{}", e.getMessage());
-            minecraft.gui.setScreen(
-                NoticeWithLinkScreen.createWorldSymlinkWarningScreen(() -> minecraft.gui.setScreen(this))
-            );
+            showSymlinkWarningModal();
         } catch (Exception e) {
             LOGGER.error("Unable to recreate world {}", levelId, e);
-            minecraft.gui.setScreen(new AlertScreen(
-                () -> minecraft.gui.setScreen(this),
-                Component.translatable("selectWorld.recreate.error.title"),
-                Component.translatable("selectWorld.recreate.error.text")
-            ));
+            WorldBackupRunner.showAlertModal(
+                uiRoot(),
+                "world-recreate-error-modal",
+                IconId.WARNING,
+                tr("selectWorld.recreate.error.title"),
+                tr("selectWorld.recreate.error.text"),
+                CommonComponents.GUI_OK.getString()
+            );
         }
+    }
+
+    private void showSymlinkWarningModal() {
+        WorldBackupRunner.showAlertModal(
+            uiRoot(),
+            "world-symlink-warning-modal",
+            IconId.WARNING,
+            tr("symlink_warning.title"),
+            tr("symlink_warning.message.world"),
+            CommonComponents.GUI_BACK.getString()
+        );
     }
 
     private void deleteWorld(String levelId) {
@@ -613,17 +705,27 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
         if (minecraft == null) {
             return;
         }
-        RodelCreateWorldScreen.openFresh(minecraft, () -> minecraft.gui.setScreen(this));
+        RodelCreateWorldScreen.preserveFullscreenBlurOnNextOpen();
+        RodelCreateWorldScreen.openFresh(minecraft, () -> {
+            prepareReturnFromFullscreenBlur();
+            minecraft.gui.setScreen(this);
+        });
     }
 
-    private WorldHubState buildState(String selectedLevelId, ThemeMode themeMode) {
+    private WorldHubState buildState(
+        List<WorldEntryModel> initialWorlds,
+        String selectedLevelId,
+        boolean initialLoading,
+        ThemeMode themeMode
+    ) {
+        String versionLine = SharedConstants.getCurrentVersion().name() + " · " + detectBackendLabel();
         return new WorldHubState(
-            List.of(),
+            initialWorlds,
             selectedLevelId,
-            true,
+            initialLoading,
             themeMode,
+            versionLine,
             this::onClose,
-            this::toggleTheme,
             this::reloadWorlds,
             this::createNewWorld,
             this::playWorld,
@@ -635,6 +737,17 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
             this::deleteWorld,
             buildLocalizedStrings()
         );
+    }
+
+    private static String detectBackendLabel() {
+        String name = RodelPipelines.backendName();
+        if (name.toLowerCase(Locale.ROOT).contains("vulkan")) {
+            return "Vulkan";
+        }
+        if (name.toLowerCase(Locale.ROOT).contains("opengl")) {
+            return "OpenGL";
+        }
+        return name;
     }
 
     private WorldHubStrings buildLocalizedStrings() {
@@ -655,12 +768,12 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
             tr("gui.back"),
             tr("rodel_ui.worlds.search_placeholder"),
             tr("rodel_ui.settings.clear_search"),
-            tr("rodel_ui.worlds.refresh"),
             tr("selectWorld.create"),
-            tr("rodel_ui.theme.light"),
-            tr("rodel_ui.theme.dark"),
+            tr("rodel_ui.worlds.quick_play"),
+            tr("rodel_ui.worlds.manage"),
             tr("rodel_ui.worlds.count"),
             tr("rodel_ui.worlds.filtered_count"),
+            tr("rodel_ui.worlds.other_worlds"),
             sorts,
             filters,
             tr("selectWorld.loading_list"),
@@ -670,14 +783,9 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
             tr("rodel_ui.worlds.empty.desc"),
             tr("rodel_ui.worlds.no_matches.title"),
             tr("rodel_ui.worlds.no_matches.desc"),
-            tr("rodel_ui.worlds.no_selection.title"),
-            tr("rodel_ui.worlds.no_selection.desc"),
             tr("rodel_ui.worlds.folder_path"),
-            tr("rodel_ui.worlds.details.title"),
             tr("rodel_ui.worlds.details.last_played"),
             tr("rodel_ui.worlds.details.never_played"),
-            tr("rodel_ui.worlds.details.version"),
-            tr("selectWorld.gameMode"),
             tr("rodel_ui.worlds.badge.commands"),
             tr("rodel_ui.worlds.badge.experimental"),
             tr("rodel_ui.worlds.badge.locked"),
@@ -696,7 +804,7 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
             tr("selectWorld.edit.backup"),
             tr("selectWorld.edit.openFolder"),
             tr("selectWorld.recreate"),
-            tr("rodel_ui.worlds.action.more_edit"),
+            RodelBackdropScreen.cleanCaption(tr("rodel_ui.worlds.action.more_edit")),
             tr("selectWorld.delete"),
             tr("rodel_ui.worlds.rename.title"),
             tr("rodel_ui.worlds.rename.subtitle"),

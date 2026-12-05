@@ -66,7 +66,8 @@ public final class TextGlyphRenderState implements GuiElementRenderState {
 
     @Override
     public void buildVertices(VertexConsumer vc) {
-        for (GlyphQuad q : quads) {
+        for (int i = 0, size = quads.size(); i < size; i++) {
+            GlyphQuad q = quads.get(i);
             emit(vc, q.x0(), q.y0(), q.u0(), q.v0());
             emit(vc, q.x0(), q.y1(), q.u0(), q.v1());
             emit(vc, q.x1(), q.y1(), q.u1(), q.v1());

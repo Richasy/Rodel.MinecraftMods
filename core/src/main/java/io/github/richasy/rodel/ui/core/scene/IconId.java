@@ -78,5 +78,6 @@ public enum IconId {
     LIST,
     HOME,
     OPEN_EXTERNAL,
-    LOCATE
+    LOCATE,
+    CLOCK
 }

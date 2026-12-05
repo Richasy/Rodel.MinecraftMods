@@ -11,5 +11,9 @@ public enum FontRole {
     /** SemiBold system UI typeface (weight 600) for buttons, pills, and clean subheadings. */
     UI_SEMIBOLD,
     /** True bold system UI typeface (weight 700) for headings and emphasized labels. */
-    UI_BOLD
+    UI_BOLD,
+    /** Editorial book serif typeface (roman) for literary poetry and epigraphs. */
+    SERIF_REGULAR,
+    /** Editorial italic serif typeface for antiphonal poetic dialogue and literary emphasis. */
+    SERIF_ITALIC
 }

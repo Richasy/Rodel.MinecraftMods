@@ -25,9 +25,9 @@ public final class WorldHubState {
     private final Signal<Boolean> loading;
     private final Signal<String> loadError = new Signal<>("");
     private final Signal<ThemeMode> themeMode;
+    private final String versionLine;
 
     private final @Nullable Runnable onBack;
-    private final @Nullable Runnable onToggleTheme;
     private final @Nullable Runnable onRefresh;
     private final @Nullable Runnable onCreateNewWorld;
     private final @Nullable Consumer<String> onPlayWorld;
@@ -46,8 +46,8 @@ public final class WorldHubState {
         @Nullable String initialSelectedLevelId,
         boolean initialLoading,
         ThemeMode initialTheme,
+        String versionLine,
         @Nullable Runnable onBack,
-        @Nullable Runnable onToggleTheme,
         @Nullable Runnable onRefresh,
         @Nullable Runnable onCreateNewWorld,
         @Nullable Consumer<String> onPlayWorld,
@@ -65,8 +65,8 @@ public final class WorldHubState {
         this.selectedLevelId = new Signal<>(resolvedSelection);
         this.loading = new Signal<>(initialLoading);
         this.themeMode = new Signal<>(initialTheme != null ? initialTheme : ThemeMode.DARK);
+        this.versionLine = versionLine != null ? versionLine : "";
         this.onBack = onBack;
-        this.onToggleTheme = onToggleTheme;
         this.onRefresh = onRefresh;
         this.onCreateNewWorld = onCreateNewWorld;
         this.onPlayWorld = onPlayWorld;
@@ -140,6 +140,10 @@ public final class WorldHubState {
         return themeMode;
     }
 
+    public String versionLine() {
+        return versionLine;
+    }
+
     public WorldHubStrings strings() {
         return strings;
     }
@@ -196,6 +200,36 @@ public final class WorldHubState {
         }
     }
 
+    /**
+     * Moves the active selection by {@code delta} rows within the current filtered &amp; sorted list.
+     *
+     * @return the newly selected world entry, or {@code null} when no worlds are visible
+     */
+    public @Nullable WorldEntryModel selectRelative(int delta) {
+        List<WorldEntryModel> visible = filteredAndSortedWorlds();
+        if (visible.isEmpty()) {
+            selectedLevelId.set("");
+            return null;
+        }
+        String current = selectedLevelId.get();
+        int curIdx = -1;
+        for (int i = 0; i < visible.size(); i++) {
+            if (current.equals(visible.get(i).levelId())) {
+                curIdx = i;
+                break;
+            }
+        }
+        int nextIdx;
+        if (curIdx < 0) {
+            nextIdx = delta < 0 ? visible.size() - 1 : 0;
+        } else {
+            nextIdx = Math.max(0, Math.min(visible.size() - 1, curIdx + delta));
+        }
+        WorldEntryModel target = visible.get(nextIdx);
+        selectedLevelId.set(target.levelId());
+        return target;
+    }
+
     public void setViewSyncCallback(@Nullable Runnable callback) {
         this.viewSyncCallback = callback;
     }
@@ -209,16 +243,6 @@ public final class WorldHubState {
     public void invokeBack() {
         if (onBack != null) {
             onBack.run();
-        }
-    }
-
-    public void invokeToggleTheme() {
-        if (onToggleTheme != null) {
-            onToggleTheme.run();
-        } else {
-            ThemeMode next = themeMode.get() == ThemeMode.DARK ? ThemeMode.LIGHT : ThemeMode.DARK;
-            themeMode.set(next);
-            syncView();
         }
     }
 

@@ -94,7 +94,18 @@ public final class RodelWorldOptionsScreen extends RodelBackdropScreen
 
     @Override
     protected void playEntranceOnce(Box root) {
-        WorldOptionsView.playEntrance(root, uiRoot().motion(), isHighContrast());
+        WorldOptionsView.playEntrance(
+            root,
+            uiRoot().motion(),
+            isHighContrast(),
+            shouldPreserveBackdropCurtain(parentScreen)
+        );
+    }
+
+    @Override
+    public void onClose() {
+        handoffFullscreenBlurReturn(parentScreen, "world-options-backdrop");
+        super.onClose();
     }
 
     @Override
@@ -103,6 +114,7 @@ public final class RodelWorldOptionsScreen extends RodelBackdropScreen
             state.onExternalGamemasterPermissionChanged(hasPermission, computeCanEditDifficulty());
         }
         if (!hasPermission && minecraft != null && !minecraft.hasSingleplayerServer()) {
+            handoffFullscreenBlurReturn(parentScreen, "world-options-backdrop");
             minecraft.gui.setScreen(parentScreen);
             if (minecraft.gui.screen() instanceof HasGamemasterPermissionReaction reaction) {
                 reaction.onGamemasterPermissionChanged(false);
@@ -282,6 +294,7 @@ public final class RodelWorldOptionsScreen extends RodelBackdropScreen
             }
         }
 
+        handoffFullscreenBlurReturn(parentScreen, "world-options-backdrop");
         minecraft.gui.setScreen(parentScreen);
     }
 

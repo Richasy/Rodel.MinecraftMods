@@ -26,7 +26,8 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
         STANDARD,
         ACCENT,
         SUBTLE,
-        CRITICAL
+        CRITICAL,
+        SUBTLE_CRITICAL
     }
 
     private Role role = Role.STANDARD;
@@ -35,6 +36,7 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
     private boolean iconOnly;
     private boolean alignLeft;
     private boolean flat;
+    private boolean frosted;
     private float fontSize = 15f;
     private float iconSize = 18f;
     private float horizontalPadding = 16f;
@@ -63,8 +65,25 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
         return role(Role.CRITICAL);
     }
 
+    /**
+     * Ghost/subtle destructive button styling: calm transparent resting surface with a semantic
+     * {@code critical} red glyph/label that acquires a soft critical wash and border on hover.
+     */
+    public BevelButton subtleCritical() {
+        return role(Role.SUBTLE_CRITICAL);
+    }
+
     public BevelButton flat(boolean flat) {
         this.flat = flat;
+        return this;
+    }
+
+    public boolean isFrosted() {
+        return frosted;
+    }
+
+    public BevelButton frosted(boolean frosted) {
+        this.frosted = frosted;
         return this;
     }
 
@@ -126,10 +145,7 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
         } else if (iconOnly) {
             w = Math.max(36f, iconSize + 24f);
         } else {
-            float textW = Math.max(
-                measurer.measureWidth(label, FontRole.UI_BOLD, fontSize),
-                measurer.measureWidth(label, FontRole.UI_SEMIBOLD, fontSize)
-            );
+            float textW = measurer.measureWidth(label, FontRole.UI_SEMIBOLD, fontSize);
             float contentW = (float) Math.ceil(textW) + 2f
                 + (leadingIcon != null ? iconSize + 10f : 0f)
                 + (trailingIcon != null ? 14f + 10f : 0f);
@@ -154,6 +170,7 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
         UiTheme theme = ctx.theme();
         boolean isAccent = enabled && role == Role.ACCENT;
         boolean isCritical = enabled && role == Role.CRITICAL;
+        boolean isSubtleCritical = role == Role.SUBTLE_CRITICAL;
         boolean isSubtle = role == Role.SUBTLE;
         boolean down = enabled && isPressed();
         float hT = hoverAnim.value();
@@ -162,10 +179,10 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
             : (cornerRadiusOverride != null ? cornerRadiusOverride : theme.cornerRadius());
 
         // Outer subtle shadow matching RMCL control depth (omitted on flat chips and subtle ghost controls until hovered).
-        if (!flat && !theme.isHighContrast() && enabled && (!isSubtle || hT > 0.08f)) {
+        if (!flat && !theme.isHighContrast() && enabled && ((!isSubtle && !isSubtleCritical) || hT > 0.08f)) {
             float shadowY = down ? 1f : 3f;
             float shadowBlur = down ? 2f : ((isAccent || isCritical) ? 7f : 4f);
-            int shadowCol = isSubtle ? ColorUtil.withAlpha(theme.shadow(), hT * 0.65f) : theme.shadow();
+            int shadowCol = (isSubtle || isSubtleCritical) ? ColorUtil.withAlpha(theme.shadow(), hT * 0.65f) : theme.shadow();
             canvas.shadow(bounds(), radius, shadowBlur, 0f, 0f, shadowY, shadowCol, false, false);
         }
 
@@ -181,20 +198,28 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
         if (theme.isHighContrast()) {
             fillTop = isAccent ? theme.primary() : (isHovered() ? theme.surfaceHover() : theme.surface());
             fillBottom = fillTop;
-            borderColor = isCritical ? theme.semantics().critical() : ((isHovered() || down) ? theme.focus() : theme.edge());
+            borderColor = (isCritical || (isSubtleCritical && enabled && (isHovered() || down)))
+                ? theme.semantics().critical()
+                : ((isHovered() || down) ? theme.focus() : theme.edge());
             highlight = 0;
             shadowColor = 0;
             glint = 0;
-            ink = !enabled ? theme.quiet() : (isAccent ? theme.primaryInk() : (isCritical ? theme.semantics().critical() : theme.ink()));
+            ink = !enabled
+                ? theme.quiet()
+                : (isAccent ? theme.primaryInk() : ((isCritical || isSubtleCritical) ? theme.semantics().critical() : theme.ink()));
             bevel = BevelStyle.FLAT;
         } else if (!enabled) {
-            fillTop = isSubtle ? 0 : theme.surfaceDisabled();
+            fillTop = (isSubtle || isSubtleCritical) ? 0 : ColorUtil.withAlpha(theme.surfaceDisabled(), theme.isLight() ? 0.72f : 0.68f);
             fillBottom = fillTop;
-            borderColor = isSubtle ? 0 : theme.buttonEdge();
+            borderColor = (isSubtle || isSubtleCritical)
+                ? 0
+                : ColorUtil.withAlpha(theme.semantics().inputBorder(), theme.isLight() ? 0.90f : 0.85f);
             highlight = 0;
             shadowColor = 0;
             glint = 0;
-            ink = theme.muted();
+            ink = isSubtleCritical
+                ? ColorUtil.withAlpha(theme.semantics().critical(), 0.36f)
+                : ColorUtil.withAlpha(theme.ink(), 0.38f);
             bevel = BevelStyle.FLAT;
         } else if (isCritical) {
             int base = ColorUtil.lerp(theme.semantics().critical(), theme.semantics().criticalHover(), hT);
@@ -202,11 +227,24 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
             fillTop = active;
             fillBottom = active;
             borderColor = theme.semantics().criticalHover();
-            highlight = down ? theme.insetShadow() : ColorUtil.withAlpha(theme.bevelHighlight(), 0.7f);
-            shadowColor = down ? ColorUtil.withAlpha(theme.bevelHighlight(), 0.5f) : theme.bevelShadow();
-            glint = down ? 0 : ColorUtil.withAlpha(theme.glint(), 0.7f);
+            highlight = flat ? 0 : (down ? theme.insetShadow() : ColorUtil.withAlpha(theme.bevelHighlight(), 0.7f));
+            shadowColor = flat ? 0 : (down ? ColorUtil.withAlpha(theme.bevelHighlight(), 0.5f) : theme.bevelShadow());
+            glint = (down || flat) ? 0 : ColorUtil.withAlpha(theme.glint(), 0.7f);
             ink = theme.primaryInk();
-            bevel = down ? BevelStyle.INSET : BevelStyle.RAISED;
+            bevel = flat ? BevelStyle.FLAT : (down ? BevelStyle.INSET : BevelStyle.RAISED);
+        } else if (isSubtleCritical) {
+            int crit = theme.semantics().critical();
+            int critHover = theme.semantics().criticalHover();
+            float washAlpha = hT * (theme.isLight() ? 0.13f : 0.18f) + pT * (theme.isLight() ? 0.10f : 0.12f);
+            int activeFill = ColorUtil.withAlpha(crit, Math.min(0.32f, washAlpha));
+            fillTop = activeFill;
+            fillBottom = activeFill;
+            borderColor = ColorUtil.withAlpha(crit, Math.max(hT * 0.62f, pT * 0.82f));
+            highlight = 0;
+            shadowColor = 0;
+            glint = 0;
+            ink = ColorUtil.lerp(crit, critHover, Math.max(hT, pT));
+            bevel = BevelStyle.FLAT;
         } else if (isAccent) {
             int base = ColorUtil.lerp(theme.primary(), theme.primaryHover(), hT);
             int active = ColorUtil.lerp(base, theme.primaryPressed(), pT);
@@ -244,7 +282,22 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
         }
 
         float borderWidth = 1f;
-        if ((fillTop >>> 24) > 0 || (borderColor >>> 24) > 0) {
+        boolean useFrostedGlass = frosted
+            && !theme.isHighContrast()
+            && theme.acrylicBlurRadius() > 0f
+            && !isSubtle
+            && !isSubtleCritical
+            && (!enabled || role == Role.STANDARD);
+        if (useFrostedGlass) {
+            int glassBase = !enabled
+                ? theme.semantics().inputSurface()
+                : fillTop;
+            int glassTint = ColorUtil.withAlpha(glassBase, theme.isLight() ? 0.76f : 0.66f);
+            canvas.acrylic(bounds(), radius, glassTint, theme.acrylicBlurRadius());
+            if ((borderColor >>> 24) > 0) {
+                canvas.surface(bounds(), radius, 0, 0, borderWidth, borderColor, BevelStyle.FLAT, 0, 0, 0);
+            }
+        } else if ((fillTop >>> 24) > 0 || (borderColor >>> 24) > 0) {
             canvas.surface(
                 bounds(),
                 radius,
@@ -261,7 +314,7 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
 
         float pressShiftY = (down && !theme.isHighContrast()) ? 1f : 0f;
         boolean textTruncated = false;
-        FontRole textRole = isAccent ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;
+        FontRole textRole = FontRole.UI_SEMIBOLD;
 
         if (iconOnly) {
             if (leadingIcon != null) {

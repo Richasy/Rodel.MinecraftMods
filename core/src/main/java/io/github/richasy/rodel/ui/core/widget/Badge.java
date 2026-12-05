@@ -33,6 +33,7 @@ public final class Badge extends UiNode<Badge> {
     private @Nullable IconId icon;
     private float fontSize = 11f;
     private float iconSize = 12f;
+    private boolean borderless;
 
     public Badge(String text) {
         this.text = text != null ? text : "";
@@ -72,6 +73,14 @@ public final class Badge extends UiNode<Badge> {
             this.fontSize = Math.max(9f, fontSize);
             markLayoutDirty();
         }
+        return this;
+    }
+
+    /**
+     * Removes the 1px outer border in non-High-Contrast themes for calm tonal tags.
+     */
+    public Badge borderless(boolean borderless) {
+        this.borderless = borderless;
         return this;
     }
 
@@ -150,7 +159,9 @@ public final class Badge extends UiNode<Badge> {
         }
 
         float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
-        canvas.surface(bounds(), radius, bg, bg, theme.isHighContrast() ? 1.5f : 1f, border, BevelStyle.FLAT, 0, 0, 0);
+        float borderW = theme.isHighContrast() ? 1.5f : (borderless ? 0f : 1f);
+        int effectiveBorder = (borderW > 0f) ? border : 0;
+        canvas.surface(bounds(), radius, bg, bg, borderW, effectiveBorder, BevelStyle.FLAT, 0, 0, 0);
 
         float padX = 8f;
         float cy = bounds().y() + bounds().height() * 0.5f;

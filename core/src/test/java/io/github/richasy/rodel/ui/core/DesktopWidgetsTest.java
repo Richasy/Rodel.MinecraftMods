@@ -452,13 +452,26 @@ final class DesktopWidgetsTest {
             .icon(IconId.WARNING)
             .body(Ui.label("All controls will return to defaults."))
             .secondaryAction("Cancel", null)
-            .primaryAction("Reset", () -> primaryClicked.set(true));
+            .primaryAction("Reset All Preferences", () -> primaryClicked.set(true));
         dialog.openOn(ui, "test-modal", true, null);
         ui.render(canvas, 700f, 500f, 0.016f, TextMeasurer.MONOSPACE_TEST);
         assertTrue(ui.overlays().hasModal());
+        assertNull(dialog.findById("modal-close"), "ModalDialog must not render a top-right close button by default");
 
-        BevelButton resetBtn = findButtonByLabel(dialog, "Reset");
+        BevelButton resetBtn = findButtonByLabel(dialog, "Reset All Preferences");
+        BevelButton cancelBtn = findButtonByLabel(dialog, "Cancel");
         assertNotNull(resetBtn);
+        assertNotNull(cancelBtn);
+        // Footer buttons must evenly divide full footer width and ALWAYS place Cancel on the right,
+        // even when secondaryAction was registered before primaryAction.
+        assertEquals(resetBtn.bounds().width(), cancelBtn.bounds().width(), 1.5f,
+            "ModalDialog footer buttons must evenly divide footer width");
+        assertTrue(resetBtn.bounds().right() < cancelBtn.bounds().x(),
+            "Cancel button must always be anchored to the right of the primary action");
+        assertEquals(dialog.bounds().x() + 18f, resetBtn.bounds().x(), 1.5f,
+            "Leftmost footer button must align flush to modal footer left padding");
+        assertEquals(dialog.bounds().right() - 18f, cancelBtn.bounds().right(), 1.5f,
+            "Rightmost footer button must align flush to modal footer right padding");
         assertTrue(ui.pointerDown(resetBtn.bounds().x() + 10f, resetBtn.bounds().y() + 10f, 0));
         assertTrue(ui.pointerUp(resetBtn.bounds().x() + 10f, resetBtn.bounds().y() + 10f, 0));
         assertTrue(primaryClicked.get());
@@ -743,6 +756,63 @@ final class DesktopWidgetsTest {
         assertEquals(0xFF22303F, RodelThemes.LIGHT.primary());
         assertEquals(0xFFF5F3EE, RodelThemes.LIGHT.primaryInk());
         assertEquals(0xFF22303F, RodelThemes.LIGHT.semantics().inputBorderFocus());
+
+        // LIGHT surfaces, borders, inputs, and popovers must stay neutral-cool porcelain/slate (never yellowish parchment).
+        for (int color : new int[] {
+            RodelThemes.LIGHT.surface(),
+            RodelThemes.LIGHT.surfaceBottomSheen(),
+            RodelThemes.LIGHT.surfaceHover(),
+            RodelThemes.LIGHT.surfaceDisabled(),
+            RodelThemes.LIGHT.edge(),
+            RodelThemes.LIGHT.buttonEdge(),
+            RodelThemes.LIGHT.semantics().inputSurface(),
+            RodelThemes.LIGHT.semantics().popoverSurface()
+        }) {
+            int red = (color >>> 16) & 0xFF;
+            int blue = color & 0xFF;
+            assertTrue(blue >= red, () -> String.format("Expected neutral-cool Light token (B>=R), got 0x%08X", color));
+        }
+
+        // Disabled SegmentedControl must use a borderless soft muted active pill and dimmed text (never hollow outline).
+        for (UiTheme theme : List.of(RodelThemes.DARK, RodelThemes.LIGHT)) {
+            SegmentedControl<String> disabledSeg = Ui.segmented(
+                List.of(
+                    SegmentedControl.Item.of("survival", "Survival"),
+                    SegmentedControl.Item.of("creative", "Creative")
+                ),
+                "survival"
+            ).enabled(false).width(240f);
+            UiRoot segUi = new UiRoot(Ui.box().fillSize().padding(16f).children(disabledSeg));
+            segUi.setTheme(theme);
+            RecordingCanvas segCanvas = new RecordingCanvas();
+            segUi.render(segCanvas, 400f, 120f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+            UiNode<?> activeSeg = disabledSeg.children().get(0);
+            DrawCommand.Surface activePill = segCanvas.commands().stream()
+                .filter(DrawCommand.Surface.class::isInstance)
+                .map(DrawCommand.Surface.class::cast)
+                .filter(s -> s.bounds().equals(activeSeg.bounds()))
+                .findFirst()
+                .orElseThrow();
+            assertEquals(0f, activePill.borderWidth(), 0.01f,
+                "Disabled selected segment must render a soft borderless muted pill instead of a hollow wireframe");
+            assertTrue((activePill.fillTop() >>> 24) > 0, "Disabled selected segment must keep a soft tinted fill");
+
+            DrawCommand.Text activeText = segCanvas.commands().stream()
+                .filter(cmd -> cmd instanceof DrawCommand.Text t && "Survival".equals(t.text()))
+                .map(DrawCommand.Text.class::cast)
+                .findFirst()
+                .orElseThrow();
+            DrawCommand.Text inactiveText = segCanvas.commands().stream()
+                .filter(cmd -> cmd instanceof DrawCommand.Text t && "Creative".equals(t.text()))
+                .map(DrawCommand.Text.class::cast)
+                .findFirst()
+                .orElseThrow();
+            int activeAlpha = (activeText.color() >>> 24) & 0xFF;
+            int inactiveAlpha = (inactiveText.color() >>> 24) & 0xFF;
+            assertTrue(activeAlpha <= 128, "Disabled selected segment text must be dimmed, alpha=" + activeAlpha);
+            assertTrue(inactiveAlpha < activeAlpha, "Disabled unselected segment text must be quieter than active");
+        }
 
         for (UiTheme theme : List.of(RodelThemes.DARK, RodelThemes.LIGHT)) {
             ToggleSwitch onToggle = Ui.toggle(true).id("sw-on");

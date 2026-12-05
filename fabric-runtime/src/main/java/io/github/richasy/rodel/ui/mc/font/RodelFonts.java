@@ -21,7 +21,8 @@ public final class RodelFonts {
         }
         Style style = switch (role) {
             case PIXEL -> Style.EMPTY.withBold(false);
-            case UI_REGULAR -> Style.EMPTY.withFont(UI_REGULAR).withBold(false);
+            case UI_REGULAR, SERIF_REGULAR -> Style.EMPTY.withFont(UI_REGULAR).withBold(false);
+            case SERIF_ITALIC -> Style.EMPTY.withFont(UI_REGULAR).withItalic(true);
             case UI_SEMIBOLD, UI_BOLD -> Style.EMPTY.withFont(UI_BOLD).withBold(false);
         };
         return Component.literal(text).setStyle(style);

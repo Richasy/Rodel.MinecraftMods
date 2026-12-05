@@ -54,6 +54,19 @@ public final class TitlePipelines {
         .withCull(false)
         .build();
 
+    public static final RenderPipeline END_COSMOS = RenderPipeline.builder()
+        .withLocation(RodelPipelines.id("pipeline/end_cosmos"))
+        .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+        .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+        .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+        .withVertexShader(RodelPipelines.id("core/rodel_end_cosmos"))
+        .withFragmentShader(RodelPipelines.id("core/rodel_end_cosmos"))
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withVertexBinding(0, RodelPipelines.SDF_VERTEX_FORMAT)
+        .withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .withCull(false)
+        .build();
+
     public static final RenderPipeline BACKDROP_VISTA = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
         .withLocation(RodelPipelines.id("pipeline/backdrop_vista"))
         .withBindGroupLayout(BACKDROP_LAYOUT)
@@ -92,6 +105,7 @@ public final class TitlePipelines {
     private static boolean checked;
     private static boolean backdropAvailable;
     private static boolean atmosphereAvailable;
+    private static boolean endCosmosAvailable;
     private static boolean poster3dAvailable;
     private static boolean posterResolveAvailable;
 
@@ -104,11 +118,12 @@ public final class TitlePipelines {
         checked = true;
         backdropAvailable = probe(BACKDROP_VISTA);
         atmosphereAvailable = probe(ATMOSPHERE);
+        endCosmosAvailable = probe(END_COSMOS);
         poster3dAvailable = probe(POSTER_3D);
         posterResolveAvailable = probe(POSTER_RESOLVE);
         LOGGER.info(
-            "Rodel UI title-overhaul pipelines compiled (backdrop={}, atmosphere={}, poster3d={}, posterResolve={})",
-            backdropAvailable, atmosphereAvailable, poster3dAvailable, posterResolveAvailable
+            "Rodel UI title-overhaul pipelines compiled (backdrop={}, atmosphere={}, endCosmos={}, poster3d={}, posterResolve={})",
+            backdropAvailable, atmosphereAvailable, endCosmosAvailable, poster3dAvailable, posterResolveAvailable
         );
     }
 
@@ -131,6 +146,11 @@ public final class TitlePipelines {
         return atmosphereAvailable;
     }
 
+    public static boolean endCosmosAvailable() {
+        ensureChecked();
+        return endCosmosAvailable;
+    }
+
     public static boolean poster3dAvailable() {
         ensureChecked();
         return poster3dAvailable;
@@ -145,6 +165,7 @@ public final class TitlePipelines {
         checked = false;
         backdropAvailable = false;
         atmosphereAvailable = false;
+        endCosmosAvailable = false;
         poster3dAvailable = false;
         posterResolveAvailable = false;
     }

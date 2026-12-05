@@ -17,6 +17,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.packs.PackSelectionModel;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.CommonComponents;
@@ -51,6 +52,7 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -191,7 +193,12 @@ public final class RodelPackSelectionScreen extends RodelBackdropScreen {
 
     @Override
     protected void playEntranceOnce(Box root) {
-        PackManagerView.playEntrance(root, uiRoot().motion(), isHighContrast());
+        PackManagerView.playEntrance(
+            root,
+            uiRoot().motion(),
+            isHighContrast(),
+            shouldPreserveBackdropCurtain(parentScreen)
+        );
     }
 
     @Override
@@ -320,11 +327,24 @@ public final class RodelPackSelectionScreen extends RodelBackdropScreen {
     }
 
     private PackManagerState buildState(ThemeMode themeMode) {
-        String titleText = getTitle() != null ? getTitle().getString() : tr("resourcePack.title", "Select Resource Packs");
+        boolean dataPackMode = isDataPackMode();
+        String titleText = getTitle() != null
+            ? getTitle().getString()
+            : tr(
+                dataPackMode ? "dataPack.title" : "resourcePack.title",
+                dataPackMode ? "Select Data Packs" : "Select Resource Packs"
+            );
         String dirSubtitle = packDir != null && packDir.getFileName() != null ? packDir.getFileName().toString() : "";
+        if (dataPackMode && dirSubtitle.toLowerCase(Locale.ROOT).startsWith("mcworld-")) {
+            dirSubtitle = "datapacks";
+        }
+        String eyebrow = dataPackMode
+            ? tr("rodel_ui.datapacks.eyebrow", "Data Packs")
+            : tr("rodel_ui.packs.eyebrow", "Resources");
         return new PackManagerState(
             titleText,
             dirSubtitle,
+            eyebrow,
             List.of(),
             List.of(),
             themeMode,
@@ -337,8 +357,28 @@ public final class RodelPackSelectionScreen extends RodelBackdropScreen {
             this::handleUnselectPack,
             this::handleMoveUp,
             this::handleMoveDown,
-            buildLocalizedStrings()
+            buildLocalizedStrings(dataPackMode)
         );
+    }
+
+    private boolean isDataPackMode() {
+        if (parentScreen instanceof CreateWorldScreen) {
+            return true;
+        }
+        Component title = getTitle();
+        if (title != null) {
+            Component dataPackTitle = Component.translatable("dataPack.title");
+            if (title.equals(dataPackTitle) || title.getString().equals(dataPackTitle.getString())) {
+                return true;
+            }
+        }
+        if (packDir != null && packDir.getFileName() != null) {
+            String dirName = packDir.getFileName().toString().toLowerCase(Locale.ROOT);
+            if (dirName.equals("datapacks") || dirName.startsWith("mcworld-")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void applyAndClose() {
@@ -347,6 +387,7 @@ public final class RodelPackSelectionScreen extends RodelBackdropScreen {
         }
         committed = true;
         closeDirectoryWatcher();
+        handoffFullscreenBlurReturn(parentScreen, "packs-backdrop");
         if (model != null) {
             model.commit();
         }
@@ -359,16 +400,19 @@ public final class RodelPackSelectionScreen extends RodelBackdropScreen {
         closeDirectoryWatcher();
         if (!committed) {
             if (parentScreen != null && minecraft != null) {
+                handoffFullscreenBlurReturn(parentScreen, "packs-backdrop");
                 repository.setSelected(initialSelectedIds);
                 minecraft.gui.setScreen(parentScreen);
                 return;
             }
             committed = true;
+            handoffFullscreenBlurReturn(parentScreen, "packs-backdrop");
             if (model != null) {
                 model.commit();
             }
             return;
         }
+        handoffFullscreenBlurReturn(parentScreen, "packs-backdrop");
         super.onClose();
     }
 
@@ -707,15 +751,19 @@ public final class RodelPackSelectionScreen extends RodelBackdropScreen {
         return Component.translatableWithFallback(key, fallback).getString();
     }
 
-    private static PackManagerStrings buildLocalizedStrings() {
+    private static PackManagerStrings buildLocalizedStrings(boolean dataPackMode) {
         return new PackManagerStrings(
             CommonComponents.GUI_CANCEL.getString(),
             CommonComponents.GUI_DONE.getString(),
-            tr("rodel_ui.packs.search_placeholder", "Search packs…"),
+            dataPackMode
+                ? tr("rodel_ui.datapacks.search_placeholder", "Search data packs…")
+                : tr("rodel_ui.packs.search_placeholder", "Search packs…"),
             Component.translatable("pack.openFolder").getString(),
             Component.translatable("pack.folderInfo").getString(),
             tr("rodel_ui.packs.refresh", "Refresh"),
-            tr("rodel_ui.packs.drop_hint.title", "Drag & Drop Packs"),
+            dataPackMode
+                ? tr("rodel_ui.datapacks.drop_hint.title", "Drag & Drop Data Packs")
+                : tr("rodel_ui.packs.drop_hint.title", "Drag & Drop Packs"),
             Component.translatable("pack.dropInfo").getString(),
             Component.translatable("pack.available.title").getString(),
             Component.translatable("pack.selected.title").getString(),
@@ -726,12 +774,24 @@ public final class RodelPackSelectionScreen extends RodelBackdropScreen {
             tr("rodel_ui.packs.move_down_tooltip", "Move Down"),
             tr("rodel_ui.packs.badge.required", "Required"),
             tr("rodel_ui.packs.badge.incompatible", "Incompatible"),
-            tr("rodel_ui.packs.empty_available.title", "No Available Packs"),
-            tr("rodel_ui.packs.empty_available.desc", "Drop .zip packs onto this window or open the pack folder to add more."),
-            tr("rodel_ui.packs.empty_selected.title", "No Active Packs"),
-            tr("rodel_ui.packs.empty_selected.desc", "Enable packs from the Available pane on the left."),
-            tr("rodel_ui.packs.no_results.title", "No Matching Packs"),
-            tr("rodel_ui.packs.no_results.desc", "Try a different search keyword or clear your filter."),
+            dataPackMode
+                ? tr("rodel_ui.datapacks.empty_available.title", "No Available Data Packs")
+                : tr("rodel_ui.packs.empty_available.title", "No Available Packs"),
+            dataPackMode
+                ? tr("rodel_ui.datapacks.empty_available.desc", "Drop .zip data packs onto this window or open the pack folder to add more.")
+                : tr("rodel_ui.packs.empty_available.desc", "Drop .zip packs onto this window or open the pack folder to add more."),
+            dataPackMode
+                ? tr("rodel_ui.datapacks.empty_selected.title", "No Active Data Packs")
+                : tr("rodel_ui.packs.empty_selected.title", "No Active Packs"),
+            dataPackMode
+                ? tr("rodel_ui.datapacks.empty_selected.desc", "Enable data packs from the Available pane on the left.")
+                : tr("rodel_ui.packs.empty_selected.desc", "Enable packs from the Available pane on the left."),
+            dataPackMode
+                ? tr("rodel_ui.datapacks.no_results.title", "No Matching Data Packs")
+                : tr("rodel_ui.packs.no_results.title", "No Matching Packs"),
+            dataPackMode
+                ? tr("rodel_ui.datapacks.no_results.desc", "Try a different search keyword or clear your filter.")
+                : tr("rodel_ui.packs.no_results.desc", "Try a different search keyword or clear your filter."),
             tr("rodel_ui.settings.clear_search", "Clear Search"),
             tr("rodel_ui.theme.light", "Switch to light theme"),
             tr("rodel_ui.theme.dark", "Switch to dark theme")

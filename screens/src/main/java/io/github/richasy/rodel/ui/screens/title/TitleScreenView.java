@@ -451,7 +451,7 @@ public final class TitleScreenView {
             IconId.SEARCH,
             strings.noResultsTitle(),
             strings.noResultsDescription()
-        ).id("title-language-empty");
+        ).id("title-language-empty").framed(false);
         emptyState.visible(false);
         listColumn.add(emptyState);
 

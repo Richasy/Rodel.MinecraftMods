@@ -23,6 +23,7 @@ public final class PackManagerState {
 
     private final String title;
     private final String subtitle;
+    private final String eyebrow;
     private final @Nullable Runnable onBack;
     private final @Nullable Runnable onApply;
     private final @Nullable Runnable onOpenPackFolder;
@@ -53,8 +54,47 @@ public final class PackManagerState {
         @Nullable Consumer<String> onMoveDown,
         PackManagerStrings strings
     ) {
+        this(
+            title,
+            subtitle,
+            "RESOURCES",
+            initialAvailable,
+            initialSelected,
+            initialTheme,
+            onBack,
+            onApply,
+            onOpenPackFolder,
+            onRefresh,
+            onToggleTheme,
+            onSelectPack,
+            onUnselectPack,
+            onMoveUp,
+            onMoveDown,
+            strings
+        );
+    }
+
+    public PackManagerState(
+        String title,
+        String subtitle,
+        String eyebrow,
+        List<PackEntryModel> initialAvailable,
+        List<PackEntryModel> initialSelected,
+        ThemeMode initialTheme,
+        @Nullable Runnable onBack,
+        @Nullable Runnable onApply,
+        @Nullable Runnable onOpenPackFolder,
+        @Nullable Runnable onRefresh,
+        @Nullable Runnable onToggleTheme,
+        @Nullable Consumer<String> onSelectPack,
+        @Nullable Consumer<String> onUnselectPack,
+        @Nullable Consumer<String> onMoveUp,
+        @Nullable Consumer<String> onMoveDown,
+        PackManagerStrings strings
+    ) {
         this.title = title != null ? title : "";
         this.subtitle = subtitle != null ? subtitle : "";
+        this.eyebrow = eyebrow != null ? eyebrow : "";
         this.availablePacks = new Signal<>(initialAvailable != null ? List.copyOf(initialAvailable) : List.of());
         this.selectedPacks = new Signal<>(initialSelected != null ? List.copyOf(initialSelected) : List.of());
         this.themeMode = new Signal<>(initialTheme != null ? initialTheme : ThemeMode.DARK);
@@ -96,6 +136,10 @@ public final class PackManagerState {
 
     public String subtitle() {
         return subtitle;
+    }
+
+    public String eyebrow() {
+        return eyebrow;
     }
 
     public PackManagerStrings strings() {

@@ -48,6 +48,7 @@ public final class TextInput extends UiNode<TextInput> {
     private boolean enabled = true;
     private boolean readOnly;
     private boolean frosted;
+    private boolean borderless;
     private int maxLength;
     private @Nullable Function<String, @Nullable String> validator;
     private @Nullable String errorMessage;
@@ -166,6 +167,19 @@ public final class TextInput extends UiNode<TextInput> {
 
     public TextInput frosted(boolean frosted) {
         this.frosted = frosted;
+        return this;
+    }
+
+    public boolean isBorderless() {
+        return borderless;
+    }
+
+    /**
+     * Removes the resting 1px box outline in non-High-Contrast themes so the field rests cleanly
+     * on a translucent surface and reveals localized 64px Fluent Reveal on pointer proximity.
+     */
+    public TextInput borderless(boolean borderless) {
+        this.borderless = borderless;
         return this;
     }
 
@@ -871,8 +885,16 @@ public final class TextInput extends UiNode<TextInput> {
             borderW = (isFocused() || invalid) ? 1.5f : 1f;
         } else if (!enabled) {
             bg = theme.surfaceDisabled();
-            border = sem.inputBorder();
-            borderW = 1f;
+            border = borderless ? 0 : sem.inputBorder();
+            borderW = borderless ? 0f : 1f;
+        } else if (borderless) {
+            boolean light = theme.isLight();
+            int restFill = ColorUtil.withAlpha(sem.inputSurface(), light ? 0.62f : 0.48f);
+            int hoverFill = ColorUtil.withAlpha(sem.inputSurfaceHover(), light ? 0.78f : 0.62f);
+            int focusFill = ColorUtil.withAlpha(sem.inputSurfaceFocus(), light ? 0.88f : 0.74f);
+            bg = ColorUtil.lerp(ColorUtil.lerp(restFill, hoverFill, hT), focusFill, fT);
+            border = invalid ? sem.critical() : 0;
+            borderW = invalid ? 1.5f : 0f;
         } else {
             int hoverBg = ColorUtil.lerp(sem.inputSurface(), sem.inputSurfaceHover(), hT);
             bg = ColorUtil.lerp(hoverBg, sem.inputSurfaceFocus(), fT);
@@ -882,11 +904,32 @@ public final class TextInput extends UiNode<TextInput> {
         }
 
         if (frosted && !theme.isHighContrast() && theme.acrylicBlurRadius() > 0f) {
-            int glassTint = ColorUtil.withAlpha(bg, theme.isLight() ? 0.80f : 0.72f);
+            int glassTint = borderless
+                ? bg
+                : ColorUtil.withAlpha(bg, theme.isLight() ? 0.80f : 0.72f);
             canvas.acrylic(bounds(), radius, glassTint, theme.acrylicBlurRadius());
-            canvas.surface(bounds(), radius, 0, 0, borderW, border, BevelStyle.FLAT, 0, 0, 0);
+            if (borderW > 0f && (border >>> 24) > 0) {
+                canvas.surface(bounds(), radius, 0, 0, borderW, border, BevelStyle.FLAT, 0, 0, 0);
+            }
         } else {
             canvas.surface(bounds(), radius, bg, bg, borderW, border, BevelStyle.FLAT, 0, 0, 0);
+        }
+
+        if (borderless && enabled && !theme.isHighContrast() && isWithinRevealRange(ctx, 64f)) {
+            boolean light = theme.isLight();
+            int lightBase = light ? theme.primary() : sem.selectionIndicator();
+            canvas.reveal(
+                bounds(),
+                radius,
+                toLocalPointerX(ctx),
+                toLocalPointerY(ctx),
+                64f,
+                104f,
+                1.0f,
+                ColorUtil.withAlpha(lightBase, light ? 0.42f : 0.56f),
+                ColorUtil.withAlpha(lightBase, hT * (light ? 0.045f : 0.075f)),
+                0f
+            );
         }
 
         if ((isFocused() || invalid) && !theme.isHighContrast() && enabled) {

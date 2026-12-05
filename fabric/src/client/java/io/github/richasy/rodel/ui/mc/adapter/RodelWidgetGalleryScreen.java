@@ -17,10 +17,12 @@ import net.minecraft.network.chat.Component;
  * desktop widget library live inside Minecraft 26.3. Opened via {@code Shift+F9} from the Title Screen.
  */
 public final class RodelWidgetGalleryScreen extends RodelBackdropScreen {
+    private final Screen parentScreen;
     private final WidgetGalleryState state;
 
     public RodelWidgetGalleryScreen(Screen parent) {
         super(Component.literal("Rodel UI · Desktop Widget Gallery"), parent);
+        this.parentScreen = parent;
         this.state = new WidgetGalleryState(
             RodelUiConfig.get().preferredThemeMode(),
             this::toggleTheme,
@@ -66,7 +68,18 @@ public final class RodelWidgetGalleryScreen extends RodelBackdropScreen {
 
     @Override
     protected void playEntranceOnce(Box root) {
-        WidgetGalleryView.playEntrance(root, uiRoot().motion(), isHighContrast());
+        WidgetGalleryView.playEntrance(
+            root,
+            uiRoot().motion(),
+            isHighContrast(),
+            shouldPreserveBackdropCurtain(parentScreen)
+        );
+    }
+
+    @Override
+    public void onClose() {
+        handoffFullscreenBlurReturn(parentScreen, "gallery-backdrop");
+        super.onClose();
     }
 
     @Override

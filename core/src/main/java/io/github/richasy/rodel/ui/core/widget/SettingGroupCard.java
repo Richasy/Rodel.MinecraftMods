@@ -34,7 +34,7 @@ public final class SettingGroupCard extends UiNode<SettingGroupCard> {
         shrink(0f);
 
         this.titleLabel = new Label(title != null ? title : "")
-            .fontRole(FontRole.UI_BOLD)
+            .fontRole(FontRole.UI_SEMIBOLD)
             .fontSize(15.5f);
         this.subtitleLabel = new Label("")
             .fontRole(FontRole.UI_REGULAR)
@@ -126,6 +126,9 @@ public final class SettingGroupCard extends UiNode<SettingGroupCard> {
     private void rebuildRows() {
         rowsContainer.clearChildren();
         for (UiNode<?> row : items) {
+            if (row instanceof SettingRow settingRow && !settingRow.isCardStyle()) {
+                settingRow.padding(18f, 10f, 18f, 10f);
+            }
             rowsContainer.add(row);
         }
     }
@@ -141,7 +144,7 @@ public final class SettingGroupCard extends UiNode<SettingGroupCard> {
         }
         if (acrylic && theme.acrylicBlurRadius() > 0f) {
             canvas.shadow(r, radius, 12f, 0f, 0f, 4f, ColorUtil.withAlpha(theme.shadow(), 0.45f), false, false);
-            int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.78f : 0.72f);
+            int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.86f : 0.72f);
             canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
             int border = ColorUtil.withAlpha(theme.edge(), 0.75f);
             canvas.surface(r, radius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
@@ -171,6 +174,7 @@ public final class SettingGroupCard extends UiNode<SettingGroupCard> {
     protected void renderAfterChildren(SceneCanvas canvas, UiContext ctx) {
         UiTheme theme = ctx.theme();
         int divCol = theme.isHighContrast() ? theme.edge() : theme.semantics().divider();
+        float borderInset = theme.isHighContrast() ? 0f : 1f;
         boolean seenVisible = false;
         for (UiNode<?> row : items) {
             if (!row.isVisible() || row.bounds().isEmpty()) {
@@ -178,11 +182,10 @@ public final class SettingGroupCard extends UiNode<SettingGroupCard> {
             }
             if (seenVisible) {
                 Rect b = row.bounds();
-                float inset = theme.isHighContrast() ? 0f : 16f;
-                float lineW = Math.max(0f, b.width() - inset * 2f);
+                float lineW = Math.max(0f, b.width() - borderInset * 2f);
                 if (lineW > 0f) {
                     canvas.surface(
-                        new Rect(b.x() + inset, b.y(), lineW, 1f),
+                        new Rect(b.x() + borderInset, b.y(), lineW, 1f),
                         0f,
                         divCol,
                         divCol,
@@ -209,11 +212,11 @@ public final class SettingGroupCard extends UiNode<SettingGroupCard> {
         protected void render(SceneCanvas canvas, UiContext ctx) {
             UiTheme theme = ctx.theme();
             Rect r = bounds();
-            int color = theme.isHighContrast() ? theme.edge() : ColorUtil.withAlpha(theme.semantics().divider(), 0.85f);
-            float inset = theme.isHighContrast() ? 0f : 18f;
-            float lineW = Math.max(0f, r.width() - inset * 2f);
+            int color = theme.isHighContrast() ? theme.edge() : theme.semantics().divider();
+            float borderInset = theme.isHighContrast() ? 0f : 1f;
+            float lineW = Math.max(0f, r.width() - borderInset * 2f);
             if (lineW > 0f) {
-                canvas.surface(new Rect(r.x() + inset, r.y(), lineW, r.height()), 0f, color, color, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                canvas.surface(new Rect(r.x() + borderInset, r.y(), lineW, r.height()), 0f, color, color, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             }
         }
     }

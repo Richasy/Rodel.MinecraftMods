@@ -17,6 +17,7 @@ import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.packs.PackEntryModel;
 import io.github.richasy.rodel.ui.screens.packs.PackManagerState;
 import io.github.richasy.rodel.ui.screens.packs.PackManagerStrings;
@@ -189,7 +190,8 @@ final class MultiplayerAndPacksScreensTest {
                 assertFalse(ui.motion().isAnimating());
 
                 assertFalse(canvas.commands().isEmpty());
-                assertNotNull(ui.findById("mp-backdrop"));
+                LivingBackdropNode mpBackdrop = assertInstanceOf(LivingBackdropNode.class, ui.findById("mp-backdrop"));
+                assertEquals(LivingBackdropNode.Style.FULLSCREEN_EXPAND, mpBackdrop.style());
                 assertNotNull(ui.findById("mp-header"));
                 assertNotNull(ui.findById("mp-search"));
                 assertNotNull(ui.findById("mp-filter-control"));
@@ -611,7 +613,8 @@ final class MultiplayerAndPacksScreensTest {
             }
             assertFalse(ui.motion().isAnimating());
             assertFalse(canvas.commands().isEmpty());
-            assertNotNull(ui.findById("packs-backdrop"));
+            LivingBackdropNode packsBackdrop = assertInstanceOf(LivingBackdropNode.class, ui.findById("packs-backdrop"));
+            assertEquals(LivingBackdropNode.Style.FULLSCREEN_EXPAND, packsBackdrop.style());
             assertNotNull(ui.findById("packs-drop-hint"));
             if (theme.isHighContrast()) {
                 assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Shadow.class::isInstance));
@@ -626,8 +629,44 @@ final class MultiplayerAndPacksScreensTest {
         ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
 
         // Verify compatibility warning badge and required lock badge.
-        assertNotNull(ui.findById("pack-compat-badge-file-legacy_old-zip"));
-        assertNotNull(ui.findById("pack-required-badge-vanilla"));
+        UiNode<?> compatBadge = ui.findById("pack-compat-badge-file-legacy_old-zip");
+        UiNode<?> legacyAddBtn = ui.findById("pack-add-file-legacy_old-zip");
+        UiNode<?> requiredBadge = ui.findById("pack-required-badge-vanilla");
+        UiNode<?> sourceBadge = ui.findById("pack-source-badge-vanilla");
+        UiNode<?> vanillaUpBtn = ui.findById("pack-up-vanilla");
+        UiNode<?> vanillaRemoveBtn = ui.findById("pack-remove-vanilla");
+        assertNotNull(compatBadge);
+        assertNotNull(legacyAddBtn);
+        assertNotNull(requiredBadge);
+        assertNotNull(sourceBadge);
+        assertNotNull(vanillaUpBtn);
+        assertNotNull(vanillaRemoveBtn);
+
+        // Status badges must share the exact vertical centerline with adjacent action buttons.
+        assertEquals(
+            legacyAddBtn.bounds().y() + legacyAddBtn.bounds().height() * 0.5f,
+            compatBadge.bounds().y() + compatBadge.bounds().height() * 0.5f,
+            0.5f,
+            "Available pack badge must vertically align with the add action button"
+        );
+        float selectedActionCenterY = vanillaUpBtn.bounds().y() + vanillaUpBtn.bounds().height() * 0.5f;
+        assertEquals(
+            selectedActionCenterY,
+            requiredBadge.bounds().y() + requiredBadge.bounds().height() * 0.5f,
+            0.5f,
+            "Selected pack required badge must vertically align with reorder/remove buttons"
+        );
+        assertEquals(
+            selectedActionCenterY,
+            sourceBadge.bounds().y() + sourceBadge.bounds().height() * 0.5f,
+            0.5f,
+            "Selected pack source badge must vertically align with reorder/remove buttons"
+        );
+        assertEquals(
+            selectedActionCenterY,
+            vanillaRemoveBtn.bounds().y() + vanillaRemoveBtn.bounds().height() * 0.5f,
+            0.5f
+        );
 
         // One-click Add button on available pack.
         BevelButton addFaithBtn = assertInstanceOf(BevelButton.class, ui.findById("pack-add-file-faith_32-zip"));

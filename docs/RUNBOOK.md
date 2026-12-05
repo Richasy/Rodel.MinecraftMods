@@ -64,8 +64,9 @@ In-game controls & diagnostics:
 - `F9`: Toggle built-in `UiInspector` box-model & GPU pipeline telemetry overlay.
 - `Shift+F9` (on Title Screen): Open the built-in interactive **Desktop Widget Gallery** (`RodelWidgetGalleryScreen`) showcasing all `:core` controls, overlays, and themes.
 - `config/rodel-ui.json`: Persists framework theme mode, layout variant, and backdrop mode atomically.
-- `config/rodel-ui-screens.json`: Persists per-screen vanilla overhaul toggles (`settingsWorkbenchEnabled`, `pauseMenuEnabled`, `worldHubEnabled`, `multiplayerHubEnabled`, `packManagerEnabled`, `worldOptionsEnabled`).
+- `config/rodel-ui-screens.json`: Persists per-screen vanilla overhaul toggles (`settingsWorkbenchEnabled`, `pauseMenuEnabled`, `worldHubEnabled`, `multiplayerHubEnabled`, `packManagerEnabled`, `worldOptionsEnabled`, `systemDialogsEnabled`, `loadingScreensEnabled`, `deathScreenEnabled`, `infoScreensEnabled`, `worldCustomizersEnabled`, `progressionScreensEnabled`, `socialScreensEnabled`, `serverDialogsEnabled`, `reportingScreensEnabled`, `recoveryScreensEnabled`, `onboardingAndCreditsEnabled`).
 - `config/rodel-ui-tokens.json`: Hot-reloads theme token overrides live while the game is running.
+- Focused Vulkan GameTest modes (`-Drodel.gametest.focus=<mode>`): supports `worlds` (Singleplayer World Hub), `batch1` (all Batch 1 screens + live 3D world rules/death checks), `batch2` (all 8 Batch 2 info, world-customizer, stats & interactive advancements screens), `batch3` (all 10 Batch 3 social & MC 26.3 server dialog screens across frontend + live in-world 3D items), `batch4` (all 15 Batch 4 recovery, onboarding, End Poem / Credits & in-world abuse-reporting screens including live 3D skin preview and discard modal), and `loading_gif` (49-frame 0%→100% Dark/Light 3D progressive loading sequence capture + real fresh-world creation frame count verification).
 
 ## 5. Local RMCL Trial Deployment (Behavior Review)
 

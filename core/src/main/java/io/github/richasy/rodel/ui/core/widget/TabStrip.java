@@ -57,6 +57,7 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
     private float fontSize = 13.5f;
     private float iconSize = 15f;
     private boolean flushStart;
+    private boolean showTrack = true;
     private @Nullable Consumer<T> onSelect;
 
     public TabStrip(List<Tab<T>> tabs, @Nullable T initialSelection) {
@@ -73,6 +74,15 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
         this.flushStart = flushStart;
         gap(flushStart ? 24f : 4f);
         markLayoutDirty();
+        return this;
+    }
+
+    /**
+     * Controls whether the full-width 1px bottom track divider is drawn under the tab strip.
+     * Disable when placing tabs inline beside search/sort controls in a shared control ribbon.
+     */
+    public TabStrip<T> showTrack(boolean showTrack) {
+        this.showTrack = showTrack;
         return this;
     }
 
@@ -198,6 +208,9 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
 
     @Override
     protected void render(SceneCanvas canvas, UiContext ctx) {
+        if (!showTrack && !ctx.theme().isHighContrast()) {
+            return;
+        }
         UiTheme theme = ctx.theme();
         int div = theme.isHighContrast() ? theme.edge() : theme.semantics().divider();
         Rect rule = new Rect(bounds().x(), bounds().bottom() - 1f, bounds().width(), 1f);
@@ -252,10 +265,7 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
         @Override
         public Size2f measureIntrinsic(Size2f known, LayoutConstraint constraint, TextMeasurer measurer) {
             Tab<T> tab = tab();
-            float textW = Math.max(
-                measurer.measureWidth(tab.label(), FontRole.UI_BOLD, fontSize),
-                measurer.measureWidth(tab.label(), FontRole.UI_SEMIBOLD, fontSize)
-            );
+            float textW = measurer.measureWidth(tab.label(), FontRole.UI_SEMIBOLD, fontSize);
             float iconW = tab.icon() != null ? iconSize + 7f : 0f;
             float badgeW = (tab.badgeText() != null && !tab.badgeText().isBlank())
                 ? measurer.measureWidth(tab.badgeText(), FontRole.UI_SEMIBOLD, 10.5f) + 18f
@@ -320,7 +330,7 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
                 ink = ColorUtil.lerp(theme.muted(), theme.ink(), hT);
             }
 
-            FontRole role = selected ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;
+            FontRole role = FontRole.UI_SEMIBOLD;
             float padX = flushStart ? 0f : 14f;
             float cx = r.x() + padX;
             float cy = r.y() + (r.height() - 2f) * 0.5f;

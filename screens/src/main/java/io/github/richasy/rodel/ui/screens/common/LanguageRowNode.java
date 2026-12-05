@@ -10,7 +10,6 @@ import io.github.richasy.rodel.ui.core.motion.SpringSpec;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
-import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
@@ -208,13 +207,8 @@ public final class LanguageRowNode extends UiNode<LanguageRowNode> {
         renderLanguageBadge(canvas, ctx, theme, plateRect, selected, hT);
         leftX = plateRect.right() + (compact ? 10f : 12f);
 
-        // Right-aligned status cluster: checkmark, optional active badge, and subtle locale code
+        // Right-aligned status cluster: optional active badge and subtle locale code (selection is indicated by the left bar)
         if (selected) {
-            float checkSize = compact ? 15f : 16f;
-            int checkColor = theme.isHighContrast() ? theme.selectionInk() : theme.primary();
-            canvas.icon(IconId.CHECK, rightLimit - checkSize, cy - checkSize * 0.5f, checkSize, checkColor, true);
-            rightLimit -= checkSize + (compact ? 8f : 10f);
-
             if (!activeBadgeText.isBlank() && (!compact || r.width() >= 300f)) {
                 float bFont = compact ? 10f : 10.5f;
                 float bw = ctx.textMeasurer().measureWidth(activeBadgeText, FontRole.UI_SEMIBOLD, bFont) + 10f;
@@ -264,7 +258,7 @@ public final class LanguageRowNode extends UiNode<LanguageRowNode> {
         }
 
         // Primary native language name + region subtitle
-        FontRole nameRole = selected ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;
+        FontRole nameRole = FontRole.UI_SEMIBOLD;
         float nameFont = compact ? 13f : 13.5f;
         float nameLineH = ctx.textMeasurer().lineHeight(nameRole, nameFont);
         int nameInk = selected && theme.isHighContrast() ? theme.selectionInk() : theme.ink();
@@ -412,13 +406,13 @@ public final class LanguageRowNode extends UiNode<LanguageRowNode> {
         float fontSize = singleCjk
             ? (compact ? 10.0f : 10.5f)
             : (plateLabel.length() >= 3 ? (compact ? 8.2f : 8.6f) : (compact ? 9.0f : 9.5f));
-        float lh = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, fontSize);
+        float lh = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, fontSize);
         canvas.text(
             plateLabel,
             badgeRect.x(),
             badgeRect.y() + (badgeRect.height() - lh) * 0.5f,
             badgeRect.width(),
-            FontRole.UI_BOLD,
+            FontRole.UI_SEMIBOLD,
             fontSize,
             ink,
             DrawCommand.TextAlign.CENTER,

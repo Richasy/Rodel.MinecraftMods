@@ -8,9 +8,11 @@ import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.StylizedBackdropRenderer;
 import io.github.richasy.rodel.ui.mc.render.TitleEffectsRegistrar;
+import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Shared Living-Backdrop base screen for Rodel UI overhaul screens in {@code :fabric}.
@@ -21,7 +23,7 @@ import net.minecraft.network.chat.Component;
  * an in-game pause session), and provides a strict one-shot {@link #playEntranceOnce(Box)} hook
  * so entrance choreography never replays on window resize, search, scroll, or selection.
  */
-public abstract class RodelBackdropScreen extends RodelScreen {
+public abstract class RodelBackdropScreen extends RodelScreen implements FullscreenFrostedScreen {
     private static long sharedBackdropLastNanos;
     private static float sharedBackdropElapsed;
     private static float sharedBackdropParallaxX;
@@ -46,6 +48,49 @@ public abstract class RodelBackdropScreen extends RodelScreen {
             && (minecraft == null || minecraft.level == null)
             && RodelUiConfig.get().useStylizedBackdrop()
             && StylizedBackdropRenderer.isAvailable();
+    }
+
+    /**
+     * Returns {@code true} when {@code parent} is already displaying a full-screen frosted
+     * {@link LivingBackdropNode} (every full-page Rodel screen except the left-rail Title and
+     * Pause drawers), so a child screen can preserve continuous full-screen blur without
+     * re-sweeping the curtain from {@code 0}.
+     */
+    protected static boolean shouldPreserveBackdropCurtain(@Nullable Screen parent) {
+        return parent instanceof FullscreenFrostedScreen || parent instanceof RodelCreateWorldScreen;
+    }
+
+    /**
+     * Hands off this screen's current full-screen blur curtain progress to a left-rail parent
+     * ({@link RodelTitleScreen} or {@link RodelPauseScreen}) so closing smoothly retracts the
+     * full-viewport frost back into the left rail.
+     */
+    protected final void handoffFullscreenBlurReturn(@Nullable Screen target, String backdropId) {
+        handoffFullscreenBlurReturn(uiRoot(), target, backdropId);
+    }
+
+    /**
+     * Static helper allowing vanilla-subclass adapters (such as {@code RodelDeathScreen},
+     * {@code RodelConnectScreen}, or {@code RodelInWorldGameRulesScreen}) to hand off their
+     * live blur curtain progress back to a left-rail parent without inheriting from
+     * {@link RodelBackdropScreen}.
+     */
+    static void handoffFullscreenBlurReturn(
+        io.github.richasy.rodel.ui.core.layout.UiRoot root,
+        @Nullable Screen target,
+        String backdropId
+    ) {
+        if (!(target instanceof RodelTitleScreen) && !(target instanceof RodelPauseScreen)) {
+            return;
+        }
+        float curtain = root.findById(backdropId) instanceof LivingBackdropNode backdrop
+            ? backdrop.curtainProgress()
+            : 1f;
+        if (target instanceof RodelTitleScreen titleScreen) {
+            titleScreen.prepareReturnFromFullscreenBlur(curtain);
+        } else if (target instanceof RodelPauseScreen pauseScreen) {
+            pauseScreen.prepareReturnFromFullscreenBlur(curtain);
+        }
     }
 
     /**

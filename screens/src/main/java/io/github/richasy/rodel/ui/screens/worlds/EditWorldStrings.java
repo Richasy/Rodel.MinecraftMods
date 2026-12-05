@@ -1,0 +1,101 @@
+package io.github.richasy.rodel.ui.screens.worlds;
+
+/**
+ * Localized static UI strings for the World Edit &amp; Maintenance workbench so {@code :screens}
+ * stays 100% pure Java and platform-independent.
+ */
+public record EditWorldStrings(
+    String title,
+    String backLabel,
+    String cancelLabel,
+    String saveAndCloseLabel,
+    String doneLabel,
+    String folderPathFormat,
+    String identityGroupTitle,
+    String identityGroupSubtitle,
+    String worldNameLabel,
+    String worldNameDescription,
+    String worldNamePlaceholder,
+    String worldNameEmptyError,
+    String saveNameLabel,
+    String resetIconTitle,
+    String resetIconDescription,
+    String resetIconMissingDescription,
+    String resetIconAction,
+    String storageGroupTitle,
+    String storageGroupSubtitle,
+    String backupTitle,
+    String backupDescription,
+    String backupAction,
+    String openFolderTitle,
+    String openFolderDescription,
+    String openFolderAction,
+    String openBackupsFolderTitle,
+    String openBackupsFolderDescription,
+    String openBackupsFolderAction,
+    String maintenanceGroupTitle,
+    String maintenanceGroupSubtitle,
+    String optimizeTitle,
+    String optimizeDescription,
+    String optimizeAction,
+    String optimizeModalTitle,
+    String optimizeModalDescription,
+    String optimizeEraseCacheLabel,
+    String optimizeBackupAndProceedLabel,
+    String optimizeSkipBackupLabel,
+    String statusClean,
+    String statusUnsavedName,
+    String statusSavedName,
+    String statusIconReset
+) {
+    public String formatFolderPath(String levelId) {
+        return String.format(folderPathFormat, levelId);
+    }
+
+    public static EditWorldStrings englishDefaults() {
+        return new EditWorldStrings(
+            "Edit World",
+            "Back",
+            "Cancel",
+            "Save & Back",
+            "Done",
+            "saves/%s",
+            "World Identity",
+            "Rename this save or clear its cached thumbnail icon",
+            "World Name",
+            "Display name shown in the Singleplayer World Hub",
+            "Enter world name…",
+            "World name cannot be empty.",
+            "Save Name",
+            "Reset World Icon",
+            "Remove the saved icon.png thumbnail for this world",
+            "No custom icon.png is stored for this world",
+            "Reset Icon",
+            "Backups & Files",
+            "Create a full archive backup or browse local save folders",
+            "Make Backup",
+            "Archive this world into the backups folder without leaving Rodel UI",
+            "Backup Now",
+            "Open World Folder",
+            "Reveal this world's save files in your file manager",
+            "Open Folder",
+            "Open Backups Folder",
+            "Browse saved world backup archives",
+            "Open Backups",
+            "Maintenance & Optimization",
+            "Upgrade saved chunks to the latest format and optionally clear cached data",
+            "Optimize World",
+            "Convert all chunks in this save to the current Minecraft data version",
+            "Optimize…",
+            "Optimize World",
+            "Optimizing this world updates all saved chunks to the latest format. Creating a backup first is strongly recommended.",
+            "Erase cached data (heightmaps and light caches)",
+            "Backup & Optimize",
+            "Optimize Directly",
+            "All maintenance actions take effect immediately",
+            "Unsaved world name change",
+            "World name updated",
+            "World icon reset"
+        );
+    }
+}

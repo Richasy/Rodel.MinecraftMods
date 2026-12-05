@@ -40,7 +40,7 @@ public final class DisconnectedView {
             .id("disconnected-root")
             .fillSize();
 
-        LivingBackdropNode backdrop = LivingBackdropNode.cinematicStage()
+        LivingBackdropNode backdrop = LivingBackdropNode.fullscreenExpand()
             .id("disconnected-backdrop");
 
         Box scrimStage = Ui.column()
@@ -173,20 +173,20 @@ public final class DisconnectedView {
             .id("disconnected-back")
             .variant(Variant.PRIMARY_SOLID)
             .icon(IconId.ARROW_LEFT)
+            .grow(1f)
+            .minWidth(0f)
             .height(40f)
             .fontSize(14f)
             .iconSize(16f)
-            .minWidth(compact ? 168f : 196f)
-            .shrink(0f)
             .onClick(state::invokeBack);
 
         Box footer = Ui.row()
             .id("disconnected-footer")
             .widthPercent(1f)
             .padding(20f, 14f, 20f, 14f)
+            .gap(10f)
             .alignItems(FlexAlign.CENTER)
-            .justifyContent(Justify.END)
-            .children(backButton);
+            .children(Ui.box().grow(1f).minWidth(0f), backButton);
 
         state.setViewSyncCallback(() -> {
             boolean isCopied = state.copied().get();
@@ -197,9 +197,7 @@ public final class DisconnectedView {
 
         ConfirmDialogView.FrostedDialogCard panel = new ConfirmDialogView.FrostedDialogCard()
             .id("disconnected-panel")
-            .widthPercent(1f)
-            .minWidth(Math.min(360f, maxPanelW))
-            .maxWidth(maxPanelW)
+            .width(maxPanelW)
             .children(
                 header,
                 hairline(),
@@ -213,8 +211,17 @@ public final class DisconnectedView {
     }
 
     public static void playEntrance(Box root, MotionController motion, boolean instant) {
+        playEntrance(root, motion, instant, false);
+    }
+
+    public static void playEntrance(
+        Box root,
+        MotionController motion,
+        boolean instant,
+        boolean preserveBackdropCurtain
+    ) {
         boolean snap = instant || motion.isReducedMotion();
-        ScreenMotion.playBackdropCurtain(root.findById("disconnected-backdrop"), snap);
+        ScreenMotion.playBackdropCurtain(root.findById("disconnected-backdrop"), snap || preserveBackdropCurtain);
         ScreenMotion.playWorkbenchEntrance(motion, null, null, root.findById("disconnected-panel"), snap);
     }
 

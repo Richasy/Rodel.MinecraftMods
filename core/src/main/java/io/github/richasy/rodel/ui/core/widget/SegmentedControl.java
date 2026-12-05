@@ -211,16 +211,17 @@ public final class SegmentedControl<T> extends UiNode<SegmentedControl<T>> {
         SemanticPalette sem = theme.semantics();
         float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
         int bg;
-        if (!enabled) {
-            bg = theme.surfaceDisabled();
-        } else if (theme.isHighContrast()) {
-            bg = sem.inputSurface();
+        int border;
+        if (theme.isHighContrast()) {
+            bg = !enabled ? theme.surfaceDisabled() : sem.inputSurface();
+            border = isFocused() ? theme.focus() : theme.edge();
+        } else if (!enabled) {
+            bg = ColorUtil.withAlpha(theme.surfaceDisabled(), theme.isLight() ? 0.62f : 0.48f);
+            border = ColorUtil.withAlpha(sem.inputBorder(), 0.42f);
         } else {
             bg = ColorUtil.withAlpha(sem.inputSurface(), theme.isLight() ? 0.72f : 0.62f);
+            border = isFocused() ? sem.inputBorderFocus() : sem.inputBorder();
         }
-        int border = theme.isHighContrast()
-            ? (isFocused() ? theme.focus() : theme.edge())
-            : (isFocused() ? sem.inputBorderFocus() : sem.inputBorder());
         canvas.surface(bounds(), radius, bg, bg, 1f, border, BevelStyle.FLAT, 0, 0, 0);
     }
 
@@ -237,7 +238,9 @@ public final class SegmentedControl<T> extends UiNode<SegmentedControl<T>> {
             float divY = leftBounds.y() + 5f;
             float divH = Math.max(0f, leftBounds.height() - 10f);
             if (divH > 0f) {
-                int divCol = theme.isHighContrast() ? theme.edge() : theme.semantics().divider();
+                int divCol = theme.isHighContrast()
+                    ? theme.edge()
+                    : (enabled ? theme.semantics().divider() : ColorUtil.withAlpha(theme.semantics().divider(), 0.48f));
                 canvas.surface(new Rect(leftBounds.right(), divY, 1f, divH), 0f, divCol, divCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             }
         }
@@ -342,11 +345,16 @@ public final class SegmentedControl<T> extends UiNode<SegmentedControl<T>> {
                     fill = theme.selectionSurface();
                     border = theme.edge();
                     ink = theme.selectionInk();
+                } else if (!itemEnabled) {
+                    // Keep the filled active-pill silhouette at muted disabled strength so locked
+                    // controls read clearly as disabled rather than a mismatched outline style.
+                    fill = ColorUtil.withAlpha(theme.primary(), theme.isLight() ? 0.16f : 0.22f);
+                    border = 0;
+                    ink = ColorUtil.withAlpha(theme.ink(), theme.isLight() ? 0.42f : 0.46f);
                 } else {
-                    fill = !itemEnabled ? theme.surfaceDisabled()
-                        : (isHovered() ? theme.primaryHover() : theme.primary());
-                    border = itemEnabled ? theme.primaryBorder() : theme.edge();
-                    ink = itemEnabled ? theme.primaryInk() : theme.muted();
+                    fill = isHovered() ? theme.primaryHover() : theme.primary();
+                    border = theme.primaryBorder();
+                    ink = theme.primaryInk();
                 }
             } else {
                 if (hT > 0.01f) {
@@ -354,14 +362,18 @@ public final class SegmentedControl<T> extends UiNode<SegmentedControl<T>> {
                         ? theme.surfaceHover()
                         : ColorUtil.withAlpha(theme.surfaceHover(), hT * 0.72f);
                 }
-                ink = !itemEnabled ? theme.quiet() : ColorUtil.lerp(theme.muted(), theme.ink(), hT);
+                ink = !itemEnabled
+                    ? (theme.isHighContrast()
+                        ? theme.quiet()
+                        : ColorUtil.withAlpha(theme.ink(), theme.isLight() ? 0.30f : 0.34f))
+                    : ColorUtil.lerp(theme.muted(), theme.ink(), hT);
             }
 
             if ((fill >>> 24) > 0 || (border >>> 24) > 0) {
-                canvas.surface(bounds(), radius, fill, fill, active ? 1f : 0f, border, BevelStyle.FLAT, 0, 0, 0);
+                canvas.surface(bounds(), radius, fill, fill, (border >>> 24) > 0 ? 1f : 0f, border, BevelStyle.FLAT, 0, 0, 0);
             }
 
-            FontRole role = active ? FontRole.UI_BOLD : FontRole.UI_SEMIBOLD;
+            FontRole role = FontRole.UI_SEMIBOLD;
             float textW = item.label().isEmpty() ? 0f : ctx.textMeasurer().measureWidth(item.label(), role, fontSize);
             float iconPart = item.icon() != null ? iconSize + (item.label().isEmpty() ? 0f : 6f) : 0f;
             float availW = Math.max(0f, bounds().width() - 12f);

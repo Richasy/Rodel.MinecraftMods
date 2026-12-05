@@ -9,6 +9,7 @@ import io.github.richasy.rodel.ui.mc.config.RodelOverhaulConfig;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.TitleEffectsRegistrar;
+import io.github.richasy.rodel.ui.mc.render.diorama.WorldDioramaLiveCapture;
 import io.github.richasy.rodel.ui.screens.pause.PauseAction;
 import io.github.richasy.rodel.ui.screens.pause.PauseScreenState;
 import io.github.richasy.rodel.ui.screens.pause.PauseScreenState.BadgeKind;
@@ -132,6 +133,9 @@ public final class RodelPauseScreen extends PauseScreen {
         float h = Math.max(1f, height / RodelScreenHost.DESIGN_SCALE);
         boolean first = state == null;
         ThemeMode theme = first ? RodelUiConfig.get().preferredThemeMode() : state.themeMode().get();
+        if (first && minecraft != null) {
+            WorldDioramaLiveCapture.captureCurrentWorld(minecraft);
+        }
 
         state = buildState(theme);
         builtDensity = PauseScreenView.classifyDensity(w, h);

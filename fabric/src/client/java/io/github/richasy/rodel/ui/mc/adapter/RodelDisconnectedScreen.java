@@ -83,7 +83,12 @@ public final class RodelDisconnectedScreen extends RodelBackdropScreen {
 
     @Override
     protected void playEntranceOnce(Box root) {
-        DisconnectedView.playEntrance(root, uiRoot().motion(), isHighContrast());
+        DisconnectedView.playEntrance(
+            root,
+            uiRoot().motion(),
+            isHighContrast(),
+            shouldPreserveBackdropCurtain(parentScreen)
+        );
     }
 
     private DisconnectedState buildState() {
@@ -96,6 +101,7 @@ public final class RodelDisconnectedScreen extends RodelBackdropScreen {
                 return;
             }
             if (canReturnToParent) {
+                handoffFullscreenBlurReturn(parentScreen, "disconnected-backdrop");
                 minecraft.gui.setScreen(parentScreen);
             } else {
                 minecraft.gui.setScreen(new TitleScreen());
