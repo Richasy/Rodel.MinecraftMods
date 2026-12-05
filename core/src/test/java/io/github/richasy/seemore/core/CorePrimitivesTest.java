@@ -2,7 +2,9 @@ package io.github.richasy.seemore.core;
 
 import io.github.richasy.seemore.core.coord.LodSectionKey;
 import io.github.richasy.seemore.core.mesh.PackedQuad;
+import io.github.richasy.seemore.core.voxel.SectionArenaPool;
 import io.github.richasy.seemore.core.voxel.VoxelData;
+import io.github.richasy.seemore.core.voxel.VoxelSection;
 import org.junit.jupiter.api.Test;
 
 import java.lang.foreign.Arena;
@@ -75,5 +77,48 @@ final class CorePrimitivesTest {
         assertEquals(9, PackedQuad.blockLight(quad));
         assertEquals(1048575, PackedQuad.materialId(quad));
         assertEquals(0xF3, PackedQuad.shadingFlags(quad));
+    }
+
+    @Test
+    void adaptivePalettedVoxelSectionPromotesAcrossAllTiersAndSavesMemory() {
+        try (SectionArenaPool pool = new SectionArenaPool()) {
+            long key = LodSectionKey.pack(0, 1, 2, 3);
+            VoxelSection sec = new VoxelSection(key, pool);
+            assertEquals(0L, pool.allocatedBytes(), "Uniform air section must allocate 0 off-heap bytes");
+            assertTrue(sec.isEmpty());
+
+            // Promote 0 -> 4-bit (1..15 distinct non-air states)
+            for (int i = 1; i <= 15; i++) {
+                long v = VoxelData.pack(i, 0, 15, 0, VoxelData.FLAG_OPAQUE, 15, 0);
+                assertTrue(sec.set(i, 0, 0, v));
+            }
+            assertEquals(15, sec.nonEmptyCount());
+
+            // Promote 4-bit -> 8-bit (16..255 distinct non-air states)
+            for (int i = 16; i <= 255; i++) {
+                long v = VoxelData.pack(i, 0, 15, 0, VoxelData.FLAG_OPAQUE, 15, 0);
+                assertTrue(sec.set(i & 31, (i >>> 5) & 31, 1, v));
+            }
+            assertEquals(255, sec.nonEmptyCount());
+
+            // Promote 8-bit -> 16-bit (>256 distinct non-air states)
+            for (int i = 256; i <= 400; i++) {
+                long v = VoxelData.pack(i, 0, 15, 0, VoxelData.FLAG_OPAQUE, 15, 0);
+                assertTrue(sec.set(i & 31, (i >>> 5) & 31, 2, v));
+            }
+            assertEquals(400, sec.nonEmptyCount());
+
+            // Verify exact round-trip of every written voxel across all tier promotions
+            for (int i = 1; i <= 15; i++) {
+                assertEquals(i, VoxelData.stateId(sec.get(i, 0, 0)));
+            }
+            for (int i = 16; i <= 255; i++) {
+                assertEquals(i, VoxelData.stateId(sec.get(i & 31, (i >>> 5) & 31, 1)));
+            }
+            for (int i = 256; i <= 400; i++) {
+                assertEquals(i, VoxelData.stateId(sec.get(i & 31, (i >>> 5) & 31, 2)));
+            }
+            assertTrue(VoxelData.isAir(sec.get(31, 31, 31)));
+        }
     }
 }

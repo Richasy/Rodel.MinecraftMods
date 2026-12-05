@@ -163,6 +163,7 @@ public final class AnvilWorldImporter {
             }
         }
 
+        lodWorld.trimAllWriteCaches();
         long elapsed = elapsedMillis(startNs);
         ImportResult result = new ImportResult(
                 regionsScanned.get(),

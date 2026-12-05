@@ -742,7 +742,8 @@ public final class ChunkIngestionService implements AutoCloseable {
             // Load all persisted sections into LodWorld before scheduling meshing so every section
             // sees all 6 real neighbors on the very first mesh pass (zero stale boundary walls).
             LongArrayList loadedKeys = new LongArrayList(4096);
-            int loaded = session.storage.loadAllIntoWorld(session.lodWorld, config.maxLodLevel(), loadedKeys::add);
+            int loaded = session.storage.loadAllIntoWorld(
+                    session.lodWorld, config.maxLodLevel(), config.meshWorkerThreads(), loadedKeys::add);
             session.hydratedSections.set(loaded);
             if (!session.closed && !loadedKeys.isEmpty()) {
                 for (int i = 0; i < loadedKeys.size(); i++) {
@@ -779,6 +780,7 @@ public final class ChunkIngestionService implements AutoCloseable {
         try {
             session.storage.savePalette(session.palette);
             session.storage.saveSections(batch);
+            session.lodWorld.trimAllWriteCaches();
         } catch (IOException e) {
             LOGGER.warn("Failed flushing {} LOD sections to disk: {}", batch.size(), e.getMessage());
         }

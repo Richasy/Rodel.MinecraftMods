@@ -5,6 +5,7 @@ import io.github.richasy.seemore.core.voxel.LodWorld;
 import io.github.richasy.seemore.core.voxel.MaterialPalette;
 import io.github.richasy.seemore.core.voxel.VoxelSection;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,9 +18,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.LongConsumer;
 import java.util.stream.Stream;
@@ -122,8 +129,17 @@ public final class RegionStorageEngine {
      * {@code onLoadedKey} for each decoded section key. Corrupted entries are logged and skipped.
      */
     public int loadAllIntoWorld(LodWorld world, int maxLod, LongConsumer onLoadedKey) {
-        int loaded = 0;
+        return loadAllIntoWorld(world, maxLod, 1, onLoadedKey);
+    }
+
+    /**
+     * Loads all valid persisted sections across {@code lod0..maxLod} into {@code world} using up to
+     * {@code workerThreads} parallel decoders, then invokes {@code onLoadedKey} for each decoded
+     * section key. Corrupted entries are logged and skipped safely.
+     */
+    public int loadAllIntoWorld(LodWorld world, int maxLod, int workerThreads, LongConsumer onLoadedKey) {
         int cappedMax = Math.min(maxLod, LodSectionKey.MAX_LOD);
+        List<Path> regionFiles = new ArrayList<>();
         for (int lod = LodSectionKey.MIN_LOD; lod <= cappedMax; lod++) {
             Path lodDir = rootDir.resolve("lod" + lod);
             if (!Files.isDirectory(lodDir)) {
@@ -131,43 +147,127 @@ public final class RegionStorageEngine {
             }
             try (Stream<Path> files = Files.list(lodDir)) {
                 for (Path regionPath : files.toList()) {
-                    if (!regionPath.getFileName().toString().endsWith(".smr")) {
-                        continue;
-                    }
-                    ReentrantReadWriteLock lock =
-                            regionLocks.computeIfAbsent(regionPath, ignored -> new ReentrantReadWriteLock());
-                    lock.readLock().lock();
-                    try {
-                        Long2ObjectOpenHashMap<SectionCodec.EncodedSection> map = readRegionInternal(regionPath);
-                        for (SectionCodec.EncodedSection encoded : map.values()) {
-                            long key = encoded.sectionKey();
-                            boolean ok = world.withSectionWrite(key, target -> {
-                                try {
-                                    SectionCodec.decodeInto(encoded, target);
-                                    return true;
-                                } catch (IOException corrupted) {
-                                    LOGGER.warn(
-                                            "Skipping corrupted persisted section {} in {}: {}",
-                                            LodSectionKey.format(key),
-                                            regionPath,
-                                            corrupted.getMessage());
-                                    return false;
-                                }
-                            });
-                            if (ok) {
-                                loaded++;
-                                onLoadedKey.accept(key);
-                            }
-                        }
-                    } finally {
-                        lock.readLock().unlock();
+                    if (regionPath.getFileName().toString().endsWith(".smr")) {
+                        regionFiles.add(regionPath);
                     }
                 }
             } catch (IOException e) {
                 LOGGER.warn("Failed scanning persisted LOD directory {}: {}", lodDir, e.getMessage());
             }
         }
+        if (regionFiles.isEmpty()) {
+            return 0;
+        }
+
+        int threads = Math.max(1, Math.min(workerThreads, regionFiles.size()));
+        int loaded = 0;
+        if (threads == 1) {
+            for (Path regionPath : regionFiles) {
+                LongArrayList keys = decodeRegionIntoWorld(world, regionPath);
+                for (int i = 0; i < keys.size(); i++) {
+                    onLoadedKey.accept(keys.getLong(i));
+                }
+                loaded += keys.size();
+            }
+            return loaded;
+        }
+
+        AtomicInteger counter = new AtomicInteger();
+        ExecutorService pool = Executors.newFixedThreadPool(threads, r -> {
+            Thread t = new Thread(r, "SeeMore-Hydrate-" + counter.incrementAndGet());
+            t.setDaemon(true);
+            return t;
+        });
+        try {
+            List<Future<LongArrayList>> futures = new ArrayList<>(regionFiles.size());
+            for (Path regionPath : regionFiles) {
+                futures.add(pool.submit(() -> decodeRegionIntoWorld(world, regionPath)));
+            }
+            for (Future<LongArrayList> f : futures) {
+                try {
+                    LongArrayList keys = f.get();
+                    for (int i = 0; i < keys.size(); i++) {
+                        onLoadedKey.accept(keys.getLong(i));
+                    }
+                    loaded += keys.size();
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                } catch (Throwable t) {
+                    LOGGER.warn("Parallel region hydration worker failed: {}", t.getMessage());
+                }
+            }
+        } finally {
+            pool.shutdownNow();
+        }
         return loaded;
+    }
+
+    private LongArrayList decodeRegionIntoWorld(LodWorld world, Path regionPath) {
+        LongArrayList keys = new LongArrayList(256);
+        ReentrantReadWriteLock lock = regionLocks.computeIfAbsent(regionPath, ignored -> new ReentrantReadWriteLock());
+        lock.readLock().lock();
+        try {
+            byte[] bytes = Files.readAllBytes(regionPath);
+            if (bytes.length < HEADER_BYTES) {
+                LOGGER.warn("Ignoring truncated region header: {}", regionPath);
+                return keys;
+            }
+            ByteBuffer buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+            int magic = buf.getInt();
+            int version = buf.getInt();
+            int count = buf.getInt();
+            if (magic != REGION_MAGIC || version != REGION_VERSION || count < 0) {
+                LOGGER.warn(
+                        "Ignoring unrecognized region file {}: magic={} version={} count={}",
+                        regionPath,
+                        magic,
+                        version,
+                        count);
+                return keys;
+            }
+            int indexEnd = HEADER_BYTES + count * ENTRY_HEADER_BYTES;
+            if (indexEnd > bytes.length) {
+                LOGGER.warn("Ignoring truncated region index table in {}", regionPath);
+                return keys;
+            }
+            for (int i = 0; i < count; i++) {
+                long key = buf.getLong();
+                int offset = buf.getInt();
+                int compLen = buf.getInt();
+                int rawLen = buf.getInt();
+                int crc = buf.getInt();
+                byte codecId = buf.get();
+                buf.get();
+                buf.getShort();
+                if (offset < indexEnd || compLen < 0 || offset + compLen > bytes.length) {
+                    LOGGER.warn("Skipping out-of-bounds entry {} in {}", LodSectionKey.format(key), regionPath);
+                    continue;
+                }
+                CompressionCodec codec = CompressionCodec.fromId(codecId);
+                boolean ok = world.withSectionWrite(key, target -> {
+                    try {
+                        SectionCodec.decodeInto(key, codec, rawLen, crc, bytes, offset, compLen, target);
+                        return true;
+                    } catch (IOException corrupted) {
+                        LOGGER.warn(
+                                "Skipping corrupted persisted section {} in {}: {}",
+                                LodSectionKey.format(key),
+                                regionPath,
+                                corrupted.getMessage());
+                        return false;
+                    }
+                });
+                if (ok) {
+                    keys.add(key);
+                }
+            }
+        } catch (IOException e) {
+            LOGGER.warn("Failed reading persisted region {}: {}", regionPath, e.getMessage());
+        } finally {
+            lock.readLock().unlock();
+        }
+        return keys;
     }
 
     private void writeRegionMerged(Path regionPath, Long2ObjectOpenHashMap<SectionCodec.EncodedSection> updates)

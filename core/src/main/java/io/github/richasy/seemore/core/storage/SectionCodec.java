@@ -10,6 +10,7 @@ import net.jpountz.lz4.LZ4FastDecompressor;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Arrays;
 import java.util.zip.CRC32C;
 
 /**
@@ -24,6 +25,10 @@ public final class SectionCodec {
     private static final int MAX_REUSED_DIRECT_BYTES = 512 * 1024;
     private static final ThreadLocal<ByteBuffer> RAW_SCRATCH = new ThreadLocal<>();
     private static final ThreadLocal<ByteBuffer> COMP_SCRATCH = new ThreadLocal<>();
+    private static final ThreadLocal<int[]> INDEX_SCRATCH =
+            ThreadLocal.withInitial(() -> new int[VoxelSection.VOLUME]);
+    private static final ThreadLocal<int[]> REMAP_SCRATCH = ThreadLocal.withInitial(() -> new int[512]);
+    private static final ThreadLocal<long[]> PALETTE_SCRATCH = ThreadLocal.withInitial(() -> new long[512]);
 
     private SectionCodec() {
     }
@@ -45,24 +50,33 @@ public final class SectionCodec {
      * Encodes a 32x32x32 section into a palette-packed, compressed byte payload with CRC32C metadata.
      */
     public static EncodedSection encode(VoxelSection section, CompressionCodec codec) {
-        Long2IntOpenHashMap paletteMap = new Long2IntOpenHashMap(64);
-        paletteMap.defaultReturnValue(-1);
-        long[] paletteEntries = new long[64];
-        int paletteSize = 0;
-        int[] indices = new int[VoxelSection.VOLUME];
-
-        for (int i = 0; i < VoxelSection.VOLUME; i++) {
-            long v = section.getByIndex(i);
-            int idx = paletteMap.get(v);
-            if (idx < 0) {
-                idx = paletteSize++;
-                if (idx == paletteEntries.length) {
-                    paletteEntries = java.util.Arrays.copyOf(paletteEntries, paletteEntries.length << 1);
+        long[] paletteEntries;
+        int paletteSize;
+        int[] indices = INDEX_SCRATCH.get();
+        int[] remap = REMAP_SCRATCH.get();
+        VoxelSection.CompactExport fast = section.exportForEncoding(indices, remap);
+        if (fast != null) {
+            paletteEntries = fast.palette();
+            paletteSize = fast.paletteSize();
+            indices = fast.indices();
+        } else {
+            Long2IntOpenHashMap paletteMap = new Long2IntOpenHashMap(64);
+            paletteMap.defaultReturnValue(-1);
+            paletteEntries = new long[64];
+            paletteSize = 0;
+            for (int i = 0; i < VoxelSection.VOLUME; i++) {
+                long v = section.getByIndex(i);
+                int idx = paletteMap.get(v);
+                if (idx < 0) {
+                    idx = paletteSize++;
+                    if (idx == paletteEntries.length) {
+                        paletteEntries = Arrays.copyOf(paletteEntries, paletteEntries.length << 1);
+                    }
+                    paletteEntries[idx] = v;
+                    paletteMap.put(v, idx);
                 }
-                paletteEntries[idx] = v;
-                paletteMap.put(v, idx);
+                indices[i] = idx;
             }
-            indices[i] = idx;
         }
 
         int bitsPerEntry = paletteSize <= 1 ? 0 : 32 - Integer.numberOfLeadingZeros(paletteSize - 1);
@@ -133,30 +147,56 @@ public final class SectionCodec {
      * Verifies {@link CRC32C}, decompresses, and decodes directly into {@code target}.
      */
     public static void decodeInto(EncodedSection encoded, VoxelSection target) throws IOException {
+        byte[] payload = encoded.payload();
+        decodeInto(
+                encoded.sectionKey(),
+                encoded.codec(),
+                encoded.uncompressedLength(),
+                encoded.crc32c(),
+                payload,
+                0,
+                payload.length,
+                target);
+    }
+
+    /**
+     * Verifies {@link CRC32C}, decompresses, and decodes directly from a slice of {@code regionBytes}
+     * into {@code target} using thread-local scratch arrays (zero per-section heap array churn).
+     */
+    public static void decodeInto(
+            long sectionKey,
+            CompressionCodec codec,
+            int uncompressedLength,
+            int expectedCrc32c,
+            byte[] regionBytes,
+            int payloadOffset,
+            int payloadLength,
+            VoxelSection target)
+            throws IOException {
         CRC32C crc = new CRC32C();
-        crc.update(encoded.payload());
-        if ((int) crc.getValue() != encoded.crc32c()) {
-            throw new IOException("CRC32C verification failed for section " + encoded.sectionKey());
+        crc.update(regionBytes, payloadOffset, payloadLength);
+        if ((int) crc.getValue() != expectedCrc32c) {
+            throw new IOException("CRC32C verification failed for section " + sectionKey);
         }
 
-        ByteBuffer raw = borrowDirect(RAW_SCRATCH, encoded.uncompressedLength());
-        switch (encoded.codec()) {
-            case NONE -> raw.put(encoded.payload());
+        ByteBuffer raw = borrowDirect(RAW_SCRATCH, uncompressedLength);
+        switch (codec) {
+            case NONE -> raw.put(regionBytes, payloadOffset, payloadLength);
             case LZ4 -> {
-                ByteBuffer src = borrowDirect(COMP_SCRATCH, encoded.payload().length);
-                src.put(encoded.payload()).flip();
-                LZ4_DECOMPRESSOR.decompress(src, 0, raw, 0, encoded.uncompressedLength());
-                raw.position(encoded.uncompressedLength());
+                ByteBuffer src = borrowDirect(COMP_SCRATCH, payloadLength);
+                src.put(regionBytes, payloadOffset, payloadLength).flip();
+                LZ4_DECOMPRESSOR.decompress(src, 0, raw, 0, uncompressedLength);
+                raw.position(uncompressedLength);
             }
             case ZSTD -> {
-                ByteBuffer src = borrowDirect(COMP_SCRATCH, encoded.payload().length);
-                src.put(encoded.payload()).flip();
+                ByteBuffer src = borrowDirect(COMP_SCRATCH, payloadLength);
+                src.put(regionBytes, payloadOffset, payloadLength).flip();
                 long res = Zstd.decompressDirectByteBuffer(
-                        raw, 0, encoded.uncompressedLength(), src, 0, encoded.payload().length);
-                if (Zstd.isError(res) || res != encoded.uncompressedLength()) {
+                        raw, 0, uncompressedLength, src, 0, payloadLength);
+                if (Zstd.isError(res) || res != uncompressedLength) {
                     throw new IOException("Zstd decompression failed: " + Zstd.getErrorName(res));
                 }
-                raw.position(encoded.uncompressedLength());
+                raw.position(uncompressedLength);
             }
         }
         raw.flip();
@@ -166,20 +206,21 @@ public final class SectionCodec {
         if (paletteSize <= 0 || paletteSize > VoxelSection.VOLUME || bitsPerEntry > 16) {
             throw new IOException("Invalid palette header: size=" + paletteSize + " bits=" + bitsPerEntry);
         }
-        long[] palette = new long[paletteSize];
+        long[] palette = PALETTE_SCRATCH.get();
+        if (palette.length < paletteSize) {
+            palette = new long[Math.min(VoxelSection.VOLUME, Math.max(paletteSize, palette.length << 1))];
+            PALETTE_SCRATCH.set(palette);
+        }
         for (int i = 0; i < paletteSize; i++) {
             palette[i] = raw.getLong();
         }
 
         if (bitsPerEntry == 0) {
-            long fill = palette[0];
-            for (int i = 0; i < VoxelSection.VOLUME; i++) {
-                target.setRawByIndex(i, fill);
-            }
-            target.recomputeNonEmptyCount();
+            target.loadUniform(palette[0]);
             return;
         }
 
+        int[] indices = INDEX_SCRATCH.get();
         long bitMask = (1L << bitsPerEntry) - 1L;
         long current = raw.getLong();
         int bitPos = 0;
@@ -201,9 +242,9 @@ public final class SectionCodec {
                 idx = lowPart | (highPart << lowBits);
                 bitPos = highBits;
             }
-            target.setRawByIndex(i, palette[(int) idx]);
+            indices[i] = (int) idx;
         }
-        target.recomputeNonEmptyCount();
+        target.loadPaletted(palette, paletteSize, indices);
     }
 
     public static final class EncodedSection {

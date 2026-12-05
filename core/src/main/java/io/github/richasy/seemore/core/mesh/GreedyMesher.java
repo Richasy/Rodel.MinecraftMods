@@ -195,15 +195,30 @@ public final class GreedyMesher {
                     long adj = outOfBounds
                             ? (neighbor != null ? neighbor.get(x, y, neighborZ) : VoxelData.AIR)
                             : section.get(x, y, nz);
-                    if (isFaceVisible(voxel, adj)) {
+                    boolean visible = isFaceVisible(voxel, adj);
+                    boolean boundarySkirt = false;
+                    long lightAdj = adj;
+                    if (!visible && lod > 0 && outOfBounds && neighbor != null && !isTranslucentVoxel(voxel)) {
+                        long above = (y + 1 < SIZE)
+                                ? section.get(x, y + 1, z)
+                                : (posYNeighbor != null ? posYNeighbor.get(x, 0, z) : VoxelData.AIR);
+                        if (VoxelData.isAir(above) || (VoxelData.flags(above) & VoxelData.FLAG_OPAQUE) == 0) {
+                            visible = true;
+                            boundarySkirt = true;
+                            lightAdj = above;
+                        }
+                    }
+                    if (visible) {
                         VoxelSection adjSec = outOfBounds ? neighbor : section;
                         int adjZ = outOfBounds ? neighborZ : nz;
-                        boolean skyExposed = isOpenSkyFallback(
-                                cullSealedDarkCaves, unloadedEdge, faceDir, worldY, voxel, adj, section, adjSec, posYNeighbor, x, y, adjZ);
-                        if (shouldCullSealedCaveFace(cullSealedDarkCaves, skyExposed, worldY, voxel, adj)) {
+                        boolean skyExposed = boundarySkirt
+                                ? (cullSealedDarkCaves && worldY >= DARK_CAVE_MAX_WORLD_Y)
+                                : isOpenSkyFallback(
+                                        cullSealedDarkCaves, unloadedEdge, faceDir, worldY, voxel, adj, section, adjSec, posYNeighbor, x, y, adjZ);
+                        if (!boundarySkirt && shouldCullSealedCaveFace(cullSealedDarkCaves, skyExposed, worldY, voxel, adj)) {
                             continue;
                         }
-                        long key = encodeFaceKey(voxel, adj, palette, skyExposed);
+                        long key = encodeFaceKey(voxel, lightAdj, palette, skyExposed);
                         if (isTranslucentVoxel(voxel)) {
                             scratch.transSlice[rowOffset + x] = key;
                             anyTrans = true;
@@ -256,15 +271,30 @@ public final class GreedyMesher {
                     long adj = outOfBounds
                             ? (neighbor != null ? neighbor.get(neighborX, y, z) : VoxelData.AIR)
                             : section.get(nx, y, z);
-                    if (isFaceVisible(voxel, adj)) {
+                    boolean visible = isFaceVisible(voxel, adj);
+                    boolean boundarySkirt = false;
+                    long lightAdj = adj;
+                    if (!visible && lod > 0 && outOfBounds && neighbor != null && !isTranslucentVoxel(voxel)) {
+                        long above = (y + 1 < SIZE)
+                                ? section.get(x, y + 1, z)
+                                : (posYNeighbor != null ? posYNeighbor.get(x, 0, z) : VoxelData.AIR);
+                        if (VoxelData.isAir(above) || (VoxelData.flags(above) & VoxelData.FLAG_OPAQUE) == 0) {
+                            visible = true;
+                            boundarySkirt = true;
+                            lightAdj = above;
+                        }
+                    }
+                    if (visible) {
                         VoxelSection adjSec = outOfBounds ? neighbor : section;
                         int adjX = outOfBounds ? neighborX : nx;
-                        boolean skyExposed = isOpenSkyFallback(
-                                cullSealedDarkCaves, unloadedEdge, faceDir, worldY, voxel, adj, section, adjSec, posYNeighbor, adjX, y, z);
-                        if (shouldCullSealedCaveFace(cullSealedDarkCaves, skyExposed, worldY, voxel, adj)) {
+                        boolean skyExposed = boundarySkirt
+                                ? (cullSealedDarkCaves && worldY >= DARK_CAVE_MAX_WORLD_Y)
+                                : isOpenSkyFallback(
+                                        cullSealedDarkCaves, unloadedEdge, faceDir, worldY, voxel, adj, section, adjSec, posYNeighbor, adjX, y, z);
+                        if (!boundarySkirt && shouldCullSealedCaveFace(cullSealedDarkCaves, skyExposed, worldY, voxel, adj)) {
                             continue;
                         }
-                        long key = encodeFaceKey(voxel, adj, palette, skyExposed);
+                        long key = encodeFaceKey(voxel, lightAdj, palette, skyExposed);
                         if (isTranslucentVoxel(voxel)) {
                             scratch.transSlice[rowOffset + z] = key;
                             anyTrans = true;

@@ -64,7 +64,7 @@ public final class LodWorld implements AutoCloseable {
         try {
             VoxelSection section = stripe.sections.get(key);
             if (section == null) {
-                section = new VoxelSection(key, pool.acquireCleared());
+                section = new VoxelSection(key, pool);
                 stripe.sections.put(key, section);
             }
             return writer.write(section);
@@ -159,6 +159,26 @@ public final class LodWorld implements AutoCloseable {
             }
         }
         return keys;
+    }
+
+    /**
+     * Releases temporary per-section write hash maps across all loaded sections to keep JVM heap
+     * compact after bulk imports or background flushes.
+     */
+    public void trimAllWriteCaches() {
+        if (closed) {
+            return;
+        }
+        for (Stripe stripe : stripes) {
+            long stamp = stripe.lock.writeLock();
+            try {
+                for (VoxelSection section : stripe.sections.values()) {
+                    section.trimWriteCache();
+                }
+            } finally {
+                stripe.lock.unlockWrite(stamp);
+            }
+        }
     }
 
     @Override

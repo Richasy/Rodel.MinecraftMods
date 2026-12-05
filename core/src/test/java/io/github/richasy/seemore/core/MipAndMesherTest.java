@@ -279,4 +279,55 @@ final class MipAndMesherTest {
             assertEquals(0, caveSky, "Roofed mountain cave interior must remain dark");
         }
     }
+
+    @Test
+    void coarserLodSurfaceBoundaryEmitsWatertightSkirtWhileSubsurfaceRemainsCulled() {
+        MaterialPalette palette = new MaterialPalette();
+        int stoneId = palette.registerState(
+                "minecraft:stone",
+                MaterialPalette.packRgba(125, 125, 125, 255),
+                MaterialPalette.packRgba(125, 125, 125, 255),
+                MaterialPalette.packRgba(125, 125, 125, 255),
+                VoxelData.FLAG_OPAQUE,
+                TintMode.NONE);
+        long stone = VoxelData.pack(stoneId, 0, 15, 0, VoxelData.FLAG_OPAQUE, 15, 0);
+
+        try (LodWorld world = new LodWorld(palette)) {
+            long kCenter = LodSectionKey.pack(1, 0, 1, 0);
+            long kNegX = LodSectionKey.pack(1, -1, 1, 0);
+            world.withSectionWrite(kCenter, sec -> {
+                // Subsurface block at y=5 and exposed surface block at y=6 along x=0
+                sec.set(0, 5, 10, stone);
+                sec.set(0, 6, 10, stone);
+                return null;
+            });
+            world.withSectionWrite(kNegX, sec -> {
+                sec.set(31, 5, 10, stone);
+                sec.set(31, 6, 10, stone);
+                return null;
+            });
+
+            SectionMeshData mesh = GreedyMesher.mesh(
+                    world.getSection(kCenter),
+                    palette,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    world.getSection(kNegX),
+                    new GreedyMesher.Scratch(),
+                    true);
+            // Surface voxel y=6 emits a watertight -X boundary skirt; buried y=5 remains culled.
+            assertEquals(1, mesh.bucketCount(PackedQuad.FACE_NEG_X));
+            int negXStart = 0;
+            for (int b = 0; b < PackedQuad.FACE_NEG_X; b++) {
+                negXStart += mesh.bucketCount(b);
+            }
+            long skirt = mesh.quads()[negXStart];
+            assertEquals(0, PackedQuad.x(skirt));
+            assertEquals(6, PackedQuad.y(skirt));
+            assertEquals(10, PackedQuad.z(skirt));
+        }
+    }
 }

@@ -19,7 +19,7 @@ public final class SeeMoreConfig {
     private volatile boolean enabled = true;
     private volatile int lodRenderDistanceChunks = 128;
     private volatile int maxLodLevel = 5;
-    private volatile float baseLodSplitDistanceBlocks = 256.0f;
+    private volatile float baseLodSplitDistanceBlocks = 384.0f;
     private volatile float fadeMarginBlocks = 24.0f;
     private volatile boolean diskPersistenceEnabled = true;
     private volatile boolean autoImportAnvilOnJoin = false;
