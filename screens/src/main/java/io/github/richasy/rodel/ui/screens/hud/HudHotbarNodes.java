@@ -14,49 +14,21 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.AnchorSlot;
 
 /**
- * Sculpted 3D miniature plinth hotbar tray, recessed carved slot wells, elevated Title-Screen-style
- * pop-up active tile with bold graphic ink contour, and borderless progressive bottom-edge atmosphere.
+ * Sculpted 3D miniature plinth hotbar tray, recessed carved slot wells, and elevated
+ * Title-Screen-style pop-up active tile with crisp graphic ink contour.
  */
 final class HudHotbarNodes {
-    static final float TRAY_PAD_X = 6f;
-    static final float TRAY_PAD_TOP = 5f;
-    static final float TRAY_PAD_BOTTOM = 5f;
-    static final float PLINTH_DEPTH = 8f;
-    static final float BOLD_INK_OUTLINE = 3.0f;
-    static final float ACTIVE_LIFT_Y = 5.0f;
-    static final float ACTIVE_FRONT_LIP = 5.0f;
-    static final float ACTIVE_FRAME_OUTSET_X = 2.5f;
-    static final float ACTIVE_FRAME_THICKNESS = 3.5f;
+    static final float TRAY_PAD_X = 5f;
+    static final float TRAY_PAD_TOP = 4f;
+    static final float TRAY_PAD_BOTTOM = 3.5f;
+    static final float PLINTH_DEPTH = 4.0f;
+    static final float BOLD_INK_OUTLINE = 2.0f;
+    static final float ACTIVE_LIFT_Y = 3.5f;
+    static final float ACTIVE_FRONT_LIP = 3.0f;
+    static final float ACTIVE_FRAME_OUTSET_X = 2.0f;
+    static final float ACTIVE_FRAME_THICKNESS = 3.0f;
 
     private HudHotbarNodes() {}
-
-    /**
-     * Full-width, edge-anchored progressive bottom-edge optical atmosphere (Title-Screen progressive
-     * blur sibling): fades seamlessly from 100% sharp transparent world to subtle creamy optical
-     * depth along the bottom edge with zero rectangular box boundary.
-     */
-    static final class HudBottomAtmosphereNode extends UiNode<HudBottomAtmosphereNode> {
-        static final float GRADIENT_HEIGHT = 180f;
-
-        HudBottomAtmosphereNode() {
-            absolute().left(0f).right(0f).bottom(0f).height(GRADIENT_HEIGHT);
-        }
-
-        @Override
-        protected void render(SceneCanvas canvas, UiContext ctx) {
-            if (bounds().isEmpty()) {
-                return;
-            }
-            UiTheme theme = ctx.theme();
-            if (theme.isHighContrast()) {
-                return;
-            }
-            HudPalette hud = theme.hud();
-            float maxTint = 0.24f;
-            // Negative featherPx selects edge-anchored borderless progressive bottom atmosphere mode.
-            canvas.localBlur(bounds(), -1f, 0.78f, hud.blurTint(), maxTint, theme.isLight());
-        }
-    }
 
     /**
      * Sculpted 3D architectural plinth tray housing either the 9-slot main hotbar or the 1-slot
@@ -106,10 +78,10 @@ final class HudHotbarNodes {
             canvas.shadow(
                 fullPlinth.outset(BOLD_INK_OUTLINE),
                 radius,
-                13f,
+                10f,
                 0f,
                 0f,
-                6f,
+                4f,
                 ColorUtil.withAlpha(theme.shadow(), theme.isLight() ? 0.44f : 0.78f),
                 false,
                 false
@@ -155,12 +127,12 @@ final class HudHotbarNodes {
                 theme.isLight() ? theme.surface() : cta.bevelHi(),
                 theme.isLight() ? 0.74f : 0.36f
             );
-            emitFlat(canvas, new Rect(wallRect.x(), wallRect.y(), wallRect.width(), 1.5f), radius, lipCatchlight);
-            emitFlat(canvas, new Rect(wallRect.x(), wallRect.y(), 1.5f, wallRect.height()), radius, ColorUtil.withAlpha(lipCatchlight, 0.50f));
+            emitFlat(canvas, new Rect(wallRect.x(), wallRect.y(), wallRect.width(), 1.0f), radius, lipCatchlight);
+            emitFlat(canvas, new Rect(wallRect.x(), wallRect.y(), 1.0f, wallRect.height()), radius, ColorUtil.withAlpha(lipCatchlight, 0.50f));
             // Subtle underside AO crease along the base of the 3D wall.
             emitFlat(
                 canvas,
-                new Rect(wallRect.x(), wallRect.bottom() - 1.5f, wallRect.width(), 1.5f),
+                new Rect(wallRect.x(), wallRect.bottom() - 1.0f, wallRect.width(), 1.0f),
                 radius,
                 ColorUtil.withAlpha(inkContour, 0.62f)
             );
@@ -172,8 +144,8 @@ final class HudHotbarNodes {
                 int seamLight = ColorUtil.withAlpha(lipCatchlight, theme.isLight() ? 0.85f : 0.82f);
                 for (int i = 1; i < slotCount; i++) {
                     float sx = Math.round(deckRect.x() + TRAY_PAD_X + i * pitch - HudView.HOTBAR_SLOT_GAP * 0.5f);
-                    emitFlat(canvas, new Rect(sx - 1.0f, wallRect.y() + 1.5f, 2.0f, Math.max(1f, wallRect.height() - 3f)), radius, seamDark);
-                    emitFlat(canvas, new Rect(sx + 1.0f, wallRect.y() + 1.5f, 1.5f, Math.max(1f, wallRect.height() - 3f)), radius, seamLight);
+                    emitFlat(canvas, new Rect(sx - 0.75f, wallRect.y() + 1.0f, 1.5f, Math.max(1f, wallRect.height() - 2f)), radius, seamDark);
+                    emitFlat(canvas, new Rect(sx + 0.75f, wallRect.y() + 1.0f, 1.0f, Math.max(1f, wallRect.height() - 2f)), radius, seamLight);
                 }
             }
         }
@@ -349,12 +321,12 @@ final class HudHotbarNodes {
             EditorialCtaPalette cta = theme.editorialCta();
             int inkContour = HudOverlayNodes.boldInkContour(theme, 1.0f);
 
-            // Elevated active miniature block rises -5.0px proud above the resting tray!
+            // Elevated active miniature block rises -3.5px proud above the resting tray.
             Rect frameFace = new Rect(
                 slotRect.x() - ACTIVE_FRAME_OUTSET_X,
                 slotRect.y() - ACTIVE_LIFT_Y,
                 slotRect.width() + ACTIVE_FRAME_OUTSET_X * 2f,
-                slotRect.height() + 4f
+                slotRect.height() + 2.5f
             );
             Rect frontLip = new Rect(
                 frameFace.x(),
@@ -373,10 +345,10 @@ final class HudHotbarNodes {
             canvas.shadow(
                 activeOuter.outset(BOLD_INK_OUTLINE),
                 radius,
-                9f,
+                8f,
                 0f,
                 0f,
-                4f,
+                3f,
                 ColorUtil.withAlpha(theme.shadow(), theme.isLight() ? 0.54f : 0.88f),
                 false,
                 false
@@ -445,8 +417,8 @@ final class HudHotbarNodes {
             int glint = ColorUtil.withAlpha(cta.glint(), theme.isLight() ? 0.90f : 1.0f);
             float gx = frameFace.x() + 1.5f;
             float gy = frameFace.y() + 1.5f;
-            emitFlat(canvas, new Rect(gx, gy, 10f, 1.5f), radius, glint);
-            emitFlat(canvas, new Rect(gx, gy, 1.5f, 10f), radius, glint);
+            emitFlat(canvas, new Rect(gx, gy, 9f, 1.5f), radius, glint);
+            emitFlat(canvas, new Rect(gx, gy, 1.5f, 9f), radius, glint);
 
             // Subtle recessed interior depth shadow inside the sculpted bezel window.
             emitFlat(
@@ -486,13 +458,13 @@ final class HudHotbarNodes {
             canvas.surface(frontLip, radius, lipTop, lipBot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             emitFlat(
                 canvas,
-                new Rect(frontLip.x(), frontLip.y(), frontLip.width(), 1.5f),
+                new Rect(frontLip.x(), frontLip.y(), frontLip.width(), 1.0f),
                 radius,
                 ColorUtil.withAlpha(cta.bevelHi(), theme.isLight() ? 0.42f : 0.56f)
             );
             emitFlat(
                 canvas,
-                new Rect(frontLip.x(), frontLip.bottom() - 1.0f, frontLip.width(), 1.0f),
+                new Rect(frontLip.x(), frontLip.bottom() - 0.8f, frontLip.width(), 0.8f),
                 radius,
                 ColorUtil.withAlpha(inkContour, 0.58f)
             );

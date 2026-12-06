@@ -32,10 +32,9 @@ public final class HudView {
     private static final float HOTBAR_PAD_BOTTOM = HudHotbarNodes.TRAY_PAD_BOTTOM + HudHotbarNodes.PLINTH_DEPTH;
     private static final float HOTBAR_PANEL_HEIGHT = HOTBAR_SLOT_SIZE + HOTBAR_PAD_TOP + HOTBAR_PAD_BOTTOM;
     private static final float OFFHAND_PANEL_WIDTH = HOTBAR_SLOT_SIZE + HOTBAR_PAD_X * 2f;
-    private static final float OFFHAND_GAP = 15f;
+    private static final float OFFHAND_GAP = 12f;
 
     private final Box root;
-    private final HudHotbarNodes.HudBottomAtmosphereNode bottomAtmosphereNode;
 
     // Top-left telemetry cluster
     private final LocalBlurPanel topLeftTelemetryPanel;
@@ -82,9 +81,6 @@ public final class HudView {
 
     public HudView() {
         this.root = Ui.box().id("hud-root").fillSize();
-        this.bottomAtmosphereNode = new HudHotbarNodes.HudBottomAtmosphereNode()
-            .id("hud-bottom-atmosphere")
-            .visible(false);
 
         // 1. Top-left Telemetry (left 24, top 20)
         this.compassEmblemNode = new HudOverlayNodes.HudVitalEmblemNode(
@@ -272,7 +268,7 @@ public final class HudView {
         this.hotbarDock = Ui.row()
             .id("hud-hotbar-dock")
             .alignItems(FlexAlign.CENTER)
-            .margin(0f, 4f, 0f, 0f)
+            .margin(0f, 3.5f, 0f, 0f)
             .gap(OFFHAND_GAP)
             .visible(false)
             .children(offhandLeftHolder, hotbarTray, offhandRightHolder);
@@ -301,7 +297,6 @@ public final class HudView {
             .visible(false);
 
         this.root.children(
-            bottomAtmosphereNode,
             topLeftTelemetryPanel,
             topRightTelemetryPanel,
             statusEffectsPanel,
@@ -420,7 +415,6 @@ public final class HudView {
 
         // 8. Hotbar & Offhand
         HudState.HotbarData hotbar = resolvedState.hotbar();
-        bottomAtmosphereNode.visible(hotbar.visible());
         hotbarDock.visible(hotbar.visible());
         if (hotbar.offhandOnRight() != offhandMountedOnRight) {
             if (hotbar.offhandOnRight()) {

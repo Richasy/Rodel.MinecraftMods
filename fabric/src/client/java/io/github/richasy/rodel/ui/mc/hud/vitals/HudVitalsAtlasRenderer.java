@@ -43,7 +43,7 @@ import java.util.Set;
 public final class HudVitalsAtlasRenderer {
     private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI-HudVitals");
     private static final int PRE_GUI_PASS_ORDER = 35;
-    private static final int SCRATCH_SIZE = 192;
+    private static final int SCRATCH_SIZE = 256;
     private static final Vector4f CLEAR_TRANSPARENT = new Vector4f(0f, 0f, 0f, 0f);
 
     private static volatile HudVitalsAtlasRenderer instance;
@@ -230,13 +230,13 @@ public final class HudVitalsAtlasRenderer {
         );
         clearPass.close();
 
-        // 2. Hero 3/4 Miniature Figurine Camera (22 deg FOV, -22 deg yaw, +19.5 deg pitch)
-        // revealing unmistakable sculpted 3D side walls, top bevels, and bold ink silhouette matching the World Map medallion.
+        // 2. Crisp 3/4 Miniature Charm Camera (22 deg FOV, -17 deg yaw, +16 deg pitch)
+        // filling ~76% of each 256x256 supersampled scratch frame with clean room for SDF-AA ink contour.
         Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(22.0), 1.0f, 1.0f, 100.0f, zZeroToOne);
         Matrix4f modelView = new Matrix4f()
-            .translate(0f, 0.06f, -35.8f)
-            .rotateX((float) Math.toRadians(19.5))
-            .rotateY((float) Math.toRadians(-22.0));
+            .translate(0f, 0.02f, -29.5f)
+            .rotateX((float) Math.toRadians(16.0))
+            .rotateY((float) Math.toRadians(-17.0));
         Matrix4f mvp = new Matrix4f(proj).mul(modelView);
 
         GpuBufferSlice dioramaUbo = uploadDioramaUbo(encoder, mvp, lightTheme, highContrast);
@@ -331,9 +331,9 @@ public final class HudVitalsAtlasRenderer {
     ) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             ByteBuffer ubo = stack.malloc(16);
-            // Bold chunky miniature ink contour (0.068 UV -> ~2.0-2.6 physical px solid ink stroke at HUD scale)
-            ubo.putFloat(highContrast ? 0.072f : 0.068f);
-            ubo.putFloat(highContrast ? 0.0f : (lightTheme ? 0.28f : 0.38f));
+            // Sleek, vector-crisp SDF anti-aliased graphic ink contour (0.044 UV -> ~1.5-1.8 physical px)
+            ubo.putFloat(highContrast ? 0.052f : 0.044f);
+            ubo.putFloat(highContrast ? 0.0f : (lightTheme ? 0.16f : 0.22f));
             ubo.putFloat(highContrast ? 1.0f : 0.0f);
             ubo.putFloat(1.0f);
             ubo.flip();

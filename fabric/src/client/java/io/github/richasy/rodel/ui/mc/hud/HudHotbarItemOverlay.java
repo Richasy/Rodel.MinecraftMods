@@ -24,12 +24,12 @@ import net.minecraft.world.item.ItemStack;
 public final class HudHotbarItemOverlay {
     private static final float DESIGN_SCALE = RodelHudHost.DESIGN_SCALE;
     // Matches HudHotbarNodes.ACTIVE_LIFT_Y so the active slot item gently rises inside its elevated 3D block.
-    private static final float ACTIVE_ITEM_LIFT_GUI_PX = 3.0f * DESIGN_SCALE;
-    // Matches HudHotbarNodes elevated active inner window (42x41 logical px) so durability bars,
+    private static final float ACTIVE_ITEM_LIFT_GUI_PX = 2.25f * DESIGN_SCALE;
+    // Matches HudHotbarNodes elevated active inner window (42x40.5 logical px) so durability bars,
     // cooldown wipes, and stack counts stay cleanly framed inside the sculpted bezel wall.
     private static final float ACTIVE_DECO_INSET_X_GUI_PX = 1.0f * DESIGN_SCALE;
-    private static final float ACTIVE_DECO_TOP_SHIFT_GUI_PX = -1.5f * DESIGN_SCALE;
-    private static final float ACTIVE_DECO_HEIGHT_GUI_PX = 41.0f * DESIGN_SCALE;
+    private static final float ACTIVE_DECO_TOP_SHIFT_GUI_PX = -0.5f * DESIGN_SCALE;
+    private static final float ACTIVE_DECO_HEIGHT_GUI_PX = 40.5f * DESIGN_SCALE;
     private static final float COUNT_FONT_SIZE = 11.5f;
     private static final int COUNT_INK = 0xFFF7F5EE;
     private static final int COUNT_SHADOW = 0xE605080E;

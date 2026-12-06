@@ -104,7 +104,7 @@ public final class RodelThemes {
             0xD8FFFFFF, // slotActiveGlint
             0x99DCE4EE, // barTrack
             0x8C8A99AD, // barBorder
-            0xFF42C452, // xpFill (vibrant architectural emerald legible inside bold ink outline)
+            0xFF2CB870, // xpFill (rich translucent imperial emerald-jade legible inside bold ink outline)
             0xFFB8832E, // jumpFill
             0xFF22303F, // locatorFill
             0xFFE22E36, // vitalHeart (vivid ruby enamel)
@@ -222,7 +222,7 @@ public final class RodelThemes {
             0xD8FAF7F0, // slotActiveGlint
             0x800B131A, // barTrack
             0x45D6E0E8, // barBorder
-            0xFF7BE86B, // xpFill (luminous emerald legible inside bold ink contour)
+            0xFF4BE088, // xpFill (luminous translucent celadon-emerald jade legible inside bold ink contour)
             0xFFD9C08C, // jumpFill
             0xFFE6E0D4, // locatorFill
             0xFFF03E44, // vitalHeart (vivid ruby enamel)

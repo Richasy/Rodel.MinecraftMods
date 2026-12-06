@@ -342,7 +342,7 @@ final class HudFoundationCoreTest {
         assertEquals(0xFF0A1118, dark.blurTint());
         assertEquals(0.44f, dark.blurMaxTintOpacity(), 0.001f);
         assertEquals(0xFFE6E0D4, dark.slotActiveBorder());
-        assertEquals(0xFF7BE86B, dark.xpFill());
+        assertEquals(0xFF4BE088, dark.xpFill());
         assertEquals(0xB004080E, dark.textShadow());
 
         // Light theme neutral-cool porcelain anchors (zero yellow/cream staining).

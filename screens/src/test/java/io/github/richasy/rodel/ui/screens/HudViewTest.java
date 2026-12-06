@@ -161,11 +161,11 @@ final class HudViewTest {
                     "High-Contrast theme must omit raised bevels"
                 );
             } else {
-                // Telemetry L/R + status effects + boss bars + scoreboard + borderless bottom atmosphere + action bar + held item = 8
-                assertEquals(8, blurs.size(), label + " expected 8 LocalBlur commands across all active clusters");
+                // Telemetry L/R + status effects + boss bars + scoreboard + action bar + held item = 7 (zero bottom blur behind hotbar)
+                assertEquals(7, blurs.size(), label + " expected 7 LocalBlur commands across active clusters (zero bottom blur)");
                 assertTrue(
-                    blurs.stream().anyMatch(b -> b.featherPx() < 0f),
-                    label + " must emit edge-anchored borderless progressive bottom atmosphere (featherPx < 0)"
+                    blurs.stream().noneMatch(b -> b.featherPx() < 0f),
+                    label + " must emit zero bottom-edge blur behind the hotbar"
                 );
                 for (DrawCommand.LocalBlur blur : blurs) {
                     assertEquals(theme.isLight(), blur.lightTheme(), label + " lightTheme flag mismatch");
@@ -175,7 +175,7 @@ final class HudViewTest {
                         .filter(DrawCommand.Surface.class::isInstance)
                         .map(DrawCommand.Surface.class::cast)
                         .anyMatch(s -> s.fillTop() == theme.editorialCta().fillTop()
-                            && Math.abs(s.bounds().width() - (HudView.HOTBAR_SLOT_SIZE + 5f)) < 0.5f),
+                            && Math.abs(s.bounds().width() - (HudView.HOTBAR_SLOT_SIZE + 4f)) < 0.5f),
                     label + " must render Title-Screen sculpted raised active hotbar block"
                 );
             }
@@ -408,9 +408,9 @@ final class HudViewTest {
         RecordingCanvas hotbarOnlyCanvas = new RecordingCanvas();
         ui.render(hotbarOnlyCanvas, VIEWPORT_W, VIEWPORT_H, 0.016f, TextMeasurer.MONOSPACE_TEST);
         assertEquals(
-            1,
+            0,
             localBlurs(hotbarOnlyCanvas).size(),
-            "Only the active Hotbar panel may emit a LocalBlur when all other clusters are inactive"
+            "Hotbar-only HUD must emit 0 LocalBlur commands (bottom blur removed)"
         );
     }
 
@@ -572,7 +572,7 @@ final class HudViewTest {
         assertFalse(anchors1.containsKey(HudView.ANCHOR_OFFHAND));
 
         float expectedSlot0X = (VIEWPORT_W - HudView.CORE_WIDTH) * 0.5f;
-        float expectedSlotY = VIEWPORT_H - 12f - (5f + 8f) - HudView.HOTBAR_SLOT_SIZE;
+        float expectedSlotY = VIEWPORT_H - 12f - (3.5f + 4.0f) - HudView.HOTBAR_SLOT_SIZE;
         for (int i = 0; i < 9; i++) {
             Rect slot = anchors1.get(HudView.ANCHOR_HOTBAR_PREFIX + i);
             assertNotNull(slot, "Missing anchor for hotbar slot " + i);
@@ -667,7 +667,7 @@ final class HudViewTest {
         ui.render(settledSpring, VIEWPORT_W, VIEWPORT_H, 0.016f, TextMeasurer.MONOSPACE_TEST);
         Rect settledActive = findRaisedActiveSlotRect(settledSpring);
         assertNotNull(settledActive);
-        assertEquals(anchors3.get("hud_hotbar_8").x() - 2.5f, settledActive.x(), 0.5f, "Spring must settle centered on slot 8");
+        assertEquals(anchors3.get("hud_hotbar_8").x() - 2.0f, settledActive.x(), 0.5f, "Spring must settle centered on slot 8");
         assertEquals(layoutsBeforeSpring, ui.layoutCount(), "Spring animation must trigger 0 extra Taffy layouts");
     }
 
@@ -722,8 +722,8 @@ final class HudViewTest {
             .filter(DrawCommand.Surface.class::isInstance)
             .map(DrawCommand.Surface.class::cast)
             .filter(s -> s.fillTop() == RodelThemes.DARK.editorialCta().fillTop()
-                && Math.abs(s.bounds().width() - (HudView.HOTBAR_SLOT_SIZE + 5f)) < 0.5f
-                && Math.abs(s.bounds().height() - 3.5f) < 0.5f)
+                && Math.abs(s.bounds().width() - (HudView.HOTBAR_SLOT_SIZE + 4f)) < 0.5f
+                && Math.abs(s.bounds().height() - 3.0f) < 0.5f)
             .map(DrawCommand.Surface::bounds)
             .findFirst()
             .orElse(null);
