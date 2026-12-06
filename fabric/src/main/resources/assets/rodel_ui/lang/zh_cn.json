@@ -474,7 +474,7 @@
   "rodel_ui.settings.appearance.ingame_hud": "Rodel 局内 HUD",
   "rodel_ui.settings.appearance.ingame_hud.desc": "启用 Rodel 克制渐进模糊与 MiSans 排版的重构版局内 HUD",
   "rodel_ui.settings.appearance.hud_telemetry": "HUD 世界遥测",
-  "rodel_ui.settings.appearance.hud_telemetry.desc": "在屏幕上方角落显示精简坐标、生物群系、时间、天气与天数（打开 F3 调试时自动隐藏）",
+  "rodel_ui.settings.appearance.hud_telemetry.desc": "在屏幕左上角显示时间、天气、天数，并在未启用小地图时显示坐标与生物群系（打开 F3 调试时自动隐藏）",
   "rodel_ui.settings.appearance.hud_vitals_3d": "3D 微浮雕体素状态图标",
   "rodel_ui.settings.appearance.hud_vitals_3d.desc": "将生命、护甲、饥饿与氧气气泡渲染为一次性 GPU 烘焙的高光 3D 体素微缩浮雕",
   "rodel_ui.settings.appearance.hud_saturation": "饱和度与食物预览",

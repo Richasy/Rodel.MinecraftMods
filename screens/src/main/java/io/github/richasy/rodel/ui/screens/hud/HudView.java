@@ -117,7 +117,7 @@ public final class HudView {
         Box scoreboardWrapper = Ui.box()
             .id("hud-scoreboard-wrapper")
             .absolute()
-            .top(180f)
+            .top(208f)
             .bottom(72f)
             .right(20f)
             .column()
@@ -269,10 +269,13 @@ public final class HudView {
         // 1. Telemetry
         HudState.TelemetryData telemetry = resolvedState.telemetry();
         boolean telemetryVisible = telemetry.isVisible();
+        boolean coordsVisible = telemetry.isCoordinatesVisible();
         weatherCardNode.visible(telemetryVisible);
-        coordsCardNode.visible(telemetryVisible);
+        coordsCardNode.visible(coordsVisible);
         if (telemetryVisible) {
             weatherCardNode.updateData(telemetry, resolvedStrings);
+        }
+        if (coordsVisible) {
             coordsCardNode.updateData(telemetry);
         }
 

@@ -540,7 +540,7 @@ final class HudWidgetNodes {
 
         @Override
         protected void render(SceneCanvas canvas, UiContext ctx) {
-            if (!telemetry.isVisible() || bounds().isEmpty()) {
+            if (!telemetry.isCoordinatesVisible() || bounds().isEmpty()) {
                 return;
             }
             UiTheme theme = ctx.theme();

@@ -75,7 +75,8 @@ public record HudState(
         String clockText,
         WeatherKind weather,
         long dayNumber,
-        float dayProgress
+        float dayProgress,
+        boolean showCoordinates
     ) {
         public static final TelemetryData EMPTY = new TelemetryData(
             false,
@@ -87,7 +88,8 @@ public record HudState(
             "",
             WeatherKind.CLEAR,
             0L,
-            0f
+            0f,
+            true
         );
 
         public TelemetryData(
@@ -101,7 +103,22 @@ public record HudState(
             WeatherKind weather,
             long dayNumber
         ) {
-            this(enabled, debugHudOpen, blockX, blockY, blockZ, biomeName, clockText, weather, dayNumber, 0.25f);
+            this(enabled, debugHudOpen, blockX, blockY, blockZ, biomeName, clockText, weather, dayNumber, 0.25f, true);
+        }
+
+        public TelemetryData(
+            boolean enabled,
+            boolean debugHudOpen,
+            int blockX,
+            int blockY,
+            int blockZ,
+            String biomeName,
+            String clockText,
+            WeatherKind weather,
+            long dayNumber,
+            float dayProgress
+        ) {
+            this(enabled, debugHudOpen, blockX, blockY, blockZ, biomeName, clockText, weather, dayNumber, dayProgress, true);
         }
 
         public TelemetryData {
@@ -114,6 +131,10 @@ public record HudState(
 
         public boolean isVisible() {
             return enabled && !debugHudOpen;
+        }
+
+        public boolean isCoordinatesVisible() {
+            return isVisible() && showCoordinates;
         }
     }
 
@@ -517,6 +538,7 @@ public record HudState(
             return false;
         }
         return telemetry.isVisible() == other.telemetry.isVisible()
+            && telemetry.isCoordinatesVisible() == other.telemetry.isCoordinatesVisible()
             && vitals.survivalVisible() == other.vitals.survivalVisible()
             && vitals.visibleRowCount() == other.vitals.visibleRowCount()
             && vitals.hasSaturationBar() == other.vitals.hasSaturationBar()

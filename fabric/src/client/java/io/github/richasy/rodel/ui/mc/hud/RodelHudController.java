@@ -11,6 +11,7 @@ import io.github.richasy.rodel.ui.screens.hud.HudState;
 import io.github.richasy.rodel.ui.screens.hud.HudStrings;
 import io.github.richasy.rodel.ui.screens.hud.HudView;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
@@ -53,6 +54,7 @@ import net.minecraft.world.scores.TeamColor;
 import net.minecraft.world.waypoints.TrackedWaypoint;
 import org.jspecify.annotations.Nullable;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -79,6 +81,16 @@ import java.util.UUID;
 public final class RodelHudController {
     private static final int EXPERIENCE_BAR_DISPLAY_TICKS = 100;
     private static final float WAYPOINT_HALF_FOV_DEG = 61f;
+    private static final String RODEL_WORLDMAP_MOD_ID = "rodel_worldmap";
+    private static final String RODEL_WORLDMAP_HUD_CLASS =
+        "io.github.richasy.rodel.worldmap.mc.LiveWorldMapHudOverlay";
+    private static final List<String> THIRD_PARTY_MINIMAP_MOD_IDS = List.of(
+        "xaerominimap",
+        "xaerominimapfair",
+        "journeymap",
+        "voxelmap",
+        "ftbchunks"
+    );
     private static final Comparator<PlayerScoreEntry> SCORE_DISPLAY_ORDER = Comparator
         .comparingInt(PlayerScoreEntry::value)
         .reversed()
@@ -106,6 +118,10 @@ public final class RodelHudController {
     private String cachedBiomeName = "";
     private int lastClockMinuteKey = Integer.MIN_VALUE;
     private String cachedClockText = "06:00";
+    private boolean minimapProbeInitialized;
+    private boolean thirdPartyMinimapLoaded;
+    private boolean rodelWorldMapLoaded;
+    private @Nullable Method rodelWorldMapVisibleMethod;
 
     private RodelHudController() {}
 
@@ -347,7 +363,7 @@ public final class RodelHudController {
         boolean debugOpen = mc.gui.hud.getDebugOverlay().showDebugScreen();
         boolean spectator = mc.gameMode != null && mc.gameMode.isSpectator();
 
-        HudState.TelemetryData telemetry = captureTelemetry(player, level, debugOpen);
+        HudState.TelemetryData telemetry = captureTelemetry(mc, player, level, debugOpen);
         HudState.VitalsData vitals = captureVitals(mc, player, level, guiTicks, partialTick, spectator);
         HudState.HotbarData hotbar = captureHotbar(player, spectator);
         HudState.ContextualBarData contextualBar = captureContextualBar(mc, localPlayer, level, guiTicks, partialTick, spectator);
@@ -370,7 +386,12 @@ public final class RodelHudController {
         );
     }
 
-    private HudState.TelemetryData captureTelemetry(Player player, ClientLevel level, boolean debugOpen) {
+    private HudState.TelemetryData captureTelemetry(
+        Minecraft mc,
+        Player player,
+        ClientLevel level,
+        boolean debugOpen
+    ) {
         boolean enabled = RodelUiConfig.get().hudTelemetryEnabled();
         if (!enabled || debugOpen) {
             return new HudState.TelemetryData(
@@ -386,10 +407,21 @@ public final class RodelHudController {
             );
         }
 
-        BlockPos pos = player.blockPosition();
-        if (!pos.equals(lastBiomePos)) {
-            lastBiomePos = pos.immutable();
-            cachedBiomeName = resolveBiomeDisplayName(level, pos);
+        boolean showCoordinates = !isExternalMinimapActive(mc);
+        int blockX = 0;
+        int blockY = 0;
+        int blockZ = 0;
+        String biomeName = "";
+        if (showCoordinates) {
+            BlockPos pos = player.blockPosition();
+            blockX = pos.getX();
+            blockY = pos.getY();
+            blockZ = pos.getZ();
+            if (!pos.equals(lastBiomePos)) {
+                lastBiomePos = pos.immutable();
+                cachedBiomeName = resolveBiomeDisplayName(level, pos);
+            }
+            biomeName = cachedBiomeName;
         }
 
         long worldTicks = level.getOverworldClockTime();
@@ -417,15 +449,57 @@ public final class RodelHudController {
         return new HudState.TelemetryData(
             true,
             false,
-            pos.getX(),
-            pos.getY(),
-            pos.getZ(),
-            cachedBiomeName,
+            blockX,
+            blockY,
+            blockZ,
+            biomeName,
             cachedClockText,
             weather,
             dayNumber,
-            dayProgress
+            dayProgress,
+            showCoordinates
         );
+    }
+
+    /**
+     * Detects when Rodel WorldMap's HUD minimap medallion (or another known minimap mod) is active
+     * so the top-left coordinates/biome card yields automatically without duplicating coordinates.
+     */
+    private boolean isExternalMinimapActive(Minecraft mc) {
+        if (!minimapProbeInitialized) {
+            minimapProbeInitialized = true;
+            FabricLoader loader = FabricLoader.getInstance();
+            rodelWorldMapLoaded = loader.isModLoaded(RODEL_WORLDMAP_MOD_ID);
+            for (String modId : THIRD_PARTY_MINIMAP_MOD_IDS) {
+                if (loader.isModLoaded(modId)) {
+                    thirdPartyMinimapLoaded = true;
+                    break;
+                }
+            }
+            if (rodelWorldMapLoaded) {
+                try {
+                    Class<?> overlayClass = Class.forName(RODEL_WORLDMAP_HUD_CLASS);
+                    rodelWorldMapVisibleMethod = overlayClass.getMethod("isVisibleNow", Minecraft.class);
+                } catch (ReflectiveOperationException ignored) {
+                    rodelWorldMapVisibleMethod = null;
+                }
+            }
+        }
+        if (thirdPartyMinimapLoaded) {
+            return true;
+        }
+        if (!rodelWorldMapLoaded) {
+            return false;
+        }
+        if (rodelWorldMapVisibleMethod == null) {
+            return true;
+        }
+        try {
+            Object visible = rodelWorldMapVisibleMethod.invoke(null, mc);
+            return Boolean.TRUE.equals(visible);
+        } catch (ReflectiveOperationException ignored) {
+            return true;
+        }
     }
 
     private static String resolveBiomeDisplayName(ClientLevel level, BlockPos pos) {

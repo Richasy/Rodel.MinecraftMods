@@ -474,7 +474,7 @@
   "rodel_ui.settings.appearance.ingame_hud": "Rodel In-Game HUD",
   "rodel_ui.settings.appearance.ingame_hud.desc": "Replace the vanilla survival HUD with Rodel's restrained progressive-blur HUD and MiSans typography",
   "rodel_ui.settings.appearance.hud_telemetry": "HUD World Telemetry",
-  "rodel_ui.settings.appearance.hud_telemetry.desc": "Show compact coordinates, biome, game clock, weather, and day counter in the upper corners (auto-hides on F3)",
+  "rodel_ui.settings.appearance.hud_telemetry.desc": "Show game clock, weather, day counter, and coordinates/biome when no minimap is active (auto-hides on F3)",
   "rodel_ui.settings.appearance.hud_vitals_3d": "3D Micro-Relief Vitals",
   "rodel_ui.settings.appearance.hud_vitals_3d.desc": "Render hearts, armor, hunger, and air bubbles as glossy 3D voxel miniatures baked into a GPU atlas",
   "rodel_ui.settings.appearance.hud_saturation": "Saturation & Food Preview",

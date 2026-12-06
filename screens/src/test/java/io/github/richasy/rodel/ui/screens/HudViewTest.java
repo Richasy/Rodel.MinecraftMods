@@ -412,6 +412,39 @@ final class HudViewTest {
             localBlurs(hotbarOnlyCanvas).size(),
             "Hotbar-only HUD must emit 0 LocalBlur commands (bottom blur removed)"
         );
+
+        // 4. Minimap active -> coordinates card suppressed automatically while Weather card remains active
+        HudState full = fullActiveHudState();
+        assertTrue(view.update(full, HudStrings.ENGLISH_DEFAULT));
+        RecordingCanvas fullCanvas = new RecordingCanvas();
+        ui.render(fullCanvas, VIEWPORT_W, VIEWPORT_H, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertEquals(7, localBlurs(fullCanvas).size());
+        long layoutsBeforeMinimap = ui.layoutCount();
+
+        HudState withMinimap = new HudState(
+            new TelemetryData(true, false, 1783, 152, -624, "Windswept Hills", "09:42", WeatherKind.CLEAR, 14L, 0.25f, false),
+            full.vitals(),
+            full.hotbar(),
+            full.contextualBar(),
+            full.statusEffects(),
+            full.bossBars(),
+            full.scoreboard(),
+            full.crosshair(),
+            full.messages()
+        );
+        assertTrue(view.update(withMinimap, HudStrings.ENGLISH_DEFAULT), "Hiding coordinates for minimap is structural");
+        RecordingCanvas minimapCanvas = new RecordingCanvas();
+        ui.render(minimapCanvas, VIEWPORT_W, VIEWPORT_H, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertEquals(layoutsBeforeMinimap + 1L, ui.layoutCount(), "Minimap coordinates toggle must execute 1 layout");
+        assertEquals(6, localBlurs(minimapCanvas).size(), "Active minimap must hide coordinates card LocalBlur while preserving weather");
+        assertTrue(
+            minimapCanvas.commands().stream()
+                .filter(DrawCommand.Icon.class::isInstance)
+                .map(DrawCommand.Icon.class::cast)
+                .noneMatch(ic -> ic.icon() == io.github.richasy.rodel.ui.core.scene.IconId.COMPASS
+                    || ic.icon() == io.github.richasy.rodel.ui.core.scene.IconId.MOUNTAIN),
+            "Active minimap must suppress compass and biome icons"
+        );
     }
 
     @Test
