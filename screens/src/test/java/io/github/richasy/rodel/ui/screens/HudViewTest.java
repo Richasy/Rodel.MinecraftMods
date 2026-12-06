@@ -543,6 +543,55 @@ final class HudViewTest {
             0.001f,
             "Low-health pulse must snap flat under reduced motion"
         );
+
+        // Scenario 5: Sculpted golden saturation micro-bar + held-food restoration preview (0 extra Taffy layouts)
+        VitalsData satBase = new VitalsData(
+            true, true,
+            15, 15, 20, 0,
+            HeartStyle.NORMAL, false, false, 0f,
+            10, 15, false,
+            300, 300, false,
+            0, 0, false,
+            true, 5.0f, 15, 5.0f, 0f
+        );
+        RecordingCanvas satBaseCanvas = renderVitals(view, ui, satBase);
+        assertSharpCorners(satBaseCanvas, "SaturationBase");
+        long baseFoodCount = vitalCommands(satBaseCanvas).stream()
+            .filter(c -> {
+                HudVitalSprite sp = ((HudVitalPayload) c.payload()).sprite();
+                return sp == HudVitalSprite.FOOD_FULL || sp == HudVitalSprite.FOOD_HALF || sp == HudVitalSprite.FOOD_EMPTY;
+            })
+            .count();
+        assertEquals(10, baseFoodCount, "Expected exactly 10 food sprites without held food");
+
+        long layoutsBeforeSatUpdate = ui.layoutCount();
+        VitalsData satPreview = new VitalsData(
+            true, true,
+            15, 15, 20, 0,
+            HeartStyle.NORMAL, false, false, 0f,
+            10, 15, false,
+            300, 300, false,
+            0, 0, false,
+            true, 5.0f, 20, 17.8f, 0.75f
+        );
+        RecordingCanvas satPreviewCanvas = renderVitals(view, ui, satPreview);
+        assertSharpCorners(satPreviewCanvas, "SaturationPreview");
+        assertEquals(
+            layoutsBeforeSatUpdate,
+            ui.layoutCount(),
+            "Saturation and food-preview updates must trigger 0 extra Taffy layouts"
+        );
+        long previewFoodCount = vitalCommands(satPreviewCanvas).stream()
+            .filter(c -> {
+                HudVitalSprite sp = ((HudVitalPayload) c.payload()).sprite();
+                return sp == HudVitalSprite.FOOD_FULL || sp == HudVitalSprite.FOOD_HALF || sp == HudVitalSprite.FOOD_EMPTY;
+            })
+            .count();
+        assertEquals(
+            13,
+            previewFoodCount,
+            "Expected 10 base food icons + 3 ghosted food-preview overlays for restoring food 15 -> 20"
+        );
     }
 
     @Test

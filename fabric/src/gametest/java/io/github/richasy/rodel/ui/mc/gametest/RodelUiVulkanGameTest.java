@@ -4354,6 +4354,11 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.waitTicks(10);
         LOGGER.info("Captured: {}", context.takeScreenshot("hud_04_" + backendTag + "_stress_dark"));
 
+        // 4b. Select slot 5 (Cooked Beef) to showcase live held-food hunger + saturation restoration preview!
+        context.getInput().pressKey(InputConstants.KEY_6);
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_04b_" + backendTag + "_food_preview"));
+
         // 5. Pause Drawer clean handoff (ESC opens RodelPauseScreen and suppresses HUD blur/chrome cleanly).
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitForScreen(RodelPauseScreen.class);

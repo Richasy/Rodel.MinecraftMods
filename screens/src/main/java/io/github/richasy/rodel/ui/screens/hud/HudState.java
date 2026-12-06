@@ -119,7 +119,12 @@ public record HudState(
         boolean showAir,
         int mountHealth,
         int mountMaxHealth,
-        boolean showMount
+        boolean showMount,
+        boolean showSaturation,
+        float saturation,
+        int previewFood,
+        float previewSaturation,
+        float foodPreviewPulse
     ) {
         public static final VitalsData EMPTY = new VitalsData(
             false,
@@ -140,8 +145,62 @@ public record HudState(
             false,
             0,
             0,
-            false
+            false,
+            false,
+            0f,
+            20,
+            0f,
+            0f
         );
+
+        public VitalsData(
+            boolean survivalVisible,
+            boolean vitals3dEnabled,
+            int health,
+            int displayHealth,
+            int maxHealth,
+            int absorption,
+            HeartStyle heartStyle,
+            boolean hurtBlink,
+            boolean lowHealthPulse,
+            float pulsePhase,
+            int armor,
+            int food,
+            boolean hungerEffect,
+            int air,
+            int maxAir,
+            boolean showAir,
+            int mountHealth,
+            int mountMaxHealth,
+            boolean showMount
+        ) {
+            this(
+                survivalVisible,
+                vitals3dEnabled,
+                health,
+                displayHealth,
+                maxHealth,
+                absorption,
+                heartStyle,
+                hurtBlink,
+                lowHealthPulse,
+                pulsePhase,
+                armor,
+                food,
+                hungerEffect,
+                air,
+                maxAir,
+                showAir,
+                mountHealth,
+                mountMaxHealth,
+                showMount,
+                false,
+                0f,
+                Math.max(0, food),
+                0f,
+                0f
+            );
+        }
 
         public VitalsData {
             health = Math.max(0, health);
@@ -155,6 +214,13 @@ public record HudState(
             maxAir = Math.max(0, maxAir);
             mountHealth = Math.max(0, mountHealth);
             mountMaxHealth = Math.max(0, mountMaxHealth);
+            saturation = Float.isFinite(saturation) ? Math.max(0f, Math.min(20f, saturation)) : 0f;
+            int baseFood = Math.max(0, food);
+            previewFood = Math.max(baseFood, Math.min(20, previewFood));
+            previewSaturation = Float.isFinite(previewSaturation)
+                ? Math.max(saturation, Math.min(20f, previewSaturation))
+                : saturation;
+            foodPreviewPulse = clamp01(foodPreviewPulse);
         }
 
         /**
@@ -183,6 +249,13 @@ public record HudState(
          */
         public boolean hasFoodRow() {
             return food >= 0;
+        }
+
+        /**
+         * Returns whether the sculpted segmented golden saturation micro-bar is active beneath hunger.
+         */
+        public boolean hasSaturationBar() {
+            return survivalVisible && showSaturation && hasFoodRow();
         }
 
         /**
@@ -429,6 +502,7 @@ public record HudState(
         return telemetry.isVisible() == other.telemetry.isVisible()
             && vitals.survivalVisible() == other.vitals.survivalVisible()
             && vitals.visibleRowCount() == other.vitals.visibleRowCount()
+            && vitals.hasSaturationBar() == other.vitals.hasSaturationBar()
             && hotbar.visible() == other.hotbar.visible()
             && hotbar.offhandVisible() == other.hotbar.offhandVisible()
             && hotbar.offhandOnRight() == other.hotbar.offhandOnRight()

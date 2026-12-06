@@ -25,6 +25,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.numbers.NumberFormat;
@@ -40,6 +41,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.scores.DisplaySlot;
@@ -229,7 +231,8 @@ public final class RodelHudController {
         if (rows <= 0) {
             return 0;
         }
-        int rodelHeight = Math.round((rows * 20f + Math.max(0, rows - 1) * 2f + 12f) * RodelHudHost.DESIGN_SCALE);
+        float satExtra = vitals.hasSaturationBar() ? 7f : 0f;
+        int rodelHeight = Math.round((rows * 20f + Math.max(0, rows - 1) * 2f + satExtra + 6f) * RodelHudHost.DESIGN_SCALE);
         int vanillaApprox = rows * 10;
         return Math.max(0, rodelHeight - vanillaApprox);
     }
@@ -250,7 +253,8 @@ public final class RodelHudController {
         if (rows <= 0) {
             return 0;
         }
-        int rodelHeight = Math.round((rows * 20f + Math.max(0, rows - 1) * 2f + 12f) * RodelHudHost.DESIGN_SCALE);
+        float satExtra = vitals.hasSaturationBar() ? 7f : 0f;
+        int rodelHeight = Math.round((rows * 20f + Math.max(0, rows - 1) * 2f + satExtra + 6f) * RodelHudHost.DESIGN_SCALE);
         int vanillaApprox = rows * 10;
         return Math.max(0, rodelHeight - vanillaApprox);
     }
@@ -306,6 +310,10 @@ public final class RodelHudController {
             || prev.vitals().absorption() != next.vitals().absorption()
             || prev.vitals().armor() != next.vitals().armor()
             || prev.vitals().food() != next.vitals().food()
+            || prev.vitals().showSaturation() != next.vitals().showSaturation()
+            || Math.abs(prev.vitals().saturation() - next.vitals().saturation()) > 0.04f
+            || prev.vitals().previewFood() != next.vitals().previewFood()
+            || Math.abs(prev.vitals().previewSaturation() - next.vitals().previewSaturation()) > 0.04f
             || prev.vitals().vitals3dEnabled() != next.vitals().vitals3dEnabled()
             || prev.crosshair().visible() != next.crosshair().visible()
             || prev.crosshair().showAttackBar() != next.crosshair().showAttackBar()
@@ -531,6 +539,29 @@ public final class RodelHudController {
         int mountMaxHealth = showMount ? Mth.ceil(mount.getMaxHealth()) : 0;
         int food = showMount ? -1 : player.getFoodData().getFoodLevel();
         boolean hungerEffect = !showMount && player.hasEffect(MobEffects.HUNGER);
+        boolean showSaturation = !showMount && RodelUiConfig.get().hudSaturationEnabled();
+        float rawSat = showSaturation ? player.getFoodData().getSaturationLevel() : 0f;
+        float saturation = showSaturation ? Math.round(Math.max(0f, Math.min(20f, rawSat)) * 20f) / 20f : 0f;
+        int previewFood = Math.max(0, food);
+        float previewSaturation = saturation;
+        float foodPreviewPulse = 0f;
+        if (showSaturation && food >= 0) {
+            FoodProperties heldFood = resolveHeldFood(player);
+            if (heldFood != null && (food < 20 || heldFood.canAlwaysEat())) {
+                int candidateFood = Math.min(20, food + Math.max(0, heldFood.nutrition()));
+                float candidateSat = Math.min(
+                    (float) candidateFood,
+                    saturation + Math.max(0f, heldFood.saturation())
+                );
+                previewFood = Math.max(food, candidateFood);
+                previewSaturation = Math.max(saturation, Math.round(candidateSat * 20f) / 20f);
+                if (previewFood > food || previewSaturation > saturation + 0.05f) {
+                    double phase = (guiTicks + partialTick) * 0.22;
+                    float rawPulse = (float) (0.5 + 0.5 * Math.sin(phase));
+                    foodPreviewPulse = Math.round(rawPulse * 24f) / 24f;
+                }
+            }
+        }
 
         int maxAir = Math.max(1, player.getMaxAirSupply());
         int air = Math.min(player.getAirSupply(), maxAir);
@@ -555,8 +586,32 @@ public final class RodelHudController {
             showAir,
             mountHealth,
             mountMaxHealth,
-            showMount
+            showMount,
+            showSaturation,
+            saturation,
+            previewFood,
+            previewSaturation,
+            foodPreviewPulse
         );
+    }
+
+    private static @Nullable FoodProperties resolveHeldFood(Player player) {
+        FoodProperties main = foodOf(player.getMainHandItem());
+        if (main != null) {
+            return main;
+        }
+        return foodOf(player.getOffhandItem());
+    }
+
+    private static @Nullable FoodProperties foodOf(@Nullable ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return null;
+        }
+        FoodProperties props = stack.get(DataComponents.FOOD);
+        if (props == null || (props.nutrition() <= 0 && props.saturation() <= 0f)) {
+            return null;
+        }
+        return props;
     }
 
     private static @Nullable LivingEntity resolveVehicleWithHealth(Player player) {

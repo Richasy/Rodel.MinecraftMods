@@ -477,6 +477,8 @@
   "rodel_ui.settings.appearance.hud_telemetry.desc": "Show compact coordinates, biome, game clock, weather, and day counter in the upper corners (auto-hides on F3)",
   "rodel_ui.settings.appearance.hud_vitals_3d": "3D Micro-Relief Vitals",
   "rodel_ui.settings.appearance.hud_vitals_3d.desc": "Render hearts, armor, hunger, and air bubbles as glossy 3D voxel miniatures baked into a GPU atlas",
+  "rodel_ui.settings.appearance.hud_saturation": "Saturation & Food Preview",
+  "rodel_ui.settings.appearance.hud_saturation.desc": "Display a sculpted golden saturation micro-bar under hunger drumsticks and preview held-food restoration",
   "rodel_ui.hud.weather.clear": "Clear",
   "rodel_ui.hud.weather.rain": "Rain",
   "rodel_ui.hud.weather.storm": "Storm",

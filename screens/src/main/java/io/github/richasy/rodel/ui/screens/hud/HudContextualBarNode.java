@@ -19,14 +19,20 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
  */
 final class HudContextualBarNode extends UiNode<HudContextualBarNode> {
     static final float BAR_HEIGHT = 8f;
-    static final float TOTAL_HEIGHT = 24f;
+    static final float TOTAL_HEIGHT = 14f;
     static final int SEGMENT_COUNT = 18;
     private static final float SEGMENT_GAP = 4f;
     private static final float OUTLINE_PX = 1.5f;
-    private static final float LEVEL_FONT_SIZE = 15f;
+    private static final float LEVEL_FONT_SIZE = 16f;
     private static final float MARKER_WIDTH = 5f;
     private static final float MARKER_HEIGHT = 8f;
     private static final float ARROW_ICON_SIZE = 10f;
+    // Exact integer discrete 2px circular kernel for a crisp bold-outlined numeral with zero rounding ghosting.
+    private static final float[][] BOLD_OUTLINE_OFFSETS = {
+        {-2f, 0f}, {2f, 0f}, {0f, -2f}, {0f, 2f},
+        {-1f, -1f}, {1f, -1f}, {-1f, 1f}, {1f, 1f},
+        {-1f, 0f}, {1f, 0f}, {0f, -1f}, {0f, 1f}
+    };
 
     private HudState.ContextualBarData data = HudState.ContextualBarData.EMPTY;
 
@@ -51,7 +57,7 @@ final class HudContextualBarNode extends UiNode<HudContextualBarNode> {
         float radius = theme.cornerRadius();
         Rect barRect = new Rect(
             bounds().x(),
-            bounds().bottom() - BAR_HEIGHT - OUTLINE_PX,
+            bounds().y() + (bounds().height() - BAR_HEIGHT) * 0.5f,
             bounds().width(),
             BAR_HEIGHT
         );
@@ -91,24 +97,20 @@ final class HudContextualBarNode extends UiNode<HudContextualBarNode> {
         renderSegmentedGemBar(canvas, theme, barRect, radius, data.progress(), hud.xpFill());
         if (data.showLevelText() && data.experienceLevel() > 0) {
             String levelText = Integer.toString(data.experienceLevel());
-            float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, LEVEL_FONT_SIZE);
-            float textY = Math.round(barRect.y() - lineH - 2f);
+            float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, LEVEL_FONT_SIZE);
+            float barCenterY = barRect.y() + barRect.height() * 0.5f;
+            float textY = Math.round(barCenterY - lineH * 0.5f) - 1f;
             int haloColor = theme.isHighContrast()
                 ? theme.surface()
-                : HudOverlayNodes.boldInkContour(theme, 0.98f);
+                : HudOverlayNodes.boldInkContour(theme, 1.0f);
             if ((haloColor >>> 24) > 0) {
-                // Exact 1px 4-cardinal outline (guaranteed symmetric +/-1px rounding, zero 3D ghosting).
-                float d = 1.0f;
-                float[][] offsets = {
-                    {-d, 0f}, {d, 0f}, {0f, -d}, {0f, d}
-                };
-                for (float[] o : offsets) {
+                for (float[] o : BOLD_OUTLINE_OFFSETS) {
                     canvas.text(
                         levelText,
                         bounds().x() + o[0],
                         textY + o[1],
                         bounds().width(),
-                        FontRole.UI_SEMIBOLD,
+                        FontRole.UI_BOLD,
                         LEVEL_FONT_SIZE,
                         haloColor,
                         DrawCommand.TextAlign.CENTER,
@@ -118,13 +120,13 @@ final class HudContextualBarNode extends UiNode<HudContextualBarNode> {
             }
             int levelInk = theme.isHighContrast()
                 ? hud.xpFill()
-                : ColorUtil.lerp(hud.xpFill(), theme.bevelHighlight(), theme.isLight() ? 0.20f : 0.24f);
+                : ColorUtil.lerp(hud.xpFill(), theme.bevelHighlight(), theme.isLight() ? 0.34f : 0.38f);
             canvas.text(
                 levelText,
                 bounds().x(),
                 textY,
                 bounds().width(),
-                FontRole.UI_SEMIBOLD,
+                FontRole.UI_BOLD,
                 LEVEL_FONT_SIZE,
                 levelInk,
                 DrawCommand.TextAlign.CENTER,

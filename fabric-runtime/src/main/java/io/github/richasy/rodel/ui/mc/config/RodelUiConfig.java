@@ -29,6 +29,7 @@ public final class RodelUiConfig {
     private boolean ingameHudEnabled = true;
     private boolean hudTelemetryEnabled = true;
     private boolean hudVitals3dEnabled = true;
+    private boolean hudSaturationEnabled = true;
 
     public static RodelUiConfig get() {
         if (current == null) {
@@ -112,6 +113,14 @@ public final class RodelUiConfig {
 
     public void setHudVitals3dEnabled(boolean enabled) {
         this.hudVitals3dEnabled = enabled;
+    }
+
+    public boolean hudSaturationEnabled() {
+        return hudSaturationEnabled;
+    }
+
+    public void setHudSaturationEnabled(boolean enabled) {
+        this.hudSaturationEnabled = enabled;
     }
 
     public static RodelUiConfig load() {

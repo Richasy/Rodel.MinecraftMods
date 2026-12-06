@@ -929,6 +929,25 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
             "hud 3d voxel miniature hearts armor hunger air vitals"
         ));
 
+        // Saturation & Held-Food Preview Toggle
+        items.add(new SettingItemModel.ToggleItem(
+            "appearance_hud_saturation",
+            SettingsCategory.APPEARANCE,
+            rodelGroup,
+            tr("rodel_ui.settings.appearance.hud_saturation"),
+            tr("rodel_ui.settings.appearance.hud_saturation.desc"),
+            null,
+            null,
+            true,
+            cfg::hudSaturationEnabled,
+            val -> {
+                cfg.setHudSaturationEnabled(val);
+                saveConfigQuietly(cfg);
+            },
+            Boolean.TRUE,
+            "hud saturation food hunger preview appleskin nutrition"
+        ));
+
         // Resource Packs quick launch
         items.add(new SettingItemModel.ActionItem(
             "appearance_resource_packs",
