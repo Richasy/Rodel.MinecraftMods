@@ -27,11 +27,16 @@ public final class HudHotbarItemOverlay {
     // cooldown wipes, and stack counts stay cleanly framed inside the sculpted bezel wall.
     private static final float ACTIVE_DECO_INSET_X_GUI_PX = 1.0f * DESIGN_SCALE;
     private static final float ACTIVE_DECO_INSET_Y_GUI_PX = 1.0f * DESIGN_SCALE;
-    private static final float COUNT_FONT_SIZE = 11.5f;
-    private static final int COUNT_INK = 0xFFF7F5EE;
-    private static final int COUNT_SHADOW = 0xE605080E;
+    private static final float COUNT_FONT_SIZE = 14.0f;
+    private static final int COUNT_INK = 0xFFFFFFFF;
+    private static final int COUNT_OUTLINE = 0xFF06090F;
     private static final int COUNT_INK_HC = 0xFFFFFFFF;
-    private static final int COUNT_SHADOW_HC = 0xFF000000;
+    private static final int COUNT_OUTLINE_HC = 0xFF000000;
+    // Closed 8-direction exact-pixel outline seals corners without 3D extrusion or double-image ghosting.
+    private static final int[][] COUNT_OUTLINE_DIRS = {
+        {-1, -1}, {1, -1}, {-1, 1}, {1, 1},
+        {-1, 0}, {1, 0}, {0, -1}, {0, 1}
+    };
     private static final int DURABILITY_TRACK = 0xD8060A10;
     private static final int COOLDOWN_VEIL_DARK = 0x88E6E0D4;
     private static final int COOLDOWN_VEIL_LIGHT = 0x8822303F;
@@ -176,29 +181,37 @@ public final class HudHotbarItemOverlay {
             String countText = Integer.toString(stack.getCount());
             boolean hc = themeMode == ThemeMode.HIGH_CONTRAST;
             int ink = hc ? COUNT_INK_HC : COUNT_INK;
-            int shadow = hc ? COUNT_SHADOW_HC : COUNT_SHADOW;
+            int outline = hc ? COUNT_OUTLINE_HC : COUNT_OUTLINE;
 
             RodelFontEngine ft = RodelFontEngine.get();
             if (ft.isAvailable()) {
                 float deviceScale = ft.currentDeviceScale(DESIGN_SCALE);
-                float textW = ft.measureWidth(countText, FontRole.UI_SEMIBOLD, COUNT_FONT_SIZE, deviceScale);
-                float lineH = ft.lineHeight(FontRole.UI_SEMIBOLD, COUNT_FONT_SIZE);
+                float textW = ft.measureWidth(countText, FontRole.UI_BOLD, COUNT_FONT_SIZE, deviceScale);
+                float lineH = ft.lineHeight(FontRole.UI_BOLD, COUNT_FONT_SIZE);
                 float logicalRight = anchor.right() / DESIGN_SCALE;
                 float logicalBottom = anchor.bottom() / DESIGN_SCALE;
-                float drawX = Math.round(logicalRight - textW - 4.0f);
-                float drawY = Math.round(logicalBottom - lineH - (stack.isBarVisible() ? 5.5f : 3.0f));
+                float drawX = Math.round(logicalRight - textW - 2.5f);
+                float drawY = Math.round(logicalBottom - lineH - (stack.isBarVisible() ? 4.5f : 0.5f));
 
                 graphics.pose().pushMatrix();
                 graphics.pose().scale(DESIGN_SCALE);
-                // Exact integer physical-pixel 4-cardinal outline across all GUI scales (zero rounding asymmetry or ghosting).
+                // Closed 8-direction exact integer physical-pixel outline across all GUI scales.
                 float safeScale = Math.max(0.5f, deviceScale);
                 int outlinePhysPx = Math.max(1, (int) Math.floor(safeScale + 0.25f));
                 float d = outlinePhysPx / safeScale;
-                ft.emitText(graphics, countText, drawX - d, drawY, COUNT_FONT_SIZE, FontRole.UI_SEMIBOLD, shadow, deviceScale);
-                ft.emitText(graphics, countText, drawX + d, drawY, COUNT_FONT_SIZE, FontRole.UI_SEMIBOLD, shadow, deviceScale);
-                ft.emitText(graphics, countText, drawX, drawY - d, COUNT_FONT_SIZE, FontRole.UI_SEMIBOLD, shadow, deviceScale);
-                ft.emitText(graphics, countText, drawX, drawY + d, COUNT_FONT_SIZE, FontRole.UI_SEMIBOLD, shadow, deviceScale);
-                ft.emitText(graphics, countText, drawX, drawY, COUNT_FONT_SIZE, FontRole.UI_SEMIBOLD, ink, deviceScale);
+                for (int[] dir : COUNT_OUTLINE_DIRS) {
+                    ft.emitText(
+                        graphics,
+                        countText,
+                        drawX + dir[0] * d,
+                        drawY + dir[1] * d,
+                        COUNT_FONT_SIZE,
+                        FontRole.UI_BOLD,
+                        outline,
+                        deviceScale
+                    );
+                }
+                ft.emitText(graphics, countText, drawX, drawY, COUNT_FONT_SIZE, FontRole.UI_BOLD, ink, deviceScale);
                 graphics.pose().popMatrix();
             } else {
                 int textX = Math.round(anchor.right() - mc.font.width(countText) - 1.5f);
