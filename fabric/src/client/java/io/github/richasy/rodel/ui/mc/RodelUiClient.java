@@ -1,6 +1,10 @@
 package io.github.richasy.rodel.ui.mc;
 
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
+import io.github.richasy.rodel.ui.mc.hud.RodelHudController;
+import io.github.richasy.rodel.ui.mc.hud.RodelHudRegistrar;
+import io.github.richasy.rodel.ui.mc.hud.vitals.HudVitalsCustomEffect;
+import io.github.richasy.rodel.ui.mc.hud.vitals.HudVitalsPipelines;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.TextureRegistry;
 import io.github.richasy.rodel.ui.mc.render.TitlePipelines;
@@ -35,11 +39,15 @@ public final class RodelUiClient implements ClientModInitializer {
         RodelPipelines.invalidate();
         TitlePipelines.invalidate();
         DioramaPipelines.invalidate();
+        HudVitalsPipelines.invalidate();
+        HudVitalsCustomEffect.register();
+        RodelHudRegistrar.register();
         TextureRegistry.register(LanguageBadgeCatalog.ATLAS_TEXTURE_ID, LANGUAGE_EMBLEMS_ATLAS);
         TextureRegistry.register(BiomeIconCatalog.ATLAS_TEXTURE_ID, BIOME_ICONS_ATLAS);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
-            WorldDioramaLiveCapture.captureCurrentWorld(client)
-        );
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            WorldDioramaLiveCapture.captureCurrentWorld(client);
+            RodelHudController.get().onDisconnect();
+        });
         initialized = true;
         LOGGER.info("Rodel UI initialized (preferredTheme={}, titleScreenEnabled={})",
             cfg.preferredThemeMode(), cfg.titleScreenEnabled());

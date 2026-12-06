@@ -104,16 +104,16 @@ public final class RodelThemes {
             0xD8FFFFFF, // slotActiveGlint
             0x99DCE4EE, // barTrack
             0x8C8A99AD, // barBorder
-            0xFF4B8A56, // xpFill (restrained architectural sage-forest)
+            0xFF42C452, // xpFill (vibrant architectural emerald legible inside bold ink outline)
             0xFFB8832E, // jumpFill
             0xFF22303F, // locatorFill
-            0xFFC93232, // vitalHeart
-            0xFFC99212, // vitalAbsorption
+            0xFFE22E36, // vitalHeart (vivid ruby enamel)
+            0xFFE6AC1E, // vitalAbsorption (rich studio gold)
             0xFF5E8A26, // vitalPoison
             0xFF3E333B, // vitalWither
             0xFF1D7FB8, // vitalFrozen
-            0xFF5D6C7D, // vitalArmor
-            0xFFB56022, // vitalFood
+            0xFFBCC8D6, // vitalArmor (gleaming brushed steel contrasting dark socket & bold ink contour)
+            0xFFC86E28, // vitalFood
             0xFF6B8432, // vitalHunger
             0xFF1D74B5, // vitalAir
             0xFFB84D32, // vitalMount
@@ -222,16 +222,16 @@ public final class RodelThemes {
             0xD8FAF7F0, // slotActiveGlint
             0x800B131A, // barTrack
             0x45D6E0E8, // barBorder
-            0xFF9AC98C, // xpFill (restrained architectural sage)
+            0xFF7BE86B, // xpFill (luminous emerald legible inside bold ink contour)
             0xFFD9C08C, // jumpFill
             0xFFE6E0D4, // locatorFill
-            0xFFE05252, // vitalHeart
-            0xFFEBC24E, // vitalAbsorption
+            0xFFF03E44, // vitalHeart (vivid ruby enamel)
+            0xFFF5C842, // vitalAbsorption (luminous studio gold)
             0xFF8FB848, // vitalPoison
             0xFF5C4B51, // vitalWither
             0xFF6EC8F5, // vitalFrozen
             0xFFC4CED8, // vitalArmor
-            0xFFD4894A, // vitalFood
+            0xFFE08E46, // vitalFood
             0xFF96B056, // vitalHunger
             0xFF69B7E8, // vitalAir
             0xFFD97254, // vitalMount

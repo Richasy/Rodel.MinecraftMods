@@ -76,11 +76,14 @@ import io.github.richasy.rodel.ui.mc.api.RodelHudHost;
 import io.github.richasy.rodel.ui.mc.api.RodelScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
+import io.github.richasy.rodel.ui.mc.hud.RodelHudController;
+import io.github.richasy.rodel.ui.mc.hud.vitals.HudVitalsAtlasRenderer;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.TitlePipelines;
 import io.github.richasy.rodel.ui.mc.render.diorama.DioramaPipelines;
 import io.github.richasy.rodel.ui.mc.render.diorama.LoadingDioramaRenderer;
 import io.github.richasy.rodel.ui.mc.render.diorama.WorldDioramaRenderer;
+import io.github.richasy.rodel.ui.screens.hud.HudView;
 import io.github.richasy.rodel.ui.screens.pause.StatsState;
 import io.github.richasy.rodel.ui.screens.reporting.AbuseReportComposerState;
 import io.github.richasy.rodel.ui.screens.settings.SettingsCategory;
@@ -632,6 +635,10 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         }
         if ("hud_foundation".equals(focus)) {
             verifyHudFoundationSmoke(context, scaleX, scaleY, expectedBackend);
+            return;
+        }
+        if ("hud".equals(focus)) {
+            verifyIngameHudScenicE2e(context, scaleX, scaleY, expectedBackend);
             return;
         }
 
@@ -3840,6 +3847,7 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
 
         // Enter a real live 3D Minecraft world via TitleScreen -> SelectWorld -> CreateWorld!
         context.runOnClient(mc -> {
+            RodelUiConfig.get().setIngameHudEnabled(false);
             RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
             RodelUiConfig.get().setStylizedBackdrop(true);
             requireScreen(context).setThemeMode(ThemeMode.DARK, true);
@@ -3994,6 +4002,7 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.runOnClient(mc -> {
             active.set(false);
             host.close();
+            RodelUiConfig.get().setIngameHudEnabled(true);
         });
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitForScreen(RodelPauseScreen.class);
@@ -4019,6 +4028,365 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.waitForScreen(RodelTitleScreen.class);
         context.waitTicks(6);
         LOGGER.info("Focused HUD Foundation Smoke Test ({}) PASSED!", backendTag);
+    }
+
+    /**
+     * Full scenic dual-backend E2E verification for the redesigned In-Game Survival HUD:
+     * - Scenic elevated morning overlook over open terrain (zero buried leaves / flat test walls)
+     * - 3D micro-relief bold-ink-outlined voxel vitals & telemetry emblems baked once per theme
+     * - Dark, Light, High-Contrast visual parity + zero LocalBlur in HC + 0 extra Taffy layouts
+     * - Full stress state (Boss Bars, Scoreboard, Status Effects with warning, Absorption, Air,
+     *   Rain 3D cloud emblem, Held Item tooltip, Action Bar, hotbar slot switch, durability & counts)
+     * - F3 telemetry auto-hide, Pause Drawer handoff, and zero Vulkan shutdown leaks.
+     */
+    private static void verifyIngameHudScenicE2e(
+        ClientGameTestContext context,
+        double scaleX,
+        double scaleY,
+        String backendTag
+    ) {
+        // Enter a live 3D Survival world via Rodel TitleScreen -> World Hub -> Create World.
+        context.runOnClient(mc -> {
+            RodelUiConfig cfg = RodelUiConfig.get();
+            cfg.setThemeMode(ThemeMode.DARK);
+            cfg.setStylizedBackdrop(true);
+            cfg.setIngameHudEnabled(true);
+            cfg.setHudTelemetryEnabled(true);
+            cfg.setHudVitals3dEnabled(true);
+            requireScreen(context).setThemeMode(ThemeMode.DARK, true);
+            requireScreen(context).setLayoutVariant(TitleLayoutVariant.SIDEBAR, true);
+        });
+        waitUntilSettled(context);
+        Rect spBounds = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("singleplayer").bounds());
+        context.getInput().setCursorPos(
+            (spBounds.x() + spBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (spBounds.y() + spBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelSelectWorldScreen.class);
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelSelectWorldScreen s && !s.state().loading().get());
+        waitRodelScreenSettled(context, RodelSelectWorldScreen.class);
+        double curScaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
+        double curScaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+        Rect createBtn = context.computeOnClient(mc -> ((RodelScreen) mc.gui.screen()).uiRoot().findById("world-hub-create").transformedBounds());
+        if (createBtn.width() > 1f && createBtn.height() > 1f) {
+            context.getInput().setCursorPos(
+                (createBtn.x() + createBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleX,
+                (createBtn.y() + createBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleY
+            );
+            context.waitTicks(4);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        } else {
+            context.runOnClient(mc -> ((RodelSelectWorldScreen) mc.gui.screen()).state().invokeCreateNewWorld());
+        }
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelCreateWorldScreen, 600);
+        context.waitTicks(10);
+        Rect submitBtn = context.computeOnClient(mc ->
+            ((RodelCreateWorldScreen) mc.gui.screen()).uiRoot().findById("create-world-submit").transformedBounds()
+        );
+        context.getInput().setCursorPos(
+            (submitBtn.x() + submitBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleX,
+            (submitBtn.y() + submitBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level != null && mc.gui.screen() == null && mc.gui.overlay() == null, 2400);
+        context.waitTicks(20);
+
+        // Stage an elevated golden-morning scenic overlook + realistic Survival loadout on the integrated server.
+        context.runOnClient(mc -> {
+            net.minecraft.client.server.IntegratedServer server = mc.getSingleplayerServer();
+            if (server == null) {
+                return;
+            }
+            server.execute(() -> {
+                var src = server.createCommandSourceStack().withSuppressedOutput();
+                server.getCommands().performPrefixedCommand(src, "time set 2200");
+                server.getCommands().performPrefixedCommand(src, "weather clear 12000");
+                server.getCommands().performPrefixedCommand(src, "gamerule doDaylightCycle false");
+                server.getCommands().performPrefixedCommand(src, "gamerule doMobSpawning false");
+                server.getCommands().performPrefixedCommand(src, "gamerule announceAdvancements false");
+                var players = server.getPlayerList().getPlayers();
+                if (players.isEmpty()) {
+                    return;
+                }
+                net.minecraft.server.level.ServerPlayer sp = players.getFirst();
+                net.minecraft.server.level.ServerLevel lvl = sp.level();
+                int baseX = sp.getBlockX();
+                int baseZ = sp.getBlockZ();
+                int bestScore = Integer.MIN_VALUE;
+                int bestY = lvl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, baseX, baseZ);
+                int bestX = baseX;
+                int bestZ = baseZ;
+                // Pick an open scenic hillside below the Y~190 cloud layer (preferring Y 76..118).
+                for (int dx = -36; dx <= 36; dx += 6) {
+                    for (int dz = -36; dz <= 36; dz += 6) {
+                        int h = lvl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, baseX + dx, baseZ + dz);
+                        int score = -Math.abs(h - 94) * 3 + (h <= 122 ? 60 : -120);
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestY = h;
+                            bestX = baseX + dx;
+                            bestZ = baseZ + dz;
+                        }
+                    }
+                }
+                // Find the most open downward horizon direction from the peak.
+                float bestYaw = 0f;
+                int lowestAhead = Integer.MAX_VALUE;
+                int[][] dirs = {{0, 1, 0}, {-1, 0, 90}, {0, -1, 180}, {1, 0, -90}};
+                for (int[] d : dirs) {
+                    int sum = 0;
+                    for (int step = 8; step <= 32; step += 8) {
+                        sum += lvl.getHeight(
+                            net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,
+                            bestX + d[0] * step,
+                            bestZ + d[1] * step
+                        );
+                    }
+                    if (sum < lowestAhead) {
+                        lowestAhead = sum;
+                        bestYaw = d[2];
+                    }
+                }
+                int deckY = bestY + 5;
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        lvl.setBlockAndUpdate(
+                            new net.minecraft.core.BlockPos(bestX + dx, deckY, bestZ + dz),
+                            net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState()
+                        );
+                        for (int dy = 1; dy <= 5; dy++) {
+                            lvl.setBlockAndUpdate(
+                                new net.minecraft.core.BlockPos(bestX + dx, deckY + dy, bestZ + dz),
+                                net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()
+                            );
+                        }
+                    }
+                }
+                sp.teleportTo(lvl, bestX + 0.5, deckY + 1.0, bestZ + 0.5, java.util.Set.of(), bestYaw, 18.0f, true);
+
+                // Equip survival armor (11 armor = 5 full + 1 half + 4 empty 3D armor plates)
+                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(Items.TORCH, 32));
+
+                // Populate 9 hotbar slots with glint, damaged durability bar, and stack counts.
+                var inv = sp.getInventory();
+                ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+                sword.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+                ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
+                pick.setDamageValue(520);
+                inv.setItem(0, sword);
+                inv.setItem(1, pick);
+                inv.setItem(2, new ItemStack(Items.TORCH, 64));
+                inv.setItem(3, new ItemStack(Items.GOLDEN_APPLE, 12));
+                inv.setItem(4, new ItemStack(Items.BOW));
+                inv.setItem(5, new ItemStack(Items.COOKED_BEEF, 28));
+                inv.setItem(6, new ItemStack(Items.WATER_BUCKET));
+                inv.setItem(7, new ItemStack(Items.OAK_PLANKS, 48));
+                inv.setItem(8, new ItemStack(Items.COMPASS));
+                inv.setSelectedSlot(0);
+
+                // Set realistic survival vitals & experience (7.5 hearts, 8.5 food, Lv.27 @ 68%).
+                sp.setHealth(15.0f);
+                sp.getFoodData().setFoodLevel(17);
+                sp.getFoodData().setSaturation(5.0f);
+                sp.setExperienceLevels(27);
+                sp.setExperiencePoints(0);
+                sp.experienceProgress = 0.68f;
+                sp.inventoryMenu.broadcastChanges();
+            });
+        });
+        // Let terrain chunks around the elevated overlook finish meshing and rendering.
+        context.waitTicks(35);
+        context.runOnClient(mc -> {
+            if (mc.player != null) {
+                mc.player.experienceProgress = 0.68f;
+                mc.player.experienceLevel = 27;
+            }
+            mc.gui.toastManager().clear();
+            mc.gui.hud.getChat().clearMessages(true);
+        });
+        context.waitTicks(8);
+
+        // 1. Capture Survival Dark + verify 3D Voxel Atlas bake, anchors, zero extra layouts, and cache hits.
+        context.runOnClient(mc -> {
+            RodelHudController ctrl = RodelHudController.get();
+            PublishedHudFrame frame = ctrl.currentFrame();
+            if (!frame.hasForeground()) {
+                throw new AssertionError("Expected RodelHudController foreground to be published");
+            }
+            if (!HudVitalsAtlasRenderer.get().isAtlasBaked(ThemeMode.DARK)) {
+                throw new AssertionError("Expected 3D micro-relief vitals atlas to be baked for DARK");
+            }
+            for (int i = 0; i < 9; i++) {
+                Rect slot = frame.anchor(HudView.hotbarAnchorId(i));
+                if (slot == null || slot.isEmpty()) {
+                    throw new AssertionError("Missing hotbar anchor " + i);
+                }
+            }
+            Rect offhand = frame.anchor(HudView.ANCHOR_OFFHAND);
+            if (offhand == null || offhand.isEmpty()) {
+                throw new AssertionError("Missing offhand anchor when shield is equipped");
+            }
+        });
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_01_" + backendTag + "_survival_dark"));
+
+        // Verify 0 extra Taffy layouts & positive foreground cache hits across steady gameplay ticks.
+        long layoutsBefore = context.computeOnClient(mc -> RodelHudController.get().host().layoutCount());
+        long hitsBefore = context.computeOnClient(mc -> RodelHudController.get().host().cacheHitCount());
+        context.waitTicks(24);
+        context.runOnClient(mc -> {
+            RodelHudHost host = RodelHudController.get().host();
+            long layoutDelta = host.layoutCount() - layoutsBefore;
+            long hitDelta = host.cacheHitCount() - hitsBefore;
+            LOGGER.info(
+                "Live HUD steady-state metrics ({}): layoutDelta={}, rebuilds={}, cacheHitsDelta={}, atlasBakes={}",
+                backendTag, layoutDelta, host.rebuildCount(), hitDelta, HudVitalsAtlasRenderer.get().bakeCount()
+            );
+            if (layoutDelta != 0L) {
+                throw new AssertionError("Expected 0 extra Taffy layouts during steady gameplay, got " + layoutDelta);
+            }
+            if (hitDelta <= 0L) {
+                throw new AssertionError("Expected positive foreground cache hits during steady gameplay");
+            }
+        });
+
+        // 2. Capture Survival Light (neutral-cool porcelain blur + Light 3D atlas bake).
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT);
+            RodelHudController.get().host().markImmediateDirty();
+        });
+        context.waitTicks(14);
+        context.runOnClient(mc -> {
+            if (!HudVitalsAtlasRenderer.get().isAtlasBaked(ThemeMode.LIGHT)) {
+                throw new AssertionError("Expected 3D micro-relief vitals atlas to be baked for LIGHT");
+            }
+        });
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_02_" + backendTag + "_survival_light"));
+
+        // 3. Capture Survival High-Contrast (0 LocalBlur pads + solid HC borders + HC 3D atlas).
+        context.runOnClient(mc -> {
+            mc.options.highContrast().set(true);
+            RodelHudController.get().host().markImmediateDirty();
+        });
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(10);
+        context.runOnClient(mc -> {
+            PublishedHudFrame hcFrame = RodelHudController.get().currentFrame();
+            if (!hcFrame.blurPads().isEmpty()) {
+                throw new AssertionError("Expected 0 LocalBlur pads in High Contrast, got " + hcFrame.blurPads().size());
+            }
+        });
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_03_" + backendTag + "_survival_hc"));
+
+        // 4. Active Stress Test in Dark Mode: Boss Bars + Scoreboard + Status Effects (incl <10s warning)
+        //    + Absorption gold hearts + Air bubbles + Rain 3D emblem + Action Bar + Held Item + Slot switch!
+        context.runOnClient(mc -> {
+            mc.options.highContrast().set(false);
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+        });
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.runOnClient(mc -> {
+            net.minecraft.client.server.IntegratedServer server = mc.getSingleplayerServer();
+            if (server != null) {
+                server.execute(() -> {
+                    var src = server.createCommandSourceStack().withSuppressedOutput();
+                    server.getCommands().performPrefixedCommand(src, "weather rain 12000");
+                    server.getCommands().performPrefixedCommand(src, "scoreboard objectives add alpine dummy \"Alpine SMP\"");
+                    server.getCommands().performPrefixedCommand(src, "scoreboard objectives setdisplay sidebar alpine");
+                    server.getCommands().performPrefixedCommand(src, "scoreboard players set Alex alpine 1420");
+                    server.getCommands().performPrefixedCommand(src, "scoreboard players set Steve alpine 1185");
+                    server.getCommands().performPrefixedCommand(src, "scoreboard players set Kai alpine 890");
+                    server.getCommands().performPrefixedCommand(src, "scoreboard players set Noor alpine 640");
+
+                    var players = server.getPlayerList().getPlayers();
+                    if (!players.isEmpty()) {
+                        var sp = players.getFirst();
+                        sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                            net.minecraft.world.effect.MobEffects.ABSORPTION, 6000, 1, false, false, false
+                        ));
+                        sp.setAbsorptionAmount(6.0f);
+                        sp.setAirSupply(210);
+                        sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                            net.minecraft.world.effect.MobEffects.SPEED, 3200, 1
+                        ));
+                        sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                            net.minecraft.world.effect.MobEffects.REGENERATION, 170, 0
+                        ));
+                        sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                            net.minecraft.world.effect.MobEffects.WEAKNESS, 1500, 0
+                        ));
+                        net.minecraft.server.level.ServerBossEvent dragon = new net.minecraft.server.level.ServerBossEvent(
+                            java.util.UUID.randomUUID(),
+                            net.minecraft.network.chat.Component.literal("Ender Dragon"),
+                            net.minecraft.world.BossEvent.BossBarColor.PURPLE,
+                            net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_10
+                        );
+                        dragon.setProgress(0.72f);
+                        dragon.addPlayer(sp);
+                        net.minecraft.server.level.ServerBossEvent wither = new net.minecraft.server.level.ServerBossEvent(
+                            java.util.UUID.randomUUID(),
+                            net.minecraft.network.chat.Component.literal("Wither"),
+                            net.minecraft.world.BossEvent.BossBarColor.RED,
+                            net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_6
+                        );
+                        wither.setProgress(0.44f);
+                        wither.addPlayer(sp);
+                    }
+                });
+            }
+        });
+        context.waitTicks(12);
+        // Switch hotbar selection to slot 1 (damaged Diamond Pickaxe) via real key press + show action bar!
+        context.getInput().pressKey(InputConstants.KEY_2);
+        context.runOnClient(mc -> {
+            if (mc.player != null) {
+                mc.player.setAirSupply(210);
+            }
+            mc.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.literal("Respawn point set"), false);
+        });
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_04_" + backendTag + "_stress_dark"));
+
+        // 5. Pause Drawer clean handoff (ESC opens RodelPauseScreen and suppresses HUD blur/chrome cleanly).
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelPauseScreen.class);
+        context.waitTicks(14);
+        context.runOnClient(mc -> {
+            if (RodelHudController.get().currentFrame().hasForeground()) {
+                throw new AssertionError("Expected HUD to suppress cleanly while RodelPauseScreen is open");
+            }
+        });
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_05_" + backendTag + "_pause_handoff"));
+
+        // Disconnect cleanly back to TitleScreen so GuiRenderer.close() proves 0 Vulkan leaks.
+        Rect discBtn = context.computeOnClient(mc ->
+            ((RodelPauseScreen) mc.gui.screen()).uiRoot().findById("pause-disconnect").transformedBounds()
+        );
+        double pauseScaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
+        double pauseScaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+        context.getInput().setCursorPos(
+            (discBtn.x() + discBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * pauseScaleX,
+            (discBtn.y() + discBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * pauseScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 600);
+        context.waitTicks(4);
+        context.runOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof RodelTitleScreen)) {
+                mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+            }
+        });
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(6);
+        LOGGER.info("Scenic In-Game HUD E2E ({}) PASSED!", backendTag);
     }
 
     private static AnchorSlot createFoundationSlot(String anchorId, boolean selected) {

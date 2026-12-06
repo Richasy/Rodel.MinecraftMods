@@ -109,8 +109,9 @@ public final class HudLocalBlurRenderState implements GuiElementRenderState {
             return null;
         }
 
-        float effectiveFeather = Math.max(1f, featherPx);
-        float expand = effectiveFeather + 1f;
+        boolean edgeGradient = featherPx < 0f;
+        float effectiveFeather = edgeGradient ? featherPx : Math.max(1f, featherPx);
+        float expand = edgeGradient ? 0f : (effectiveFeather + 1f);
         ScreenRectangle raw = SurfaceSdfRenderState.computeScreenBounds(
             pose,
             bounds.x() - expand,
@@ -173,7 +174,7 @@ public final class HudLocalBlurRenderState implements GuiElementRenderState {
         float halfH = rect.height() * 0.5f;
         float cx = rect.x() + halfW;
         float cy = rect.y() + halfH;
-        float expand = featherPx + 1f;
+        float expand = featherPx < 0f ? 0f : (featherPx + 1f);
         float x0 = rect.x() - expand;
         float y0 = rect.y() - expand;
         float x1 = rect.right() + expand;

@@ -872,6 +872,63 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
             "4k stylized vista backdrop panorama title background"
         ));
 
+        // In-Game HUD Overhaul Toggle
+        items.add(new SettingItemModel.ToggleItem(
+            "appearance_ingame_hud",
+            SettingsCategory.APPEARANCE,
+            rodelGroup,
+            tr("rodel_ui.settings.appearance.ingame_hud"),
+            tr("rodel_ui.settings.appearance.ingame_hud.desc"),
+            null,
+            null,
+            true,
+            cfg::ingameHudEnabled,
+            val -> {
+                cfg.setIngameHudEnabled(val);
+                saveConfigQuietly(cfg);
+            },
+            Boolean.TRUE,
+            "rodel ingame hud hotbar vitals blur overhaul"
+        ));
+
+        // HUD Telemetry (Coordinates, Biome, Clock & Weather) Toggle
+        items.add(new SettingItemModel.ToggleItem(
+            "appearance_hud_telemetry",
+            SettingsCategory.APPEARANCE,
+            rodelGroup,
+            tr("rodel_ui.settings.appearance.hud_telemetry"),
+            tr("rodel_ui.settings.appearance.hud_telemetry.desc"),
+            null,
+            null,
+            true,
+            cfg::hudTelemetryEnabled,
+            val -> {
+                cfg.setHudTelemetryEnabled(val);
+                saveConfigQuietly(cfg);
+            },
+            Boolean.TRUE,
+            "hud telemetry coordinates biome clock weather day"
+        ));
+
+        // 3D Micro-Relief Voxel Vitals Toggle
+        items.add(new SettingItemModel.ToggleItem(
+            "appearance_hud_vitals_3d",
+            SettingsCategory.APPEARANCE,
+            rodelGroup,
+            tr("rodel_ui.settings.appearance.hud_vitals_3d"),
+            tr("rodel_ui.settings.appearance.hud_vitals_3d.desc"),
+            null,
+            null,
+            true,
+            cfg::hudVitals3dEnabled,
+            val -> {
+                cfg.setHudVitals3dEnabled(val);
+                saveConfigQuietly(cfg);
+            },
+            Boolean.TRUE,
+            "hud 3d voxel miniature hearts armor hunger air vitals"
+        ));
+
         // Resource Packs quick launch
         items.add(new SettingItemModel.ActionItem(
             "appearance_resource_packs",

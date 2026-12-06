@@ -26,6 +26,9 @@ public final class RodelUiConfig {
     private String backdropMode = "STYLIZED_VISTA";
     private boolean fontSmoothing = true;
     private boolean titleScreenEnabled = true;
+    private boolean ingameHudEnabled = true;
+    private boolean hudTelemetryEnabled = true;
+    private boolean hudVitals3dEnabled = true;
 
     public static RodelUiConfig get() {
         if (current == null) {
@@ -85,6 +88,30 @@ public final class RodelUiConfig {
 
     public boolean titleScreenEnabled() {
         return titleScreenEnabled;
+    }
+
+    public boolean ingameHudEnabled() {
+        return ingameHudEnabled;
+    }
+
+    public void setIngameHudEnabled(boolean enabled) {
+        this.ingameHudEnabled = enabled;
+    }
+
+    public boolean hudTelemetryEnabled() {
+        return hudTelemetryEnabled;
+    }
+
+    public void setHudTelemetryEnabled(boolean enabled) {
+        this.hudTelemetryEnabled = enabled;
+    }
+
+    public boolean hudVitals3dEnabled() {
+        return hudVitals3dEnabled;
+    }
+
+    public void setHudVitals3dEnabled(boolean enabled) {
+        this.hudVitals3dEnabled = enabled;
     }
 
     public static RodelUiConfig load() {
