@@ -78,50 +78,51 @@ final class HudWidgetNodes {
             canvas.localBlur(
                 blurBounds,
                 1.0f,
-                0.85f,
+                0.92f,
                 theme.hud().blurTint(),
-                theme.isLight() ? 0.34f : 0.26f,
+                theme.isLight() ? 0.22f : 0.18f,
                 theme.isLight()
             );
         }
 
-        // 2. Soft grounded studio contact shadow.
-        canvas.shadow(
-            rect.outset(outlinePx),
-            radius,
-            8f,
-            0f,
-            0f,
-            2.5f,
-            ColorUtil.withAlpha(theme.shadow(), theme.isLight() ? 0.20f : 0.62f),
-            false,
-            false
-        );
-
-        // 3. Crisp symmetric 4-sided outer frame border.
-        emitFlat(canvas, rect.outset(outlinePx), radius, outerBorder);
-
-        // 4. Translucent architectural slate/porcelain deck allowing subtle frosted world depth.
+        // 2. True translucent architectural glass face letting the sealed live frosted world shine through.
         int deckTop = theme.isLight()
-            ? ColorUtil.withAlpha(theme.surface(), 0.86f)
-            : ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.ink(), 0.14f), 0.82f);
+            ? ColorUtil.withAlpha(theme.surface(), 0.42f)
+            : ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.ink(), 0.14f), 0.40f);
         int deckBot = theme.isLight()
-            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.edge(), 0.16f), 0.88f)
-            : ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.ink(), 0.03f), 0.86f);
+            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.edge(), 0.16f), 0.50f)
+            : ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.ink(), 0.02f), 0.50f);
         canvas.surface(rect, radius, deckTop, deckBot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
 
-        // 5. Symmetric 4-sided raised studio bevels (exact sibling of HudHotbarTrayNode).
+        // 3. Hollow 4-edge outer frame border (never fills interior so frosted glass stays truly translucent).
+        int perimeterBorder = ColorUtil.withAlpha(outerBorder, theme.isLight() ? 0.78f : 0.88f);
+        emitHollowBorder(canvas, rect, outlinePx, radius, perimeterBorder);
+
+        // 4. Crisp underside exterior contact ledge strictly below the bottom border (never muddies glass interior).
+        emitFlat(
+            canvas,
+            new Rect(
+                rect.x() - outlinePx,
+                rect.bottom() + outlinePx,
+                rect.width() + outlinePx * 2f,
+                1.5f
+            ),
+            radius,
+            ColorUtil.withAlpha(theme.shadow(), theme.isLight() ? 0.14f : 0.34f)
+        );
+
+        // 5. Symmetric 4-sided raised glass specular bevels.
         int topBevel = ColorUtil.withAlpha(
             theme.isLight() ? theme.bevelHighlight() : cta.bevelHi(),
-            theme.isLight() ? 0.96f : 0.42f
+            theme.isLight() ? 0.86f : 0.36f
         );
         int botBevel = theme.isLight()
-            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.edge(), theme.ink(), 0.22f), 0.50f)
-            : ColorUtil.withAlpha(inkContour, 0.56f);
+            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.edge(), theme.ink(), 0.22f), 0.34f)
+            : ColorUtil.withAlpha(inkContour, 0.44f);
         emitFlat(canvas, new Rect(rect.x(), rect.y(), rect.width(), PLATE_BEVEL), radius, topBevel);
-        emitFlat(canvas, new Rect(rect.x(), rect.y(), PLATE_BEVEL, rect.height()), radius, ColorUtil.withAlpha(topBevel, 0.76f));
+        emitFlat(canvas, new Rect(rect.x(), rect.y(), PLATE_BEVEL, rect.height()), radius, ColorUtil.withAlpha(topBevel, 0.74f));
         emitFlat(canvas, new Rect(rect.x(), rect.bottom() - PLATE_BEVEL, rect.width(), PLATE_BEVEL), radius, botBevel);
-        emitFlat(canvas, new Rect(rect.right() - PLATE_BEVEL, rect.y(), PLATE_BEVEL, rect.height()), radius, ColorUtil.withAlpha(botBevel, 0.84f));
+        emitFlat(canvas, new Rect(rect.right() - PLATE_BEVEL, rect.y(), PLATE_BEVEL, rect.height()), radius, ColorUtil.withAlpha(botBevel, 0.82f));
     }
 
     /**
@@ -164,14 +165,14 @@ final class HudWidgetNodes {
 
         int ink = HudOverlayNodes.boldInkContour(theme, 1.0f);
         int cavityTop = theme.isLight()
-            ? ColorUtil.lerp(theme.surface(), theme.edge(), 0.34f)
-            : ColorUtil.lerp(theme.surface(), ink, 0.52f);
+            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.edge(), 0.38f), 0.44f)
+            : ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), ink, 0.56f), 0.46f);
         int cavityBot = theme.isLight()
-            ? ColorUtil.lerp(theme.surface(), theme.edge(), 0.16f)
-            : ColorUtil.lerp(theme.surface(), ink, 0.30f);
+            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.edge(), 0.18f), 0.32f)
+            : ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), ink, 0.32f), 0.34f);
         int wellBorder = theme.isLight()
-            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.edge(), theme.ink(), 0.20f), 0.76f)
-            : ColorUtil.withAlpha(ink, 0.78f);
+            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.edge(), theme.ink(), 0.22f), 0.58f)
+            : ColorUtil.withAlpha(ink, 0.64f);
         int shadowTint = theme.isLight()
             ? ColorUtil.lerp(theme.edge(), theme.ink(), 0.22f)
             : ink;
@@ -283,6 +284,17 @@ final class HudWidgetNodes {
             return;
         }
         canvas.surface(rect, radius, color, color, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+    }
+
+    private static void emitHollowBorder(SceneCanvas canvas, Rect rect, float thickness, float radius, int color) {
+        if (rect.isEmpty() || thickness <= 0f || ((color >>> 24) & 0xFF) == 0) {
+            return;
+        }
+        float outerW = rect.width() + thickness * 2f;
+        emitFlat(canvas, new Rect(rect.x() - thickness, rect.y() - thickness, outerW, thickness), radius, color);
+        emitFlat(canvas, new Rect(rect.x() - thickness, rect.bottom(), outerW, thickness), radius, color);
+        emitFlat(canvas, new Rect(rect.x() - thickness, rect.y(), thickness, rect.height()), radius, color);
+        emitFlat(canvas, new Rect(rect.right(), rect.y(), thickness, rect.height()), radius, color);
     }
 
     /**
