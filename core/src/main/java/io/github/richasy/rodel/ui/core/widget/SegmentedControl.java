@@ -304,7 +304,9 @@ public final class SegmentedControl<T> extends UiNode<SegmentedControl<T>> {
         @Override
         public void tick(float deltaSeconds, boolean instant) {
             hoverAnim.setTarget(isItemEnabled() && isHovered() && !isSelected() ? 1f : 0f);
-            hoverAnim.advance(deltaSeconds, instant);
+            if (hoverAnim.advance(deltaSeconds, instant)) {
+                markVisualDirty();
+            }
         }
 
         @Override

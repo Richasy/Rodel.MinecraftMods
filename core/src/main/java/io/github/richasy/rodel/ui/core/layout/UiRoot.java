@@ -47,14 +47,18 @@ public final class UiRoot {
 
     private PlatformServices platform = PlatformServices.NOOP;
     private LongSupplier clockNanos = System::nanoTime;
+    private TextMeasurer lastTextMeasurer = TextMeasurer.MONOSPACE_TEST;
     private @Nullable TooltipRequest lastTooltip;
     private @Nullable UiNode<?> rootNode;
     private InputMode inputMode = InputMode.POINTER;
     private float viewportWidth;
     private float viewportHeight;
     private boolean layoutDirty = true;
+    private boolean visualDirty = true;
     private boolean refreshingOffsets;
     private long layoutCount;
+    private float lastDeltaSeconds;
+    private float pendingTooltipDt;
 
     private @Nullable UiNode<?> hoveredNode;
     private @Nullable UiNode<?> pressedNode;
@@ -102,6 +106,7 @@ public final class UiRoot {
         }
         this.motion.clear();
         this.layoutDirty = true;
+        this.visualDirty = true;
         syncTextInputState();
         syncCursorState(CursorShape.DEFAULT);
     }
@@ -151,12 +156,18 @@ public final class UiRoot {
 
     public void setTheme(UiTheme theme) {
         if (theme != null) {
+            if (!theme.equals(themeTransition.current()) || themeTransition.isActive()) {
+                visualDirty = true;
+            }
             themeTransition.snapTo(theme);
         }
     }
 
     public void transitionTheme(UiTheme nextTheme, float durationSeconds) {
         if (nextTheme != null) {
+            if (!nextTheme.equals(themeTransition.target())) {
+                visualDirty = true;
+            }
             themeTransition.transitionTo(nextTheme, durationSeconds, motion.isReducedMotion());
         }
     }
@@ -170,17 +181,37 @@ public final class UiRoot {
     }
 
     public void setInputMode(InputMode mode) {
-        if (mode != null) {
+        if (mode != null && this.inputMode != mode) {
             this.inputMode = mode;
+            this.visualDirty = true;
         }
     }
 
     public void markLayoutDirty() {
         this.layoutDirty = true;
+        this.visualDirty = true;
     }
 
     public boolean isLayoutDirty() {
         return layoutDirty;
+    }
+
+    public void markVisualDirty() {
+        this.visualDirty = true;
+    }
+
+    public boolean isVisualDirty() {
+        return visualDirty;
+    }
+
+    public boolean consumeVisualDirty() {
+        boolean wasDirty = visualDirty;
+        visualDirty = false;
+        return wasDirty;
+    }
+
+    public boolean needsRedraw() {
+        return layoutDirty || visualDirty || isAnimating();
     }
 
     public long layoutCount() {
@@ -246,6 +277,7 @@ public final class UiRoot {
         if (focusedNode != null) {
             focusedNode.setFocused(true);
         }
+        visualDirty = true;
         syncTextInputState();
     }
 
@@ -288,6 +320,7 @@ public final class UiRoot {
             for (OverlayEntry entry : overlays.entries()) {
                 entry.layoutEngine().refreshOffsets(entry.content(), entry.placedX(), entry.placedY());
             }
+            visualDirty = true;
             if (lastPointerX >= 0f && lastPointerY >= 0f) {
                 updateHover(lastPointerX, lastPointerY);
             }
@@ -296,19 +329,24 @@ public final class UiRoot {
         }
     }
 
-    public void layoutIfNeeded(float width, float height, TextMeasurer measurer) {
+    public void layoutIfNeeded(float viewportWidth, float viewportHeight, TextMeasurer measurer) {
+        if (measurer != null) {
+            this.lastTextMeasurer = measurer;
+        }
         if (rootNode == null) {
             return;
         }
-        boolean sizeChanged = Math.abs(width - viewportWidth) > 0.01f || Math.abs(height - viewportHeight) > 0.01f;
+        boolean sizeChanged = Math.abs(viewportWidth - this.viewportWidth) > 0.01f
+            || Math.abs(viewportHeight - this.viewportHeight) > 0.01f;
         if (layoutDirty || sizeChanged) {
-            viewportWidth = width;
-            viewportHeight = height;
-            layoutEngine.compute(rootNode, width, height, measurer);
+            this.viewportWidth = viewportWidth;
+            this.viewportHeight = viewportHeight;
+            layoutEngine.compute(rootNode, viewportWidth, viewportHeight, this.lastTextMeasurer);
             for (OverlayEntry entry : overlays.entries()) {
-                entry.layoutEngine().computeOverlay(entry, width, height, measurer);
+                entry.layoutEngine().computeOverlay(entry, viewportWidth, viewportHeight, this.lastTextMeasurer);
             }
             layoutDirty = false;
+            visualDirty = true;
             layoutCount++;
             if (lastPointerX >= 0f && lastPointerY >= 0f) {
                 updateHover(lastPointerX, lastPointerY);
@@ -316,24 +354,41 @@ public final class UiRoot {
         }
     }
 
-    public void tick(float deltaSeconds) {
+    public void advance(float dt) {
+        this.lastDeltaSeconds = dt;
+        this.pendingTooltipDt = dt;
         boolean instant = themeTransition.target().isHighContrast() || motion.isReducedMotion();
-        themeTransition.advance(deltaSeconds, instant);
-        motion.tick(deltaSeconds, instant);
+        boolean themeActive = themeTransition.isActive();
+        boolean themeChanged = themeTransition.advance(dt, instant);
+        boolean motionActive = motion.isAnimating();
+        boolean motionChanged = motion.tick(dt, instant);
+        boolean tooltipActive = tooltipProgress.isActive();
+        boolean tooltipChanged = false;
+        if (lastTooltip != null) {
+            tooltipChanged = tooltipProgress.advance(dt, instant);
+            this.pendingTooltipDt = 0f;
+        }
+        if (themeActive || themeChanged || motionActive || motionChanged || tooltipActive || tooltipChanged) {
+            visualDirty = true;
+        }
         if (rootNode != null) {
-            rootNode.tick(deltaSeconds, instant);
+            rootNode.tick(dt, instant);
         }
         for (OverlayEntry entry : overlays.entries()) {
-            entry.content().tick(deltaSeconds, instant);
+            entry.content().tick(dt, instant);
         }
     }
 
-    public void render(SceneCanvas canvas, float width, float height, float deltaSeconds, TextMeasurer measurer) {
+    public void tick(float deltaSeconds) {
+        advance(deltaSeconds);
+    }
+
+    public void paint(SceneCanvas canvas) {
         if (rootNode == null) {
+            visualDirty = false;
+            pendingTooltipDt = 0f;
             return;
         }
-        layoutIfNeeded(width, height, measurer);
-        tick(deltaSeconds);
         UiTheme activeTheme = themeTransition.current();
         float normX = (viewportWidth > 1f && lastPointerX >= 0f)
             ? Math.max(-1f, Math.min(1f, (lastPointerX / viewportWidth) * 2f - 1f))
@@ -342,8 +397,8 @@ public final class UiRoot {
             ? Math.max(-1f, Math.min(1f, (lastPointerY / viewportHeight) * 2f - 1f))
             : 0f;
         UiContext ctx = new UiContext(
-            activeTheme, measurer, inputMode, viewportWidth, viewportHeight,
-            lastPointerX, lastPointerY, normX, normY, deltaSeconds,
+            activeTheme, lastTextMeasurer, inputMode, viewportWidth, viewportHeight,
+            lastPointerX, lastPointerY, normX, normY, lastDeltaSeconds,
             platform, overlays
         );
         rootNode.renderTree(canvas, ctx);
@@ -376,7 +431,9 @@ public final class UiRoot {
             }
             lastTooltip = tooltip;
             tooltipProgress.setTarget(1f);
-            tooltipProgress.advance(deltaSeconds, instant);
+            if (pendingTooltipDt > 0f || instant) {
+                tooltipProgress.advance(pendingTooltipDt, instant);
+            }
             float reveal = Math.max(0f, Math.min(1f, tooltipProgress.value()));
             if (reveal > 0.02f) {
                 renderTooltip(canvas, ctx, activeTheme, tooltip, reveal);
@@ -385,6 +442,7 @@ public final class UiRoot {
             lastTooltip = null;
             tooltipProgress.snap(0f);
         }
+        pendingTooltipDt = 0f;
         inspector.render(canvas, this, ctx);
 
         syncTextInputState();
@@ -392,6 +450,16 @@ public final class UiRoot {
             ? ctx.requestedCursor()
             : (hoveredNode != null ? hoveredNode.preferredCursor() : CursorShape.DEFAULT);
         syncCursorState(resolvedCursor);
+        visualDirty = false;
+    }
+
+    public void render(SceneCanvas canvas, float width, float height, float deltaSeconds, TextMeasurer measurer) {
+        if (rootNode == null) {
+            return;
+        }
+        layoutIfNeeded(width, height, measurer);
+        advance(deltaSeconds);
+        paint(canvas);
     }
 
     public void syncTextInputState() {
@@ -648,6 +716,7 @@ public final class UiRoot {
         if (hoveredNode != null) {
             hoveredNode.setHovered(true);
         }
+        visualDirty = true;
         syncCursorState(hoveredNode != null ? hoveredNode.preferredCursor() : CursorShape.DEFAULT);
     }
 

@@ -85,10 +85,14 @@ public final class ProgressBar extends UiNode<ProgressBar> {
     @Override
     public void tick(float deltaSeconds, boolean instant) {
         if (indeterminate) {
+            float prev = sweepPhase;
             if (instant) {
                 sweepPhase = 0.5f;
             } else {
                 sweepPhase = (sweepPhase + Math.max(0f, deltaSeconds) * 0.78f) % 1f;
+            }
+            if (sweepPhase != prev) {
+                markVisualDirty();
             }
         }
     }

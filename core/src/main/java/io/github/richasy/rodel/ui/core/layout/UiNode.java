@@ -187,6 +187,12 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         }
     }
 
+    protected void markVisualDirty() {
+        if (root != null) {
+            root.markVisualDirty();
+        }
+    }
+
     public void requestLayout() {
         markLayoutDirty();
     }

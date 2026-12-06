@@ -120,6 +120,20 @@ public final class RodelPipelines {
         .withCull(false)
         .build();
 
+    public static final RenderPipeline HUD_LOCAL_BLUR = RenderPipeline.builder()
+        .withLocation(id("pipeline/hud_local_blur"))
+        .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+        .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+        .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+        .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1)
+        .withVertexShader(id("core/rodel_hud_blur"))
+        .withFragmentShader(id("core/rodel_hud_blur"))
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withVertexBinding(0, SDF_VERTEX_FORMAT)
+        .withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .withCull(false)
+        .build();
+
     public static final RenderPipeline ICON_SDF = RenderPipeline.builder()
         .withLocation(id("pipeline/icon_sdf"))
         .withBindGroupLayout(BindGroupLayouts.GLOBALS)
@@ -158,6 +172,7 @@ public final class RodelPipelines {
     private static boolean textAvailable;
     private static boolean blurAvailable;
     private static boolean progressiveBlurAvailable;
+    private static boolean hudLocalBlurAvailable;
     private static boolean iconAvailable;
 
     private RodelPipelines() {}
@@ -188,10 +203,11 @@ public final class RodelPipelines {
         textAvailable = probe(TEXT_FREETYPE);
         blurAvailable = probe(KAWASE_BLUR) && probe(ACRYLIC_SDF);
         progressiveBlurAvailable = blurAvailable && probe(PROGRESSIVE_BLUR);
+        hudLocalBlurAvailable = probe(KAWASE_BLUR) && probe(HUD_LOCAL_BLUR);
         iconAvailable = probe(ICON_SDF);
         LOGGER.info(
-            "Rodel UI core RenderPearl pipelines compiled (backend={}, sdf={}, reveal={}, text={}, blur={}, progressive={}, icon={})",
-            backendName(), sdfAvailable, revealAvailable, textAvailable, blurAvailable, progressiveBlurAvailable, iconAvailable
+            "Rodel UI core RenderPearl pipelines compiled (backend={}, sdf={}, reveal={}, text={}, blur={}, progressive={}, hudLocalBlur={}, icon={})",
+            backendName(), sdfAvailable, revealAvailable, textAvailable, blurAvailable, progressiveBlurAvailable, hudLocalBlurAvailable, iconAvailable
         );
     }
 
@@ -229,6 +245,11 @@ public final class RodelPipelines {
         return progressiveBlurAvailable;
     }
 
+    public static boolean hudLocalBlurAvailable() {
+        ensureCoreChecked();
+        return hudLocalBlurAvailable;
+    }
+
     public static boolean iconAvailable() {
         ensureCoreChecked();
         return iconAvailable;
@@ -241,6 +262,7 @@ public final class RodelPipelines {
         textAvailable = false;
         blurAvailable = false;
         progressiveBlurAvailable = false;
+        hudLocalBlurAvailable = false;
         iconAvailable = false;
     }
 }

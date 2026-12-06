@@ -79,5 +79,18 @@ public enum IconId {
     HOME,
     OPEN_EXTERNAL,
     LOCATE,
-    CLOCK
+    CLOCK,
+    COMPASS,
+    WEATHER_RAIN,
+    WEATHER_STORM,
+    WEATHER_PARTLY_CLOUDY,
+    MOUNTAIN,
+    HEART,
+    POTION,
+    CALENDAR,
+    FLAME,
+    WATER_DROP,
+    CROWN,
+    TARGET,
+    PIN
 }

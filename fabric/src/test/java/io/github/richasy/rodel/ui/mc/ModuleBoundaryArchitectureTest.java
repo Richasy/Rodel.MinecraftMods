@@ -32,7 +32,9 @@ final class ModuleBoundaryArchitectureTest {
         noClasses()
             .should().dependOnClassesThat().resideInAnyPackage(
                 "io.github.richasy.rodel.ui.screens..",
-                "io.github.richasy.rodel.ui.mc.render.title3d.."
+                "io.github.richasy.rodel.ui.mc.render.title3d..",
+                "io.github.richasy.rodel.ui.mc.render.diorama..",
+                "io.github.richasy.rodel.ui.mc.hud.."
             )
             .check(runtimeClasses);
 

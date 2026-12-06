@@ -153,6 +153,19 @@ public final class RodelIcons {
             case OPEN_EXTERNAL -> 0xF583;
             case LOCATE -> 0xF55F;         // ic_fluent_my_location_24_regular
             case CLOCK -> 0xF2DE;          // ic_fluent_clock_24_regular
+            case COMPASS -> 0xF311;        // ic_fluent_compass_northwest_24_regular
+            case WEATHER_RAIN -> 0xF887;   // ic_fluent_weather_rain_24_regular
+            case WEATHER_STORM -> 0xF8A5;  // ic_fluent_weather_thunderstorm_24_regular
+            case WEATHER_PARTLY_CLOUDY -> 0xF881; // ic_fluent_weather_partly_cloudy_day_24_regular
+            case MOUNTAIN -> 0xF00E9;      // ic_fluent_mountain_trail_24_regular
+            case HEART -> 0xF47A;          // ic_fluent_heart_24_regular
+            case POTION -> 0xF1D8;         // ic_fluent_beaker_24_regular
+            case CALENDAR -> 0xF223;       // ic_fluent_calendar_day_24_regular
+            case FLAME -> 0xEF6A;          // ic_fluent_fire_24_regular
+            case WATER_DROP -> 0xE591;     // ic_fluent_drop_24_regular
+            case CROWN -> 0xF020F;         // ic_fluent_crown_24_regular
+            case TARGET -> 0xF782;         // ic_fluent_target_24_regular
+            case PIN -> 0xF602;            // ic_fluent_pin_24_regular
         };
     }
 
@@ -234,6 +247,19 @@ public final class RodelIcons {
             case OPEN_EXTERNAL -> 0xF58D;
             case LOCATE -> 0xF569;         // ic_fluent_my_location_24_filled
             case CLOCK -> 0xF2DE;          // ic_fluent_clock_24_filled
+            case COMPASS -> 0xF311;        // ic_fluent_compass_northwest_24_filled
+            case WEATHER_RAIN -> 0xF89F;   // ic_fluent_weather_rain_24_filled
+            case WEATHER_STORM -> 0xF8BD;  // ic_fluent_weather_thunderstorm_24_filled
+            case WEATHER_PARTLY_CLOUDY -> 0xF899; // ic_fluent_weather_partly_cloudy_day_24_filled
+            case MOUNTAIN -> 0xF00E8;      // ic_fluent_mountain_trail_24_filled
+            case HEART -> 0xF47E;          // ic_fluent_heart_24_filled
+            case POTION -> 0xF1D8;         // ic_fluent_beaker_24_filled
+            case CALENDAR -> 0xF223;       // ic_fluent_calendar_day_24_filled
+            case FLAME -> 0xEF6A;          // ic_fluent_fire_24_filled
+            case WATER_DROP -> 0xE59D;     // ic_fluent_drop_24_filled
+            case CROWN -> 0xF020F;         // ic_fluent_crown_24_filled
+            case TARGET -> 0xF79A;         // ic_fluent_target_24_filled
+            case PIN -> 0xF60C;            // ic_fluent_pin_24_filled
         };
     }
 
@@ -347,10 +373,21 @@ public final class RodelIcons {
                 seg(out, 12f, 12f, 12f, 7.2f, STROKE_HALF);
                 seg(out, 12f, 12f, 15.8f, 13.8f, STROKE_HALF);
             }
-            case DELETE, EDIT, COPY, REFRESH, SYNC, FOLDER, FOLDER_OPEN, VOLUME, VOLUME_MUTE,
-                MUSIC, KEYBOARD, DISPLAY, CHAT, SHIELD, SORT, FILTER, BACKUP, SAVE, WIFI,
-                LOCK, UNLOCK, STAR, PLUG, LINK, MORE, RESET, UNDO, SPARKLE, TROPHY, STATS,
-                GAMEPAD, EYE, EYE_OFF, WRENCH, FONT, FLASH, CLOUD, GRID, LIST, HOME,
+            case COMPASS, TARGET -> {
+                ring(out, 12f, 12f, 8.2f, 8.2f, STROKE_HALF);
+                path(out, 15.5f, 8.5f, 13.4f, 13.4f, 8.5f, 15.5f, 10.6f, 10.6f, 15.5f, 8.5f);
+            }
+            case MOUNTAIN -> {
+                path(out, 3.2f, 18.5f, 9.5f, 7.2f, 14.0f, 14.5f, 16.5f, 10.8f, 20.8f, 18.5f, 3.2f, 18.5f);
+            }
+            case HEART -> {
+                path(out, 12f, 19.2f, 4.6f, 12.2f, 4.6f, 8.2f, 8.2f, 5.4f, 12f, 8.6f, 15.8f, 5.4f, 19.4f, 8.2f, 19.4f, 12.2f, 12f, 19.2f);
+            }
+            case WEATHER_RAIN, WEATHER_STORM, WEATHER_PARTLY_CLOUDY, POTION, CALENDAR, FLAME,
+                WATER_DROP, CROWN, PIN, DELETE, EDIT, COPY, REFRESH, SYNC, FOLDER, FOLDER_OPEN,
+                VOLUME, VOLUME_MUTE, MUSIC, KEYBOARD, DISPLAY, CHAT, SHIELD, SORT, FILTER, BACKUP,
+                SAVE, WIFI, LOCK, UNLOCK, STAR, PLUG, LINK, MORE, RESET, UNDO, SPARKLE, TROPHY,
+                STATS, GAMEPAD, EYE, EYE_OFF, WRENCH, FONT, FLASH, CLOUD, GRID, LIST, HOME,
                 OPEN_EXTERNAL -> {
                 box(out, 4.5f, 4.5f, 15f, 15f);
                 disc(out, 12f, 12f, 1.8f);

@@ -137,8 +137,11 @@ public final class ToggleSwitch extends UiNode<ToggleSwitch> {
     public void tick(float deltaSeconds, boolean instant) {
         thumbProgress.setTarget(checked ? 1f : 0f);
         hoverAnim.setTarget(enabled && isHovered() ? 1f : 0f);
-        thumbProgress.advance(deltaSeconds, instant);
-        hoverAnim.advance(deltaSeconds, instant);
+        boolean changed = thumbProgress.advance(deltaSeconds, instant);
+        changed |= hoverAnim.advance(deltaSeconds, instant);
+        if (changed) {
+            markVisualDirty();
+        }
     }
 
     @Override

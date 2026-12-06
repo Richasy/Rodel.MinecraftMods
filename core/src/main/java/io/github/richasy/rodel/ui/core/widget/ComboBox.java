@@ -393,7 +393,9 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
     @Override
     public void tick(float deltaSeconds, boolean instant) {
         hoverAnim.setTarget(enabled && isHovered() ? 1f : 0f);
-        hoverAnim.advance(deltaSeconds, instant);
+        if (hoverAnim.advance(deltaSeconds, instant)) {
+            markVisualDirty();
+        }
     }
 
     @Override
@@ -625,7 +627,9 @@ public final class ComboBox<T> extends UiNode<ComboBox<T>> {
         @Override
         public void tick(float deltaSeconds, boolean instant) {
             rowHover.setTarget(item.enabled() && (isHovered() || isFocused()) ? 1f : 0f);
-            rowHover.advance(deltaSeconds, instant);
+            if (rowHover.advance(deltaSeconds, instant)) {
+                markVisualDirty();
+            }
         }
 
         @Override

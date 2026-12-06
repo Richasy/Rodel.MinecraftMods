@@ -6,6 +6,7 @@ import io.github.richasy.rodel.ui.core.scene.TextureHandle;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Concise declarative DSL entry point for composing Rodel UI node trees.
@@ -37,8 +38,24 @@ public final class Ui {
         return new SurfacePanel();
     }
 
+    public static LocalBlurPanel localBlurPanel() {
+        return new LocalBlurPanel();
+    }
+
     public static Label label(String text) {
         return new Label(text);
+    }
+
+    public static DynamicLabel dynamicLabel(Supplier<String> textSupplier) {
+        return new DynamicLabel(textSupplier);
+    }
+
+    public static DynamicLabel dynamicLabel(String initialText) {
+        return new DynamicLabel(initialText);
+    }
+
+    public static AnchorSlot anchorSlot(String anchorId) {
+        return new AnchorSlot(anchorId);
     }
 
     public static IconView icon(IconId icon) {

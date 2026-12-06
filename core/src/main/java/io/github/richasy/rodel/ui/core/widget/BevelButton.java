@@ -161,8 +161,11 @@ public final class BevelButton extends AbstractButtonNode<BevelButton> {
     public void tick(float deltaSeconds, boolean instant) {
         hoverAnim.setTarget(enabled && isHovered() ? 1f : 0f);
         pressAnim.setTarget(enabled && isPressed() ? 1f : 0f);
-        hoverAnim.advance(deltaSeconds, instant);
-        pressAnim.advance(deltaSeconds, instant);
+        boolean changed = hoverAnim.advance(deltaSeconds, instant);
+        changed |= pressAnim.advance(deltaSeconds, instant);
+        if (changed) {
+            markVisualDirty();
+        }
     }
 
     @Override

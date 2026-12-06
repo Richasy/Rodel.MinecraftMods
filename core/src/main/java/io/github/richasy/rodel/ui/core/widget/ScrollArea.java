@@ -280,7 +280,9 @@ public final class ScrollArea extends UiNode<ScrollArea> {
             targetScrollY = max;
         }
         thumbHoverAnim.setTarget((isHovered() || draggingThumb) ? 1f : 0f);
-        thumbHoverAnim.advance(deltaSeconds, instant);
+        if (thumbHoverAnim.advance(deltaSeconds, instant)) {
+            markVisualDirty();
+        }
 
         float disp = scrollY - targetScrollY;
         if (Math.abs(disp) > 0.001f || Math.abs(scrollVelocity) > 0.01f) {

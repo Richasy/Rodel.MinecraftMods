@@ -241,12 +241,16 @@ public final class KeybindRecorder extends UiNode<KeybindRecorder> {
 
     @Override
     public void tick(float deltaSeconds, boolean instant) {
+        float prevPulse = pulsePhase;
         hoverAnim.setTarget(enabled && isHovered() ? 1f : 0f);
-        hoverAnim.advance(deltaSeconds, instant);
+        boolean changed = hoverAnim.advance(deltaSeconds, instant);
         if (recording) {
             pulsePhase = instant ? 0.5f : (pulsePhase + Math.max(0f, deltaSeconds) * 4.5f) % (float) (Math.PI * 2.0);
         } else {
             pulsePhase = 0f;
+        }
+        if (changed || pulsePhase != prevPulse) {
+            markVisualDirty();
         }
     }
 

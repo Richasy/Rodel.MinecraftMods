@@ -55,6 +55,20 @@ public sealed interface DrawCommand {
         float blurRadius
     ) implements DrawCommand {}
 
+    record LocalBlur(
+        Rect bounds,
+        float featherPx,
+        float blurStrength,
+        int tintColor,
+        float maxTintOpacity,
+        boolean lightTheme
+    ) implements DrawCommand {}
+
+    record AnchorMarker(
+        String anchorId,
+        Rect bounds
+    ) implements DrawCommand {}
+
     record ShadeGradient(
         Rect bounds,
         int startColor,

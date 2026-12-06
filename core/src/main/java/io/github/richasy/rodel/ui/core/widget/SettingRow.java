@@ -193,7 +193,9 @@ public final class SettingRow extends UiNode<SettingRow> {
     @Override
     public void tick(float deltaSeconds, boolean instant) {
         hoverAnim.setTarget(pointerInside ? 1f : 0f);
-        hoverAnim.advance(deltaSeconds, instant);
+        if (hoverAnim.advance(deltaSeconds, instant)) {
+            markVisualDirty();
+        }
         super.tick(deltaSeconds, instant);
     }
 

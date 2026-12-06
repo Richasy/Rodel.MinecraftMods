@@ -282,7 +282,9 @@ public final class TabStrip<T> extends UiNode<TabStrip<T>> {
         @Override
         public void tick(float deltaSeconds, boolean instant) {
             hoverAnim.setTarget(tab().enabled() && isHovered() ? 1f : 0f);
-            hoverAnim.advance(deltaSeconds, instant);
+            if (hoverAnim.advance(deltaSeconds, instant)) {
+                markVisualDirty();
+            }
         }
 
         @Override

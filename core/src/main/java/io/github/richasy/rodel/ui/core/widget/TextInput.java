@@ -639,15 +639,20 @@ public final class TextInput extends UiNode<TextInput> {
 
     @Override
     public void tick(float deltaSeconds, boolean instant) {
+        boolean prevSolid = caretAlwaysSolid;
+        float prevBlink = caretBlinkTime;
         caretAlwaysSolid = instant;
         hoverAnim.setTarget(enabled && isHovered() ? 1f : 0f);
         focusAnim.setTarget(enabled && isFocused() ? 1f : 0f);
-        hoverAnim.advance(deltaSeconds, instant);
-        focusAnim.advance(deltaSeconds, instant);
+        boolean changed = hoverAnim.advance(deltaSeconds, instant);
+        changed |= focusAnim.advance(deltaSeconds, instant);
         if (isFocused() && enabled && !readOnly && !instant) {
             caretBlinkTime = (caretBlinkTime + Math.max(0f, deltaSeconds)) % CARET_BLINK_PERIOD;
         } else {
             caretBlinkTime = 0f;
+        }
+        if (changed || caretAlwaysSolid != prevSolid || caretBlinkTime != prevBlink) {
+            markVisualDirty();
         }
     }
 

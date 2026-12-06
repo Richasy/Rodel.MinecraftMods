@@ -23,11 +23,37 @@ import java.util.Optional;
 /**
  * RenderPearl Vulkan Dual-Kawase offscreen backdrop blur engine.
  * Captures the live 3D Panorama/world after {@code CubeMap.render} and before 2D GUI draws,
- * producing a silky frosted-glass backdrop texture sampled exclusively by Acrylic panels.
+ * lazily allocating and running only the blur pyramid tier requested on the current frame:
+ * <ul>
+ *   <li>{@code NONE}: 0 passes, 0 allocations</li>
+ *   <li>{@code HUD_LOCAL}: 2 downsample passes ({@code halfA} ~4px + {@code quarterA} ~12px)</li>
+ *   <li>{@code ACRYLIC}: 5 Dual-Kawase passes (+ {@code eighth}, {@code quarterB}, {@code halfB} ~30px)</li>
+ *   <li>{@code PROGRESSIVE}: 5 Dual-Kawase passes + full-resolution progressive veil composite</li>
+ * </ul>
  */
 public final class AcrylicBlurEngine {
-    private static volatile boolean requestedThisFrame;
-    private static volatile boolean progressiveRequested;
+    private enum Tier {
+        NONE(0),
+        HUD_LOCAL(1),
+        ACRYLIC(2),
+        PROGRESSIVE(3);
+
+        final int level;
+
+        Tier(int level) {
+            this.level = level;
+        }
+
+        boolean atLeast(Tier other) {
+            return this.level >= other.level;
+        }
+
+        static Tier max(Tier a, Tier b) {
+            return a.level >= b.level ? a : b;
+        }
+    }
+
+    private static volatile Tier frameRequestedTier = Tier.NONE;
     private static float reqStyleMode = 1f;
     private static float reqCurtainProgress = 1f;
     private static boolean reqLightTheme;
@@ -51,10 +77,13 @@ public final class AcrylicBlurEngine {
     private static GpuTextureView progressiveView;
 
     /**
-     * Targets retired on resize are kept alive through the active frame so any already-queued
-     * {@link AcrylicRenderState} or {@link ProgressiveVeilRenderState} draws remain valid,
-     * then deterministically closed at the start of the next frame (and unconditionally on shutdown).
+     * Two-stage deferred retirement keeps targets retired during the active frame's extraction
+     * alive through that frame's {@code GuiRenderer.draw()}, then deterministically closes every
+     * {@link GpuTextureView} before its backing {@link GpuTexture} at the start of the next frame
+     * (and unconditionally on shutdown).
      */
+    private static final List<GpuTextureView> pendingRetireViews = new ArrayList<>();
+    private static final List<GpuTexture> pendingRetireTextures = new ArrayList<>();
     private static final List<GpuTextureView> retiredViews = new ArrayList<>();
     private static final List<GpuTexture> retiredTextures = new ArrayList<>();
 
@@ -72,7 +101,7 @@ public final class AcrylicBlurEngine {
 
     public static void markRequestedThisFrame() {
         ensureRegistered();
-        requestedThisFrame = true;
+        frameRequestedTier = Tier.max(frameRequestedTier, Tier.ACRYLIC);
     }
 
     public static void requestProgressiveVeil(
@@ -88,8 +117,57 @@ public final class AcrylicBlurEngine {
         reqLightTheme = lightTheme;
         reqTime = timeSeconds;
         reqTintArgb = tintArgb;
-        progressiveRequested = true;
-        requestedThisFrame = true;
+        frameRequestedTier = Tier.PROGRESSIVE;
+    }
+
+    /**
+     * Two-phase resource reservation invoked during HUD extraction before
+     * {@link HudLocalBlurRenderState} binds {@link #blurLevel1View()} and {@link #blurLevel2View()}.
+     * Synchronously ensures at least Tier {@code HUD_LOCAL} targets exist for the current main
+     * framebuffer dimensions without disturbing active same-frame views.
+     */
+    public static boolean prepareHudLocalBlurTargets() {
+        ensureRegistered();
+        if (!RodelPipelines.hudLocalBlurAvailable()) {
+            return false;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.gameRenderer == null) {
+            return false;
+        }
+        // Use the current frame's WindowRenderState physical dimensions because GameRenderer.render()
+        // resizes mainRenderTarget to match WindowRenderState AFTER GUI/HUD extraction runs.
+        var ws = mc.gameRenderer.gameRenderState().windowRenderState;
+        int w = ws != null ? ws.width : 0;
+        int h = ws != null ? ws.height : 0;
+        if (w < 8 || h < 8) {
+            var mainTarget = mc.gameRenderer.mainRenderTarget();
+            GpuTexture srcTex = mainTarget != null ? mainTarget.getColorTexture() : null;
+            if (srcTex == null || srcTex.isClosed()) {
+                return false;
+            }
+            w = srcTex.getWidth(0);
+            h = srcTex.getHeight(0);
+        }
+        if (w < 8 || h < 8) {
+            return false;
+        }
+
+        ensureTargetsForTier(w, h, Tier.HUD_LOCAL);
+        boolean ready = halfViewA != null && !halfViewA.isClosed()
+            && quarterViewA != null && !quarterViewA.isClosed();
+        if (ready) {
+            frameRequestedTier = Tier.max(frameRequestedTier, Tier.HUD_LOCAL);
+        }
+        return ready;
+    }
+
+    public static GpuTextureView blurLevel1View() {
+        return (halfViewA != null && !halfViewA.isClosed()) ? halfViewA : null;
+    }
+
+    public static GpuTextureView blurLevel2View() {
+        return (quarterViewA != null && !quarterViewA.isClosed()) ? quarterViewA : null;
     }
 
     public static GpuTextureView blurredBackdropView() {
@@ -110,20 +188,22 @@ public final class AcrylicBlurEngine {
 
     /**
      * Executed from {@code GuiRendererMixin} immediately after Panorama/StylizedBackdrop rendering
-     * and before 2D GUI draws. Builds a 4-level Dual-Kawase blur pyramid (0px -> 4px -> 12px -> 30px)
-     * and optionally composites the progressive variable-radius side blur veil at full resolution.
+     * and before 2D GUI draws. Runs only the Dual-Kawase passes required by the highest tier
+     * requested on this frame (2 passes for {@code HUD_LOCAL}, 5 for {@code ACRYLIC}, and
+     * 5 + progressive composite for {@code PROGRESSIVE}).
      */
     public static void captureAndBlurBackdrop() {
-        // Drain targets retired during a previous frame's resize before evaluating this frame's work.
-        drainRetiredTargets();
-        if (!requestedThisFrame) {
+        // Close targets retired in earlier frames and promote current-frame retirements to next frame.
+        advanceRetiredTargets();
+
+        Tier requested = frameRequestedTier;
+        frameRequestedTier = Tier.NONE;
+        if (requested == Tier.NONE) {
             return;
         }
-        boolean runProgressive = progressiveRequested;
-        requestedThisFrame = false;
-        progressiveRequested = false;
 
-        if (!RodelPipelines.blurAvailable()) {
+        Tier runTier = resolveAvailableTier(requested);
+        if (runTier == Tier.NONE) {
             return;
         }
 
@@ -143,8 +223,8 @@ public final class AcrylicBlurEngine {
             return;
         }
 
-        ensureTargets(w, h);
-        if (halfViewB == null || quarterViewA == null || halfViewA == null || eighthView == null || quarterViewB == null) {
+        ensureTargetsForTier(w, h, runTier);
+        if (halfViewA == null || halfViewA.isClosed() || quarterViewA == null || quarterViewA.isClosed()) {
             return;
         }
 
@@ -164,21 +244,53 @@ public final class AcrylicBlurEngine {
         int ew = Math.max(2, w / 8);
         int eh = Math.max(2, h / 8);
 
-        // Level 1 (~4px): Downsample Full -> 1/2
+        // Tier 1 (HUD_LOCAL): Level 1 (~4px) Full -> 1/2, Level 2 (~12px) 1/2 -> 1/4.
         runKawasePass(encoder, kawase, srcView, linear, halfViewA, w, h, 1.4f, 0f);
-        // Level 2 (~12px): Downsample 1/2 -> 1/4
         runKawasePass(encoder, kawase, halfViewA, linear, quarterViewA, hw, hh, 2.0f, 0f);
-        // Level 3 (~30px deep frost): Downsample 1/4 -> 1/8, then smooth tent upsample 1/8 -> 1/4 -> 1/2
-        runKawasePass(encoder, kawase, quarterViewA, linear, eighthView, qw, qh, 2.25f, 0f);
-        runKawasePass(encoder, kawase, eighthView, linear, quarterViewB, ew, eh, 2.0f, 1f);
-        runKawasePass(encoder, kawase, quarterViewB, linear, halfViewB, qw, qh, 1.8f, 1f);
 
-        if (runProgressive && progressiveView != null && RodelPipelines.progressiveBlurAvailable()) {
-            CompiledRenderPipeline progPipe = RenderSystem.getCompiledPipelineNullable(RodelPipelines.PROGRESSIVE_BLUR);
-            if (progPipe != null) {
-                runProgressivePass(encoder, progPipe, srcView, halfViewA, quarterViewA, halfViewB, linear, progressiveView);
+        if (runTier.atLeast(Tier.ACRYLIC)
+            && eighthView != null && !eighthView.isClosed()
+            && quarterViewB != null && !quarterViewB.isClosed()
+            && halfViewB != null && !halfViewB.isClosed()
+        ) {
+            // Tier 2 (ACRYLIC): Level 3 (~30px deep frost) 1/4 -> 1/8 -> 1/4 -> 1/2.
+            runKawasePass(encoder, kawase, quarterViewA, linear, eighthView, qw, qh, 2.25f, 0f);
+            runKawasePass(encoder, kawase, eighthView, linear, quarterViewB, ew, eh, 2.0f, 1f);
+            runKawasePass(encoder, kawase, quarterViewB, linear, halfViewB, qw, qh, 1.8f, 1f);
+
+            if (runTier == Tier.PROGRESSIVE
+                && progressiveView != null && !progressiveView.isClosed()
+                && RodelPipelines.progressiveBlurAvailable()
+            ) {
+                // Tier 3 (PROGRESSIVE): Full-resolution 4-level variable-radius veil.
+                CompiledRenderPipeline progPipe = RenderSystem.getCompiledPipelineNullable(RodelPipelines.PROGRESSIVE_BLUR);
+                if (progPipe != null) {
+                    runProgressivePass(encoder, progPipe, srcView, halfViewA, quarterViewA, halfViewB, linear, progressiveView);
+                }
             }
         }
+    }
+
+    private static Tier resolveAvailableTier(Tier requested) {
+        if (requested == Tier.PROGRESSIVE) {
+            if (RodelPipelines.progressiveBlurAvailable()) {
+                return Tier.PROGRESSIVE;
+            }
+            if (RodelPipelines.blurAvailable()) {
+                return Tier.ACRYLIC;
+            }
+            return RodelPipelines.hudLocalBlurAvailable() ? Tier.HUD_LOCAL : Tier.NONE;
+        }
+        if (requested == Tier.ACRYLIC) {
+            if (RodelPipelines.blurAvailable()) {
+                return Tier.ACRYLIC;
+            }
+            return RodelPipelines.hudLocalBlurAvailable() ? Tier.HUD_LOCAL : Tier.NONE;
+        }
+        if (requested == Tier.HUD_LOCAL) {
+            return RodelPipelines.hudLocalBlurAvailable() ? Tier.HUD_LOCAL : Tier.NONE;
+        }
+        return Tier.NONE;
     }
 
     private static void runProgressivePass(
@@ -251,15 +363,20 @@ public final class AcrylicBlurEngine {
         }
     }
 
-    private static void ensureTargets(int w, int h) {
-        if (w == cachedWidth && h == cachedHeight && halfViewB != null && !halfViewB.isClosed()) {
+    private static void ensureTargetsForTier(int w, int h, Tier requiredTier) {
+        if (requiredTier == Tier.NONE) {
             return;
         }
-        retireActiveTargets();
         GpuDevice device = RenderSystem.tryGetDevice();
         if (device == null) {
             return;
         }
+        if (w != cachedWidth || h != cachedHeight) {
+            retireActiveTargets();
+            cachedWidth = w;
+            cachedHeight = h;
+        }
+
         int hw = Math.max(2, w / 2);
         int hh = Math.max(2, h / 2);
         int qw = Math.max(2, w / 4);
@@ -268,21 +385,81 @@ public final class AcrylicBlurEngine {
         int eh = Math.max(2, h / 8);
         int usage = GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING;
 
-        halfTexA = device.createTexture("rodel_blur_half_a", usage, GpuFormat.RGBA8_UNORM, hw, hh, 1, 1);
-        halfViewA = device.createTextureView(halfTexA);
-        quarterTexA = device.createTexture("rodel_blur_quarter_a", usage, GpuFormat.RGBA8_UNORM, qw, qh, 1, 1);
-        quarterViewA = device.createTextureView(quarterTexA);
-        eighthTex = device.createTexture("rodel_blur_eighth", usage, GpuFormat.RGBA8_UNORM, ew, eh, 1, 1);
-        eighthView = device.createTextureView(eighthTex);
-        quarterTexB = device.createTexture("rodel_blur_quarter_b", usage, GpuFormat.RGBA8_UNORM, qw, qh, 1, 1);
-        quarterViewB = device.createTextureView(quarterTexB);
-        halfTexB = device.createTexture("rodel_blur_half_b", usage, GpuFormat.RGBA8_UNORM, hw, hh, 1, 1);
-        halfViewB = device.createTextureView(halfTexB);
-        progressiveTex = device.createTexture("rodel_progressive_veil", usage, GpuFormat.RGBA8_UNORM, w, h, 1, 1);
-        progressiveView = device.createTextureView(progressiveTex);
+        // Tier 1 (HUD_LOCAL): allocate halfA + quarterA only when missing or closed.
+        if (isInvalid(halfTexA, halfViewA)) {
+            retire(halfViewA, halfTexA);
+            halfViewA = null;
+            halfTexA = null;
+            TargetPair pair = createTarget(device, "rodel_blur_half_a", usage, hw, hh);
+            halfTexA = pair.texture;
+            halfViewA = pair.view;
+        }
+        if (isInvalid(quarterTexA, quarterViewA)) {
+            retire(quarterViewA, quarterTexA);
+            quarterViewA = null;
+            quarterTexA = null;
+            TargetPair pair = createTarget(device, "rodel_blur_quarter_a", usage, qw, qh);
+            quarterTexA = pair.texture;
+            quarterViewA = pair.view;
+        }
 
-        cachedWidth = w;
-        cachedHeight = h;
+        // Tier 2 (ACRYLIC): lazily add eighth + quarterB + halfB while preserving halfA/quarterA.
+        if (requiredTier.atLeast(Tier.ACRYLIC)) {
+            if (isInvalid(eighthTex, eighthView)) {
+                retire(eighthView, eighthTex);
+                eighthView = null;
+                eighthTex = null;
+                TargetPair pair = createTarget(device, "rodel_blur_eighth", usage, ew, eh);
+                eighthTex = pair.texture;
+                eighthView = pair.view;
+            }
+            if (isInvalid(quarterTexB, quarterViewB)) {
+                retire(quarterViewB, quarterTexB);
+                quarterViewB = null;
+                quarterTexB = null;
+                TargetPair pair = createTarget(device, "rodel_blur_quarter_b", usage, qw, qh);
+                quarterTexB = pair.texture;
+                quarterViewB = pair.view;
+            }
+            if (isInvalid(halfTexB, halfViewB)) {
+                retire(halfViewB, halfTexB);
+                halfViewB = null;
+                halfTexB = null;
+                TargetPair pair = createTarget(device, "rodel_blur_half_b", usage, hw, hh);
+                halfTexB = pair.texture;
+                halfViewB = pair.view;
+            }
+        }
+
+        // Tier 3 (PROGRESSIVE): lazily add full-resolution progressive veil target.
+        if (requiredTier.atLeast(Tier.PROGRESSIVE) && isInvalid(progressiveTex, progressiveView)) {
+            retire(progressiveView, progressiveTex);
+            progressiveView = null;
+            progressiveTex = null;
+            TargetPair pair = createTarget(device, "rodel_progressive_veil", usage, w, h);
+            progressiveTex = pair.texture;
+            progressiveView = pair.view;
+        }
+    }
+
+    private record TargetPair(GpuTexture texture, GpuTextureView view) {}
+
+    private static TargetPair createTarget(GpuDevice device, String label, int usage, int w, int h) {
+        GpuTexture tex = null;
+        GpuTextureView view = null;
+        try {
+            tex = device.createTexture(label, usage, GpuFormat.RGBA8_UNORM, w, h, 1, 1);
+            view = device.createTextureView(tex);
+            return new TargetPair(tex, view);
+        } catch (Throwable t) {
+            closeQuietly(view);
+            closeQuietly(tex);
+            throw t;
+        }
+    }
+
+    private static boolean isInvalid(GpuTexture tex, GpuTextureView view) {
+        return tex == null || view == null || tex.isClosed() || view.isClosed();
     }
 
     private static void retireActiveTargets() {
@@ -310,29 +487,42 @@ public final class AcrylicBlurEngine {
 
     private static void retire(GpuTextureView view, GpuTexture tex) {
         if (view != null) {
-            retiredViews.add(view);
+            pendingRetireViews.add(view);
         }
         if (tex != null) {
-            retiredTextures.add(tex);
+            pendingRetireTextures.add(tex);
         }
     }
 
-    private static void drainRetiredTargets() {
-        if (retiredViews.isEmpty() && retiredTextures.isEmpty()) {
-            return;
+    private static void advanceRetiredTargets() {
+        closeAndClearViews(retiredViews);
+        closeAndClearTextures(retiredTextures);
+        if (!pendingRetireViews.isEmpty()) {
+            retiredViews.addAll(pendingRetireViews);
+            pendingRetireViews.clear();
         }
-        for (GpuTextureView view : retiredViews) {
+        if (!pendingRetireTextures.isEmpty()) {
+            retiredTextures.addAll(pendingRetireTextures);
+            pendingRetireTextures.clear();
+        }
+    }
+
+    private static void closeAndClearViews(List<GpuTextureView> views) {
+        for (GpuTextureView view : views) {
             if (!view.isClosed()) {
                 closeQuietly(view);
             }
         }
-        retiredViews.clear();
-        for (GpuTexture tex : retiredTextures) {
+        views.clear();
+    }
+
+    private static void closeAndClearTextures(List<GpuTexture> textures) {
+        for (GpuTexture tex : textures) {
             if (!tex.isClosed()) {
                 closeQuietly(tex);
             }
         }
-        retiredTextures.clear();
+        textures.clear();
     }
 
     public static void close() {
@@ -340,8 +530,13 @@ public final class AcrylicBlurEngine {
     }
 
     public static void releaseTargets() {
+        frameRequestedTier = Tier.NONE;
         retireActiveTargets();
-        drainRetiredTargets();
+        // Close all views (retired + pending) before any backing texture is closed.
+        closeAndClearViews(retiredViews);
+        closeAndClearViews(pendingRetireViews);
+        closeAndClearTextures(retiredTextures);
+        closeAndClearTextures(pendingRetireTextures);
     }
 
     private static void closeQuietly(AutoCloseable c) {

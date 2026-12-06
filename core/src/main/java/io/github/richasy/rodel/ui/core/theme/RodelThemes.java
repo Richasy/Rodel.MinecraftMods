@@ -91,6 +91,36 @@ public final class RodelThemes {
             0xB806090D, 0x38FFFFFF, // pressed bevelHi/Lo
             0x88FFFFFF, 0xCCFFFFFF, // glint/Hover
             0x260A121C              // shadow
+        ),
+        new HudPalette(
+            0xFFF4F7FC, // blurTint (neutral-cool porcelain, zero yellow/cream)
+            0.58f,      // blurMaxTintOpacity (translucent frosted porcelain, never heavy white fog)
+            0x78EDF2F8, // slotFill
+            0x888A99AD, // slotBorder (cool silver-slate)
+            0x2822303F, // slotActiveFill
+            0xFF22303F, // slotActiveBorder (deep architectural obsidian slate)
+            0xC8FFFFFF, // slotActiveHighlight
+            0x66141D28, // slotActiveShadow
+            0xD8FFFFFF, // slotActiveGlint
+            0x99DCE4EE, // barTrack
+            0x8C8A99AD, // barBorder
+            0xFF4B8A56, // xpFill (restrained architectural sage-forest)
+            0xFFB8832E, // jumpFill
+            0xFF22303F, // locatorFill
+            0xFFC93232, // vitalHeart
+            0xFFC99212, // vitalAbsorption
+            0xFF5E8A26, // vitalPoison
+            0xFF3E333B, // vitalWither
+            0xFF1D7FB8, // vitalFrozen
+            0xFF5D6C7D, // vitalArmor
+            0xFFB56022, // vitalFood
+            0xFF6B8432, // vitalHunger
+            0xFF1D74B5, // vitalAir
+            0xFFB84D32, // vitalMount
+            0x55FFFFFF, // textShadow
+            0xE8141B22, // crosshairColor
+            0x88CFD8E4, // cooldownTrack
+            0xFF22303F  // cooldownFill
         )
     );
 
@@ -179,6 +209,36 @@ public final class RodelThemes {
             0x78554E45, 0xB8FFFFFF, // pressed bevelHi/Lo
             0xFFFFFFFF, 0xFFFFFFFF, // glint/Hover
             0x4E000000              // shadow
+        ),
+        new HudPalette(
+            0xFF0A1118, // blurTint (deep smoked slate)
+            0.44f,      // blurMaxTintOpacity (restrained atmospheric glass)
+            0x660E161E, // slotFill
+            0x42D8DFEA, // slotBorder
+            0x30E6E0D4, // slotActiveFill
+            0xFFE6E0D4, // slotActiveBorder (warm alabaster ivory)
+            0xDCE6E0D4, // slotActiveHighlight (warm alabaster ivory)
+            0xB8050A0F, // slotActiveShadow
+            0xD8FAF7F0, // slotActiveGlint
+            0x800B131A, // barTrack
+            0x45D6E0E8, // barBorder
+            0xFF9AC98C, // xpFill (restrained architectural sage)
+            0xFFD9C08C, // jumpFill
+            0xFFE6E0D4, // locatorFill
+            0xFFE05252, // vitalHeart
+            0xFFEBC24E, // vitalAbsorption
+            0xFF8FB848, // vitalPoison
+            0xFF5C4B51, // vitalWither
+            0xFF6EC8F5, // vitalFrozen
+            0xFFC4CED8, // vitalArmor
+            0xFFD4894A, // vitalFood
+            0xFF96B056, // vitalHunger
+            0xFF69B7E8, // vitalAir
+            0xFFD97254, // vitalMount
+            0xB004080E, // textShadow
+            0xE8F4F2EC, // crosshairColor
+            0x700A1118, // cooldownTrack
+            0xFFE6E0D4  // cooldownFill
         )
     );
 
@@ -243,6 +303,36 @@ public final class RodelThemes {
             0xFFFFFF00, 0xFFFFFF00, 0xFFFFF37A, 0xFFFFF37A, 0xFF000000, 0xFF000000,
             0xFF000000, 0xFF000000, 0xFF000000, 0xFFFFFFFF, 0xFFFFFF00,
             0, 0, 0, 0, 0, 0, 0, 0, 0
+        ),
+        new HudPalette(
+            0xFF000000, // blurTint (pure black)
+            1.0f,       // blurMaxTintOpacity
+            0xFF000000, // slotFill
+            0xFFFFFFFF, // slotBorder
+            0xFF202020, // slotActiveFill
+            0xFFFFFF00, // slotActiveBorder
+            0x00000000, // slotActiveHighlight (zero bevel clutter)
+            0x00000000, // slotActiveShadow (zero bevel clutter)
+            0x00000000, // slotActiveGlint (zero glint clutter)
+            0xFF000000, // barTrack
+            0xFFFFFFFF, // barBorder
+            0xFF00FF66, // xpFill
+            0xFFFFFF00, // jumpFill
+            0xFFFFFF00, // locatorFill
+            0xFFFF4444, // vitalHeart
+            0xFFFFFF00, // vitalAbsorption
+            0xFF88FF00, // vitalPoison
+            0xFFCCCCCC, // vitalWither
+            0xFF00FFFF, // vitalFrozen
+            0xFFFFFFFF, // vitalArmor
+            0xFFFFAA00, // vitalFood
+            0xFFAAFF00, // vitalHunger
+            0xFF00FFFF, // vitalAir
+            0xFFFF7744, // vitalMount
+            0xFF000000, // textShadow
+            0xFFFFFF00, // crosshairColor
+            0xFF000000, // cooldownTrack
+            0xFFFFFF00  // cooldownFill
         )
     );
 

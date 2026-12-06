@@ -187,8 +187,11 @@ public final class Checkbox extends UiNode<Checkbox> {
     public void tick(float deltaSeconds, boolean instant) {
         hoverAnim.setTarget(enabled && isHovered() ? 1f : 0f);
         fillAnim.setTarget(checked || indeterminate ? 1f : 0f);
-        hoverAnim.advance(deltaSeconds, instant);
-        fillAnim.advance(deltaSeconds, instant);
+        boolean changed = hoverAnim.advance(deltaSeconds, instant);
+        changed |= fillAnim.advance(deltaSeconds, instant);
+        if (changed) {
+            markVisualDirty();
+        }
     }
 
     @Override

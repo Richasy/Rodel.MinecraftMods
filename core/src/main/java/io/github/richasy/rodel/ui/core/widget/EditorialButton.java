@@ -139,6 +139,8 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
     public void tick(float deltaSeconds, boolean instant) {
         boolean activeHover = enabled && (isHovered() || isFocused());
         boolean activePressed = enabled && isPressed();
+        float prevSheen = sheenProgress;
+        float prevBloom = pressBloom;
         if (!enabled) {
             sheenProgress = 1f;
             pressBloom = 0f;
@@ -169,9 +171,12 @@ public final class EditorialButton extends AbstractButtonNode<EditorialButton> {
         hoverAnim.setTarget(activeHover ? 1f : 0f);
         selectAnim.setTarget(selected ? 1f : 0f);
         pressAnim.setTarget(activePressed ? 1f : 0f);
-        hoverAnim.advance(deltaSeconds, instant);
-        selectAnim.advance(deltaSeconds, instant);
-        pressAnim.advance(deltaSeconds, instant);
+        boolean changed = hoverAnim.advance(deltaSeconds, instant);
+        changed |= selectAnim.advance(deltaSeconds, instant);
+        changed |= pressAnim.advance(deltaSeconds, instant);
+        if (changed || sheenProgress != prevSheen || pressBloom != prevBloom) {
+            markVisualDirty();
+        }
     }
 
     @Override

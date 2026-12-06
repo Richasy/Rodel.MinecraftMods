@@ -5,14 +5,29 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.minecraft.UserApiService;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.richasy.rodel.ui.core.input.TooltipRequest;
+import io.github.richasy.rodel.ui.core.input.UiContext;
+import io.github.richasy.rodel.ui.core.layout.FlexAlign;
+import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
+import io.github.richasy.rodel.ui.core.scene.BevelStyle;
+import io.github.richasy.rodel.ui.core.scene.DrawCommand;
+import io.github.richasy.rodel.ui.core.scene.FontRole;
+import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
+import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
+import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.core.widget.AnchorSlot;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
+import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.DynamicLabel;
 import io.github.richasy.rodel.ui.core.widget.Label;
+import io.github.richasy.rodel.ui.core.widget.LocalBlurPanel;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.SettingRow;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
+import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.mc.adapter.RodelAbuseReportScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelAccessibilityOnboardingScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelAdvancementsScreen;
@@ -56,6 +71,8 @@ import io.github.richasy.rodel.ui.mc.adapter.RodelWaitingForResponseScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelWidgetGalleryScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelWinScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelWorldOptionsScreen;
+import io.github.richasy.rodel.ui.mc.api.PublishedHudFrame;
+import io.github.richasy.rodel.ui.mc.api.RodelHudHost;
 import io.github.richasy.rodel.ui.mc.api.RodelScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
@@ -77,6 +94,8 @@ import io.github.richasy.rodel.ui.screens.worlds.CreateWorldSection;
 import io.github.richasy.rodel.ui.screens.worlds.WorldFilterMode;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
@@ -182,6 +201,7 @@ import net.minecraft.server.level.progress.LevelLoadListener;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.CommonLinks;
 import net.minecraft.util.worldupdate.UpgradeProgress;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -608,6 +628,10 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             context.waitForScreen(RodelTitleScreen.class);
             context.waitTicks(6);
             LOGGER.info("Focused Batch 4 Recovery, Onboarding, Credits & Abuse Reporting Vulkan 1.4 verification passed!");
+            return;
+        }
+        if ("hud_foundation".equals(focus)) {
+            verifyHudFoundationSmoke(context, scaleX, scaleY, expectedBackend);
             return;
         }
 
@@ -3661,5 +3685,409 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             return s;
         }
         throw new AssertionError("Expected RodelWidgetGalleryScreen to be active");
+    }
+
+    /**
+     * Batch 1 Foundation Smoke Test verifying GUI-grade HUD authoring via {@link RodelHudHost}:
+     * - Two-phase target reservation on Frame 0 and window/GUI-scale resize
+     * - Real-time Tier 1 Dual-Kawase localized feathered blur (HUD_LOCAL_BLUR)
+     * - Premultiplied offscreen foreground caching (SURFACE_SDF bevel + top-left glint, SHADOW_SDF,
+     *   MiSans DynamicLabel, Fluent icons, nested scissor) with 0 Taffy layout recomputes across dynamic updates
+     * - Atomic PublishedHudFrame anchor synchronization with native 3D ItemStack rendering
+     * - Dark, Light (zero yellow grass stain), High-Contrast parity & 0 Vulkan validation leaks.
+     */
+    private static void verifyHudFoundationSmoke(
+        ClientGameTestContext context,
+        double scaleX,
+        double scaleY,
+        String backendTag
+    ) {
+        RodelHudHost host = new RodelHudHost("foundation_smoke");
+        java.util.concurrent.atomic.AtomicBoolean active = new java.util.concurrent.atomic.AtomicBoolean(false);
+        java.util.concurrent.atomic.AtomicReference<String> coordsText =
+            new java.util.concurrent.atomic.AtomicReference<>("X 1783  Y 152  Z -624");
+        java.util.concurrent.atomic.AtomicReference<String> clockText =
+            new java.util.concurrent.atomic.AtomicReference<>("09:30");
+
+        Box root = Ui.box().fillSize();
+
+        // Top-left localized feathered blur telemetry preview
+        LocalBlurPanel topLeft = Ui.localBlurPanel()
+            .feather(20f)
+            .blurStrength(1.0f)
+            .absolute()
+            .left(28f)
+            .top(24f)
+            .padding(12f, 8f, 14f, 8f)
+            .gap(5f);
+        DynamicLabel coordsLabel = Ui.dynamicLabel(coordsText::get)
+            .sampleText("X -9999  Y 256  Z -9999")
+            .fontRole(FontRole.UI_SEMIBOLD)
+            .fontSize(14f)
+            .textShadow(true);
+        DynamicLabel biomeLabel = Ui.dynamicLabel("积雪山坡")
+            .fontRole(FontRole.UI_REGULAR)
+            .fontSize(12.5f)
+            .color(t -> t.muted())
+            .textShadow(true);
+        topLeft.add(
+                Ui.row().alignItems(FlexAlign.CENTER).gap(8f)
+                    .add(Ui.icon(IconId.COMPASS).iconSize(15f))
+                    .add(coordsLabel)
+            )
+            .add(Ui.divider())
+            .add(
+                Ui.row().alignItems(FlexAlign.CENTER).gap(8f)
+                    .add(Ui.icon(IconId.MOUNTAIN).iconSize(14f).color(t -> t.muted()))
+                    .add(biomeLabel)
+            );
+
+        // Top-right localized feathered blur clock & weather preview
+        LocalBlurPanel topRight = Ui.localBlurPanel()
+            .feather(20f)
+            .blurStrength(1.0f)
+            .absolute()
+            .right(28f)
+            .top(24f)
+            .padding(14f, 8f, 12f, 8f)
+            .gap(4f)
+            .alignItems(FlexAlign.END);
+        DynamicLabel clockLabel = Ui.dynamicLabel(clockText::get)
+            .sampleText("23:59")
+            .fontRole(FontRole.UI_SEMIBOLD)
+            .fontSize(15f)
+            .textShadow(true);
+        topRight.add(
+                Ui.row().alignItems(FlexAlign.CENTER).gap(8f)
+                    .add(Ui.icon(IconId.THEME_LIGHT).iconSize(15f))
+                    .add(clockLabel)
+            )
+            .add(
+                Ui.dynamicLabel("晴天 · 第 1 天")
+                    .fontRole(FontRole.UI_REGULAR)
+                    .fontSize(12f)
+                    .color(t -> t.muted())
+                    .textShadow(true)
+            );
+
+        // Bottom-center GUI-grade hotbar micro-strip with menu-grade active bevel + glint + shadow + 3D item anchors
+        LocalBlurPanel bottomStrip = Ui.localBlurPanel()
+            .feather(22f)
+            .blurStrength(1.0f)
+            .row()
+            .alignItems(FlexAlign.CENTER)
+            .justifyContent(Justify.CENTER)
+            .gap(4f)
+            .padding(10f, 8f, 10f, 8f);
+
+        bottomStrip
+            .add(createFoundationSlot("foundation_sword", true))
+            .add(createFoundationSlot("foundation_pick", false))
+            .add(createFoundationSlot("foundation_torch", false));
+        Box bottomWrap = Ui.box()
+            .absolute()
+            .left(0f)
+            .right(0f)
+            .bottom(86f)
+            .alignItems(FlexAlign.CENTER)
+            .add(bottomStrip);
+
+        root.add(topLeft).add(topRight).add(bottomWrap);
+        host.setRoot(root);
+
+        ItemStack[] stacks = new ItemStack[3];
+        java.util.concurrent.atomic.AtomicReference<PublishedHudFrame> frameRef =
+            new java.util.concurrent.atomic.AtomicReference<>(PublishedHudFrame.EMPTY);
+
+        // Layer 1 (Real-Time Localized Progressive Blur) runs BEFORE MISC_OVERLAYS so vanilla corner
+        // vignette applies uniformly over both the 3D world and localized HUD blur pads (zero halo).
+        Identifier smokeBackdropId = Identifier.fromNamespaceAndPath("rodel_ui_test", "hud_foundation_backdrop");
+        HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, smokeBackdropId, (graphics, deltaTracker) -> {
+            if (!active.get()) {
+                frameRef.set(PublishedHudFrame.EMPTY);
+                return;
+            }
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.level == null || mc.gui.screen() != null) {
+                frameRef.set(PublishedHudFrame.EMPTY);
+                return;
+            }
+            frameRef.set(host.prepareAndEmitBackdropBlur(mc, graphics));
+        });
+
+        // Layer 2A (Cached Foreground) + Layer 3 (Native 3D Items) run at normal HUD strata.
+        Identifier smokeFgId = Identifier.fromNamespaceAndPath("rodel_ui_test", "hud_foundation_foreground");
+        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, smokeFgId, (graphics, deltaTracker) -> {
+            if (!active.get()) {
+                return;
+            }
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.level == null || mc.gui.screen() != null) {
+                return;
+            }
+            if (stacks[0] == null) {
+                stacks[0] = new ItemStack(Items.DIAMOND_SWORD);
+                stacks[1] = new ItemStack(Items.DIAMOND_PICKAXE);
+                stacks[2] = new ItemStack(Items.TORCH, 64);
+            }
+            PublishedHudFrame frame = frameRef.get();
+            host.emitForeground(graphics, frame, 1f);
+            graphics.nextStratum();
+            drawAnchoredTestItem(graphics, frame.anchor("foundation_sword"), stacks[0]);
+            drawAnchoredTestItem(graphics, frame.anchor("foundation_pick"), stacks[1]);
+            drawAnchoredTestItem(graphics, frame.anchor("foundation_torch"), stacks[2]);
+        });
+
+        // Enter a real live 3D Minecraft world via TitleScreen -> SelectWorld -> CreateWorld!
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            RodelUiConfig.get().setStylizedBackdrop(true);
+            requireScreen(context).setThemeMode(ThemeMode.DARK, true);
+            requireScreen(context).setLayoutVariant(TitleLayoutVariant.SIDEBAR, true);
+        });
+        waitUntilSettled(context);
+        Rect spBounds = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("singleplayer").bounds());
+        context.getInput().setCursorPos(
+            (spBounds.x() + spBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (spBounds.y() + spBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelSelectWorldScreen.class);
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelSelectWorldScreen s && !s.state().loading().get());
+        waitRodelScreenSettled(context, RodelSelectWorldScreen.class);
+        double curScaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
+        double curScaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+        Rect createBtn = context.computeOnClient(mc -> ((RodelScreen) mc.gui.screen()).uiRoot().findById("world-hub-create").transformedBounds());
+        if (createBtn.width() > 1f && createBtn.height() > 1f) {
+            context.getInput().setCursorPos(
+                (createBtn.x() + createBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleX,
+                (createBtn.y() + createBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleY
+            );
+            context.waitTicks(4);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        } else {
+            // Empty saves directory hides the header Create button in favor of the empty-state CTA.
+            context.runOnClient(mc -> ((RodelSelectWorldScreen) mc.gui.screen()).state().invokeCreateNewWorld());
+        }
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelCreateWorldScreen, 600);
+        context.waitTicks(10);
+        Rect submitBtn = context.computeOnClient(mc ->
+            ((RodelCreateWorldScreen) mc.gui.screen()).uiRoot().findById("create-world-submit").transformedBounds()
+        );
+        context.getInput().setCursorPos(
+            (submitBtn.x() + submitBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleX,
+            (submitBtn.y() + submitBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level != null && mc.gui.screen() == null && mc.gui.overlay() == null, 2400);
+        context.runOnClient(mc -> active.set(true));
+        context.waitTicks(12);
+
+        // 1. Verify pipeline capability & Frame-0 / atomic PublishedHudFrame invariants.
+        context.runOnClient(mc -> {
+            if (!RodelPipelines.hudLocalBlurAvailable()) {
+                throw new AssertionError("Expected RodelPipelines.hudLocalBlurAvailable() == true");
+            }
+            PublishedHudFrame frame = host.publishedFrame();
+            if (!frame.hasForeground()) {
+                throw new AssertionError("Expected PublishedHudFrame.hasForeground() == true");
+            }
+            if (frame.blurPads().size() != 3) {
+                throw new AssertionError("Expected 3 localized blur pads, got " + frame.blurPads().size());
+            }
+            if (frame.anchor("foundation_sword") == null || frame.anchor("foundation_pick") == null) {
+                throw new AssertionError("Expected atomic 3D item anchors in PublishedHudFrame");
+            }
+        });
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_f1_" + backendTag + "_dark"));
+
+        // 2. Verify zero Taffy layout recomputes across dynamic value updates + cache hits on static ticks.
+        long layoutsBefore = context.computeOnClient(mc -> host.layoutCount());
+        long hitsBefore = context.computeOnClient(mc -> host.cacheHitCount());
+        for (int i = 0; i < 30; i++) {
+            final int tick = i;
+            context.runOnClient(mc -> {
+                if (tick % 3 == 0) {
+                    coordsText.set("X " + (1783 + tick) + "  Y 152  Z -624");
+                    clockText.set(String.format(java.util.Locale.ROOT, "09:%02d", 30 + tick));
+                    host.markVisualDirty();
+                }
+            });
+            context.waitTicks(1);
+        }
+        context.runOnClient(mc -> {
+            long layoutDelta = host.layoutCount() - layoutsBefore;
+            long hitDelta = host.cacheHitCount() - hitsBefore;
+            LOGGER.info(
+                "Foundation dynamic metrics ({}): layoutDelta={}, rebuilds={}, cacheHitsDelta={}",
+                backendTag, layoutDelta, host.rebuildCount(), hitDelta
+            );
+            if (layoutDelta != 0L) {
+                throw new AssertionError("Expected 0 Taffy layout recomputes during dynamic updates, got " + layoutDelta);
+            }
+            if (hitDelta <= 0L) {
+                throw new AssertionError("Expected positive foreground cache hits between 60Hz/dirty frames");
+            }
+        });
+
+        // 3. Light theme visual verification (neutral-cool porcelain blur over sunlit grass/sky).
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT);
+            host.markImmediateDirty();
+        });
+        context.waitTicks(14);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_f2_" + backendTag + "_light"));
+
+        // 4. High-Contrast accessibility verification (blur disabled, solid crisp plate).
+        context.runOnClient(mc -> {
+            mc.options.highContrast().set(true);
+            host.markImmediateDirty();
+        });
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_f3_" + backendTag + "_hc"));
+
+        // 5. Continuous window resize + GUI scale stress test (must never leave stale views or leaks).
+        long genBeforeResize = context.computeOnClient(mc -> host.publishedFrame().generation());
+        context.runOnClient(mc -> {
+            mc.options.highContrast().set(false);
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.options.guiScale().set(3);
+        });
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        // Non-divisible resolution (1366x768 @ guiScale=3) verifies exact 1:1 physical-pixel ortho projection.
+        context.getInput().resizeWindow(1366, 768);
+        context.waitTicks(8);
+        context.runOnClient(mc -> {
+            PublishedHudFrame nonDiv = host.publishedFrame();
+            if (!nonDiv.hasForeground()) {
+                throw new AssertionError("Expected valid foreground after 1366x768 + guiScale=3 resize");
+            }
+            float expectedExactW = (float) nonDiv.physicalWidth() / (float) nonDiv.guiScale();
+            if (Math.abs(nonDiv.exactGuiWidth() - expectedExactW) > 0.01f) {
+                throw new AssertionError("Expected exact float ortho width " + expectedExactW + ", got " + nonDiv.exactGuiWidth());
+            }
+        });
+        context.runOnClient(mc -> mc.options.guiScale().set(2));
+        context.getInput().resizeWindow(1280, 720);
+        context.waitTicks(8);
+        context.runOnClient(mc -> {
+            PublishedHudFrame after = host.publishedFrame();
+            if (!after.hasForeground() || after.generation() <= genBeforeResize) {
+                throw new AssertionError("Expected fresh PublishedHudFrame generation after resize");
+            }
+        });
+
+        // 6. Verify setRoot(null) immediately clears publishedFrame, then clean disconnect & deferred resource close.
+        context.runOnClient(mc -> {
+            host.setRoot(null);
+            if (host.publishedFrame().hasForeground()) {
+                throw new AssertionError("Expected setRoot(null) to clear publishedFrame immediately");
+            }
+            host.setRoot(root);
+        });
+        context.waitTicks(3);
+        context.runOnClient(mc -> {
+            active.set(false);
+            host.close();
+        });
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelPauseScreen.class);
+        context.waitTicks(12);
+        Rect discBtn = context.computeOnClient(mc ->
+            ((RodelPauseScreen) mc.gui.screen()).uiRoot().findById("pause-disconnect").transformedBounds()
+        );
+        double pauseScaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
+        double pauseScaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+        context.getInput().setCursorPos(
+            (discBtn.x() + discBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * pauseScaleX,
+            (discBtn.y() + discBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * pauseScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 600);
+        context.waitTicks(4);
+        context.runOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof RodelTitleScreen)) {
+                mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+            }
+        });
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(6);
+        LOGGER.info("Focused HUD Foundation Smoke Test ({}) PASSED!", backendTag);
+    }
+
+    private static AnchorSlot createFoundationSlot(String anchorId, boolean selected) {
+        AnchorSlot slot = new AnchorSlot(anchorId) {
+            @Override
+            protected void render(SceneCanvas canvas, UiContext ctx) {
+                super.render(canvas, ctx);
+                Rect b = bounds();
+                if (b.isEmpty()) {
+                    return;
+                }
+                UiTheme theme = ctx.theme();
+                var hud = theme.hud();
+                if (selected) {
+                    if (!theme.isHighContrast()) {
+                        canvas.emit(new DrawCommand.Shadow(
+                            b,
+                            theme.cornerRadius(),
+                            6f,
+                            0f,
+                            0f,
+                            2f,
+                            theme.shadow(),
+                            false,
+                            false
+                        ));
+                    }
+                    canvas.emit(new DrawCommand.Surface(
+                        b,
+                        theme.cornerRadius(),
+                        hud.slotActiveFill(),
+                        ColorUtil.withAlpha(hud.slotActiveFill(), 0.86f),
+                        2f,
+                        hud.slotActiveBorder(),
+                        theme.isHighContrast() ? BevelStyle.FLAT : BevelStyle.ACCENT_RAISED,
+                        hud.slotActiveHighlight(),
+                        hud.slotActiveShadow(),
+                        hud.slotActiveGlint()
+                    ));
+                } else {
+                    canvas.emit(new DrawCommand.Surface(
+                        b,
+                        theme.cornerRadius(),
+                        hud.slotFill(),
+                        hud.slotFill(),
+                        1f,
+                        hud.slotBorder(),
+                        BevelStyle.FLAT,
+                        0,
+                        0,
+                        0
+                    ));
+                }
+            }
+        };
+        slot.width(44f).height(44f);
+        return slot;
+    }
+
+    private static void drawAnchoredTestItem(
+        net.minecraft.client.gui.GuiGraphicsExtractor graphics,
+        Rect guiAnchor,
+        ItemStack stack
+    ) {
+        if (guiAnchor == null || guiAnchor.isEmpty() || stack.isEmpty()) {
+            return;
+        }
+        int ix = Math.round(guiAnchor.x() + (guiAnchor.width() - 16f) * 0.5f);
+        int iy = Math.round(guiAnchor.y() + (guiAnchor.height() - 16f) * 0.5f);
+        graphics.item(stack, ix, iy);
     }
 }

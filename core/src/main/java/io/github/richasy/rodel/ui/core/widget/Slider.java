@@ -255,8 +255,11 @@ public final class Slider extends UiNode<Slider> {
     public void tick(float deltaSeconds, boolean instant) {
         hoverAnim.setTarget(enabled && isHovered() ? 1f : 0f);
         dragAnim.setTarget(enabled && (dragging || isPressed()) ? 1f : 0f);
-        hoverAnim.advance(deltaSeconds, instant);
-        dragAnim.advance(deltaSeconds, instant);
+        boolean changed = hoverAnim.advance(deltaSeconds, instant);
+        changed |= dragAnim.advance(deltaSeconds, instant);
+        if (changed) {
+            markVisualDirty();
+        }
     }
 
     @Override

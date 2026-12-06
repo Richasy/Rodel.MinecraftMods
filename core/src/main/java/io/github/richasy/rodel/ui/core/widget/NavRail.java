@@ -309,7 +309,9 @@ public final class NavRail<T> extends UiNode<NavRail<T>> {
         @Override
         public void tick(float deltaSeconds, boolean instant) {
             hoverAnim.setTarget(item().enabled() && isHovered() ? 1f : 0f);
-            hoverAnim.advance(deltaSeconds, instant);
+            if (hoverAnim.advance(deltaSeconds, instant)) {
+                markVisualDirty();
+            }
         }
 
         @Override

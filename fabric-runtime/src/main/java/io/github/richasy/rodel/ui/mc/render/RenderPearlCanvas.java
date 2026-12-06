@@ -11,9 +11,13 @@ import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
 import io.github.richasy.rodel.ui.mc.font.RodelFonts;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import org.joml.Matrix3x2f;
+import org.joml.Matrix3x2fc;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -24,24 +28,56 @@ import java.util.Deque;
  * SDF vector icons, and real-time 2x SSAA 3D sculpted stone promotional title.
  */
 public final class RenderPearlCanvas implements SceneCanvas {
+    /**
+     * Optional sink used by offscreen cached hosts (such as {@code RodelHudHost}) to capture
+     * real-time localized blur pads and 3D-item/overlay anchors with their exact transformed pose,
+     * cumulative opacity, and scissor state instead of baking live backdrop blur into the cache.
+     */
+    public interface CaptureSink {
+        void onLocalBlur(
+            Matrix3x2fc pose,
+            DrawCommand.LocalBlur blur,
+            float layerOpacity,
+            @Nullable ScreenRectangle scissorArea
+        );
+
+        void onAnchorMarker(
+            Matrix3x2fc pose,
+            DrawCommand.AnchorMarker anchor,
+            float layerOpacity,
+            @Nullable ScreenRectangle scissorArea
+        );
+    }
+
     private final GuiGraphicsExtractor graphics;
     private final Font font;
     private final MinecraftTextMeasurer measurer;
     private final float designScale;
     private final boolean useSdfShaders;
     private final boolean useRevealShader;
+    private final @Nullable CaptureSink captureSink;
     private final Deque<Float> opacityStack = new ArrayDeque<>();
     private float currentOpacity = 1f;
     private int openClips;
     private int openTransforms;
 
     public RenderPearlCanvas(GuiGraphicsExtractor graphics, Font font, float designScale) {
+        this(graphics, font, designScale, null);
+    }
+
+    public RenderPearlCanvas(
+        GuiGraphicsExtractor graphics,
+        Font font,
+        float designScale,
+        @Nullable CaptureSink captureSink
+    ) {
         this.graphics = graphics;
         this.font = font;
         this.measurer = new MinecraftTextMeasurer(font, designScale);
         this.designScale = designScale;
         this.useSdfShaders = RodelPipelines.available();
         this.useRevealShader = RodelPipelines.revealAvailable();
+        this.captureSink = captureSink;
     }
 
     public MinecraftTextMeasurer measurer() {
@@ -78,6 +114,8 @@ public final class RenderPearlCanvas implements SceneCanvas {
             case DrawCommand.Reveal rev -> emitReveal(modulateReveal(rev));
             case DrawCommand.Shadow sh -> emitShadow(modulateShadow(sh));
             case DrawCommand.Acrylic ac -> emitAcrylic(ac);
+            case DrawCommand.LocalBlur lb -> emitLocalBlur(lb);
+            case DrawCommand.AnchorMarker am -> emitAnchorMarker(am);
             case DrawCommand.ShadeGradient g -> emitShadeGradient(g);
             case DrawCommand.Text t -> emitText(t);
             case DrawCommand.Icon ic -> RodelIcons.draw(graphics, ic.icon(), ic.x(), ic.y(), ic.size(), applyOpacity(ic.color()), ic.filled(), designScale);
@@ -276,6 +314,61 @@ public final class RenderPearlCanvas implements SceneCanvas {
             0
         );
         emitSurface(backing);
+    }
+
+    private void emitLocalBlur(DrawCommand.LocalBlur lb) {
+        if (lb.bounds().isEmpty() || currentOpacity <= 0.005f) {
+            return;
+        }
+        if (captureSink != null) {
+            captureSink.onLocalBlur(
+                new Matrix3x2f(graphics.pose()),
+                lb,
+                currentOpacity,
+                graphics.scissorStack.peek()
+            );
+            return;
+        }
+        HudLocalBlurRenderState state = HudLocalBlurRenderState.create(
+            graphics.pose(),
+            lb.bounds(),
+            lb.featherPx(),
+            lb.blurStrength(),
+            lb.tintColor(),
+            lb.maxTintOpacity(),
+            lb.lightTheme(),
+            currentOpacity,
+            graphics.scissorStack.peek()
+        );
+        if (state != null) {
+            graphics.guiRenderState.addGuiElement(state);
+            return;
+        }
+        int tint = applyOpacity(ColorUtil.withAlpha(lb.tintColor(), Math.max(0f, Math.min(1f, lb.maxTintOpacity()))));
+        emitSurface(new DrawCommand.Surface(
+            lb.bounds(),
+            0f,
+            tint,
+            tint,
+            0f,
+            0,
+            BevelStyle.FLAT,
+            0,
+            0,
+            0
+        ));
+    }
+
+    private void emitAnchorMarker(DrawCommand.AnchorMarker am) {
+        if (captureSink == null || am.bounds().isEmpty()) {
+            return;
+        }
+        captureSink.onAnchorMarker(
+            new Matrix3x2f(graphics.pose()),
+            am,
+            currentOpacity,
+            graphics.scissorStack.peek()
+        );
     }
 
     private void emitShadeGradient(DrawCommand.ShadeGradient g) {

@@ -60,6 +60,21 @@ public interface SceneCanvas {
         emit(new DrawCommand.Acrylic(bounds, cornerRadius, tintColor, blurRadius));
     }
 
+    default void localBlur(
+        Rect bounds,
+        float featherPx,
+        float blurStrength,
+        int tintColor,
+        float maxTintOpacity,
+        boolean lightTheme
+    ) {
+        emit(new DrawCommand.LocalBlur(bounds, featherPx, blurStrength, tintColor, maxTintOpacity, lightTheme));
+    }
+
+    default void anchorMarker(String anchorId, Rect bounds) {
+        emit(new DrawCommand.AnchorMarker(anchorId, bounds));
+    }
+
     default void shadeGradient(Rect bounds, int startColor, int endColor, boolean horizontal) {
         emit(new DrawCommand.ShadeGradient(bounds, startColor, endColor, horizontal));
     }

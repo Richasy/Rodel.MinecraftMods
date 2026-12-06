@@ -92,11 +92,14 @@ public final class RodelFontEngine {
     private final Map<Long, float[]> opticalSpanCache = new HashMap<>();
 
     private final List<AtlasPage> atlasPages = new ArrayList<>();
+    private final List<AtlasPage> pendingRetirePages = new ArrayList<>();
+    private final List<AtlasPage> retiredPages = new ArrayList<>();
     private int cursorX = GLYPH_PAD;
     private int cursorY = GLYPH_PAD;
     private int shelfHeight = 0;
     private boolean initialized;
     private boolean usable;
+    private volatile boolean registeredInGpuRegistry;
 
     private RodelFontEngine() {}
 
@@ -153,21 +156,33 @@ public final class RodelFontEngine {
 
             if (faces.isEmpty() && fluentRegularFace == null && fluentFilledFace == null) {
                 LOGGER.warn("Neither system fonts nor Fluent icon fonts loaded; falling back to vanilla Font");
+                releaseAllResources();
                 return;
             }
 
             allocateAtlasPage();
             usable = !atlasPages.isEmpty();
             if (usable) {
-                GpuResourceRegistry.registerCloseable(this::close);
+                ensureRegisteredInGpuRegistry();
                 LOGGER.info(
                     "RodelFontEngine initialized (FreeType 2 + paged {}x{} Vulkan R8_UNORM atlas, primaryFont={}, fluentIcons={})",
                     ATLAS_SIZE, ATLAS_SIZE, activeFontFamily, fluentRegularFace != null
                 );
+            } else {
+                releaseAllResources();
             }
         } catch (Throwable t) {
             LOGGER.warn("Failed to initialize FreeType Vulkan font engine; falling back to vanilla Font", t);
+            releaseAllResources();
             usable = false;
+        }
+    }
+
+    private void ensureRegisteredInGpuRegistry() {
+        if (!registeredInGpuRegistry) {
+            registeredInGpuRegistry = true;
+            GpuResourceRegistry.registerPreGuiPass("rodel_font_atlas_drain", 15, this::advanceRetiredAtlasPages);
+            GpuResourceRegistry.registerCloseable(this::close);
         }
     }
 
@@ -526,6 +541,9 @@ public final class RodelFontEngine {
                 return null;
             }
             byte[] bytes = in.readAllBytes();
+            if (bytes.length == 0) {
+                return null;
+            }
             ByteBuffer direct = MemoryUtil.memAlloc(bytes.length);
             direct.put(bytes).flip();
             return direct;
@@ -568,8 +586,8 @@ public final class RodelFontEngine {
                 return null;
             }
             FT_Face face = FT_Face.create(ptr.get(0));
-            FreeType.FT_Select_Charmap(face, FreeType.FT_ENCODING_UNICODE);
             ownedFaces.add(face);
+            FreeType.FT_Select_Charmap(face, FreeType.FT_ENCODING_UNICODE);
             return face;
         }
     }
@@ -580,6 +598,9 @@ public final class RodelFontEngine {
         }
         try {
             byte[] bytes = Files.readAllBytes(path);
+            if (bytes.length == 0) {
+                return null;
+            }
             ByteBuffer direct = MemoryUtil.memAlloc(bytes.length);
             direct.put(bytes).flip();
             return direct;
@@ -595,13 +616,21 @@ public final class RodelFontEngine {
         }
         int pageIndex = atlasPages.size();
         int usage = GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING;
-        GpuTexture tex = device.createTexture("rodel_ui_freetype_atlas_" + pageIndex, usage, GpuFormat.R8_UNORM, ATLAS_SIZE, ATLAS_SIZE, 1, 1);
-        GpuTextureView view = device.createTextureView(tex);
-        ByteBuffer clear = MemoryUtil.memCalloc(ATLAS_SIZE * ATLAS_SIZE);
+        GpuTexture tex = null;
+        GpuTextureView view = null;
+        ByteBuffer clear = null;
         try {
+            tex = device.createTexture("rodel_ui_freetype_atlas_" + pageIndex, usage, GpuFormat.R8_UNORM, ATLAS_SIZE, ATLAS_SIZE, 1, 1);
+            view = device.createTextureView(tex);
+            clear = MemoryUtil.memCalloc(ATLAS_SIZE * ATLAS_SIZE);
             device.createCommandEncoder().writeToTexture(tex, clear, 0, 0, 0, 0, ATLAS_SIZE, ATLAS_SIZE);
+        } catch (Throwable t) {
+            closeAtlasPageResources(view, tex);
+            throw t;
         } finally {
-            MemoryUtil.memFree(clear);
+            if (clear != null) {
+                MemoryUtil.memFree(clear);
+            }
         }
         AtlasPage page = new AtlasPage(pageIndex, tex, view);
         atlasPages.add(page);
@@ -612,12 +641,55 @@ public final class RodelFontEngine {
     }
 
     private AtlasPage activeAtlasPage() {
-        if (atlasPages.isEmpty() || atlasPages.getLast().texture().isClosed()) {
-            atlasPages.clear();
+        if (atlasPages.isEmpty()) {
             cache.clear();
             return allocateAtlasPage();
         }
-        return atlasPages.getLast();
+        AtlasPage last = atlasPages.getLast();
+        if (last.texture().isClosed() || last.view().isClosed()) {
+            // Retire all active pages cleanly rather than dropping live textures/views without closing.
+            pendingRetirePages.addAll(atlasPages);
+            atlasPages.clear();
+            cache.clear();
+            cursorX = GLYPH_PAD;
+            cursorY = GLYPH_PAD;
+            shelfHeight = 0;
+            return allocateAtlasPage();
+        }
+        return last;
+    }
+
+    private void advanceRetiredAtlasPages() {
+        closeAndClearPages(retiredPages);
+        if (!pendingRetirePages.isEmpty()) {
+            retiredPages.addAll(pendingRetirePages);
+            pendingRetirePages.clear();
+        }
+    }
+
+    private static void closeAndClearPages(List<AtlasPage> pages) {
+        for (int i = 0, size = pages.size(); i < size; i++) {
+            AtlasPage page = pages.get(i);
+            closeAtlasPageResources(page.view(), page.texture());
+        }
+        pages.clear();
+    }
+
+    private static void closeAtlasPageResources(GpuTextureView view, GpuTexture texture) {
+        if (view != null && !view.isClosed()) {
+            try {
+                view.close();
+            } catch (Exception ignored) {
+                // Safe cleanup.
+            }
+        }
+        if (texture != null && !texture.isClosed()) {
+            try {
+                texture.close();
+            } catch (Exception ignored) {
+                // Safe cleanup.
+            }
+        }
     }
 
     public float currentDeviceScale(float designScale) {
@@ -1082,11 +1154,18 @@ public final class RodelFontEngine {
     }
 
     public void close() {
-        for (AtlasPage page : atlasPages) {
-            try { page.view().close(); } catch (Exception ignored) {}
-            try { page.texture().close(); } catch (Exception ignored) {}
-        }
-        atlasPages.clear();
+        releaseAllResources();
+        initialized = false;
+        usable = false;
+    }
+
+    private void releaseAllResources() {
+        closeAndClearPages(atlasPages);
+        closeAndClearPages(pendingRetirePages);
+        closeAndClearPages(retiredPages);
+        cursorX = GLYPH_PAD;
+        cursorY = GLYPH_PAD;
+        shelfHeight = 0;
         cache.clear();
         opticalSpanCache.clear();
 
@@ -1106,7 +1185,5 @@ public final class RodelFontEngine {
             try { MemoryUtil.memFree(buf); } catch (Throwable ignored) {}
         }
         ownedBuffers.clear();
-        initialized = false;
-        usable = false;
     }
 }
