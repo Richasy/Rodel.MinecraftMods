@@ -4355,8 +4355,25 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         LOGGER.info("Captured: {}", context.takeScreenshot("hud_04_" + backendTag + "_stress_dark"));
 
         // 4b. Select slot 5 (Cooked Beef) to showcase live held-food hunger + saturation restoration preview!
+        context.runOnClient(mc -> {
+            net.minecraft.client.server.IntegratedServer server = mc.getSingleplayerServer();
+            if (server != null) {
+                server.execute(() -> {
+                    var src = server.createCommandSourceStack().withSuppressedOutput();
+                    server.getCommands().performPrefixedCommand(src, "weather thunder 12000");
+                });
+            }
+        });
         context.getInput().pressKey(InputConstants.KEY_6);
-        context.waitTicks(8);
+        context.waitTicks(10);
+        context.runOnClient(mc -> {
+            if (mc.level != null) {
+                mc.level.setRainLevel(1.0f);
+                mc.level.setThunderLevel(1.0f);
+            }
+            RodelHudController.get().host().markImmediateDirty();
+        });
+        context.waitTicks(2);
         LOGGER.info("Captured: {}", context.takeScreenshot("hud_04b_" + backendTag + "_food_preview"));
 
         // 5. Pause Drawer clean handoff (ESC opens RodelPauseScreen and suppresses HUD blur/chrome cleanly).

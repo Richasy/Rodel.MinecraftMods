@@ -488,10 +488,19 @@ final class HudViewTest {
             }
         }
 
-        // Scenario 3b: Telemetry 3D miniature emblems (compass, sun, rain, storm)
-        for (WeatherKind weather : List.of(WeatherKind.CLEAR, WeatherKind.RAIN, WeatherKind.THUNDER)) {
+        // Scenario 3b: Weather card uses crisp flat filled Fluent icons (Sun / Moon / Rain / Storm)
+        // and companion telemetry emits its compass emblem.
+        Set<io.github.richasy.rodel.ui.core.scene.IconId> observedWeatherIcons = EnumSet.noneOf(
+            io.github.richasy.rodel.ui.core.scene.IconId.class
+        );
+        for (var sample : List.of(
+            new TelemetryData(true, false, 10, 80, -20, "Plains", "10:00", WeatherKind.CLEAR, 4L, 0.25f),
+            new TelemetryData(true, false, 10, 80, -20, "Plains", "22:00", WeatherKind.CLEAR, 4L, 0.75f),
+            new TelemetryData(true, false, 10, 80, -20, "Plains", "14:00", WeatherKind.RAIN, 4L, 0.35f),
+            new TelemetryData(true, false, 10, 80, -20, "Plains", "16:00", WeatherKind.THUNDER, 4L, 0.45f)
+        )) {
             HudState teleState = new HudState(
-                new TelemetryData(true, false, 10, 80, -20, "Plains", "10:00", weather, 4L),
+                sample,
                 VitalsData.EMPTY,
                 HotbarData.EMPTY,
                 ContextualBarData.EMPTY,
@@ -507,14 +516,33 @@ final class HudViewTest {
             for (DrawCommand.Custom cmd : vitalCommands(tc)) {
                 observed.add(((HudVitalPayload) cmd.payload()).sprite());
             }
+            for (DrawCommand cmd : tc.commands()) {
+                if (cmd instanceof DrawCommand.Icon ic && ic.filled()) {
+                    observedWeatherIcons.add(ic.icon());
+                }
+            }
         }
         assertEquals("Day 7", new HudStrings("Clear", "Rain", "Storm", "Day %s", "\u221e").formatDay(7));
         assertEquals("Day 7", HudStrings.ENGLISH_DEFAULT.formatDay(7));
-
         assertEquals(
-            EnumSet.allOf(HudVitalSprite.class),
+            EnumSet.of(
+                io.github.richasy.rodel.ui.core.scene.IconId.THEME_LIGHT,
+                io.github.richasy.rodel.ui.core.scene.IconId.THEME_DARK,
+                io.github.richasy.rodel.ui.core.scene.IconId.WEATHER_RAIN,
+                io.github.richasy.rodel.ui.core.scene.IconId.WEATHER_STORM
+            ),
+            observedWeatherIcons,
+            "Weather card must render flat filled Fluent icons for Day Sun, Night Moon, Rain, and Storm"
+        );
+
+        Set<HudVitalSprite> expectedVitals = EnumSet.allOf(HudVitalSprite.class);
+        expectedVitals.remove(HudVitalSprite.TELEMETRY_SUN);
+        expectedVitals.remove(HudVitalSprite.TELEMETRY_RAIN);
+        expectedVitals.remove(HudVitalSprite.TELEMETRY_STORM);
+        assertEquals(
+            expectedVitals,
             observed,
-            "All 32 HudVitalSprite variants (28 vitals + 4 3D telemetry emblems) must be emitted"
+            "All 28 survival vital 3D sprites + compass emblem must be emitted"
         );
 
         // Scenario 4: Low-health vertical pulse moves hearts in normal Dark mode and snaps in reduced motion & HC

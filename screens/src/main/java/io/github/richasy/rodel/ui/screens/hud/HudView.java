@@ -2,7 +2,6 @@ package io.github.richasy.rodel.ui.screens.hud;
 
 import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.Justify;
-import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
@@ -42,11 +41,8 @@ public final class HudView {
     private final DynamicLabel coordsLabel;
     private final DynamicLabel biomeLabel;
 
-    // Top-right telemetry cluster
-    private final LocalBlurPanel topRightTelemetryPanel;
-    private final HudOverlayNodes.HudVitalEmblemNode weatherEmblemNode;
-    private final DynamicLabel clockLabel;
-    private final DynamicLabel weatherSubtitleLabel;
+    // Top-left unified architectural Weather & Clock widget (top-right corner reserved for WorldMap)
+    private final HudWidgetNodes.HudWeatherCardNode weatherCardNode;
 
     // Mid-left status effects
     private final LocalBlurPanel statusEffectsPanel;
@@ -82,7 +78,15 @@ public final class HudView {
     public HudView() {
         this.root = Ui.box().id("hud-root").fillSize();
 
-        // 1. Top-left Telemetry (left 24, top 20)
+        // 1. Top-left Weather & Clock Pilot Widget (left 20, top 18; top-right reserved for WorldMap)
+        this.weatherCardNode = new HudWidgetNodes.HudWeatherCardNode()
+            .id("hud-telemetry-weather")
+            .absolute()
+            .left(20f)
+            .top(18f)
+            .visible(false);
+
+        // 2. Top-left Companion Coordinates Telemetry (docked beside Weather at left 196, top 18)
         this.compassEmblemNode = new HudOverlayNodes.HudVitalEmblemNode(
             HudVitalSprite.TELEMETRY_COMPASS,
             26f,
@@ -105,8 +109,8 @@ public final class HudView {
         this.topLeftTelemetryPanel = Ui.localBlurPanel()
             .id("hud-telemetry-left")
             .absolute()
-            .left(24f)
-            .top(20f)
+            .left(196f)
+            .top(18f)
             .feather(18f)
             .padding(10f, 8f, 14f, 8f)
             .row()
@@ -124,48 +128,6 @@ public final class HudView {
                         biomeLabel
                     )
                 )
-            );
-
-        // 2. Top-right Telemetry (right 24, top 20)
-        this.weatherEmblemNode = new HudOverlayNodes.HudVitalEmblemNode(
-            HudVitalSprite.TELEMETRY_SUN,
-            26f,
-            theme -> theme.hud().vitalAbsorption()
-        ).id("hud-weather-emblem");
-        this.clockLabel = Ui.dynamicLabel("")
-            .id("hud-clock-label")
-            .sampleText("12:00 PM")
-            .fontRole(FontRole.UI_SEMIBOLD)
-            .fontSize(15f)
-            .color(UiTheme::ink)
-            .align(DrawCommand.TextAlign.RIGHT)
-            .textShadow(true);
-        this.weatherSubtitleLabel = Ui.dynamicLabel("")
-            .id("hud-weather-subtitle")
-            .sampleText("Storm \u00b7 Day 999")
-            .fontRole(FontRole.UI_REGULAR)
-            .fontSize(12f)
-            .color(UiTheme::muted)
-            .align(DrawCommand.TextAlign.RIGHT)
-            .textShadow(true);
-        this.topRightTelemetryPanel = Ui.localBlurPanel()
-            .id("hud-telemetry-right")
-            .absolute()
-            .right(24f)
-            .top(20f)
-            .feather(18f)
-            .padding(14f, 8f, 10f, 8f)
-            .row()
-            .alignItems(FlexAlign.CENTER)
-            .gap(10f)
-            .minWidth(152f)
-            .visible(false)
-            .children(
-                Ui.column().gap(3f).alignItems(FlexAlign.END).children(
-                    clockLabel,
-                    weatherSubtitleLabel
-                ),
-                weatherEmblemNode
             );
 
         // 3. Mid-left Active Status Effects (left 24, top 132)
@@ -297,8 +259,8 @@ public final class HudView {
             .visible(false);
 
         this.root.children(
+            weatherCardNode,
             topLeftTelemetryPanel,
-            topRightTelemetryPanel,
             statusEffectsPanel,
             bossWrapper,
             scoreboardWrapper,
@@ -360,22 +322,16 @@ public final class HudView {
         // 1. Telemetry
         HudState.TelemetryData telemetry = resolvedState.telemetry();
         boolean telemetryVisible = telemetry.isVisible();
+        weatherCardNode.visible(telemetryVisible);
         topLeftTelemetryPanel.visible(telemetryVisible);
-        topRightTelemetryPanel.visible(telemetryVisible);
         if (telemetryVisible) {
             boolean use3d = resolvedState.vitals().vitals3dEnabled();
+            weatherCardNode.updateData(telemetry, resolvedStrings);
             compassEmblemNode.update(HudVitalSprite.TELEMETRY_COMPASS, use3d);
             coordsLabel.setDynamicText(
                 "X " + telemetry.blockX() + "  Y " + telemetry.blockY() + "  Z " + telemetry.blockZ()
             );
             biomeLabel.setDynamicText(telemetry.biomeName());
-            weatherEmblemNode.update(resolveWeatherSprite(telemetry.weather()), use3d);
-            clockLabel.setDynamicText(telemetry.clockText());
-            weatherSubtitleLabel.setDynamicText(
-                resolvedStrings.formatWeather(telemetry.weather())
-                    + " \u00b7 "
-                    + resolvedStrings.formatDay(telemetry.dayNumber())
-            );
         }
 
         // 2. Status effects
@@ -440,13 +396,5 @@ public final class HudView {
         this.currentState = resolvedState;
         this.currentStrings = resolvedStrings;
         return structural;
-    }
-
-    private static HudVitalSprite resolveWeatherSprite(HudState.WeatherKind weather) {
-        return switch (weather) {
-            case CLEAR -> HudVitalSprite.TELEMETRY_SUN;
-            case RAIN -> HudVitalSprite.TELEMETRY_RAIN;
-            case THUNDER -> HudVitalSprite.TELEMETRY_STORM;
-        };
     }
 }

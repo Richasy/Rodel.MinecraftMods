@@ -74,7 +74,8 @@ public record HudState(
         String biomeName,
         String clockText,
         WeatherKind weather,
-        long dayNumber
+        long dayNumber,
+        float dayProgress
     ) {
         public static final TelemetryData EMPTY = new TelemetryData(
             false,
@@ -85,14 +86,30 @@ public record HudState(
             "",
             "",
             WeatherKind.CLEAR,
-            0L
+            0L,
+            0f
         );
+
+        public TelemetryData(
+            boolean enabled,
+            boolean debugHudOpen,
+            int blockX,
+            int blockY,
+            int blockZ,
+            String biomeName,
+            String clockText,
+            WeatherKind weather,
+            long dayNumber
+        ) {
+            this(enabled, debugHudOpen, blockX, blockY, blockZ, biomeName, clockText, weather, dayNumber, 0.25f);
+        }
 
         public TelemetryData {
             biomeName = biomeName != null ? biomeName : "";
             clockText = clockText != null ? clockText : "";
             weather = weather != null ? weather : WeatherKind.CLEAR;
             dayNumber = Math.max(0L, dayNumber);
+            dayProgress = clamp01(dayProgress);
         }
 
         public boolean isVisible() {

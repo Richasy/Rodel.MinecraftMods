@@ -394,6 +394,8 @@ public final class RodelHudController {
 
         long worldTicks = level.getOverworldClockTime();
         long dayNumber = Math.max(1L, (worldTicks / 24000L) + 1L);
+        float rawDayProgress = Math.floorMod(worldTicks, 24000L) / 24000f;
+        float dayProgress = Math.round(rawDayProgress * 96f) / 96f;
         long timeOfDay = Math.floorMod(worldTicks + 6000L, 24000L);
         int hour = (int) (timeOfDay / 1000L);
         int minute = (int) ((timeOfDay % 1000L) * 60L / 1000L);
@@ -421,7 +423,8 @@ public final class RodelHudController {
             cachedBiomeName,
             cachedClockText,
             weather,
-            dayNumber
+            dayNumber,
+            dayProgress
         );
     }
 
