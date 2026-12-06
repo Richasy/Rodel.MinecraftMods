@@ -4,7 +4,6 @@ import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.widget.Box;
-import io.github.richasy.rodel.ui.core.widget.LocalBlurPanel;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 
 import java.util.Objects;
@@ -39,8 +38,7 @@ public final class HudView {
     // Mid-left status effects architectural card
     private final HudOverlayNodes.HudStatusEffectsNode statusEffectsNode;
 
-    // Top-center boss bars
-    private final LocalBlurPanel bossBarsPanel;
+    // Top-center monumental boss health bars (zero sky blur)
     private final HudOverlayNodes.HudBossBarsNode bossBarsNode;
 
     // Mid-right scoreboard architectural card
@@ -92,23 +90,19 @@ public final class HudView {
             .top(78f)
             .visible(false);
 
-        // 4. Top-center Boss Bars (top 18, centered, 420w)
-        this.bossBarsNode = new HudOverlayNodes.HudBossBarsNode().id("hud-boss-bars-list");
-        this.bossBarsPanel = Ui.localBlurPanel()
+        // 4. Top-center Monumental Boss Bars (top 16, centered, 428w, zero backdrop blur)
+        this.bossBarsNode = new HudOverlayNodes.HudBossBarsNode()
             .id("hud-boss-bars")
-            .feather(16f)
-            .padding(14f, 9f, 14f, 10f)
-            .visible(false)
-            .children(bossBarsNode);
+            .visible(false);
         Box bossWrapper = Ui.box()
             .id("hud-boss-wrapper")
             .absolute()
             .left(0f)
             .right(0f)
-            .top(18f)
+            .top(16f)
             .column()
             .alignItems(FlexAlign.CENTER)
-            .children(bossBarsPanel);
+            .children(bossBarsNode);
 
         // 5. Mid-right Scoreboard Architectural Card (right 20, anchored safely below top-right WorldMap zone)
         this.scoreboardNode = new HudOverlayNodes.HudScoreboardNode()
@@ -287,7 +281,7 @@ public final class HudView {
         // 3. Boss bars
         boolean hasBossBars = resolvedState.visibleBossBarCount() > 0;
         bossBarsNode.updateBars(resolvedState.bossBars());
-        bossBarsPanel.visible(hasBossBars);
+        bossBarsNode.visible(hasBossBars);
 
         // 4. Scoreboard
         boolean hasScoreboard = resolvedState.hasScoreboard();

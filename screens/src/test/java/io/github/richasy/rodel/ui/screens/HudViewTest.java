@@ -161,8 +161,8 @@ final class HudViewTest {
                     "High-Contrast theme must omit raised bevels"
                 );
             } else {
-                // Telemetry L/R + status effects + boss bars + scoreboard + action bar + held item = 7 (zero bottom blur behind hotbar)
-                assertEquals(7, blurs.size(), label + " expected 7 LocalBlur commands across active clusters (zero bottom blur)");
+                // Weather + coords + status effects + scoreboard + action bar + held item = 6 (zero bottom blur & zero boss-bar sky blur)
+                assertEquals(6, blurs.size(), label + " expected 6 LocalBlur commands across frosted peripheral cards (zero blur behind hotbar/boss bars)");
                 assertTrue(
                     blurs.stream().noneMatch(b -> b.featherPx() < 0f),
                     label + " must emit zero bottom-edge blur behind the hotbar"
@@ -170,6 +170,13 @@ final class HudViewTest {
                 for (DrawCommand.LocalBlur blur : blurs) {
                     assertEquals(theme.isLight(), blur.lightTheme(), label + " lightTheme flag mismatch");
                 }
+                assertTrue(
+                    canvas.commands().stream()
+                        .filter(DrawCommand.Icon.class::isInstance)
+                        .map(DrawCommand.Icon.class::cast)
+                        .anyMatch(ic -> ic.icon() == io.github.richasy.rodel.ui.core.scene.IconId.CROWN && ic.filled()),
+                    label + " monumental boss bars must render flat filled crown crest"
+                );
                 assertTrue(
                     canvas.commands().stream()
                         .filter(DrawCommand.Surface.class::isInstance)
@@ -418,7 +425,7 @@ final class HudViewTest {
         assertTrue(view.update(full, HudStrings.ENGLISH_DEFAULT));
         RecordingCanvas fullCanvas = new RecordingCanvas();
         ui.render(fullCanvas, VIEWPORT_W, VIEWPORT_H, 0.016f, TextMeasurer.MONOSPACE_TEST);
-        assertEquals(7, localBlurs(fullCanvas).size());
+        assertEquals(6, localBlurs(fullCanvas).size());
         long layoutsBeforeMinimap = ui.layoutCount();
 
         HudState withMinimap = new HudState(
@@ -436,7 +443,7 @@ final class HudViewTest {
         RecordingCanvas minimapCanvas = new RecordingCanvas();
         ui.render(minimapCanvas, VIEWPORT_W, VIEWPORT_H, 0.016f, TextMeasurer.MONOSPACE_TEST);
         assertEquals(layoutsBeforeMinimap + 1L, ui.layoutCount(), "Minimap coordinates toggle must execute 1 layout");
-        assertEquals(6, localBlurs(minimapCanvas).size(), "Active minimap must hide coordinates card LocalBlur while preserving weather");
+        assertEquals(5, localBlurs(minimapCanvas).size(), "Active minimap must hide coordinates card LocalBlur while preserving weather");
         assertTrue(
             minimapCanvas.commands().stream()
                 .filter(DrawCommand.Icon.class::isInstance)
