@@ -176,6 +176,12 @@ public final class RodelStatsScreen extends StatsScreen implements FullscreenFro
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
     public void removed() {
         attachedTree = false;
         host.onRemoved(minecraft);
@@ -232,6 +238,11 @@ public final class RodelStatsScreen extends StatsScreen implements FullscreenFro
     @Override
     public boolean capturesInput() {
         return host.capturesTextInput();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
     }
 
     private void rebuildTreeInPlace() {

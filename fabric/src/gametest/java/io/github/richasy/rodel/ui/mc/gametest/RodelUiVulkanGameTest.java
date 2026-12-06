@@ -126,6 +126,9 @@ import net.minecraft.client.gui.screens.telemetry.TelemetryInfoScreen;
 import net.minecraft.client.gui.screens.worldselection.FileFixerProgressScreen;
 import net.minecraft.client.gui.screens.worldselection.PresetEditor;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.client.multiplayer.LevelLoadTracker;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.chat.ChatAbilities;
@@ -189,6 +192,7 @@ import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelStorageSource;
+import org.lwjgl.sdl.SDLKeyboard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -1552,6 +1556,50 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.waitForScreen(RodelCreateWorldScreen.class);
         context.waitTicks(6);
 
+        // Live SDL 3.4 / MC 26.3 Chinese IME verification on RodelCreateWorldScreen (focus, isInputCaptured,
+        // preedit key isolation, CJK commit, cached-screen return recovery, and external stopTextInput self-heal).
+        context.runOnClient(mc -> {
+            RodelCreateWorldScreen cw = (RodelCreateWorldScreen) mc.gui.screen();
+            TextInput nameInput = (TextInput) cw.uiRoot().findById("create-world-name-input");
+            if (nameInput == null) {
+                throw new AssertionError("Missing create-world-name-input on RodelCreateWorldScreen");
+            }
+            cw.uiRoot().focus(nameInput);
+            if (!cw.isInputCaptured() || !cw.capturesInput()) {
+                throw new AssertionError("Expected isInputCaptured() and capturesInput() to be true when TextInput is focused");
+            }
+            long handle = mc.getWindow().handle();
+            if (!SDLKeyboard.SDL_TextInputActive(handle)) {
+                throw new AssertionError("Expected SDL_TextInputActive == true after focusing TextInput");
+            }
+            String beforeText = nameInput.text();
+            PreeditEvent preedit = PreeditEvent.fromSdlTextEditing("nihao", 0, 5);
+            if (!cw.preeditUpdated(preedit) || !nameInput.isComposingText()) {
+                throw new AssertionError("Expected RodelCreateWorldScreen to accept active IME preedit");
+            }
+            // Keys during composition must not blur, corrupt committed text, or trigger world creation.
+            cw.keyPressed(new KeyEvent(InputConstants.KEY_BACKSPACE, 0, 0));
+            cw.keyPressed(new KeyEvent(InputConstants.KEY_TAB, 0, 0));
+            cw.keyPressed(new KeyEvent(InputConstants.KEY_DOWN, 0, 0));
+            cw.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+            if (mc.gui.screen() != cw || cw.uiRoot().focusedNode() != nameInput || !beforeText.equals(nameInput.text())) {
+                throw new AssertionError("Key during active IME preedit corrupted state or stole focus");
+            }
+            if (!"nihao".equals(nameInput.preedit().text())) {
+                throw new AssertionError("Key during active IME preedit unexpectedly wiped preedit");
+            }
+            // Commit Chinese characters and verify preedit clears cleanly.
+            cw.preeditUpdated(null);
+            cw.charTyped(new CharacterEvent('你'));
+            cw.charTyped(new CharacterEvent('好'));
+            if (!nameInput.preedit().isEmpty() || !nameInput.text().equals(beforeText + "你好")) {
+                throw new AssertionError("Expected Chinese IME commit to append '你好', got: " + nameInput.text());
+            }
+            // Restore original world name while keeping focus active across sub-screen navigation.
+            nameInput.text(beforeText);
+            cw.getUiState().setName(beforeText);
+        });
+
         // Inside Recreated RodelCreateWorldScreen -> click Experiments -> MUST open RodelExperimentsScreen (NO vanilla ExperimentsScreen!)
         context.runOnClient(mc -> ((RodelCreateWorldScreen) mc.gui.screen()).selectSection(CreateWorldSection.MORE));
         context.waitTicks(6);
@@ -1615,6 +1663,43 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitForScreen(RodelCreateWorldScreen.class);
         context.waitTicks(4);
+
+        // Returning to cached RodelCreateWorldScreen must have cleared stale focus on leave and must
+        // cleanly re-enable SDL text input + self-heal if TextInputManager.stopTextInput() runs externally.
+        context.runOnClient(mc -> {
+            RodelCreateWorldScreen cw = (RodelCreateWorldScreen) mc.gui.screen();
+            if (cw.uiRoot().focusedNode() != null) {
+                throw new AssertionError("Expected focus cleared when leaving RodelCreateWorldScreen");
+            }
+            cw.selectSection(CreateWorldSection.GENERAL);
+        });
+        context.waitTicks(2);
+        context.runOnClient(mc -> {
+            RodelCreateWorldScreen cw = (RodelCreateWorldScreen) mc.gui.screen();
+            TextInput nameInput = (TextInput) cw.uiRoot().findById("create-world-name-input");
+            cw.uiRoot().focus(nameInput);
+            long handle = mc.getWindow().handle();
+            if (!SDLKeyboard.SDL_TextInputActive(handle)) {
+                throw new AssertionError("Expected SDL_TextInputActive == true after returning to cached screen and refocusing");
+            }
+            // Simulate an external stopTextInput() call and verify next render frame self-heals SDL IME.
+            mc.textInputManager().stopTextInput();
+            if (SDLKeyboard.SDL_TextInputActive(handle)) {
+                throw new AssertionError("Expected external stopTextInput() to disable SDL text input");
+            }
+        });
+        context.waitTicks(2);
+        context.runOnClient(mc -> {
+            RodelCreateWorldScreen cw = (RodelCreateWorldScreen) mc.gui.screen();
+            long handle = mc.getWindow().handle();
+            if (!SDLKeyboard.SDL_TextInputActive(handle)) {
+                throw new AssertionError("Expected RodelScreenHost.render() to self-heal SDL_TextInputActive");
+            }
+            cw.clearFocus();
+            if (SDLKeyboard.SDL_TextInputActive(handle)) {
+                throw new AssertionError("Expected clearFocus() to deactivate SDL text input");
+            }
+        });
 
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitForScreen(RodelSelectWorldScreen.class);

@@ -194,6 +194,12 @@ public final class RodelFriendsOverlayScreen extends FriendsOverlayScreen implem
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
     public void removed() {
         host.onRemoved(minecraft);
         super.removed();
@@ -287,6 +293,11 @@ public final class RodelFriendsOverlayScreen extends FriendsOverlayScreen implem
     @Override
     public boolean capturesInput() {
         return host.capturesTextInput();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
     }
 
     private FriendsOverlayState buildInitialState() {

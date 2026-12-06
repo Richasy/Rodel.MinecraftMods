@@ -12,6 +12,7 @@ import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.TokenOverrides;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.mc.adapter.IMBlockerCompat;
 import io.github.richasy.rodel.ui.mc.adapter.InputMapper;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.config.TokenHotReloader;
@@ -19,11 +20,13 @@ import io.github.richasy.rodel.ui.mc.render.RenderPearlCanvas;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.PreeditEvent;
 import org.jspecify.annotations.Nullable;
+import org.lwjgl.sdl.SDLKeyboard;
 
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
@@ -41,8 +44,36 @@ public final class RodelScreenHost {
     private static final float DEFAULT_THEME_TRANSITION_SECONDS = 0.22f;
 
     private final UiRoot uiRoot = new UiRoot(null);
-    private final Object textInputOwner = new Object();
+    private final IMBlockerCompat.HostHandle imBlockerHandle = IMBlockerCompat.createHostHandle();
+    private final GuiEventListener textInputListener = new GuiEventListener() {
+        @Override
+        public boolean preeditUpdated(PreeditEvent event) {
+            if (inTextInputFocusSync) {
+                return false;
+            }
+            return RodelScreenHost.this.preeditUpdated(event);
+        }
+
+        @Override
+        public boolean capturesInput() {
+            return capturesTextInput();
+        }
+
+        @Override
+        public void setFocused(boolean focused) {
+            if (!focused) {
+                clearFocus();
+            }
+        }
+
+        @Override
+        public boolean isFocused() {
+            return capturesTextInput();
+        }
+    };
     private Minecraft activeMinecraft;
+    private boolean hostTextInputActive;
+    private boolean inTextInputFocusSync;
     private float logicalWidth;
     private float logicalHeight;
     private long lastFrameNanos = System.nanoTime();
@@ -85,18 +116,61 @@ public final class RodelScreenHost {
             public void updateTextInput(boolean active, @Nullable Rect logicalBounds) {
                 Minecraft mc = activeMinecraft;
                 if (mc == null || mc.textInputManager() == null) {
+                    uiRoot.invalidateTextInputSync();
                     return;
                 }
-                if (active && logicalBounds != null && !logicalBounds.isEmpty()) {
+                boolean hasBounds = active && logicalBounds != null && !logicalBounds.isEmpty();
+                double guiX = 0.0;
+                double guiY = 0.0;
+                double guiW = 2.0;
+                double guiH = 14.0;
+                if (hasBounds) {
+                    guiX = Math.max(0.0, logicalBounds.x() * DESIGN_SCALE);
+                    guiY = Math.max(0.0, logicalBounds.y() * DESIGN_SCALE);
+                    guiW = Math.max(2.0, logicalBounds.width() * DESIGN_SCALE);
+                    guiH = Math.max(10.0, logicalBounds.height() * DESIGN_SCALE);
+                }
+                if (IMBlockerCompat.isAvailable()) {
+                    hostTextInputActive = active;
+                    imBlockerHandle.sync(active, hasBounds, guiX, guiY, guiW, guiH);
+                    return;
+                }
+                if (hasBounds) {
                     // TextInputManager.setTextInputArea(left, top, right, bottom) expects GUI-scaled coordinates
                     // and converts them internally using window.getGuiScale() / window.getPixelDensity().
-                    int x0 = Math.round(logicalBounds.x() * DESIGN_SCALE);
-                    int y0 = Math.round(logicalBounds.y() * DESIGN_SCALE);
+                    int x0 = (int) Math.round(guiX);
+                    int y0 = (int) Math.round(guiY);
                     int x1 = Math.max(x0 + 1, Math.round(logicalBounds.right() * DESIGN_SCALE));
                     int y1 = Math.max(y0 + 1, Math.round(logicalBounds.bottom() * DESIGN_SCALE));
                     mc.textInputManager().setTextInputArea(x0, y0, x1, y1);
                 }
-                mc.textInputManager().onTextInputFocusChange(textInputOwner, active);
+                long handle = mc.getWindow() != null ? mc.getWindow().handle() : 0L;
+                boolean sdlInactiveWhileActive = active && handle != 0L && !SDLKeyboard.SDL_TextInputActive(handle);
+                if (active != hostTextInputActive || sdlInactiveWhileActive) {
+                    if (sdlInactiveWhileActive) {
+                        // Reset TextInputManager's cached enabled flag so startTextInput actually invokes SDL_StartTextInput.
+                        mc.textInputManager().stopTextInput();
+                    }
+                    hostTextInputActive = active;
+                    inTextInputFocusSync = true;
+                    try {
+                        mc.onTextInputFocusChange(textInputListener, active);
+                    } finally {
+                        inTextInputFocusSync = false;
+                    }
+                }
+            }
+
+            @Override
+            public void clearTextInputComposition() {
+                Minecraft mc = activeMinecraft;
+                if (mc != null && mc.getWindow() != null) {
+                    long handle = mc.getWindow().handle();
+                    if (handle != 0L && SDLKeyboard.SDL_TextInputActive(handle)) {
+                        SDLKeyboard.SDL_ClearComposition(handle);
+                    }
+                }
+                imBlockerHandle.clearComposition();
             }
         });
     }
@@ -106,8 +180,10 @@ public final class RodelScreenHost {
     }
 
     public void bindMinecraft(Minecraft minecraft) {
-        if (minecraft != null) {
+        if (minecraft != null && this.activeMinecraft != minecraft) {
             this.activeMinecraft = minecraft;
+            this.hostTextInputActive = false;
+            uiRoot.invalidateTextInputSync();
         }
     }
 
@@ -241,6 +317,22 @@ public final class RodelScreenHost {
         uiRoot.render(canvas, logicalWidth, logicalHeight, dt, canvas.measurer());
         canvas.end();
 
+        if (uiRoot.capturesTextInput()) {
+            long handle = (minecraft != null && minecraft.getWindow() != null) ? minecraft.getWindow().handle() : 0L;
+            if (IMBlockerCompat.isAvailable()) {
+                if (!imBlockerHandle.isFocusOwner()) {
+                    uiRoot.invalidateTextInputSync();
+                    uiRoot.syncTextInputState();
+                }
+                if (handle != 0L && !SDLKeyboard.SDL_TextInputActive(handle)) {
+                    SDLKeyboard.SDL_StartTextInput(handle);
+                }
+            } else if (handle != 0L && !SDLKeyboard.SDL_TextInputActive(handle)) {
+                uiRoot.invalidateTextInputSync();
+                uiRoot.syncTextInputState();
+            }
+        }
+
         if (minecraft != null && (minecraft.options == null || minecraft.options.allowCursorChanges().get())) {
             graphics.requestCursor(toMcCursor(uiRoot.currentCursor()));
         }
@@ -251,6 +343,9 @@ public final class RodelScreenHost {
         int coreBtn = InputMapper.toCoreMouseButton(event.button());
         if (coreBtn < 0) {
             return false;
+        }
+        if (uiRoot.capturesTextInput() && imBlockerHandle.isComposing()) {
+            uiRoot.platform().clearTextInputComposition();
         }
         return uiRoot.pointerDown((float) (event.x() / DESIGN_SCALE), (float) (event.y() / DESIGN_SCALE), coreBtn);
     }
@@ -273,6 +368,12 @@ public final class RodelScreenHost {
     }
 
     public boolean keyPressed(KeyEvent event) {
+        if (uiRoot.capturesTextInput() && imBlockerHandle.isComposing()) {
+            if (event.isEscape()) {
+                uiRoot.platform().clearTextInputComposition();
+            }
+            return true;
+        }
         int coreKey = InputMapper.toCoreKeyCode(event.key());
         int coreMod = InputMapper.toCoreModifiers(event.modifiers());
         return coreKey >= 0 && uiRoot.keyDown(coreKey, coreMod);
@@ -299,16 +400,43 @@ public final class RodelScreenHost {
         return uiRoot.capturesTextInput();
     }
 
+    public boolean isComposingText() {
+        return uiRoot.isComposingText() || (uiRoot.capturesTextInput() && imBlockerHandle.isComposing());
+    }
+
+    public void clearFocus() {
+        uiRoot.focus(null);
+    }
+
     public void onRemoved(Minecraft minecraft) {
         Minecraft mc = minecraft != null ? minecraft : activeMinecraft;
+        if (mc != null && activeMinecraft == null) {
+            activeMinecraft = mc;
+        }
+        uiRoot.focus(null);
         if (mc != null) {
-            if (mc.textInputManager() != null) {
-                mc.textInputManager().stopTextInput(textInputOwner);
+            if (IMBlockerCompat.isAvailable()) {
+                imBlockerHandle.release();
+            } else if (hostTextInputActive) {
+                hostTextInputActive = false;
+                inTextInputFocusSync = true;
+                try {
+                    mc.onTextInputFocusChange(textInputListener, false);
+                } finally {
+                    inTextInputFocusSync = false;
+                }
+            }
+            if (!IMBlockerCompat.isAvailable() && mc.textInputManager() != null) {
+                mc.textInputManager().stopTextInput(textInputListener);
             }
             if (mc.getWindow() != null) {
                 mc.getWindow().selectCursor(CursorTypes.ARROW);
             }
+        } else {
+            imBlockerHandle.release();
         }
+        hostTextInputActive = false;
         activeMinecraft = null;
+        uiRoot.invalidateTextInputSync();
     }
 }

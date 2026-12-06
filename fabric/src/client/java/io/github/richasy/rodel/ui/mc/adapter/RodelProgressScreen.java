@@ -163,6 +163,17 @@ public final class RodelProgressScreen extends ProgressScreen implements Fullscr
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
+    }
+
+    @Override
     public void removed() {
         host.onRemoved(minecraft);
         super.removed();

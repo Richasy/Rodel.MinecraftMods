@@ -1,6 +1,9 @@
 package io.github.richasy.rodel.ui.screens.title;
 
+import io.github.richasy.rodel.ui.core.input.CursorShape;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
+import io.github.richasy.rodel.ui.core.input.PlatformServices;
+import io.github.richasy.rodel.ui.core.input.PreeditState;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
@@ -15,6 +18,7 @@ import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.screens.common.LanguageBadgeCatalog;
 import io.github.richasy.rodel.ui.screens.settings.LanguageEntryModel;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -278,5 +282,87 @@ final class TitleScreenTest {
         assertTrue(ui.overlays().isOpen(TitleScreenView.LANGUAGE_FLYOUT_ID));
         assertTrue(ui.keyDown(KeyCode.ESCAPE, 0));
         assertFalse(ui.overlays().isOpen(TitleScreenView.LANGUAGE_FLYOUT_ID));
+    }
+
+    @Test
+    void languageFlyoutImeLifecycleAndCjkFiltering() {
+        AtomicReference<String> selectedLang = new AtomicReference<>("en_us");
+        TitleScreenState state = sampleState(
+            TitleLayoutVariant.SIDEBAR,
+            new AtomicInteger(),
+            selectedLang,
+            new AtomicInteger()
+        );
+
+        List<Boolean> imeActiveLog = new ArrayList<>();
+        List<@Nullable Rect> imeBoundsLog = new ArrayList<>();
+        AtomicInteger clearCompCalls = new AtomicInteger();
+
+        Box root = TitleScreenView.compose(state, 1280f, 720f);
+        UiRoot ui = new UiRoot(root);
+        ui.setTheme(RodelThemes.DARK);
+        ui.setPlatformServices(new PlatformServices() {
+            @Override
+            public String getClipboard() {
+                return "";
+            }
+
+            @Override
+            public void setClipboard(String text) {}
+
+            @Override
+            public void setCursor(CursorShape shape) {}
+
+            @Override
+            public void updateTextInput(boolean active, @Nullable Rect bounds) {
+                imeActiveLog.add(active);
+                imeBoundsLog.add(bounds);
+            }
+
+            @Override
+            public void clearTextInputComposition() {
+                clearCompCalls.incrementAndGet();
+            }
+        });
+        TitleScreenView.playEntrance(root, ui.motion(), true);
+
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        imeActiveLog.clear();
+        imeBoundsLog.clear();
+
+        Rect langBtn = ui.findById("language").bounds();
+        assertTrue(ui.pointerDown(langBtn.x() + 12f, langBtn.y() + 12f, 0));
+        assertTrue(ui.pointerUp(langBtn.x() + 12f, langBtn.y() + 12f, 0));
+        assertTrue(ui.overlays().isOpen(TitleScreenView.LANGUAGE_FLYOUT_ID));
+        assertTrue(ui.capturesTextInput(), "Opening title language flyout must immediately capture text input");
+        assertFalse(imeActiveLog.isEmpty());
+        assertTrue(imeActiveLog.getLast(), "OS text input must activate immediately on flyout auto-focus");
+
+        // First render after open must publish valid laid-out candidate bounds.
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        Rect lastBounds = imeBoundsLog.getLast();
+        assertNotNull(lastBounds, "Laid-out language search box must report candidate bounds");
+        assertFalse(lastBounds.isEmpty());
+
+        // CJK IME preedit + Escape cancellation must not dismiss the flyout.
+        assertTrue(ui.preeditUpdated(new PreeditState("jianti", 6, List.of("jianti"), 0)));
+        assertTrue(ui.isComposingText());
+        assertTrue(ui.keyDown(KeyCode.ESCAPE, 0));
+        assertFalse(ui.isComposingText());
+        assertEquals(1, clearCompCalls.get());
+        assertTrue(ui.overlays().isOpen(TitleScreenView.LANGUAGE_FLYOUT_ID));
+
+        // Committing CJK characters filters zh_cn cleanly.
+        for (int cp : "简体".codePoints().toArray()) {
+            assertTrue(ui.charTyped(cp));
+        }
+        UiNode<?> flyoutNode = ui.overlays().top().content();
+        assertTrue(flyoutNode.findById("title-language-row-zh_cn").isVisible());
+        assertFalse(flyoutNode.findById("title-language-row-en_us").isVisible());
+
+        ui.overlays().dismiss(TitleScreenView.LANGUAGE_FLYOUT_ID);
+        assertFalse(ui.capturesTextInput());
+        assertFalse(imeActiveLog.getLast(), "Dismissing language flyout must deactivate OS text input");
     }
 }

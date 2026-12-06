@@ -206,6 +206,12 @@ public final class RodelPauseScreen extends PauseScreen {
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
     public void removed() {
         if (volumeDirty && minecraft != null && minecraft.options != null) {
             volumeDirty = false;
@@ -242,7 +248,17 @@ public final class RodelPauseScreen extends PauseScreen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        return host.keyPressed(event) || super.keyPressed(event);
+        if (host.keyPressed(event)) {
+            return true;
+        }
+        if (host.capturesTextInput()) {
+            if (event.isEscape() && shouldCloseOnEsc()) {
+                onClose();
+                return true;
+            }
+            return false;
+        }
+        return super.keyPressed(event);
     }
 
     @Override
@@ -263,6 +279,11 @@ public final class RodelPauseScreen extends PauseScreen {
     @Override
     public boolean capturesInput() {
         return host.capturesTextInput() || super.capturesInput();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
     }
 
     private PauseScreenState buildState(ThemeMode themeMode) {

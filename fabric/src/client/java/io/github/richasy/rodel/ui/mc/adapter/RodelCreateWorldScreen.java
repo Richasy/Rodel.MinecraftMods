@@ -519,6 +519,12 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
     public void removed() {
         host.onRemoved(minecraft);
         super.removed();
@@ -566,7 +572,7 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
             onClose();
             return true;
         }
-        if (event.isConfirmation() && state != null && state.canCreateWorld()) {
+        if (!host.capturesTextInput() && event.isConfirmation() && state != null && state.canCreateWorld()) {
             onCreate();
             return true;
         }
@@ -591,6 +597,11 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
     @Override
     public boolean capturesInput() {
         return host.capturesTextInput();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
     }
 
     private String inspectorTelemetry() {

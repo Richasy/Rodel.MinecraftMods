@@ -142,6 +142,12 @@ public final class RodelWaitingForResponseScreen extends WaitingForResponseScree
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
     public void removed() {
         host.onRemoved(minecraft);
         super.removed();
@@ -228,6 +234,11 @@ public final class RodelWaitingForResponseScreen extends WaitingForResponseScree
     @Override
     public boolean capturesInput() {
         return host.capturesTextInput();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
     }
 
     private StatusProgressState buildState() {

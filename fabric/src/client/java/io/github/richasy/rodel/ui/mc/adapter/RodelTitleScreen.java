@@ -445,6 +445,12 @@ public final class RodelTitleScreen extends TitleScreen {
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
     public void removed() {
         host.onRemoved(minecraft);
         super.removed();
@@ -472,21 +478,33 @@ public final class RodelTitleScreen extends TitleScreen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        int coreKey = InputMapper.toCoreKeyCode(event.key());
-        int coreMod = InputMapper.toCoreModifiers(event.modifiers());
-        if (coreKey == KeyCode.F7) {
-            toggleBackdropMode(true);
+        if (!host.isComposingText()) {
+            int coreKey = InputMapper.toCoreKeyCode(event.key());
+            int coreMod = InputMapper.toCoreModifiers(event.modifiers());
+            if (coreKey == KeyCode.F7) {
+                toggleBackdropMode(true);
+                return true;
+            }
+            if (coreKey == KeyCode.F8) {
+                setLayoutVariant(layoutVariant().next(), true);
+                return true;
+            }
+            if (coreKey == KeyCode.F9 && (KeyCode.hasShift(coreMod) || (minecraft != null && minecraft.hasShiftDown()))) {
+                openScreen(new RodelWidgetGalleryScreen(this));
+                return true;
+            }
+        }
+        if (host.keyPressed(event)) {
             return true;
         }
-        if (coreKey == KeyCode.F8) {
-            setLayoutVariant(layoutVariant().next(), true);
-            return true;
+        if (host.capturesTextInput()) {
+            if (event.isEscape() && shouldCloseOnEsc()) {
+                onClose();
+                return true;
+            }
+            return false;
         }
-        if (coreKey == KeyCode.F9 && (KeyCode.hasShift(coreMod) || (minecraft != null && minecraft.hasShiftDown()))) {
-            openScreen(new RodelWidgetGalleryScreen(this));
-            return true;
-        }
-        return host.keyPressed(event) || super.keyPressed(event);
+        return super.keyPressed(event);
     }
 
     @Override
@@ -507,6 +525,11 @@ public final class RodelTitleScreen extends TitleScreen {
     @Override
     public boolean capturesInput() {
         return host.capturesTextInput() || super.capturesInput();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
     }
 
     private static String cleanCaption(String raw) {

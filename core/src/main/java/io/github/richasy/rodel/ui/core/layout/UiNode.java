@@ -519,6 +519,14 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
     }
 
     /**
+     * Returns {@code true} while this node holds an active OS IME preedit composition string
+     * so keyboard focus traversal and screen shortcuts do not interrupt composition.
+     */
+    public boolean isComposingText() {
+        return false;
+    }
+
+    /**
      * Returns this node's layout bounds shifted by all ancestor visual transform offsets.
      */
     public Rect transformedBounds() {

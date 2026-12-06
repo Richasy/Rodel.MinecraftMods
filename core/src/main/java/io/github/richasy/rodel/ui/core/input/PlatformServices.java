@@ -15,6 +15,12 @@ public interface PlatformServices {
 
     void updateTextInput(boolean active, @Nullable Rect logicalBounds);
 
+    /**
+     * Cancels any active OS-level IME composition string without necessarily deactivating text input.
+     * Invoked when switching focus directly between text fields or cancelling/resetting composition locally.
+     */
+    default void clearTextInputComposition() {}
+
     PlatformServices NOOP = new PlatformServices() {
         @Override
         public String getClipboard() {

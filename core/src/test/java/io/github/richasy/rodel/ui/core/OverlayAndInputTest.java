@@ -58,6 +58,11 @@ final class OverlayAndInputTest {
         }
 
         @Override
+        public boolean isComposingText() {
+            return !lastPreedit.isEmpty();
+        }
+
+        @Override
         public CursorShape preferredCursor() {
             return CursorShape.IBEAM;
         }
@@ -458,5 +463,33 @@ final class OverlayAndInputTest {
         ui.render(new RecordingCanvas(), 400f, 300f, 0.016f, TextMeasurer.MONOSPACE_TEST);
         assertEquals(CursorShape.RESIZE_EW, ui.currentCursor());
         assertEquals(CursorShape.RESIZE_EW, platform.cursorUpdates.getLast());
+    }
+
+    @Test
+    void composingNodeBlocksTabArrowFocusStealAndShortcuts() {
+        TestTextNode input = new TestTextNode().id("composer");
+        BevelButton other = Ui.button("Other").id("other").size(120f, 36f);
+        UiRoot ui = new UiRoot(Ui.column().fillSize().padding(20f).gap(12f).children(input, other));
+        AtomicBoolean shortcutFired = new AtomicBoolean(false);
+        ui.shortcuts().register(KeyCode.F, KeyCode.MOD_CONTROL, () -> shortcutFired.set(true));
+        ui.render(new RecordingCanvas(), 600f, 400f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        ui.focus(input);
+        assertTrue(ui.preeditUpdated(new PreeditState("ce", 2, List.of("ce"), 0)));
+        assertTrue(ui.isComposingText());
+
+        assertTrue(ui.keyDown(KeyCode.TAB, 0));
+        assertSame(input, ui.focusedNode(), "TAB must not steal focus while composing");
+        assertTrue(ui.keyDown(KeyCode.UP, 0));
+        assertTrue(ui.keyDown(KeyCode.DOWN, 0));
+        assertSame(input, ui.focusedNode(), "UP/DOWN must not steal focus from a text node");
+        assertFalse(ui.keyDown(KeyCode.F, KeyCode.MOD_CONTROL));
+        assertFalse(shortcutFired.get(), "Shortcuts must be suppressed while composing");
+
+        // Clearing preedit restores normal TAB traversal.
+        assertTrue(ui.preeditUpdated(PreeditState.EMPTY));
+        assertFalse(ui.isComposingText());
+        assertTrue(ui.keyDown(KeyCode.TAB, 0));
+        assertSame(other, ui.focusedNode());
     }
 }

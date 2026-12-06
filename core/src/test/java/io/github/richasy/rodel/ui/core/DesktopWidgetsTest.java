@@ -54,6 +54,8 @@ final class DesktopWidgetsTest {
         String clipboard = "";
         @Nullable Rect lastImeBounds;
         boolean imeActive;
+        int updateCount;
+        int clearCompositionCount;
 
         @Override
         public String getClipboard() {
@@ -72,6 +74,12 @@ final class DesktopWidgetsTest {
         public void updateTextInput(boolean active, @Nullable Rect logicalBounds) {
             imeActive = active;
             lastImeBounds = logicalBounds;
+            updateCount++;
+        }
+
+        @Override
+        public void clearTextInputComposition() {
+            clearCompositionCount++;
         }
     }
 
@@ -1356,6 +1364,140 @@ final class DesktopWidgetsTest {
         float measuredTipW = fractionalMeasurer.measureWidth("文言", io.github.richasy.rodel.ui.core.scene.FontRole.UI_REGULAR, 12f);
         assertTrue(tipText.maxWidth() >= measuredTipW,
             "Tooltip textMaxW (" + tipText.maxWidth() + ") must never shrink below measured width (" + measuredTipW + ")");
+    }
+
+    @Test
+    void textInputImeCompositionIsolatesKeysRendersBehindTextTracksStableBoundsAndRecoversSync() {
+        AtomicReference<String> submitted = new AtomicReference<>("");
+        AtomicBoolean shortcutFired = new AtomicBoolean(false);
+        TextInput first = Ui.textInput("Hello")
+            .id("first")
+            .clearOnEscape(true)
+            .width(240f)
+            .onSubmit(submitted::set);
+        TextInput second = Ui.textInput()
+            .id("second")
+            .width(240f);
+        BevelButton sibling = Ui.button("Next").id("next").size(120f, 34f);
+
+        // Before layout, textInputBounds() must return null rather than a bogus 0-height rect.
+        assertNull(first.textInputBounds());
+
+        UiRoot ui = new UiRoot(Ui.column().fillSize().padding(20f).gap(12f).children(first, second, sibling));
+        ui.shortcuts().register(KeyCode.F, KeyCode.MOD_CONTROL, () -> shortcutFired.set(true));
+        MemoryPlatform platform = new MemoryPlatform();
+        ui.setPlatformServices(platform);
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 600f, 300f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        // Focusing reports tight 2px caret rect immediately.
+        ui.focus(first);
+        assertTrue(platform.imeActive);
+        assertNotNull(platform.lastImeBounds);
+        assertEquals(2f, platform.lastImeBounds.width(), 0.01f);
+        assertEquals(first.bounds().height(), platform.lastImeBounds.height(), 0.01f);
+
+        // UP / DOWN on a focused TextInput must NEVER steal focus even when not composing.
+        assertTrue(ui.keyDown(KeyCode.UP, 0));
+        assertSame(first, ui.focusedNode());
+        assertTrue(ui.keyDown(KeyCode.DOWN, 0));
+        assertSame(first, ui.focusedNode());
+
+        // Start Chinese IME preedit composition: candidate bounds anchor at preedit start without horizontal jitter.
+        int updatesBeforePreedit = platform.updateCount;
+        assertTrue(ui.preeditUpdated(new PreeditState("ni", 2, List.of("ni"), 0)));
+        assertTrue(first.isComposingText());
+        assertTrue(ui.isComposingText());
+        assertTrue(platform.updateCount > updatesBeforePreedit, "preeditUpdated must immediately sync IME bounds");
+        Rect boundsNi = platform.lastImeBounds;
+        assertNotNull(boundsNi);
+        assertTrue(boundsNi.width() > 2f);
+
+        assertTrue(ui.preeditUpdated(new PreeditState("nihao", 5, List.of("ni", "hao"), 1)));
+        Rect boundsNihao = platform.lastImeBounds;
+        assertNotNull(boundsNihao);
+        assertEquals(boundsNi.x(), boundsNihao.x(), 0.01f, "Preedit X anchor must remain stable as pinyin grows");
+        assertTrue(boundsNihao.width() > boundsNi.width(), "Preedit width must expand to exclude full preedit span");
+
+        // Preedit background surfaces must be emitted BEFORE DrawCommand.Text, and underlines AFTER.
+        canvas.clear();
+        ui.render(canvas, 600f, 300f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        int textCmdIdx = -1;
+        for (int i = 0; i < canvas.commands().size(); i++) {
+            if (canvas.commands().get(i) instanceof DrawCommand.Text t && "Hellonihao".equals(t.text())) {
+                textCmdIdx = i;
+                break;
+            }
+        }
+        assertTrue(textCmdIdx > 0, "Expected inline preedit DrawCommand.Text");
+        int selColor = RodelThemes.DARK.semantics().inputSelection();
+        int primaryColor = RodelThemes.DARK.primary();
+        boolean foundHighlightBeforeText = false;
+        boolean foundHighlightAfterText = false;
+        boolean foundUnderlineAfterText = false;
+        for (int i = 0; i < canvas.commands().size(); i++) {
+            if (canvas.commands().get(i) instanceof DrawCommand.Surface s) {
+                if (s.fillTop() == selColor && s.bounds().height() >= 10f) {
+                    if (i < textCmdIdx) {
+                        foundHighlightBeforeText = true;
+                    } else {
+                        foundHighlightAfterText = true;
+                    }
+                }
+                if (s.fillTop() == primaryColor && Math.abs(s.bounds().height() - 2f) < 0.01f && i > textCmdIdx) {
+                    foundUnderlineAfterText = true;
+                }
+            }
+        }
+        assertTrue(foundHighlightBeforeText, "Preedit highlight must paint behind text");
+        assertFalse(foundHighlightAfterText, "Preedit highlight must never paint over text");
+        assertTrue(foundUnderlineAfterText, "Preedit focused-block underline must paint after text");
+
+        // While composing, editing/navigation/TAB/ENTER/shortcuts must NOT corrupt text, submit, or steal focus.
+        int[] protectedKeys = {
+            KeyCode.BACKSPACE, KeyCode.DELETE, KeyCode.LEFT, KeyCode.RIGHT,
+            KeyCode.UP, KeyCode.DOWN, KeyCode.HOME, KeyCode.END,
+            KeyCode.TAB, KeyCode.ENTER, KeyCode.KP_ENTER, KeyCode.SPACE,
+            KeyCode.PAGE_UP, KeyCode.PAGE_DOWN
+        };
+        for (int key : protectedKeys) {
+            assertTrue(ui.keyDown(key, 0), "Key " + key + " must be consumed during active preedit");
+            assertSame(first, ui.focusedNode(), "Key " + key + " must not steal focus during preedit");
+            assertEquals("Hello", first.text(), "Key " + key + " must not mutate committed text during preedit");
+            assertEquals("nihao", first.preedit().text(), "Key " + key + " must preserve preedit");
+            assertEquals("", submitted.get(), "Key " + key + " must not fire onSubmit during preedit");
+        }
+        assertTrue(ui.keyDown(KeyCode.A, KeyCode.MOD_CONTROL));
+        assertFalse(first.hasSelection(), "Ctrl+A during preedit must not alter selection");
+        assertTrue(ui.keyDown(KeyCode.F, KeyCode.MOD_CONTROL));
+        assertFalse(shortcutFired.get(), "Shortcuts must not fire during active IME composition");
+
+        // ESCAPE cancels preedit and notifies OS composition clear without wiping committed text (even with clearOnEscape).
+        int clearsBeforeEsc = platform.clearCompositionCount;
+        assertTrue(ui.keyDown(KeyCode.ESCAPE, 0));
+        assertTrue(first.preedit().isEmpty());
+        assertFalse(first.isComposingText());
+        assertEquals("Hello", first.text(), "Escape during preedit must cancel composition without clearing text");
+        assertEquals(clearsBeforeEsc + 1, platform.clearCompositionCount);
+
+        // Direct focus switch between two TextInputs must clear OS composition so field A never bleeds into field B.
+        assertTrue(ui.preeditUpdated(new PreeditState("zhong", 5, List.of("zhong"), 0)));
+        int clearsBeforeSwitch = platform.clearCompositionCount;
+        ui.focus(second);
+        assertSame(second, ui.focusedNode());
+        assertTrue(first.preedit().isEmpty());
+        assertTrue(platform.imeActive);
+        assertEquals(clearsBeforeSwitch + 1, platform.clearCompositionCount);
+        assertNotNull(platform.lastImeBounds);
+        assertEquals(second.bounds().y(), platform.lastImeBounds.y(), 0.01f);
+
+        // Simulated screen hide/return or external SDL_StopTextInput recovery via invalidateTextInputSync().
+        platform.imeActive = false;
+        int updatesBeforeRecover = platform.updateCount;
+        ui.invalidateTextInputSync();
+        ui.syncTextInputState();
+        assertTrue(platform.imeActive, "invalidateTextInputSync + syncTextInputState must re-enable IME");
+        assertEquals(updatesBeforeRecover + 1, platform.updateCount);
     }
 
     private static @Nullable BevelButton findButtonByLabel(UiNode<?> node, String label) {

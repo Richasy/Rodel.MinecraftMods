@@ -217,6 +217,12 @@ public final class RodelInWorldGameRulesScreen extends InWorldGameRulesScreen im
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
     public void removed() {
         host.onRemoved(minecraft);
         super.removed();
@@ -272,6 +278,11 @@ public final class RodelInWorldGameRulesScreen extends InWorldGameRulesScreen im
     @Override
     public boolean capturesInput() {
         return host.capturesTextInput();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
     }
 
     private void rebuildTreeInPlace() {

@@ -99,7 +99,7 @@ public final class TextInput extends UiNode<TextInput> {
             this.text = clamped;
             this.caretIndex = clamped.length();
             this.selectionAnchor = this.caretIndex;
-            this.preedit = PreeditState.EMPTY;
+            clearPreeditAndNotifyOs();
             ensureCaretVisible();
         }
         return this;
@@ -142,9 +142,13 @@ public final class TextInput extends UiNode<TextInput> {
     public TextInput enabled(boolean enabled) {
         this.enabled = enabled;
         if (!enabled) {
-            preedit = PreeditState.EMPTY;
+            clearPreeditAndNotifyOs();
             draggingSelection = false;
             pressingClearButton = false;
+        }
+        UiRoot r = root();
+        if (r != null && isFocused()) {
+            r.syncTextInputState();
         }
         return this;
     }
@@ -156,7 +160,11 @@ public final class TextInput extends UiNode<TextInput> {
     public TextInput readOnly(boolean readOnly) {
         this.readOnly = readOnly;
         if (readOnly) {
-            preedit = PreeditState.EMPTY;
+            clearPreeditAndNotifyOs();
+        }
+        UiRoot r = root();
+        if (r != null && isFocused()) {
+            r.syncTextInputState();
         }
         return this;
     }
@@ -288,7 +296,7 @@ public final class TextInput extends UiNode<TextInput> {
             caretIndex = 0;
             selectionAnchor = 0;
             scrollOffsetX = 0f;
-            preedit = PreeditState.EMPTY;
+            clearPreeditAndNotifyOs();
             caretBlinkTime = 0f;
         }
     }
@@ -503,6 +511,13 @@ public final class TextInput extends UiNode<TextInput> {
             return;
         }
         float margin = Math.min(12f, viewW * 0.25f);
+        if (!preedit.isEmpty()) {
+            float preStartX = measurePrefixWidth(text, selectionStart());
+            float preEndX = preStartX + lastMeasurer.measureWidth(preedit.text(), FontRole.UI_REGULAR, fontSize);
+            if (preEndX - scrollOffsetX > viewW - margin) {
+                scrollOffsetX = Math.max(0f, preEndX - (viewW - margin));
+            }
+        }
         if (caretX - scrollOffsetX < margin) {
             scrollOffsetX = Math.max(0f, caretX - margin);
         } else if (caretX - scrollOffsetX > viewW - margin) {
@@ -555,6 +570,13 @@ public final class TextInput extends UiNode<TextInput> {
         return r != null ? r.platform() : PlatformServices.NOOP;
     }
 
+    private void clearPreeditAndNotifyOs() {
+        if (!preedit.isEmpty()) {
+            preedit = PreeditState.EMPTY;
+            platform().clearTextInputComposition();
+        }
+    }
+
     @Override
     public boolean isInteractive() {
         return true;
@@ -571,22 +593,35 @@ public final class TextInput extends UiNode<TextInput> {
     }
 
     @Override
+    public boolean isComposingText() {
+        return !preedit.isEmpty();
+    }
+
+    @Override
     public CursorShape preferredCursor() {
         return enabled ? CursorShape.IBEAM : CursorShape.NOT_ALLOWED;
     }
 
     @Override
     public @Nullable Rect textInputBounds() {
+        if (bounds().isEmpty()) {
+            return null;
+        }
         float dx = totalVisualOffsetX();
         float dy = totalVisualOffsetY();
-        int anchorIndex = preedit.isEmpty() ? caretIndex : selectionStart();
-        float caretLocal = textLeft() - scrollOffsetX + measurePrefixWidth(text, anchorIndex);
-        if (!preedit.isEmpty()) {
-            caretLocal += measurePrefixWidth(preedit.text(), preedit.caretPosition());
+        float leftLimit = textLeft();
+        float rightLimit = Math.max(leftLimit, textRight());
+        if (preedit.isEmpty()) {
+            float caretLocal = leftLimit - scrollOffsetX + measurePrefixWidth(text, caretIndex);
+            float clampedX = Math.max(leftLimit, Math.min(Math.max(leftLimit, rightLimit - 2f), caretLocal));
+            return new Rect(clampedX + dx, bounds().y() + dy, 2f, bounds().height());
         }
-        float clampedX = Math.max(bounds().x(), Math.min(bounds().right() - 4f, caretLocal));
-        float remW = Math.max(24f, bounds().right() - clampedX);
-        return new Rect(clampedX + dx, bounds().y() + dy, remW, bounds().height());
+        float preStartLocal = leftLimit - scrollOffsetX + measurePrefixWidth(text, selectionStart());
+        float preWidth = lastMeasurer.measureWidth(preedit.text(), FontRole.UI_REGULAR, fontSize);
+        float preEndLocal = preStartLocal + preWidth;
+        float x0 = Math.max(leftLimit, Math.min(Math.max(leftLimit, rightLimit - 2f), preStartLocal));
+        float x1 = Math.max(x0 + 2f, Math.min(Math.max(x0 + 2f, rightLimit), preEndLocal));
+        return new Rect(x0 + dx, bounds().y() + dy, Math.max(2f, x1 - x0), bounds().height());
     }
 
     @Override
@@ -639,7 +674,7 @@ public final class TextInput extends UiNode<TextInput> {
             return true;
         }
         pressingClearButton = false;
-        preedit = PreeditState.EMPTY;
+        clearPreeditAndNotifyOs();
         UiRoot r = root();
         int clicks = r != null ? r.clickCount() : 1;
         if (clicks >= 3) {
@@ -731,6 +766,15 @@ public final class TextInput extends UiNode<TextInput> {
     public boolean onKeyDown(int keyCode, int modifiers) {
         if (!enabled) {
             return false;
+        }
+        if (!preedit.isEmpty()) {
+            if (keyCode == KeyCode.ESCAPE) {
+                clearPreeditAndNotifyOs();
+                ensureCaretVisible();
+                return true;
+            }
+            // While OS IME composition is active, let the native IME own keystrokes without corrupting text or firing submit.
+            return true;
         }
         boolean shift = KeyCode.hasShift(modifiers);
         boolean primary = KeyCode.hasPrimaryModifier(modifiers);
@@ -842,6 +886,7 @@ public final class TextInput extends UiNode<TextInput> {
                 }
                 yield true;
             }
+            case KeyCode.UP, KeyCode.DOWN -> true;
             case KeyCode.ENTER, KeyCode.KP_ENTER -> {
                 if (onSubmit != null) {
                     onSubmit.accept(text);
@@ -983,6 +1028,9 @@ public final class TextInput extends UiNode<TextInput> {
                 } else {
                     displayText = text.substring(0, preStartIdx) + preedit.text() + text.substring(selectionEnd());
                 }
+                if (!preedit.isEmpty()) {
+                    renderPreeditBackground(canvas, sem, drawX, textY, lineH, preStartIdx);
+                }
                 int textCol = !enabled ? theme.quiet() : theme.ink();
                 canvas.text(
                     displayText,
@@ -997,7 +1045,7 @@ public final class TextInput extends UiNode<TextInput> {
                 );
 
                 if (!preedit.isEmpty()) {
-                    renderPreeditDecoration(canvas, theme, sem, drawX, textY, lineH, preStartIdx);
+                    renderPreeditUnderline(canvas, theme, drawX, textY, lineH, preStartIdx);
                 }
             }
 
@@ -1071,9 +1119,8 @@ public final class TextInput extends UiNode<TextInput> {
         }
     }
 
-    private void renderPreeditDecoration(
+    private void renderPreeditBackground(
         SceneCanvas canvas,
-        UiTheme theme,
         SemanticPalette sem,
         float drawX,
         float textY,
@@ -1085,8 +1132,9 @@ public final class TextInput extends UiNode<TextInput> {
         if (preWidth <= 0.5f) {
             return;
         }
-        Rect fullLine = new Rect(preStart, textY + lineH, preWidth, 1.5f);
-        canvas.surface(fullLine, 0f, theme.ink(), theme.ink(), 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+        int fullWash = ColorUtil.withAlpha(sem.inputSelection(), 0.45f);
+        Rect fullBg = new Rect(preStart, textY - 1f, preWidth, lineH + 1f);
+        canvas.surface(fullBg, 0f, fullWash, fullWash, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
 
         int focusedIdx = preedit.focusedBlock();
         if (focusedIdx >= 0 && focusedIdx < preedit.blocks().size()) {
@@ -1100,8 +1148,40 @@ public final class TextInput extends UiNode<TextInput> {
             if (bw > 0.5f) {
                 Rect blockBg = new Rect(bx0, textY - 1f, bw, lineH + 1f);
                 canvas.surface(blockBg, 0f, sem.inputSelection(), sem.inputSelection(), 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            }
+        }
+    }
+
+    private void renderPreeditUnderline(
+        SceneCanvas canvas,
+        UiTheme theme,
+        float drawX,
+        float textY,
+        float lineH,
+        int preStartIdx
+    ) {
+        float preStart = drawX + measurePrefixWidth(text, preStartIdx);
+        float preWidth = lastMeasurer.measureWidth(preedit.text(), FontRole.UI_REGULAR, fontSize);
+        if (preWidth <= 0.5f) {
+            return;
+        }
+        int baseLineColor = theme.isHighContrast() ? theme.ink() : theme.muted();
+        Rect fullLine = new Rect(preStart, textY + lineH, preWidth, 1.5f);
+        canvas.surface(fullLine, 0f, baseLineColor, baseLineColor, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+
+        int focusedIdx = preedit.focusedBlock();
+        if (focusedIdx >= 0 && focusedIdx < preedit.blocks().size()) {
+            int offset = 0;
+            for (int i = 0; i < focusedIdx; i++) {
+                offset += preedit.blocks().get(i).length();
+            }
+            String block = preedit.blocks().get(focusedIdx);
+            float bx0 = preStart + measurePrefixWidth(preedit.text(), offset);
+            float bw = lastMeasurer.measureWidth(block, FontRole.UI_REGULAR, fontSize);
+            if (bw > 0.5f) {
+                int focusLineColor = theme.isHighContrast() ? theme.focus() : theme.primary();
                 Rect blockUnderline = new Rect(bx0, textY + lineH, bw, 2f);
-                canvas.surface(blockUnderline, 0f, theme.primary(), theme.primary(), 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                canvas.surface(blockUnderline, 0f, focusLineColor, focusLineColor, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             }
         }
     }

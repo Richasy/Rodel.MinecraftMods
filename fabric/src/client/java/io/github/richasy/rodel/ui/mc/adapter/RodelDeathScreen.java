@@ -135,6 +135,12 @@ public final class RodelDeathScreen extends DeathScreen implements FullscreenFro
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
     public void removed() {
         host.onRemoved(minecraft);
         super.removed();
@@ -183,6 +189,11 @@ public final class RodelDeathScreen extends DeathScreen implements FullscreenFro
     @Override
     public boolean capturesInput() {
         return host.capturesTextInput();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
     }
 
     private DeathScreenState buildState() {

@@ -179,6 +179,12 @@ public final class RodelServerDialogScreen extends DialogScreen<Dialog> implemen
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
     public void removed() {
         host.onRemoved(minecraft);
         super.removed();
@@ -265,6 +271,11 @@ public final class RodelServerDialogScreen extends DialogScreen<Dialog> implemen
     @Override
     public boolean capturesInput() {
         return host.capturesTextInput();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
     }
 
     private ServerDialogState buildState() {

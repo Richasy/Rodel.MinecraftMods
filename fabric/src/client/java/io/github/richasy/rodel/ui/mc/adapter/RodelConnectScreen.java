@@ -146,6 +146,12 @@ public final class RodelConnectScreen extends ConnectScreen implements Fullscree
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
     public void removed() {
         host.onRemoved(minecraft);
         super.removed();
@@ -194,6 +200,11 @@ public final class RodelConnectScreen extends ConnectScreen implements Fullscree
     @Override
     public boolean capturesInput() {
         return host.capturesTextInput();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
     }
 
     private StatusProgressState buildState() {

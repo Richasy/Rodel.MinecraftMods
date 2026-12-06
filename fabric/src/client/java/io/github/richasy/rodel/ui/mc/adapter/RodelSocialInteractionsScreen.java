@@ -139,6 +139,12 @@ public final class RodelSocialInteractionsScreen extends SocialInteractionsScree
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
     public void removed() {
         host.onRemoved(minecraft);
         if (minecraft != null) {
@@ -263,6 +269,11 @@ public final class RodelSocialInteractionsScreen extends SocialInteractionsScree
     @Override
     public boolean capturesInput() {
         return host.capturesTextInput();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
     }
 
     private void rebuildPlayerSnapshot() {

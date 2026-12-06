@@ -66,6 +66,12 @@ public abstract class RodelScreen extends Screen {
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
     public void removed() {
         host.onRemoved(minecraft);
         super.removed();
@@ -123,7 +129,17 @@ public abstract class RodelScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        return host.keyPressed(event) || super.keyPressed(event);
+        if (host.keyPressed(event)) {
+            return true;
+        }
+        if (host.capturesTextInput()) {
+            if (event.isEscape() && shouldCloseOnEsc()) {
+                onClose();
+                return true;
+            }
+            return false;
+        }
+        return super.keyPressed(event);
     }
 
     @Override
@@ -144,5 +160,10 @@ public abstract class RodelScreen extends Screen {
     @Override
     public boolean capturesInput() {
         return host.capturesTextInput() || super.capturesInput();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
     }
 }

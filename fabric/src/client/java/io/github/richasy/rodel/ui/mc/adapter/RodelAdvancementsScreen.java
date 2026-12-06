@@ -151,6 +151,12 @@ public final class RodelAdvancementsScreen extends AdvancementsScreen implements
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
     public void removed() {
         attachedTree = false;
         clientAdvancements.setListener(null);
@@ -255,6 +261,11 @@ public final class RodelAdvancementsScreen extends AdvancementsScreen implements
     @Override
     public boolean capturesInput() {
         return host.capturesTextInput();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
     }
 
     private void rebuildTreeInPlace() {

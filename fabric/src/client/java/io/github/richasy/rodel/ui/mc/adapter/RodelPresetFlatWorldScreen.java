@@ -155,6 +155,12 @@ public final class RodelPresetFlatWorldScreen extends PresetFlatWorldScreen impl
     }
 
     @Override
+    public void clearFocus() {
+        host.clearFocus();
+        super.clearFocus();
+    }
+
+    @Override
     public void removed() {
         host.onRemoved(minecraft);
         super.removed();
@@ -210,6 +216,11 @@ public final class RodelPresetFlatWorldScreen extends PresetFlatWorldScreen impl
     @Override
     public boolean capturesInput() {
         return host.capturesTextInput();
+    }
+
+    @Override
+    public boolean isInputCaptured() {
+        return host.capturesTextInput() || super.isInputCaptured();
     }
 
     private PresetFlatWorldState buildState() {

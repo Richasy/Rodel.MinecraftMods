@@ -71,6 +71,7 @@ public final class UiRoot {
     private @Nullable UiNode<?> lastClickTarget;
 
     private boolean lastTextInputActive;
+    private @Nullable UiNode<?> lastTextInputNode;
     private @Nullable Rect lastTextInputBounds;
     private CursorShape lastCursorShape = CursorShape.DEFAULT;
 
@@ -82,6 +83,9 @@ public final class UiRoot {
     public void setRoot(@Nullable UiNode<?> rootNode) {
         if (overlays.hasOverlays()) {
             overlays.dismissAll();
+        }
+        if (this.focusedNode != null) {
+            this.focusedNode.setFocused(false);
         }
         if (this.rootNode != null) {
             this.rootNode.attachRoot(null);
@@ -120,8 +124,7 @@ public final class UiRoot {
 
     public void setPlatformServices(@Nullable PlatformServices services) {
         this.platform = services != null ? services : PlatformServices.NOOP;
-        this.lastTextInputActive = false;
-        this.lastTextInputBounds = null;
+        invalidateTextInputSync();
         this.lastCursorShape = CursorShape.DEFAULT;
         syncTextInputState();
     }
@@ -210,6 +213,20 @@ public final class UiRoot {
 
     public boolean capturesTextInput() {
         return focusedNode != null && focusedNode.isVisible() && focusedNode.acceptsTextInput();
+    }
+
+    public boolean isComposingText() {
+        return focusedNode != null && focusedNode.isVisible() && focusedNode.isComposingText();
+    }
+
+    /**
+     * Clears cached platform text-input synchronization state so the next {@link #syncTextInputState()}
+     * unconditionally re-emits the current text-input focus and candidate bounds to the host platform.
+     */
+    public void invalidateTextInputSync() {
+        this.lastTextInputActive = false;
+        this.lastTextInputNode = null;
+        this.lastTextInputBounds = null;
     }
 
     public void focus(@Nullable UiNode<?> node) {
@@ -377,12 +394,19 @@ public final class UiRoot {
         syncCursorState(resolvedCursor);
     }
 
-    private void syncTextInputState() {
+    public void syncTextInputState() {
         boolean active = capturesTextInput();
-        Rect bounds = (active && focusedNode != null) ? focusedNode.textInputBounds() : null;
-        if (active != lastTextInputActive || !Objects.equals(bounds, lastTextInputBounds)) {
+        @Nullable UiNode<?> targetNode = active ? focusedNode : null;
+        @Nullable Rect bounds = (active && targetNode != null) ? targetNode.textInputBounds() : null;
+        boolean nodeChanged = !Objects.equals(targetNode, lastTextInputNode);
+        boolean switchedField = active && lastTextInputActive && nodeChanged;
+        if (active != lastTextInputActive || nodeChanged || !Objects.equals(bounds, lastTextInputBounds)) {
             lastTextInputActive = active;
+            lastTextInputNode = targetNode;
             lastTextInputBounds = bounds;
+            if (switchedField) {
+                platform.clearTextInputComposition();
+            }
             platform.updateTextInput(active, bounds);
         }
     }
@@ -670,6 +694,9 @@ public final class UiRoot {
                         pressedNode = hit;
                         pressedButton = button;
                         pressedNode.setPressed(true);
+                        if (focusedNode != null && focusedNode.acceptsTextInput()) {
+                            syncTextInputState();
+                        }
                     }
                 } else {
                     focus(null);
@@ -698,6 +725,9 @@ public final class UiRoot {
                 pressedNode = hoveredNode;
                 pressedButton = button;
                 pressedNode.setPressed(true);
+                if (focusedNode != null && focusedNode.acceptsTextInput()) {
+                    syncTextInputState();
+                }
                 return true;
             }
             if (button == 1) {
@@ -731,6 +761,9 @@ public final class UiRoot {
             boolean handled = target.onPointerUp(x, y, button, inside);
             if (inside && target.onPointerClick(x, y, button, clickCount)) {
                 handled = true;
+            }
+            if (handled && focusedNode != null && focusedNode.acceptsTextInput()) {
+                syncTextInputState();
             }
             return handled;
         }
@@ -804,6 +837,7 @@ public final class UiRoot {
         }
         if (keyCode == KeyCode.ESCAPE) {
             if (focusedNode != null && focusedNode.onKeyDown(keyCode, modifiers)) {
+                syncTextInputState();
                 return true;
             }
             OverlayEntry top = overlays.top();
@@ -820,6 +854,11 @@ public final class UiRoot {
         }
         if (keyCode == KeyCode.TAB) {
             inputMode = InputMode.KEYBOARD;
+            if (focusedNode != null && focusedNode.isComposingText()) {
+                focusedNode.onKeyDown(keyCode, modifiers);
+                syncTextInputState();
+                return true;
+            }
             boolean backwards = KeyCode.hasShift(modifiers);
             moveFocus(backwards ? -1 : 1);
             return true;
@@ -827,11 +866,10 @@ public final class UiRoot {
         if (keyCode == KeyCode.UP || keyCode == KeyCode.LEFT || keyCode == KeyCode.DOWN || keyCode == KeyCode.RIGHT) {
             inputMode = InputMode.KEYBOARD;
             if (focusedNode != null && focusedNode.onKeyDown(keyCode, modifiers)) {
+                syncTextInputState();
                 return true;
             }
-            if (focusedNode != null && focusedNode.acceptsTextInput()
-                && (keyCode == KeyCode.LEFT || keyCode == KeyCode.RIGHT)
-            ) {
+            if (focusedNode != null && (focusedNode.isComposingText() || focusedNode.acceptsTextInput())) {
                 return true;
             }
             moveFocus((keyCode == KeyCode.UP || keyCode == KeyCode.LEFT) ? -1 : 1);
@@ -839,7 +877,11 @@ public final class UiRoot {
         }
         if (focusedNode != null && focusedNode.onKeyDown(keyCode, modifiers)) {
             inputMode = InputMode.KEYBOARD;
+            syncTextInputState();
             return true;
+        }
+        if (focusedNode != null && focusedNode.isComposingText()) {
+            return false;
         }
         if (shortcuts.dispatch(keyCode, modifiers)) {
             inputMode = InputMode.KEYBOARD;
@@ -853,12 +895,20 @@ public final class UiRoot {
     }
 
     public boolean charTyped(int codePoint) {
-        return focusedNode != null && focusedNode.isVisible() && focusedNode.onCharTyped(codePoint);
+        boolean handled = focusedNode != null && focusedNode.isVisible() && focusedNode.onCharTyped(codePoint);
+        if (handled) {
+            syncTextInputState();
+        }
+        return handled;
     }
 
     public boolean preeditUpdated(@Nullable PreeditState preedit) {
         PreeditState state = preedit != null ? preedit : PreeditState.EMPTY;
-        return focusedNode != null && focusedNode.isVisible() && focusedNode.onPreeditUpdated(state);
+        boolean handled = focusedNode != null && focusedNode.isVisible() && focusedNode.onPreeditUpdated(state);
+        if (handled) {
+            syncTextInputState();
+        }
+        return handled;
     }
 
     private @Nullable UiNode<?> activeFocusScope() {
