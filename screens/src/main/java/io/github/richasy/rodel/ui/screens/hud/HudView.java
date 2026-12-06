@@ -3,10 +3,7 @@ package io.github.richasy.rodel.ui.screens.hud;
 import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
-import io.github.richasy.rodel.ui.core.scene.IconId;
-import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Box;
-import io.github.richasy.rodel.ui.core.widget.DynamicLabel;
 import io.github.richasy.rodel.ui.core.widget.LocalBlurPanel;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 
@@ -35,25 +32,18 @@ public final class HudView {
 
     private final Box root;
 
-    // Top-left telemetry cluster
-    private final LocalBlurPanel topLeftTelemetryPanel;
-    private final HudOverlayNodes.HudVitalEmblemNode compassEmblemNode;
-    private final DynamicLabel coordsLabel;
-    private final DynamicLabel biomeLabel;
-
-    // Top-left unified architectural Weather & Clock widget (top-right corner reserved for WorldMap)
+    // Top-left unified architectural telemetry twin-bar (top-right corner reserved for WorldMap)
     private final HudWidgetNodes.HudWeatherCardNode weatherCardNode;
+    private final HudWidgetNodes.HudCoordsCardNode coordsCardNode;
 
-    // Mid-left status effects
-    private final LocalBlurPanel statusEffectsPanel;
+    // Mid-left status effects architectural card
     private final HudOverlayNodes.HudStatusEffectsNode statusEffectsNode;
 
     // Top-center boss bars
     private final LocalBlurPanel bossBarsPanel;
     private final HudOverlayNodes.HudBossBarsNode bossBarsNode;
 
-    // Mid-right scoreboard
-    private final LocalBlurPanel scoreboardPanel;
+    // Mid-right scoreboard architectural card
     private final HudOverlayNodes.HudScoreboardNode scoreboardNode;
 
     // Center crosshair & title overlays
@@ -86,61 +76,21 @@ public final class HudView {
             .top(18f)
             .visible(false);
 
-        // 2. Top-left Companion Coordinates Telemetry (docked beside Weather at left 196, top 18)
-        this.compassEmblemNode = new HudOverlayNodes.HudVitalEmblemNode(
-            HudVitalSprite.TELEMETRY_COMPASS,
-            26f,
-            UiTheme::primary
-        ).id("hud-compass-emblem");
-        this.coordsLabel = Ui.dynamicLabel("")
-            .id("hud-coords-label")
-            .sampleText("X -12345  Y 256  Z -12345")
-            .fontRole(FontRole.UI_SEMIBOLD)
-            .fontSize(13f)
-            .color(UiTheme::ink)
-            .textShadow(true);
-        this.biomeLabel = Ui.dynamicLabel("")
-            .id("hud-biome-label")
-            .sampleText("Windswept Forest")
-            .fontRole(FontRole.UI_REGULAR)
-            .fontSize(12.5f)
-            .color(UiTheme::muted)
-            .textShadow(true);
-        this.topLeftTelemetryPanel = Ui.localBlurPanel()
+        // 2. Top-left Companion Coordinates & Biome Card (docked beside Weather at left 196, top 18)
+        this.coordsCardNode = new HudWidgetNodes.HudCoordsCardNode()
             .id("hud-telemetry-left")
             .absolute()
             .left(196f)
             .top(18f)
-            .feather(18f)
-            .padding(10f, 8f, 14f, 8f)
-            .row()
-            .alignItems(FlexAlign.CENTER)
-            .gap(10f)
-            .minWidth(220f)
-            .visible(false)
-            .children(
-                compassEmblemNode,
-                Ui.column().gap(4f).children(
-                    coordsLabel,
-                    Ui.divider(),
-                    Ui.row().alignItems(FlexAlign.CENTER).gap(6f).children(
-                        new HudOverlayNodes.HudIconNode(IconId.MOUNTAIN, 13f, UiTheme::muted),
-                        biomeLabel
-                    )
-                )
-            );
+            .visible(false);
 
-        // 3. Mid-left Active Status Effects (left 24, top 132)
-        this.statusEffectsNode = new HudOverlayNodes.HudStatusEffectsNode().id("hud-status-effects-list");
-        this.statusEffectsPanel = Ui.localBlurPanel()
+        // 3. Mid-left Active Status Effects Architectural Card (left 20, top 78)
+        this.statusEffectsNode = new HudOverlayNodes.HudStatusEffectsNode()
             .id("hud-status-effects")
             .absolute()
-            .left(24f)
-            .top(132f)
-            .feather(16f)
-            .padding(10f, 8f, 12f, 8f)
-            .visible(false)
-            .children(statusEffectsNode);
+            .left(20f)
+            .top(78f)
+            .visible(false);
 
         // 4. Top-center Boss Bars (top 18, centered, 420w)
         this.bossBarsNode = new HudOverlayNodes.HudBossBarsNode().id("hud-boss-bars-list");
@@ -160,30 +110,27 @@ public final class HudView {
             .alignItems(FlexAlign.CENTER)
             .children(bossBarsPanel);
 
-        // 5. Mid-right Scoreboard (right 24, vertically centered)
-        this.scoreboardNode = new HudOverlayNodes.HudScoreboardNode().id("hud-scoreboard-content");
-        this.scoreboardPanel = Ui.localBlurPanel()
+        // 5. Mid-right Scoreboard Architectural Card (right 20, anchored safely below top-right WorldMap zone)
+        this.scoreboardNode = new HudOverlayNodes.HudScoreboardNode()
             .id("hud-scoreboard")
-            .feather(18f)
-            .padding(12f, 10f, 12f, 10f)
-            .visible(false)
-            .children(scoreboardNode);
+            .visible(false);
         Box scoreboardWrapper = Ui.box()
             .id("hud-scoreboard-wrapper")
             .absolute()
-            .top(0f)
-            .bottom(0f)
-            .right(24f)
+            .top(180f)
+            .bottom(72f)
+            .right(20f)
             .column()
             .justifyContent(Justify.CENTER)
             .alignItems(FlexAlign.END)
-            .children(scoreboardPanel);
+            .children(scoreboardNode);
 
         // 6. Bottom-center core stack (bottom 18)
-        this.actionBarBanner = new HudOverlayNodes.HudMessageBannerNode(FontRole.UI_SEMIBOLD, 13f, 14f)
+        this.actionBarBanner = new HudOverlayNodes.HudMessageBannerNode(FontRole.UI_SEMIBOLD, 12.5f)
             .id("hud-action-bar")
+            .margin(0f, 0f, 0f, 3f)
             .visible(false);
-        this.heldItemBanner = new HudOverlayNodes.HudMessageBannerNode(FontRole.UI_SEMIBOLD, 13.5f, 14f)
+        this.heldItemBanner = new HudOverlayNodes.HudMessageBannerNode(FontRole.UI_SEMIBOLD, 13f)
             .id("hud-held-item-name")
             .visible(false);
         this.vitalsNode = new HudVitalsNode()
@@ -260,8 +207,8 @@ public final class HudView {
 
         this.root.children(
             weatherCardNode,
-            topLeftTelemetryPanel,
-            statusEffectsPanel,
+            coordsCardNode,
+            statusEffectsNode,
             bossWrapper,
             scoreboardWrapper,
             bottomWrapper,
@@ -323,21 +270,16 @@ public final class HudView {
         HudState.TelemetryData telemetry = resolvedState.telemetry();
         boolean telemetryVisible = telemetry.isVisible();
         weatherCardNode.visible(telemetryVisible);
-        topLeftTelemetryPanel.visible(telemetryVisible);
+        coordsCardNode.visible(telemetryVisible);
         if (telemetryVisible) {
-            boolean use3d = resolvedState.vitals().vitals3dEnabled();
             weatherCardNode.updateData(telemetry, resolvedStrings);
-            compassEmblemNode.update(HudVitalSprite.TELEMETRY_COMPASS, use3d);
-            coordsLabel.setDynamicText(
-                "X " + telemetry.blockX() + "  Y " + telemetry.blockY() + "  Z " + telemetry.blockZ()
-            );
-            biomeLabel.setDynamicText(telemetry.biomeName());
+            coordsCardNode.updateData(telemetry);
         }
 
         // 2. Status effects
         boolean hasStatusEffects = !resolvedState.statusEffects().isEmpty();
         statusEffectsNode.updateEntries(resolvedState.statusEffects(), resolvedStrings);
-        statusEffectsPanel.visible(hasStatusEffects);
+        statusEffectsNode.visible(hasStatusEffects);
 
         // 3. Boss bars
         boolean hasBossBars = resolvedState.visibleBossBarCount() > 0;
@@ -347,7 +289,7 @@ public final class HudView {
         // 4. Scoreboard
         boolean hasScoreboard = resolvedState.hasScoreboard();
         scoreboardNode.updateScoreboard(resolvedState.scoreboard());
-        scoreboardPanel.visible(hasScoreboard);
+        scoreboardNode.visible(hasScoreboard);
 
         // 5. Bottom-center messages
         HudState.MessageOverlayData messages = resolvedState.messages();

@@ -488,9 +488,9 @@ final class HudViewTest {
             }
         }
 
-        // Scenario 3b: Weather card uses crisp flat filled Fluent icons (Sun / Moon / Rain / Storm)
-        // and companion telemetry emits its compass emblem.
-        Set<io.github.richasy.rodel.ui.core.scene.IconId> observedWeatherIcons = EnumSet.noneOf(
+        // Scenario 3b: Peripheral cards use crisp flat filled Fluent icons (Weather, Compass, Mountain,
+        // Status Effects, and Scoreboard Trophy) instead of 3D voxel models.
+        Set<io.github.richasy.rodel.ui.core.scene.IconId> observedPeripheralIcons = EnumSet.noneOf(
             io.github.richasy.rodel.ui.core.scene.IconId.class
         );
         for (var sample : List.of(
@@ -504,9 +504,13 @@ final class HudViewTest {
                 VitalsData.EMPTY,
                 HotbarData.EMPTY,
                 ContextualBarData.EMPTY,
+                List.of(
+                    new StatusEffectEntry("effect.minecraft.speed", "Speed", "II", "2:14", false, true, false),
+                    new StatusEffectEntry("effect.minecraft.regeneration", "Regeneration", "", "0:07", true, true, false),
+                    new StatusEffectEntry("effect.minecraft.weakness", "Weakness", "", "1:13", false, false, false)
+                ),
                 List.of(),
-                List.of(),
-                null,
+                new ScoreboardData("Alpine SMP", List.of(new ScoreboardEntry("Alex", "1240"))),
                 CrosshairData.EMPTY,
                 MessageOverlayData.EMPTY
             );
@@ -518,7 +522,7 @@ final class HudViewTest {
             }
             for (DrawCommand cmd : tc.commands()) {
                 if (cmd instanceof DrawCommand.Icon ic && ic.filled()) {
-                    observedWeatherIcons.add(ic.icon());
+                    observedPeripheralIcons.add(ic.icon());
                 }
             }
         }
@@ -529,20 +533,27 @@ final class HudViewTest {
                 io.github.richasy.rodel.ui.core.scene.IconId.THEME_LIGHT,
                 io.github.richasy.rodel.ui.core.scene.IconId.THEME_DARK,
                 io.github.richasy.rodel.ui.core.scene.IconId.WEATHER_RAIN,
-                io.github.richasy.rodel.ui.core.scene.IconId.WEATHER_STORM
+                io.github.richasy.rodel.ui.core.scene.IconId.WEATHER_STORM,
+                io.github.richasy.rodel.ui.core.scene.IconId.COMPASS,
+                io.github.richasy.rodel.ui.core.scene.IconId.MOUNTAIN,
+                io.github.richasy.rodel.ui.core.scene.IconId.FLASH,
+                io.github.richasy.rodel.ui.core.scene.IconId.HEART,
+                io.github.richasy.rodel.ui.core.scene.IconId.WARNING,
+                io.github.richasy.rodel.ui.core.scene.IconId.TROPHY
             ),
-            observedWeatherIcons,
-            "Weather card must render flat filled Fluent icons for Day Sun, Night Moon, Rain, and Storm"
+            observedPeripheralIcons,
+            "Peripheral HUD cards must emit flat filled Fluent icons across weather, coords, effects, and scoreboard"
         );
 
         Set<HudVitalSprite> expectedVitals = EnumSet.allOf(HudVitalSprite.class);
+        expectedVitals.remove(HudVitalSprite.TELEMETRY_COMPASS);
         expectedVitals.remove(HudVitalSprite.TELEMETRY_SUN);
         expectedVitals.remove(HudVitalSprite.TELEMETRY_RAIN);
         expectedVitals.remove(HudVitalSprite.TELEMETRY_STORM);
         assertEquals(
             expectedVitals,
             observed,
-            "All 28 survival vital 3D sprites + compass emblem must be emitted"
+            "All 28 survival vital 3D sprites must be emitted"
         );
 
         // Scenario 4: Low-health vertical pulse moves hearts in normal Dark mode and snaps in reduced motion & HC

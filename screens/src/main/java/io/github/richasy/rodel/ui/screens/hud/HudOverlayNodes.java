@@ -18,12 +18,12 @@ import io.github.richasy.rodel.ui.screens.hud.HudState.ScoreboardData;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
-import java.util.function.Function;
 
 /**
- * Package-private lightweight HUD nodes designed for zero-layout visual updates across telemetry
- * icons, status effects, boss bars, scoreboard, crosshair, floating banners, and title overlays.
+ * Package-private lightweight HUD nodes designed for zero-layout visual updates across status
+ * effects, boss bars, scoreboard, crosshair, floating banners, and title overlays.
  */
 final class HudOverlayNodes {
     private HudOverlayNodes() {}
@@ -60,132 +60,21 @@ final class HudOverlayNodes {
     }
 
     /**
-     * Fixed-size vector icon node whose icon setters mark only visual dirty state.
-     */
-    static final class HudIconNode extends UiNode<HudIconNode> {
-        private IconId icon;
-        private final float iconSize;
-        private final Function<UiTheme, Integer> colorResolver;
-
-        HudIconNode(IconId icon, float iconSize, Function<UiTheme, Integer> colorResolver) {
-            this.icon = Objects.requireNonNull(icon, "icon");
-            this.iconSize = iconSize;
-            this.colorResolver = colorResolver != null ? colorResolver : UiTheme::ink;
-            size(iconSize, iconSize).shrink(0f);
-        }
-
-        void setIcon(IconId nextIcon) {
-            if (nextIcon != null && nextIcon != this.icon) {
-                this.icon = nextIcon;
-                markVisualDirty();
-            }
-        }
-
-        @Override
-        public boolean hasIntrinsicMeasure() {
-            return true;
-        }
-
-        @Override
-        public Size2f measureIntrinsic(
-            Size2f knownDimensions,
-            LayoutConstraint constraint,
-            TextMeasurer measurer
-        ) {
-            float w = knownDimensions.hasWidth() ? knownDimensions.width() : iconSize;
-            float h = knownDimensions.hasHeight() ? knownDimensions.height() : iconSize;
-            return new Size2f(w, h);
-        }
-
-        @Override
-        protected void render(SceneCanvas canvas, UiContext ctx) {
-            if (bounds().isEmpty()) {
-                return;
-            }
-            float drawSize = Math.min(iconSize, Math.min(bounds().width(), bounds().height()));
-            float x = bounds().x() + (bounds().width() - drawSize) * 0.5f;
-            float y = bounds().y() + (bounds().height() - drawSize) * 0.5f;
-            canvas.icon(icon, x, y, drawSize, colorResolver.apply(ctx.theme()), false);
-        }
-    }
-
-    /**
-     * Fixed-size 3D micro-relief miniature emblem rendered via {@link HudVitalPayload} so corner
-     * telemetry compass and weather badges share the bold-outlined 3D voxel figurine atlas with
-     * survival vitals (zero extra layout recomputation on sprite or 3D toggle updates).
-     */
-    static final class HudVitalEmblemNode extends UiNode<HudVitalEmblemNode> {
-        private HudVitalSprite sprite;
-        private boolean use3dAtlas = true;
-        private final float emblemSize;
-        private final Function<UiTheme, Integer> fallbackColorResolver;
-
-        HudVitalEmblemNode(
-            HudVitalSprite sprite,
-            float emblemSize,
-            Function<UiTheme, Integer> fallbackColorResolver
-        ) {
-            this.sprite = Objects.requireNonNull(sprite, "sprite");
-            this.emblemSize = emblemSize;
-            this.fallbackColorResolver = fallbackColorResolver != null ? fallbackColorResolver : UiTheme::primary;
-            size(emblemSize, emblemSize).shrink(0f);
-        }
-
-        void update(HudVitalSprite nextSprite, boolean nextUse3d) {
-            if ((nextSprite != null && nextSprite != this.sprite) || nextUse3d != this.use3dAtlas) {
-                if (nextSprite != null) {
-                    this.sprite = nextSprite;
-                }
-                this.use3dAtlas = nextUse3d;
-                markVisualDirty();
-            }
-        }
-
-        @Override
-        public boolean hasIntrinsicMeasure() {
-            return true;
-        }
-
-        @Override
-        public Size2f measureIntrinsic(
-            Size2f knownDimensions,
-            LayoutConstraint constraint,
-            TextMeasurer measurer
-        ) {
-            float w = knownDimensions.hasWidth() ? knownDimensions.width() : emblemSize;
-            float h = knownDimensions.hasHeight() ? knownDimensions.height() : emblemSize;
-            return new Size2f(w, h);
-        }
-
-        @Override
-        protected void render(SceneCanvas canvas, UiContext ctx) {
-            if (bounds().isEmpty()) {
-                return;
-            }
-            float drawSize = Math.min(emblemSize, Math.min(bounds().width(), bounds().height()));
-            float x = bounds().x() + (bounds().width() - drawSize) * 0.5f;
-            float y = bounds().y() + (bounds().height() - drawSize) * 0.5f;
-            UiTheme theme = ctx.theme();
-            canvas.customEffect(
-                new Rect(x, y, drawSize, drawSize),
-                HudVitalPayload.EFFECT_ID,
-                new HudVitalPayload(sprite, theme.mode(), use3dAtlas, fallbackColorResolver.apply(theme))
-            );
-        }
-    }
-
-    /**
-     * Active status effects vertical list inside a tight {@code LocalBlurPanel}, showing icon,
-     * localized name + Roman amplifier, right-aligned tabular duration, warning tint, and 1px rules.
+     * Active status effects architectural card rendered on the unified translucent frosted glass
+     * plate with per-effect recessed sockets, semantic flat filled Fluent icons, and tabular timers.
      */
     static final class HudStatusEffectsNode extends UiNode<HudStatusEffectsNode> {
-        private static final float WIDTH = 220f;
-        private static final float ROW_HEIGHT = 24f;
-        private static final float ROW_GAP = 6f;
-        private static final float ICON_SIZE = 14f;
+        static final float WIDTH = 216f;
+        private static final float PAD = 5f;
+        private static final float ROW_HEIGHT = 28f;
+        private static final float ROW_GAP = 7f;
+        private static final float SOCKET_SIZE = 28f;
+        private static final float ICON_SIZE = 16f;
+        private static final float COLUMN_GAP = 8f;
+        private static final float RIGHT_PAD = 10f;
         private static final float NAME_FONT_SIZE = 12.5f;
         private static final float DURATION_FONT_SIZE = 12f;
-        private static final float DURATION_RESERVE_WIDTH = 54f;
+        private static final float DURATION_RESERVE_WIDTH = 46f;
 
         private List<HudState.StatusEffectEntry> entries = List.of();
         private HudStrings strings = HudStrings.ENGLISH_DEFAULT;
@@ -221,7 +110,9 @@ final class HudOverlayNodes {
             TextMeasurer measurer
         ) {
             int count = entries.size();
-            float measuredH = count == 0 ? 0f : count * ROW_HEIGHT + Math.max(0, count - 1) * ROW_GAP;
+            float measuredH = count == 0
+                ? 0f
+                : PAD * 2f + count * ROW_HEIGHT + Math.max(0, count - 1) * ROW_GAP;
             float w = knownDimensions.hasWidth() ? knownDimensions.width() : WIDTH;
             float h = knownDimensions.hasHeight() ? knownDimensions.height() : measuredH;
             return new Size2f(w, h);
@@ -233,39 +124,56 @@ final class HudOverlayNodes {
                 return;
             }
             UiTheme theme = ctx.theme();
-            HudPalette hud = theme.hud();
             float radius = theme.cornerRadius();
-            int dividerColor = ColorUtil.withAlpha(theme.edge(), theme.isHighContrast() ? 1f : 0.45f);
+            HudWidgetNodes.paintArchitecturalPlate(canvas, theme, bounds(), true);
+
+            int dividerColor = HudWidgetNodes.dividerColor(theme);
+            int warningTextColor = HudWidgetNodes.resolveSemanticTextColor(theme, theme.semantics().warning());
             float nameLineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, NAME_FONT_SIZE);
-            float durLineH = ctx.textMeasurer().lineHeight(FontRole.UI_REGULAR, DURATION_FONT_SIZE);
+            float durLineH = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, DURATION_FONT_SIZE);
+            float innerLeft = bounds().x() + PAD;
+            float innerRight = bounds().right() - PAD;
+            float textRight = bounds().right() - RIGHT_PAD;
 
             for (int i = 0; i < entries.size(); i++) {
                 HudState.StatusEffectEntry entry = entries.get(i);
-                float rowY = bounds().y() + i * (ROW_HEIGHT + ROW_GAP);
+                float rowY = bounds().y() + PAD + i * (ROW_HEIGHT + ROW_GAP);
                 if (i > 0) {
-                    float divY = rowY - ROW_GAP * 0.5f;
-                    Rect divRect = new Rect(bounds().x(), divY, bounds().width(), 1f);
-                    canvas.surface(divRect, radius, dividerColor, dividerColor, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                    float divY = Math.round(rowY - ROW_GAP * 0.5f);
+                    HudWidgetNodes.emitFlat(
+                        canvas,
+                        new Rect(innerLeft, divY, Math.max(0f, innerRight - innerLeft), 1f),
+                        radius,
+                        dividerColor
+                    );
                 }
 
-                int iconColor;
-                if (entry.lowDurationWarning()) {
-                    iconColor = theme.semantics().warning();
-                } else if (entry.beneficial()) {
-                    iconColor = entry.ambient()
-                        ? ColorUtil.withAlpha(theme.semantics().info(), 0.78f)
-                        : theme.semantics().info();
-                } else {
-                    iconColor = theme.semantics().critical();
+                String key = normalizeEffectKey(entry.id());
+                int accent = resolveEffectAccent(theme, entry, key);
+                IconId glyph = resolveEffectIcon(entry, key);
+
+                Rect socketRect = new Rect(innerLeft, rowY, SOCKET_SIZE, SOCKET_SIZE);
+                if (entry.lowDurationWarning() && !theme.isHighContrast()) {
+                    float washX = socketRect.right() + 2f;
+                    float washW = Math.max(0f, innerRight - washX);
+                    HudWidgetNodes.emitFlat(
+                        canvas,
+                        new Rect(washX, rowY + 1f, washW, ROW_HEIGHT - 2f),
+                        radius,
+                        ColorUtil.withAlpha(theme.semantics().warning(), theme.isLight() ? 0.14f : 0.12f)
+                    );
                 }
-                IconId glyph = entry.beneficial() ? IconId.POTION : IconId.WARNING;
+                HudWidgetNodes.paintRecessedSocket(canvas, theme, socketRect, accent);
+
+                float iconX = socketRect.x() + 2f + (socketRect.width() - 2f - ICON_SIZE) * 0.5f;
+                float iconY = socketRect.y() + (socketRect.height() - ICON_SIZE) * 0.5f;
                 canvas.icon(
                     glyph,
-                    bounds().x(),
-                    rowY + (ROW_HEIGHT - ICON_SIZE) * 0.5f,
+                    iconX,
+                    iconY,
                     ICON_SIZE,
-                    iconColor,
-                    false
+                    HudWidgetNodes.resolveSocketIconColor(theme, accent),
+                    true
                 );
 
                 String title = entry.amplifierRoman().isBlank()
@@ -275,38 +183,79 @@ final class HudOverlayNodes {
                     ? strings.infinityDuration()
                     : entry.durationText();
 
-                float nameX = bounds().x() + ICON_SIZE + 8f;
-                float nameMaxW = Math.max(24f, bounds().width() - (ICON_SIZE + 8f) - DURATION_RESERVE_WIDTH - 6f);
-                int nameColor = entry.lowDurationWarning() ? theme.semantics().warning() : theme.ink();
-                int durationColor = entry.lowDurationWarning() ? theme.semantics().warning() : theme.muted();
+                float nameX = socketRect.right() + COLUMN_GAP;
+                float durationX = textRight - DURATION_RESERVE_WIDTH;
+                float nameMaxW = Math.max(24f, durationX - nameX - 6f);
+                int nameColor = entry.lowDurationWarning() ? warningTextColor : theme.ink();
+                int durationColor = entry.lowDurationWarning() ? warningTextColor : theme.muted();
 
-                drawShadowedText(
-                    canvas,
+                canvas.text(
                     title,
                     nameX,
-                    rowY + (ROW_HEIGHT - nameLineH) * 0.5f,
+                    Math.round(rowY + (ROW_HEIGHT - nameLineH) * 0.5f),
                     nameMaxW,
                     FontRole.UI_SEMIBOLD,
                     NAME_FONT_SIZE,
                     nameColor,
-                    hud.textShadow(),
                     DrawCommand.TextAlign.LEFT,
                     true
                 );
-                drawShadowedText(
-                    canvas,
+                canvas.text(
                     duration,
-                    bounds().right() - DURATION_RESERVE_WIDTH,
-                    rowY + (ROW_HEIGHT - durLineH) * 0.5f,
+                    durationX,
+                    Math.round(rowY + (ROW_HEIGHT - durLineH) * 0.5f),
                     DURATION_RESERVE_WIDTH,
-                    FontRole.UI_REGULAR,
+                    FontRole.UI_BOLD,
                     DURATION_FONT_SIZE,
                     durationColor,
-                    hud.textShadow(),
                     DrawCommand.TextAlign.RIGHT,
                     false
                 );
             }
+        }
+
+        private static String normalizeEffectKey(String rawId) {
+            if (rawId == null || rawId.isBlank()) {
+                return "";
+            }
+            String lower = rawId.toLowerCase(Locale.ROOT);
+            int cut = Math.max(lower.lastIndexOf('.'), lower.lastIndexOf(':'));
+            return cut >= 0 && cut + 1 < lower.length() ? lower.substring(cut + 1) : lower;
+        }
+
+        private static IconId resolveEffectIcon(HudState.StatusEffectEntry entry, String key) {
+            return switch (key) {
+                case "speed", "haste", "dolphins_grace" -> IconId.FLASH;
+                case "regeneration", "instant_health", "health_boost", "absorption" -> IconId.HEART;
+                case "fire_resistance" -> IconId.FLAME;
+                case "water_breathing", "conduit_power" -> IconId.WATER_DROP;
+                case "night_vision", "glowing" -> IconId.EYE;
+                case "invisibility", "blindness", "darkness" -> IconId.EYE_OFF;
+                case "resistance" -> IconId.SHIELD;
+                case "strength", "hero_of_the_village", "luck" -> IconId.STAR;
+                case "jump_boost", "levitation", "slow_falling" -> IconId.ARROW_UP;
+                case "slowness", "mining_fatigue" -> IconId.ARROW_DOWN;
+                default -> entry.beneficial() ? (entry.ambient() ? IconId.SPARKLE : IconId.POTION) : IconId.WARNING;
+            };
+        }
+
+        private static int resolveEffectAccent(UiTheme theme, HudState.StatusEffectEntry entry, String key) {
+            if (entry.lowDurationWarning()) {
+                return theme.semantics().warning();
+            }
+            if (!entry.beneficial()) {
+                return theme.semantics().critical();
+            }
+            if (entry.ambient()) {
+                return theme.hud().vitalAir();
+            }
+            return switch (key) {
+                case "regeneration", "instant_health", "health_boost" -> theme.hud().vitalHeart();
+                case "absorption", "luck", "hero_of_the_village" -> theme.hud().vitalAbsorption();
+                case "fire_resistance" -> theme.hud().vitalFood();
+                case "water_breathing", "conduit_power", "dolphins_grace", "night_vision" -> theme.semantics().info();
+                default -> theme.semantics().success();
+            };
         }
     }
 
@@ -477,16 +426,19 @@ final class HudOverlayNodes {
     }
 
     /**
-     * Mid-right sidebar scoreboard rendering header title, 1px divider, left-aligned entry names,
-     * and right-aligned tabular scores.
+     * Mid-right sidebar scoreboard architectural card rendered on the unified translucent frosted
+     * glass plate with a recessed trophy header bar, crisp hairline row rules, and tabular scores.
      */
     static final class HudScoreboardNode extends UiNode<HudScoreboardNode> {
-        private static final float WIDTH = 216f;
-        private static final float HEADER_HEIGHT = 20f;
-        private static final float DIVIDER_BLOCK = 9f;
-        private static final float ROW_HEIGHT = 20f;
-        private static final float HEADER_FONT_SIZE = 13.5f;
+        static final float WIDTH = 212f;
+        private static final float PAD = 5f;
+        private static final float HEADER_HEIGHT = 28f;
+        private static final float HEADER_BOTTOM_GAP = 4f;
+        private static final float ROW_HEIGHT = 22f;
+        private static final float HEADER_ICON_SIZE = 15f;
+        private static final float HEADER_FONT_SIZE = 13f;
         private static final float ROW_FONT_SIZE = 12.5f;
+        private static final float ROW_INSET_X = 6f;
         private static final float SCORE_RESERVE_WIDTH = 56f;
 
         private @Nullable ScoreboardData data;
@@ -527,7 +479,9 @@ final class HudOverlayNodes {
             TextMeasurer measurer
         ) {
             int rows = visibleRows(data);
-            float measuredH = rows == 0 ? 0f : HEADER_HEIGHT + DIVIDER_BLOCK + rows * ROW_HEIGHT;
+            float measuredH = rows == 0
+                ? 0f
+                : PAD * 2f + HEADER_HEIGHT + HEADER_BOTTOM_GAP + rows * ROW_HEIGHT;
             float w = knownDimensions.hasWidth() ? knownDimensions.width() : WIDTH;
             float h = knownDimensions.hasHeight() ? knownDimensions.height() : measuredH;
             return new Size2f(w, h);
@@ -541,71 +495,87 @@ final class HudOverlayNodes {
                 return;
             }
             UiTheme theme = ctx.theme();
-            HudPalette hud = theme.hud();
             float radius = theme.cornerRadius();
-            float headerLineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, HEADER_FONT_SIZE);
-            float rowLineH = ctx.textMeasurer().lineHeight(FontRole.UI_REGULAR, ROW_FONT_SIZE);
+            HudWidgetNodes.paintArchitecturalPlate(canvas, theme, bounds(), true);
 
-            drawShadowedText(
-                canvas,
-                scoreboard.title(),
-                bounds().x(),
-                bounds().y() + (HEADER_HEIGHT - headerLineH) * 0.5f,
-                bounds().width(),
-                FontRole.UI_SEMIBOLD,
-                HEADER_FONT_SIZE,
-                theme.ink(),
-                hud.textShadow(),
-                DrawCommand.TextAlign.CENTER,
+            float innerLeft = bounds().x() + PAD;
+            float innerWidth = Math.max(0f, bounds().width() - PAD * 2f);
+            Rect headerRect = new Rect(innerLeft, bounds().y() + PAD, innerWidth, HEADER_HEIGHT);
+            int headerAccent = theme.hud().vitalAbsorption();
+            HudWidgetNodes.paintRecessedSocket(canvas, theme, headerRect, headerAccent);
+
+            float headerLineH = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, HEADER_FONT_SIZE);
+            float rowLineH = ctx.textMeasurer().lineHeight(FontRole.UI_REGULAR, ROW_FONT_SIZE);
+            float scoreLineH = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, ROW_FONT_SIZE);
+
+            float iconX = headerRect.x() + 9f;
+            float iconY = Math.round(headerRect.y() + (HEADER_HEIGHT - HEADER_ICON_SIZE) * 0.5f);
+            canvas.icon(
+                IconId.TROPHY,
+                iconX,
+                iconY,
+                HEADER_ICON_SIZE,
+                HudWidgetNodes.resolveSocketIconColor(theme, headerAccent),
                 true
             );
 
-            int ruleColor = ColorUtil.withAlpha(theme.edge(), theme.isHighContrast() ? 1f : 0.60f);
-            float ruleY = bounds().y() + HEADER_HEIGHT + DIVIDER_BLOCK * 0.5f;
-            canvas.surface(
-                new Rect(bounds().x(), ruleY, bounds().width(), 1f),
-                radius,
-                ruleColor,
-                ruleColor,
-                0f,
-                0,
-                BevelStyle.FLAT,
-                0,
-                0,
-                0
+            float titleX = iconX + HEADER_ICON_SIZE + 6f;
+            float titleMaxW = Math.max(24f, headerRect.right() - titleX - 8f);
+            canvas.text(
+                scoreboard.title(),
+                titleX,
+                Math.round(headerRect.y() + (HEADER_HEIGHT - headerLineH) * 0.5f),
+                titleMaxW,
+                FontRole.UI_BOLD,
+                HEADER_FONT_SIZE,
+                theme.ink(),
+                DrawCommand.TextAlign.LEFT,
+                true
             );
 
-            float listStartY = bounds().y() + HEADER_HEIGHT + DIVIDER_BLOCK;
-            float nameMaxW = Math.max(40f, bounds().width() - SCORE_RESERVE_WIDTH - 8f);
-            int scoreColor = theme.primary();
+            float listStartY = headerRect.bottom() + HEADER_BOTTOM_GAP;
+            float rowLeft = innerLeft + ROW_INSET_X;
+            float rowRight = bounds().right() - PAD - ROW_INSET_X;
+            float scoreX = rowRight - SCORE_RESERVE_WIDTH;
+            float nameMaxW = Math.max(40f, scoreX - rowLeft - 8f);
+            int ruleColor = HudWidgetNodes.dividerColor(theme);
+            int scoreColor = theme.isHighContrast()
+                ? theme.primary()
+                : HudWidgetNodes.resolveSemanticTextColor(
+                    theme,
+                    theme.isLight() ? theme.semantics().warning() : headerAccent
+                );
 
             for (int i = 0; i < rows; i++) {
                 HudState.ScoreboardEntry entry = scoreboard.entries().get(i);
                 float rowY = listStartY + i * ROW_HEIGHT;
-                float textY = rowY + (ROW_HEIGHT - rowLineH) * 0.5f;
-                drawShadowedText(
-                    canvas,
+                if (i > 0) {
+                    HudWidgetNodes.emitFlat(
+                        canvas,
+                        new Rect(innerLeft + 4f, Math.round(rowY), Math.max(0f, innerWidth - 8f), 1f),
+                        radius,
+                        ruleColor
+                    );
+                }
+                canvas.text(
                     entry.name(),
-                    bounds().x(),
-                    textY,
+                    rowLeft,
+                    Math.round(rowY + (ROW_HEIGHT - rowLineH) * 0.5f),
                     nameMaxW,
                     FontRole.UI_REGULAR,
                     ROW_FONT_SIZE,
                     theme.ink(),
-                    hud.textShadow(),
                     DrawCommand.TextAlign.LEFT,
                     true
                 );
-                drawShadowedText(
-                    canvas,
+                canvas.text(
                     entry.scoreText(),
-                    bounds().right() - SCORE_RESERVE_WIDTH,
-                    textY,
+                    scoreX,
+                    Math.round(rowY + (ROW_HEIGHT - scoreLineH) * 0.5f),
                     SCORE_RESERVE_WIDTH,
-                    FontRole.UI_SEMIBOLD,
+                    FontRole.UI_BOLD,
                     ROW_FONT_SIZE,
                     scoreColor,
-                    hud.textShadow(),
                     DrawCommand.TextAlign.RIGHT,
                     false
                 );
@@ -706,23 +676,21 @@ final class HudOverlayNodes {
     }
 
     /**
-     * Floating single-line HUD banner (Held Item Name or Action Bar) emitting a tight text-hugging
-     * feathered {@code LocalBlur} only when text is non-empty and opacity exceeds threshold.
+     * Floating single-line HUD banner (Held Item Name or Action Bar) rendered on a slim text-hugging
+     * translucent frosted architectural glass plate that fades smoothly via layer opacity.
      */
     static final class HudMessageBannerNode extends UiNode<HudMessageBannerNode> {
-        private static final float HEIGHT = 26f;
+        private static final float HEIGHT = 24f;
         private static final float HORIZONTAL_PAD = 12f;
 
         private final FontRole fontRole;
         private final float fontSize;
-        private final float featherPx;
         private String text = "";
         private float opacity;
 
-        HudMessageBannerNode(FontRole fontRole, float fontSize, float featherPx) {
+        HudMessageBannerNode(FontRole fontRole, float fontSize) {
             this.fontRole = fontRole;
             this.fontSize = fontSize;
-            this.featherPx = featherPx;
             size(HudView.CORE_WIDTH, HEIGHT);
         }
 
@@ -741,52 +709,36 @@ final class HudOverlayNodes {
                 return;
             }
             UiTheme theme = ctx.theme();
-            HudPalette hud = theme.hud();
-            float radius = theme.cornerRadius();
             float measuredW = (float) Math.ceil(ctx.textMeasurer().measureWidth(text, fontRole, fontSize));
             float pillW = Math.min(bounds().width(), measuredW + HORIZONTAL_PAD * 2f);
             float pillX = bounds().x() + (bounds().width() - pillW) * 0.5f;
-            Rect pillRect = new Rect(Math.round(pillX), bounds().y(), Math.round(pillW), bounds().height());
+            Rect pillRect = new Rect(Math.round(pillX), Math.round(bounds().y()), Math.round(pillW), bounds().height());
 
-            if (theme.isHighContrast()) {
-                canvas.surface(
-                    pillRect,
-                    radius,
-                    ColorUtil.withAlpha(theme.surface(), opacity),
-                    ColorUtil.withAlpha(theme.surface(), opacity),
-                    1f,
-                    ColorUtil.withAlpha(theme.edge(), opacity),
-                    BevelStyle.FLAT,
-                    0,
-                    0,
-                    0
-                );
-            } else {
-                canvas.localBlur(
-                    pillRect,
-                    featherPx,
-                    opacity,
-                    hud.blurTint(),
-                    hud.blurMaxTintOpacity() * opacity,
-                    theme.isLight()
-                );
+            boolean pushedOpacity = opacity < 0.999f;
+            if (pushedOpacity) {
+                canvas.pushTransform(0f, 0f, opacity);
             }
+            try {
+                HudWidgetNodes.paintArchitecturalPlate(canvas, theme, pillRect, true);
 
-            float lineH = ctx.textMeasurer().lineHeight(fontRole, fontSize);
-            float textY = pillRect.y() + (pillRect.height() - lineH) * 0.5f;
-            drawShadowedText(
-                canvas,
-                text,
-                pillRect.x() + HORIZONTAL_PAD,
-                textY,
-                Math.max(0f, pillRect.width() - HORIZONTAL_PAD * 2f),
-                fontRole,
-                fontSize,
-                ColorUtil.withAlpha(theme.ink(), opacity),
-                ColorUtil.withAlpha(hud.textShadow(), opacity),
-                DrawCommand.TextAlign.CENTER,
-                true
-            );
+                float lineH = ctx.textMeasurer().lineHeight(fontRole, fontSize);
+                float textY = Math.round(pillRect.y() + (pillRect.height() - lineH) * 0.5f);
+                canvas.text(
+                    text,
+                    pillRect.x() + HORIZONTAL_PAD,
+                    textY,
+                    Math.max(0f, pillRect.width() - HORIZONTAL_PAD * 2f),
+                    fontRole,
+                    fontSize,
+                    theme.ink(),
+                    DrawCommand.TextAlign.CENTER,
+                    true
+                );
+            } finally {
+                if (pushedOpacity) {
+                    canvas.popTransform();
+                }
+            }
         }
     }
 

@@ -4376,6 +4376,23 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.waitTicks(2);
         LOGGER.info("Captured: {}", context.takeScreenshot("hud_04b_" + backendTag + "_food_preview"));
 
+        // 4c. Capture Light Mode full peripheral stress state (Weather, Coords, Status Effects,
+        //     Scoreboard, Action Bar, and Held Item all active over bright frosted glass).
+        context.getInput().pressKey(InputConstants.KEY_2);
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT);
+            mc.gui.hud.setOverlayMessage(net.minecraft.network.chat.Component.literal("Respawn point set"), false);
+            RodelHudController.get().host().markImmediateDirty();
+        });
+        context.waitTicks(12);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_04c_" + backendTag + "_stress_light"));
+
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            RodelHudController.get().host().markImmediateDirty();
+        });
+        context.waitTicks(4);
+
         // 5. Pause Drawer clean handoff (ESC opens RodelPauseScreen and suppresses HUD blur/chrome cleanly).
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitForScreen(RodelPauseScreen.class);

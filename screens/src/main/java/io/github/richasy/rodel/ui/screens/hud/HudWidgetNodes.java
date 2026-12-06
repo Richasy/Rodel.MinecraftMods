@@ -286,6 +286,39 @@ final class HudWidgetNodes {
         canvas.surface(rect, radius, color, color, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
     }
 
+    /**
+     * Returns the subtle architectural hairline divider tint shared across peripheral HUD cards.
+     */
+    static int dividerColor(UiTheme theme) {
+        return theme.isHighContrast()
+            ? theme.edge()
+            : ColorUtil.withAlpha(theme.isLight() ? theme.edge() : theme.ink(), theme.isLight() ? 0.52f : 0.14f);
+    }
+
+    /**
+     * Resolves crisp high-legibility flat icon color inside a recessed peripheral widget socket.
+     */
+    static int resolveSocketIconColor(UiTheme theme, int accentColor) {
+        if (theme.isHighContrast()) {
+            return accentColor;
+        }
+        return theme.isLight()
+            ? ColorUtil.lerp(accentColor, theme.ink(), 0.22f)
+            : ColorUtil.lerp(accentColor, theme.bevelHighlight(), 0.16f);
+    }
+
+    /**
+     * Resolves crisp semantic accent typography tint over translucent frosted architectural glass.
+     */
+    static int resolveSemanticTextColor(UiTheme theme, int accentColor) {
+        if (theme.isHighContrast()) {
+            return accentColor;
+        }
+        return theme.isLight()
+            ? ColorUtil.lerp(accentColor, theme.ink(), 0.34f)
+            : ColorUtil.lerp(accentColor, theme.bevelHighlight(), 0.26f);
+    }
+
     private static void emitHollowBorder(SceneCanvas canvas, Rect rect, float thickness, float radius, int color) {
         if (rect.isEmpty() || thickness <= 0f || ((color >>> 24) & 0xFF) == 0) {
             return;
@@ -299,7 +332,7 @@ final class HudWidgetNodes {
 
     /**
      * Pilot peripheral HUD module showcasing the unified Rodel architectural widget grammar:
-     * compact top-left Weather &amp; Clock card featuring a recessed 3D voxel emblem socket,
+     * compact top-left Weather &amp; Clock card featuring a recessed flat-icon emblem socket,
      * crisp semantic typography, and a 4-segment Minecraft day-cycle micro-rail (zero layout churn).
      */
     static final class HudWeatherCardNode extends UiNode<HudWeatherCardNode> {
@@ -368,11 +401,7 @@ final class HudWidgetNodes {
             float iconX = wellRect.x() + 2f + (wellRect.width() - 2f - ICON_SIZE) * 0.5f;
             float iconY = wellRect.y() + (wellRect.height() - ICON_SIZE) * 0.5f;
             IconId weatherIcon = resolveWeatherIcon(telemetry.weather(), isNight);
-            int iconColor = theme.isHighContrast()
-                ? weatherAccent
-                : (theme.isLight()
-                    ? ColorUtil.lerp(weatherAccent, theme.ink(), 0.22f)
-                    : ColorUtil.lerp(weatherAccent, theme.bevelHighlight(), 0.16f));
+            int iconColor = resolveSocketIconColor(theme, weatherAccent);
             canvas.icon(weatherIcon, iconX, iconY, ICON_SIZE, iconColor, true);
 
             // Right compact data column.
@@ -385,11 +414,7 @@ final class HudWidgetNodes {
             String weatherLabel = strings.formatWeather(telemetry.weather());
             float clockY = Math.round(wellRect.y() + 1f);
             float weatherY = Math.round(wellRect.y() + 4f);
-            int weatherTextColor = theme.isHighContrast()
-                ? weatherAccent
-                : (theme.isLight()
-                    ? ColorUtil.lerp(weatherAccent, theme.ink(), 0.34f)
-                    : ColorUtil.lerp(weatherAccent, theme.bevelHighlight(), 0.26f));
+            int weatherTextColor = resolveSemanticTextColor(theme, weatherAccent);
 
             canvas.text(
                 clockText,
@@ -416,10 +441,7 @@ final class HudWidgetNodes {
 
             // Subtle architectural divider hairline separating primary clock & bottom metadata strip.
             float divY = Math.round(wellRect.y() + 21f);
-            int divColor = theme.isHighContrast()
-                ? theme.edge()
-                : ColorUtil.withAlpha(theme.isLight() ? theme.edge() : theme.ink(), theme.isLight() ? 0.52f : 0.14f);
-            emitFlat(canvas, new Rect(colX, divY, colW, 1f), theme.cornerRadius(), divColor);
+            emitFlat(canvas, new Rect(colX, divY, colW, 1f), theme.cornerRadius(), dividerColor(theme));
 
             // Row 2: Day counter (left) + 4-segment sculpted Day-Cycle micro-rail (right).
             String dayText = strings.formatDay(telemetry.dayNumber());
@@ -463,6 +485,161 @@ final class HudWidgetNodes {
                 case THUNDER -> theme.semantics().warning();
                 default -> isNight ? theme.hud().vitalAir() : theme.hud().vitalAbsorption();
             };
+        }
+    }
+
+    /**
+     * Top-left companion Coordinates &amp; Biome card docked beside {@link HudWeatherCardNode} on
+     * the exact same 48px translucent frosted architectural glass plate and horizontal hairline grid.
+     */
+    static final class HudCoordsCardNode extends UiNode<HudCoordsCardNode> {
+        static final float CARD_WIDTH = 210f;
+        static final float CARD_HEIGHT = HudWeatherCardNode.CARD_HEIGHT;
+        private static final float PAD = 5f;
+        private static final float WELL_SIZE = 38f;
+        private static final float COMPASS_ICON_SIZE = 22f;
+        private static final float BIOME_ICON_SIZE = 12.5f;
+        private static final float COLUMN_GAP = 9f;
+        private static final float RIGHT_PAD = 10f;
+        private static final float AXIS_LABEL_SIZE = 11.5f;
+        private static final float COORD_VALUE_SIZE = 13.5f;
+        private static final float COORD_FALLBACK_SIZE = 12.5f;
+        private static final float BIOME_FONT_SIZE = 11.5f;
+        private static final float KEY_VALUE_GAP = 3f;
+        private static final float AXIS_GROUP_GAP = 8f;
+
+        private HudState.TelemetryData telemetry = HudState.TelemetryData.EMPTY;
+
+        HudCoordsCardNode() {
+            size(CARD_WIDTH, CARD_HEIGHT).shrink(0f);
+        }
+
+        void updateData(HudState.TelemetryData nextTelemetry) {
+            HudState.TelemetryData resolved = nextTelemetry != null ? nextTelemetry : HudState.TelemetryData.EMPTY;
+            if (!resolved.equals(this.telemetry)) {
+                this.telemetry = resolved;
+                markVisualDirty();
+            }
+        }
+
+        @Override
+        public boolean hasIntrinsicMeasure() {
+            return true;
+        }
+
+        @Override
+        public Size2f measureIntrinsic(
+            Size2f knownDimensions,
+            LayoutConstraint constraint,
+            TextMeasurer measurer
+        ) {
+            float w = knownDimensions.hasWidth() ? knownDimensions.width() : CARD_WIDTH;
+            float h = knownDimensions.hasHeight() ? knownDimensions.height() : CARD_HEIGHT;
+            return new Size2f(w, h);
+        }
+
+        @Override
+        protected void render(SceneCanvas canvas, UiContext ctx) {
+            if (!telemetry.isVisible() || bounds().isEmpty()) {
+                return;
+            }
+            UiTheme theme = ctx.theme();
+            int accent = theme.semantics().info();
+            paintArchitecturalPlate(canvas, theme, bounds(), true);
+
+            // Left recessed icon socket matching Weather card geometry pixel-for-pixel.
+            Rect wellRect = new Rect(bounds().x() + PAD, bounds().y() + PAD, WELL_SIZE, WELL_SIZE);
+            paintRecessedSocket(canvas, theme, wellRect, accent);
+
+            // Flat filled Fluent compass icon centered slightly right of the 2.5px semantic bar.
+            float iconX = wellRect.x() + 2f + (wellRect.width() - 2f - COMPASS_ICON_SIZE) * 0.5f;
+            float iconY = wellRect.y() + (wellRect.height() - COMPASS_ICON_SIZE) * 0.5f;
+            canvas.icon(IconId.COMPASS, iconX, iconY, COMPASS_ICON_SIZE, resolveSocketIconColor(theme, accent), true);
+
+            // Right data column aligned with Weather card's divider & typography grid.
+            float colX = wellRect.right() + COLUMN_GAP;
+            float colRight = bounds().right() - RIGHT_PAD;
+            float colW = Math.max(40f, colRight - colX);
+
+            // Row 1: Tabular coordinates with muted axis keys and bold integer coordinates.
+            String xVal = Integer.toString(telemetry.blockX());
+            String yVal = Integer.toString(telemetry.blockY());
+            String zVal = Integer.toString(telemetry.blockZ());
+            TextMeasurer measurer = ctx.textMeasurer();
+            float xKeyW = measurer.measureWidth("X", FontRole.UI_SEMIBOLD, AXIS_LABEL_SIZE);
+            float yKeyW = measurer.measureWidth("Y", FontRole.UI_SEMIBOLD, AXIS_LABEL_SIZE);
+            float zKeyW = measurer.measureWidth("Z", FontRole.UI_SEMIBOLD, AXIS_LABEL_SIZE);
+            float xValW = measurer.measureWidth(xVal, FontRole.UI_BOLD, COORD_VALUE_SIZE);
+            float yValW = measurer.measureWidth(yVal, FontRole.UI_BOLD, COORD_VALUE_SIZE);
+            float zValW = measurer.measureWidth(zVal, FontRole.UI_BOLD, COORD_VALUE_SIZE);
+            float totalW = xKeyW + KEY_VALUE_GAP + xValW
+                + AXIS_GROUP_GAP + yKeyW + KEY_VALUE_GAP + yValW
+                + AXIS_GROUP_GAP + zKeyW + KEY_VALUE_GAP + zValW;
+
+            float valY = Math.round(wellRect.y() + 2f);
+            if (totalW <= colW + 0.5f) {
+                float valLineH = measurer.lineHeight(FontRole.UI_BOLD, COORD_VALUE_SIZE);
+                float keyLineH = measurer.lineHeight(FontRole.UI_SEMIBOLD, AXIS_LABEL_SIZE);
+                float keyY = Math.round(valY + (valLineH - keyLineH) * 0.78f);
+                float cursorX = colX;
+
+                cursorX = drawAxisPair(canvas, theme, "X", xVal, cursorX, keyY, valY, xKeyW, xValW);
+                cursorX += AXIS_GROUP_GAP;
+                cursorX = drawAxisPair(canvas, theme, "Y", yVal, cursorX, keyY, valY, yKeyW, yValW);
+                cursorX += AXIS_GROUP_GAP;
+                drawAxisPair(canvas, theme, "Z", zVal, cursorX, keyY, valY, zKeyW, zValW);
+            } else {
+                String compact = "X " + xVal + " Y " + yVal + " Z " + zVal;
+                canvas.text(
+                    compact,
+                    colX,
+                    valY,
+                    colW,
+                    FontRole.UI_BOLD,
+                    COORD_FALLBACK_SIZE,
+                    theme.ink(),
+                    DrawCommand.TextAlign.LEFT,
+                    true
+                );
+            }
+
+            // Horizontal architectural hairline aligned on the exact same Y row as Weather card.
+            float divY = Math.round(wellRect.y() + 21f);
+            emitFlat(canvas, new Rect(colX, divY, colW, 1f), theme.cornerRadius(), dividerColor(theme));
+
+            // Row 2: Flat filled mountain glyph + localized biome name.
+            float biomeIconY = Math.round(wellRect.y() + 25f);
+            canvas.icon(IconId.MOUNTAIN, colX, biomeIconY, BIOME_ICON_SIZE, theme.muted(), true);
+            float biomeTextX = colX + BIOME_ICON_SIZE + 5f;
+            float biomeTextY = Math.round(wellRect.y() + 24f);
+            canvas.text(
+                telemetry.biomeName(),
+                biomeTextX,
+                biomeTextY,
+                Math.max(20f, colRight - biomeTextX),
+                FontRole.UI_REGULAR,
+                BIOME_FONT_SIZE,
+                theme.muted(),
+                DrawCommand.TextAlign.LEFT,
+                true
+            );
+        }
+
+        private static float drawAxisPair(
+            SceneCanvas canvas,
+            UiTheme theme,
+            String axisKey,
+            String axisValue,
+            float x,
+            float keyY,
+            float valY,
+            float keyW,
+            float valW
+        ) {
+            canvas.text(axisKey, x, keyY, keyW + 2f, FontRole.UI_SEMIBOLD, AXIS_LABEL_SIZE, theme.muted(), DrawCommand.TextAlign.LEFT, false);
+            float vx = x + keyW + KEY_VALUE_GAP;
+            canvas.text(axisValue, vx, valY, valW + 2f, FontRole.UI_BOLD, COORD_VALUE_SIZE, theme.ink(), DrawCommand.TextAlign.LEFT, false);
+            return vx + valW;
         }
     }
 }
