@@ -23,13 +23,10 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class HudHotbarItemOverlay {
     private static final float DESIGN_SCALE = RodelHudHost.DESIGN_SCALE;
-    // Matches HudHotbarNodes.ACTIVE_LIFT_Y so the active slot item gently rises inside its elevated 3D block.
-    private static final float ACTIVE_ITEM_LIFT_GUI_PX = 2.25f * DESIGN_SCALE;
-    // Matches HudHotbarNodes elevated active inner window (42x40.5 logical px) so durability bars,
+    // Matches HudHotbarNodes symmetric 42x42 active inner window so durability bars,
     // cooldown wipes, and stack counts stay cleanly framed inside the sculpted bezel wall.
     private static final float ACTIVE_DECO_INSET_X_GUI_PX = 1.0f * DESIGN_SCALE;
-    private static final float ACTIVE_DECO_TOP_SHIFT_GUI_PX = -0.5f * DESIGN_SCALE;
-    private static final float ACTIVE_DECO_HEIGHT_GUI_PX = 40.5f * DESIGN_SCALE;
+    private static final float ACTIVE_DECO_INSET_Y_GUI_PX = 1.0f * DESIGN_SCALE;
     private static final float COUNT_FONT_SIZE = 11.5f;
     private static final int COUNT_INK = 0xFFF7F5EE;
     private static final int COUNT_SHADOW = 0xE605080E;
@@ -58,7 +55,7 @@ public final class HudHotbarItemOverlay {
         Inventory inventory = player.getInventory();
         ItemStack offhand = player.getOffhandItem();
         int selectedSlot = inventory.getSelectedSlot();
-        boolean liftActive = themeMode != ThemeMode.HIGH_CONTRAST;
+        boolean insetActive = themeMode != ThemeMode.HIGH_CONTRAST;
 
         // Stratum 3: Native 3D Minecraft ItemStacks with authentic pickup pop squash/stretch.
         for (int slot = 0; slot < 9; slot++) {
@@ -70,8 +67,7 @@ public final class HudHotbarItemOverlay {
             if (anchor == null || anchor.isEmpty()) {
                 continue;
             }
-            Rect slotRect = (liftActive && slot == selectedSlot) ? shiftY(anchor, -ACTIVE_ITEM_LIFT_GUI_PX) : anchor;
-            drawNativeItem(graphics, player, stack, slotRect, partialTick, slot + 1);
+            drawNativeItem(graphics, player, stack, anchor, partialTick, slot + 1);
         }
         if (!offhand.isEmpty()) {
             Rect offhandAnchor = frame.anchor(offhandAnchorId);
@@ -91,7 +87,7 @@ public final class HudHotbarItemOverlay {
             if (anchor == null || anchor.isEmpty()) {
                 continue;
             }
-            boolean active = liftActive && slot == selectedSlot;
+            boolean active = insetActive && slot == selectedSlot;
             Rect decoRect = active ? activeDecorationRect(anchor) : anchor;
             drawItemDecorations(mc, graphics, player, stack, decoRect, partialTick, themeMode);
         }
@@ -189,17 +185,19 @@ public final class HudHotbarItemOverlay {
                 float lineH = ft.lineHeight(FontRole.UI_SEMIBOLD, COUNT_FONT_SIZE);
                 float logicalRight = anchor.right() / DESIGN_SCALE;
                 float logicalBottom = anchor.bottom() / DESIGN_SCALE;
-                float drawX = logicalRight - textW - 4.5f;
-                float drawY = logicalBottom - lineH - (stack.isBarVisible() ? 6.0f : 3.5f);
+                float drawX = Math.round(logicalRight - textW - 4.0f);
+                float drawY = Math.round(logicalBottom - lineH - (stack.isBarVisible() ? 5.5f : 3.0f));
 
                 graphics.pose().pushMatrix();
                 graphics.pose().scale(DESIGN_SCALE);
-                float d = 1.15f;
+                // Exact integer physical-pixel 4-cardinal outline across all GUI scales (zero rounding asymmetry or ghosting).
+                float safeScale = Math.max(0.5f, deviceScale);
+                int outlinePhysPx = Math.max(1, (int) Math.floor(safeScale + 0.25f));
+                float d = outlinePhysPx / safeScale;
                 ft.emitText(graphics, countText, drawX - d, drawY, COUNT_FONT_SIZE, FontRole.UI_SEMIBOLD, shadow, deviceScale);
                 ft.emitText(graphics, countText, drawX + d, drawY, COUNT_FONT_SIZE, FontRole.UI_SEMIBOLD, shadow, deviceScale);
                 ft.emitText(graphics, countText, drawX, drawY - d, COUNT_FONT_SIZE, FontRole.UI_SEMIBOLD, shadow, deviceScale);
                 ft.emitText(graphics, countText, drawX, drawY + d, COUNT_FONT_SIZE, FontRole.UI_SEMIBOLD, shadow, deviceScale);
-                ft.emitText(graphics, countText, drawX + d, drawY + d, COUNT_FONT_SIZE, FontRole.UI_SEMIBOLD, shadow, deviceScale);
                 ft.emitText(graphics, countText, drawX, drawY, COUNT_FONT_SIZE, FontRole.UI_SEMIBOLD, ink, deviceScale);
                 graphics.pose().popMatrix();
             } else {
@@ -210,16 +208,12 @@ public final class HudHotbarItemOverlay {
         }
     }
 
-    private static Rect shiftY(Rect rect, float dy) {
-        return new Rect(rect.x(), rect.y() + dy, rect.width(), rect.height());
-    }
-
     private static Rect activeDecorationRect(Rect anchor) {
         return new Rect(
             anchor.x() + ACTIVE_DECO_INSET_X_GUI_PX,
-            anchor.y() + ACTIVE_DECO_TOP_SHIFT_GUI_PX,
+            anchor.y() + ACTIVE_DECO_INSET_Y_GUI_PX,
             Math.max(0f, anchor.width() - ACTIVE_DECO_INSET_X_GUI_PX * 2f),
-            ACTIVE_DECO_HEIGHT_GUI_PX
+            Math.max(0f, anchor.height() - ACTIVE_DECO_INSET_Y_GUI_PX * 2f)
         );
     }
 

@@ -14,33 +14,27 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.AnchorSlot;
 
 /**
- * Sculpted 3D miniature plinth hotbar tray, recessed carved slot wells, and elevated
- * Title-Screen-style pop-up active tile with crisp graphic ink contour.
+ * Symmetric architectural hotbar tray, recessed slot wells, and Title-Screen-sibling raised
+ * active selection frame with crisp equal-margin 4-sided bevels.
  */
 final class HudHotbarNodes {
-    static final float TRAY_PAD_X = 5f;
+    static final float TRAY_PAD_X = 4f;
     static final float TRAY_PAD_TOP = 4f;
-    static final float TRAY_PAD_BOTTOM = 3.5f;
-    static final float PLINTH_DEPTH = 4.0f;
-    static final float BOLD_INK_OUTLINE = 2.0f;
-    static final float ACTIVE_LIFT_Y = 3.5f;
-    static final float ACTIVE_FRONT_LIP = 3.0f;
+    static final float TRAY_PAD_BOTTOM = 4f;
+    static final float PLINTH_DEPTH = 0f;
+    static final float TRAY_OUTLINE = 1.5f;
     static final float ACTIVE_FRAME_OUTSET_X = 2.0f;
     static final float ACTIVE_FRAME_THICKNESS = 3.0f;
 
     private HudHotbarNodes() {}
 
     /**
-     * Sculpted 3D architectural plinth tray housing either the 9-slot main hotbar or the 1-slot
-     * offhand mini-pedestal, wrapped in a unified bold graphic ink outer contour with physical 3D
-     * extruded front thickness and carved stone-block seam grooves.
+     * Symmetric architectural tray housing either the 9-slot main hotbar or the 1-slot offhand
+     * companion dock with crisp equal-thickness 4-sided studio bevels and theme-calibrated border.
      */
     static final class HudHotbarTrayNode extends UiNode<HudHotbarTrayNode> {
-        private final int slotCount;
-
         HudHotbarTrayNode(int slotCount) {
-            this.slotCount = Math.max(1, slotCount);
-            padding(TRAY_PAD_X, TRAY_PAD_TOP, TRAY_PAD_X, TRAY_PAD_BOTTOM + PLINTH_DEPTH);
+            padding(TRAY_PAD_X, TRAY_PAD_TOP, TRAY_PAD_X, TRAY_PAD_BOTTOM);
         }
 
         @Override
@@ -50,18 +44,15 @@ final class HudHotbarNodes {
             }
             UiTheme theme = ctx.theme();
             float radius = theme.cornerRadius();
-            Rect fullPlinth = bounds();
-            float deckH = Math.max(4f, fullPlinth.height() - PLINTH_DEPTH);
-            Rect deckRect = new Rect(fullPlinth.x(), fullPlinth.y(), fullPlinth.width(), deckH);
-            Rect wallRect = new Rect(fullPlinth.x(), deckRect.bottom(), fullPlinth.width(), PLINTH_DEPTH);
+            Rect trayRect = bounds();
 
             if (theme.isHighContrast()) {
                 canvas.surface(
-                    deckRect,
+                    trayRect,
                     radius,
                     theme.surface(),
                     theme.surface(),
-                    BOLD_INK_OUTLINE,
+                    2.0f,
                     theme.edge(),
                     BevelStyle.FLAT,
                     0,
@@ -73,81 +64,47 @@ final class HudHotbarNodes {
 
             int inkContour = HudOverlayNodes.boldInkContour(theme, 1.0f);
             EditorialCtaPalette cta = theme.editorialCta();
+            int outerBorder = theme.isLight()
+                ? ColorUtil.lerp(theme.edge(), theme.ink(), 0.28f)
+                : inkContour;
 
-            // 1. Grounded studio contact drop shadow beneath the sculpted plinth.
+            // 1. Soft grounded studio contact drop shadow (never heavy solid black block in Light mode).
             canvas.shadow(
-                fullPlinth.outset(BOLD_INK_OUTLINE),
+                trayRect.outset(TRAY_OUTLINE),
                 radius,
-                10f,
+                9f,
                 0f,
                 0f,
-                4f,
-                ColorUtil.withAlpha(theme.shadow(), theme.isLight() ? 0.44f : 0.78f),
+                3f,
+                ColorUtil.withAlpha(theme.shadow(), theme.isLight() ? 0.24f : 0.72f),
                 false,
                 false
             );
 
-            // 2. Unified chunky bold graphic ink outer contour wrapping top deck + 3D extruded wall.
-            emitFlat(canvas, fullPlinth.outset(BOLD_INK_OUTLINE), radius, inkContour);
+            // 2. Crisp symmetric 4-sided outer frame border (slate-silver in Light, deep ink in Dark).
+            emitFlat(canvas, trayRect.outset(TRAY_OUTLINE), radius, outerBorder);
 
-            // 3. Sculpted top architectural stone/slate deck.
+            // 3. Symmetric architectural stone/porcelain tray body with studio top-to-bottom tone.
             int deckTop = theme.isLight()
-                ? ColorUtil.withAlpha(theme.surface(), 0.96f)
+                ? ColorUtil.withAlpha(theme.surface(), 0.97f)
                 : ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.ink(), 0.15f), 0.96f);
             int deckBot = theme.isLight()
-                ? ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.edge(), 0.22f), 0.96f)
-                : ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.ink(), 0.05f), 0.96f);
-            canvas.surface(deckRect, radius, deckTop, deckBot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                ? ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.edge(), 0.18f), 0.97f)
+                : ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.ink(), 0.04f), 0.96f);
+            canvas.surface(trayRect, radius, deckTop, deckBot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
 
-            // Sunlit top & left highlight bevel rim + subtle right shade rim on the deck.
+            // 4. Crisp symmetric 4-sided raised studio bevels (top/left catchlight + bottom/right shade).
             int topBevel = ColorUtil.withAlpha(
                 theme.isLight() ? theme.bevelHighlight() : cta.bevelHi(),
-                theme.isLight() ? 0.96f : 0.44f
+                theme.isLight() ? 0.96f : 0.40f
             );
-            emitFlat(canvas, new Rect(deckRect.x(), deckRect.y(), deckRect.width(), 2.0f), radius, topBevel);
-            emitFlat(canvas, new Rect(deckRect.x(), deckRect.y(), 1.5f, deckRect.height()), radius, ColorUtil.withAlpha(topBevel, 0.72f));
-            emitFlat(
-                canvas,
-                new Rect(deckRect.right() - 1.5f, deckRect.y(), 1.5f, deckRect.height()),
-                radius,
-                ColorUtil.withAlpha(inkContour, theme.isLight() ? 0.26f : 0.48f)
-            );
-
-            // 4. Genuine physical 3D extruded front plinth thickness wall beneath the deck.
-            int wallTop = theme.isLight()
-                ? ColorUtil.lerp(theme.edge(), theme.ink(), 0.30f)
-                : ColorUtil.lerp(theme.surface(), inkContour, 0.26f);
-            int wallBot = theme.isLight()
-                ? ColorUtil.lerp(theme.edge(), theme.ink(), 0.50f)
-                : ColorUtil.lerp(theme.surface(), inkContour, 0.58f);
-            canvas.surface(wallRect, radius, wallTop, wallBot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
-
-            // Crisp chamfer catchlight lip where top deck turns down into the 3D vertical front face.
-            int lipCatchlight = ColorUtil.withAlpha(
-                theme.isLight() ? theme.surface() : cta.bevelHi(),
-                theme.isLight() ? 0.74f : 0.36f
-            );
-            emitFlat(canvas, new Rect(wallRect.x(), wallRect.y(), wallRect.width(), 1.0f), radius, lipCatchlight);
-            emitFlat(canvas, new Rect(wallRect.x(), wallRect.y(), 1.0f, wallRect.height()), radius, ColorUtil.withAlpha(lipCatchlight, 0.50f));
-            // Subtle underside AO crease along the base of the 3D wall.
-            emitFlat(
-                canvas,
-                new Rect(wallRect.x(), wallRect.bottom() - 1.0f, wallRect.width(), 1.0f),
-                radius,
-                ColorUtil.withAlpha(inkContour, 0.62f)
-            );
-
-            // Carved vertical stone-block seam grooves aligned beneath slot gaps.
-            if (slotCount > 1) {
-                float pitch = HudView.HOTBAR_SLOT_SIZE + HudView.HOTBAR_SLOT_GAP;
-                int seamDark = ColorUtil.withAlpha(inkContour, theme.isLight() ? 0.58f : 0.80f);
-                int seamLight = ColorUtil.withAlpha(lipCatchlight, theme.isLight() ? 0.85f : 0.82f);
-                for (int i = 1; i < slotCount; i++) {
-                    float sx = Math.round(deckRect.x() + TRAY_PAD_X + i * pitch - HudView.HOTBAR_SLOT_GAP * 0.5f);
-                    emitFlat(canvas, new Rect(sx - 0.75f, wallRect.y() + 1.0f, 1.5f, Math.max(1f, wallRect.height() - 2f)), radius, seamDark);
-                    emitFlat(canvas, new Rect(sx + 0.75f, wallRect.y() + 1.0f, 1.0f, Math.max(1f, wallRect.height() - 2f)), radius, seamLight);
-                }
-            }
+            int botBevel = theme.isLight()
+                ? ColorUtil.withAlpha(ColorUtil.lerp(theme.edge(), theme.ink(), 0.22f), 0.52f)
+                : ColorUtil.withAlpha(inkContour, 0.54f);
+            emitFlat(canvas, new Rect(trayRect.x(), trayRect.y(), trayRect.width(), 1.5f), radius, topBevel);
+            emitFlat(canvas, new Rect(trayRect.x(), trayRect.y(), 1.5f, trayRect.height()), radius, ColorUtil.withAlpha(topBevel, 0.76f));
+            emitFlat(canvas, new Rect(trayRect.x(), trayRect.bottom() - 1.5f, trayRect.width(), 1.5f), radius, botBevel);
+            emitFlat(canvas, new Rect(trayRect.right() - 1.5f, trayRect.y(), 1.5f, trayRect.height()), radius, ColorUtil.withAlpha(botBevel, 0.84f));
         }
     }
 
@@ -189,12 +146,17 @@ final class HudHotbarNodes {
 
             int ink = HudOverlayNodes.boldInkContour(theme, 1.0f);
             int cavityTop = theme.isLight()
-                ? ColorUtil.lerp(theme.surface(), theme.edge(), 0.52f)
+                ? ColorUtil.lerp(theme.surface(), theme.edge(), 0.34f)
                 : ColorUtil.lerp(theme.surface(), ink, 0.52f);
             int cavityBot = theme.isLight()
-                ? ColorUtil.lerp(theme.surface(), theme.edge(), 0.28f)
+                ? ColorUtil.lerp(theme.surface(), theme.edge(), 0.16f)
                 : ColorUtil.lerp(theme.surface(), ink, 0.30f);
-            int wellBorder = ColorUtil.withAlpha(ink, theme.isLight() ? 0.48f : 0.78f);
+            int wellBorder = theme.isLight()
+                ? ColorUtil.withAlpha(ColorUtil.lerp(theme.edge(), theme.ink(), 0.18f), 0.72f)
+                : ColorUtil.withAlpha(ink, 0.76f);
+            int shadowTint = theme.isLight()
+                ? ColorUtil.lerp(theme.edge(), theme.ink(), 0.22f)
+                : ink;
 
             // Recessed carved stone cavity with top-left interior depth shadow & bottom-right catchlight.
             canvas.surface(
@@ -205,14 +167,14 @@ final class HudHotbarNodes {
                 1f,
                 wellBorder,
                 BevelStyle.INSET,
-                ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.65f : 0.22f),
-                ColorUtil.withAlpha(ink, theme.isLight() ? 0.32f : 0.68f),
+                ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.85f : 0.22f),
+                ColorUtil.withAlpha(shadowTint, theme.isLight() ? 0.30f : 0.64f),
                 0
             );
             // Directional top-left carved interior cast shadow + bottom-right inner catchlight lip.
             Rect inner = new Rect(bounds().x() + 1f, bounds().y() + 1f, Math.max(0f, bounds().width() - 2f), Math.max(0f, bounds().height() - 2f));
-            int castShadow = ColorUtil.withAlpha(ink, theme.isLight() ? 0.22f : 0.52f);
-            int innerCatch = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.85f : 0.26f);
+            int castShadow = ColorUtil.withAlpha(shadowTint, theme.isLight() ? 0.20f : 0.48f);
+            int innerCatch = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.90f : 0.24f);
             emitFlat(
                 canvas,
                 new Rect(inner.x(), inner.y(), inner.width(), 2.5f),
@@ -321,41 +283,33 @@ final class HudHotbarNodes {
             EditorialCtaPalette cta = theme.editorialCta();
             int inkContour = HudOverlayNodes.boldInkContour(theme, 1.0f);
 
-            // Elevated active miniature block rises -3.5px proud above the resting tray.
+            // Symmetric Title-Screen raised active frame wrapping the slot evenly on all 4 sides.
             Rect frameFace = new Rect(
                 slotRect.x() - ACTIVE_FRAME_OUTSET_X,
-                slotRect.y() - ACTIVE_LIFT_Y,
+                slotRect.y() - ACTIVE_FRAME_OUTSET_X,
                 slotRect.width() + ACTIVE_FRAME_OUTSET_X * 2f,
-                slotRect.height() + 2.5f
+                slotRect.height() + ACTIVE_FRAME_OUTSET_X * 2f
             );
-            Rect frontLip = new Rect(
-                frameFace.x(),
-                frameFace.bottom(),
-                frameFace.width(),
-                ACTIVE_FRONT_LIP
-            );
-            Rect activeOuter = new Rect(
-                frameFace.x(),
-                frameFace.y(),
-                frameFace.width(),
-                frameFace.height() + ACTIVE_FRONT_LIP
-            );
+            float activeOutline = theme.isLight() ? 1.0f : 1.5f;
+            int activeBorderColor = theme.isLight()
+                ? ColorUtil.lerp(cta.fillBot(), theme.ink(), 0.25f)
+                : inkContour;
 
-            // 1. Grounded cast shadow separating the raised active tile from the resting plinth.
+            // 1. Subtle studio elevation shadow separating the active tile from neighboring slots.
             canvas.shadow(
-                activeOuter.outset(BOLD_INK_OUTLINE),
+                frameFace.outset(activeOutline),
                 radius,
-                8f,
+                7f,
                 0f,
                 0f,
-                3f,
-                ColorUtil.withAlpha(theme.shadow(), theme.isLight() ? 0.54f : 0.88f),
+                2f,
+                ColorUtil.withAlpha(theme.shadow(), theme.isLight() ? 0.28f : 0.78f),
                 false,
                 false
             );
 
-            // 2. Chunky bold graphic ink outer contour wrapping the elevated block & its 3D front lip.
-            emitFlat(canvas, activeOuter.outset(BOLD_INK_OUTLINE), radius, inkContour);
+            // 2. Crisp symmetric outer contour around the raised active frame.
+            emitFlat(canvas, frameFace.outset(activeOutline), radius, activeBorderColor);
 
             // 3. Recessed luminous interior item window (keeps the 3D Minecraft item vivid & unobstructed).
             Rect innerWindow = new Rect(
@@ -365,10 +319,10 @@ final class HudHotbarNodes {
                 Math.max(0f, frameFace.height() - ACTIVE_FRAME_THICKNESS * 2f)
             );
             int windowTop = theme.isLight()
-                ? ColorUtil.withAlpha(theme.surface(), 0.90f)
+                ? ColorUtil.withAlpha(theme.bevelHighlight(), 0.95f)
                 : ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), cta.fillTop(), 0.14f), 0.90f);
             int windowBot = theme.isLight()
-                ? ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.edge(), 0.14f), 0.90f)
+                ? ColorUtil.withAlpha(theme.surface(), 0.95f)
                 : ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), inkContour, 0.22f), 0.92f);
             canvas.surface(innerWindow, radius, windowTop, windowBot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
 
@@ -406,7 +360,7 @@ final class HudHotbarNodes {
             );
 
             // 5. Crisp studio bevel highlights on top/left & shade on right/bottom of the raised bezel.
-            int bevHi = ColorUtil.withAlpha(cta.bevelHi(), theme.isLight() ? 0.66f : 0.98f);
+            int bevHi = ColorUtil.withAlpha(cta.bevelHi(), theme.isLight() ? 0.58f : 0.98f);
             int bevLo = ColorUtil.withAlpha(cta.bevelLo(), theme.isLight() ? 0.85f : 0.82f);
             emitFlat(canvas, new Rect(frameFace.x(), frameFace.y(), frameFace.width(), 1.5f), radius, bevHi);
             emitFlat(canvas, new Rect(frameFace.x(), frameFace.y(), 1.5f, frameFace.height()), radius, ColorUtil.withAlpha(bevHi, 0.78f));
@@ -425,13 +379,13 @@ final class HudHotbarNodes {
                 canvas,
                 new Rect(innerWindow.x() + 1f, innerWindow.y() + 1f, Math.max(0f, innerWindow.width() - 2f), 2.0f),
                 radius,
-                ColorUtil.withAlpha(inkContour, theme.isLight() ? 0.16f : 0.42f)
+                ColorUtil.withAlpha(theme.isLight() ? theme.edge() : inkContour, theme.isLight() ? 0.36f : 0.42f)
             );
             emitFlat(
                 canvas,
                 new Rect(innerWindow.x() + 1f, innerWindow.y() + 3f, 1.5f, Math.max(0f, innerWindow.height() - 4f)),
                 radius,
-                ColorUtil.withAlpha(inkContour, theme.isLight() ? 0.11f : 0.30f)
+                ColorUtil.withAlpha(theme.isLight() ? theme.edge() : inkContour, theme.isLight() ? 0.24f : 0.30f)
             );
 
             // Crisp dark ink hairline defining the inner edge of the raised frame window.
@@ -441,32 +395,11 @@ final class HudHotbarNodes {
                 0,
                 0,
                 1.2f,
-                ColorUtil.withAlpha(inkContour, 0.88f),
+                ColorUtil.withAlpha(activeBorderColor, theme.isLight() ? 0.72f : 0.88f),
                 BevelStyle.FLAT,
                 0,
                 0,
                 0
-            );
-
-            // 7. Active block's own 3D extruded front thickness lip beneath the raised frame.
-            int lipTop = theme.isLight()
-                ? ColorUtil.lerp(cta.fillBot(), inkContour, 0.30f)
-                : ColorUtil.lerp(cta.fillBot(), cta.border(), 0.38f);
-            int lipBot = theme.isLight()
-                ? ColorUtil.lerp(cta.fillBot(), inkContour, 0.65f)
-                : ColorUtil.lerp(cta.fillBot(), cta.border(), 0.70f);
-            canvas.surface(frontLip, radius, lipTop, lipBot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
-            emitFlat(
-                canvas,
-                new Rect(frontLip.x(), frontLip.y(), frontLip.width(), 1.0f),
-                radius,
-                ColorUtil.withAlpha(cta.bevelHi(), theme.isLight() ? 0.42f : 0.56f)
-            );
-            emitFlat(
-                canvas,
-                new Rect(frontLip.x(), frontLip.bottom() - 0.8f, frontLip.width(), 0.8f),
-                radius,
-                ColorUtil.withAlpha(inkContour, 0.58f)
             );
         }
     }

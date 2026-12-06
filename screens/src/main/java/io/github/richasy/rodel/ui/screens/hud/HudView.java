@@ -268,7 +268,7 @@ public final class HudView {
         this.hotbarDock = Ui.row()
             .id("hud-hotbar-dock")
             .alignItems(FlexAlign.CENTER)
-            .margin(0f, 3.5f, 0f, 0f)
+            .margin(0f, 2f, 0f, 0f)
             .gap(OFFHAND_GAP)
             .visible(false)
             .children(offhandLeftHolder, hotbarTray, offhandRightHolder);

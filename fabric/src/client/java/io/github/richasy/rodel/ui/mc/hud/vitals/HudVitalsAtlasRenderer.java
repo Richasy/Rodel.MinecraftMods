@@ -230,13 +230,13 @@ public final class HudVitalsAtlasRenderer {
         );
         clearPass.close();
 
-        // 2. Crisp 3/4 Miniature Charm Camera (22 deg FOV, -17 deg yaw, +16 deg pitch)
-        // filling ~76% of each 256x256 supersampled scratch frame with clean room for SDF-AA ink contour.
+        // 2. Crisp 3/4 Voxel Figurine Camera (22 deg FOV, -22 deg yaw, +19.5 deg pitch)
+        // framing the 11x11x7 voxel sculptures cleanly in 256x256 supersampled space for smooth SDF-AA contour.
         Matrix4f proj = new Matrix4f().perspective((float) Math.toRadians(22.0), 1.0f, 1.0f, 100.0f, zZeroToOne);
         Matrix4f modelView = new Matrix4f()
-            .translate(0f, 0.02f, -29.5f)
-            .rotateX((float) Math.toRadians(16.0))
-            .rotateY((float) Math.toRadians(-17.0));
+            .translate(0f, 0.05f, -34.2f)
+            .rotateX((float) Math.toRadians(19.5))
+            .rotateY((float) Math.toRadians(-22.0));
         Matrix4f mvp = new Matrix4f(proj).mul(modelView);
 
         GpuBufferSlice dioramaUbo = uploadDioramaUbo(encoder, mvp, lightTheme, highContrast);
@@ -331,8 +331,8 @@ public final class HudVitalsAtlasRenderer {
     ) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             ByteBuffer ubo = stack.malloc(16);
-            // Sleek, vector-crisp SDF anti-aliased graphic ink contour (0.044 UV -> ~1.5-1.8 physical px)
-            ubo.putFloat(highContrast ? 0.052f : 0.044f);
+            // Sleek, smooth SDF anti-aliased graphic ink contour (0.048 UV -> ~1.6-2.0 physical px)
+            ubo.putFloat(highContrast ? 0.056f : 0.048f);
             ubo.putFloat(highContrast ? 0.0f : (lightTheme ? 0.16f : 0.22f));
             ubo.putFloat(highContrast ? 1.0f : 0.0f);
             ubo.putFloat(1.0f);

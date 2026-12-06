@@ -92,15 +92,15 @@ final class HudContextualBarNode extends UiNode<HudContextualBarNode> {
         if (data.showLevelText() && data.experienceLevel() > 0) {
             String levelText = Integer.toString(data.experienceLevel());
             float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_SEMIBOLD, LEVEL_FONT_SIZE);
-            float textY = barRect.y() - lineH - 2f;
+            float textY = Math.round(barRect.y() - lineH - 2f);
             int haloColor = theme.isHighContrast()
                 ? theme.surface()
-                : HudOverlayNodes.boldInkContour(theme, 0.96f);
+                : HudOverlayNodes.boldInkContour(theme, 0.98f);
             if ((haloColor >>> 24) > 0) {
-                float d = 1.25f;
+                // Exact 1px 4-cardinal outline (guaranteed symmetric +/-1px rounding, zero 3D ghosting).
+                float d = 1.0f;
                 float[][] offsets = {
-                    {-d, 0f}, {d, 0f}, {0f, -d}, {0f, d},
-                    {-d, -d}, {d, -d}, {-d, d}, {d, d}
+                    {-d, 0f}, {d, 0f}, {0f, -d}, {0f, d}
                 };
                 for (float[] o : offsets) {
                     canvas.text(
@@ -118,7 +118,7 @@ final class HudContextualBarNode extends UiNode<HudContextualBarNode> {
             }
             int levelInk = theme.isHighContrast()
                 ? hud.xpFill()
-                : ColorUtil.lerp(hud.xpFill(), theme.bevelHighlight(), theme.isLight() ? 0.10f : 0.24f);
+                : ColorUtil.lerp(hud.xpFill(), theme.bevelHighlight(), theme.isLight() ? 0.20f : 0.24f);
             canvas.text(
                 levelText,
                 bounds().x(),
@@ -150,14 +150,18 @@ final class HudContextualBarNode extends UiNode<HudContextualBarNode> {
         float clampedProgress = Math.max(0f, Math.min(1f, progress));
         float scaled = clampedProgress * SEGMENT_COUNT;
         int inkOutline = HudOverlayNodes.boldInkContour(theme, 0.98f);
+        int segOutline = theme.isLight()
+            ? ColorUtil.lerp(theme.edge(), theme.ink(), 0.36f)
+            : inkOutline;
+        float segOutlinePx = theme.isLight() ? 1.0f : OUTLINE_PX;
         int brightHighlight = theme.bevelHighlight();
         HudPalette hud = theme.hud();
 
         int emptyTop = theme.isLight()
-            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.edge(), 0.54f), 0.90f)
+            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.edge(), 0.36f), 0.92f)
             : ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), inkOutline, 0.52f), 0.88f);
         int emptyBot = theme.isLight()
-            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.edge(), 0.34f), 0.90f)
+            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.edge(), 0.18f), 0.92f)
             : ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), inkOutline, 0.34f), 0.88f);
 
         // Translucent carved jade optical layers: bright celadon top -> deep imperial jade base + luminous core.
@@ -204,14 +208,14 @@ final class HudContextualBarNode extends UiNode<HudContextualBarNode> {
                 continue;
             }
 
-            // 1. Grounded subtle drop shadow + bold ink contour separating each dashed tile cleanly.
+            // 1. Grounded subtle drop shadow + theme-calibrated outline separating each dashed tile cleanly.
             emitFlat(
                 canvas,
-                new Rect(seg.x() - OUTLINE_PX, seg.y() - OUTLINE_PX + 1.5f, seg.width() + OUTLINE_PX * 2f, seg.height() + OUTLINE_PX * 2f),
+                new Rect(seg.x() - segOutlinePx, seg.y() - segOutlinePx + 1.25f, seg.width() + segOutlinePx * 2f, seg.height() + segOutlinePx * 2f),
                 radius,
-                ColorUtil.withAlpha(theme.shadow(), theme.isLight() ? 0.24f : 0.45f)
+                ColorUtil.withAlpha(theme.shadow(), theme.isLight() ? 0.18f : 0.45f)
             );
-            emitFlat(canvas, seg.outset(OUTLINE_PX), radius, inkOutline);
+            emitFlat(canvas, seg.outset(segOutlinePx), radius, segOutline);
 
             // 2. Carved dark recessed socket bed inside each dash segment.
             canvas.surface(seg, radius, emptyTop, emptyBot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
@@ -219,7 +223,7 @@ final class HudContextualBarNode extends UiNode<HudContextualBarNode> {
                 canvas,
                 new Rect(seg.x(), seg.y(), seg.width(), 1.5f),
                 radius,
-                ColorUtil.withAlpha(inkOutline, theme.isLight() ? 0.24f : 0.48f)
+                ColorUtil.withAlpha(segOutline, theme.isLight() ? 0.22f : 0.48f)
             );
             emitFlat(
                 canvas,

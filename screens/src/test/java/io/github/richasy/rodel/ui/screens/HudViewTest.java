@@ -572,7 +572,7 @@ final class HudViewTest {
         assertFalse(anchors1.containsKey(HudView.ANCHOR_OFFHAND));
 
         float expectedSlot0X = (VIEWPORT_W - HudView.CORE_WIDTH) * 0.5f;
-        float expectedSlotY = VIEWPORT_H - 12f - (3.5f + 4.0f) - HudView.HOTBAR_SLOT_SIZE;
+        float expectedSlotY = VIEWPORT_H - 12f - 4.0f - HudView.HOTBAR_SLOT_SIZE;
         for (int i = 0; i < 9; i++) {
             Rect slot = anchors1.get(HudView.ANCHOR_HOTBAR_PREFIX + i);
             assertNotNull(slot, "Missing anchor for hotbar slot " + i);
