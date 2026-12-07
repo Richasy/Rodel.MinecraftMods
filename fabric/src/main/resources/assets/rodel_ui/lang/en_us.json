@@ -482,5 +482,9 @@
   "rodel_ui.hud.weather.clear": "Clear",
   "rodel_ui.hud.weather.rain": "Rain",
   "rodel_ui.hud.weather.storm": "Storm",
-  "rodel_ui.hud.day": "Day %s"
+  "rodel_ui.hud.day": "Day %s",
+  "rodel_ui.hud.console.chat": "Chat",
+  "rodel_ui.hud.console.command": "Command",
+  "rodel_ui.hud.console.placeholder": "Type a message or /command...",
+  "rodel_ui.hud.console.new_messages": "New messages"
 }

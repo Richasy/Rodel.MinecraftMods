@@ -482,5 +482,9 @@
   "rodel_ui.hud.weather.clear": "晴朗",
   "rodel_ui.hud.weather.rain": "降雨",
   "rodel_ui.hud.weather.storm": "雷暴",
-  "rodel_ui.hud.day": "第 %s 天"
+  "rodel_ui.hud.day": "第 %s 天",
+  "rodel_ui.hud.console.chat": "聊天",
+  "rodel_ui.hud.console.command": "命令",
+  "rodel_ui.hud.console.placeholder": "输入消息或 /命令...",
+  "rodel_ui.hud.console.new_messages": "新消息"
 }

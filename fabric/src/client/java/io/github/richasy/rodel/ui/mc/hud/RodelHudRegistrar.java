@@ -61,7 +61,7 @@ public final class RodelHudRegistrar {
         );
 
         HudElementRegistry.attachElementAfter(
-            VanillaHudElements.HOTBAR,
+            VanillaHudElements.BOSS_BAR,
             FOREGROUND_ID,
             controller::renderForegroundAndItems
         );
@@ -85,6 +85,42 @@ public final class RodelHudRegistrar {
                 }
             });
         }
+
+        RodelHudBatch1Controller batch1 = RodelHudBatch1Controller.get();
+        HudElementRegistry.replaceElement(VanillaHudElements.SPECTATOR_MENU, original -> (graphics, deltaTracker) -> {
+            if (!batch1.renderSpectatorMenu(graphics, deltaTracker)) {
+                original.extractRenderState(graphics, deltaTracker);
+            }
+        });
+        HudElementRegistry.replaceElement(VanillaHudElements.SPECTATOR_TOOLTIP, original -> (graphics, deltaTracker) -> {
+            if (!batch1.renderSpectatorTooltip(graphics, deltaTracker)) {
+                original.extractRenderState(graphics, deltaTracker);
+            }
+        });
+        HudElementRegistry.replaceElement(VanillaHudElements.SUBTITLES, original -> (graphics, deltaTracker) -> {
+            if (!batch1.renderSubtitles(graphics, deltaTracker)) {
+                original.extractRenderState(graphics, deltaTracker);
+            }
+        });
+        HudElementRegistry.replaceElement(VanillaHudElements.DEMO_TIMER, original -> (graphics, deltaTracker) -> {
+            if (!batch1.renderDemoTimer(graphics, deltaTracker)) {
+                original.extractRenderState(graphics, deltaTracker);
+            }
+        });
+
+        RodelHudBatch2Controller batch2 = RodelHudBatch2Controller.get();
+        HudElementRegistry.replaceElement(VanillaHudElements.PLAYER_LIST, original -> (graphics, deltaTracker) -> {
+            if (!batch2.renderTabList(graphics, deltaTracker)) {
+                original.extractRenderState(graphics, deltaTracker);
+            }
+        });
+
+        RodelChatHudController chatController = RodelChatHudController.get();
+        HudElementRegistry.replaceElement(VanillaHudElements.CHAT, original -> (graphics, deltaTracker) -> {
+            if (!chatController.renderUnfocusedChat(graphics, deltaTracker)) {
+                original.extractRenderState(graphics, deltaTracker);
+            }
+        });
 
         HudStatusBarHeightRegistry.addLeft(STATUS_HEIGHT_LEFT_ID, controller::leftStatusBarHeightGuiPx);
         HudStatusBarHeightRegistry.addRight(STATUS_HEIGHT_RIGHT_ID, controller::rightStatusBarHeightGuiPx);

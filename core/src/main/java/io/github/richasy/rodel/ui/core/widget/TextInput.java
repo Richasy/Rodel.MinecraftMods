@@ -49,6 +49,7 @@ public final class TextInput extends UiNode<TextInput> {
     private boolean readOnly;
     private boolean frosted;
     private boolean borderless;
+    private boolean chromeless;
     private int maxLength;
     private @Nullable Function<String, @Nullable String> validator;
     private @Nullable String errorMessage;
@@ -191,6 +192,20 @@ public final class TextInput extends UiNode<TextInput> {
         return this;
     }
 
+    public boolean isChromeless() {
+        return chromeless;
+    }
+
+    /**
+     * Suppresses the field's own background fill, border, focus underline, and outer focus ring so
+     * it embeds seamlessly inside an enclosing chrome shell such as an inline terminal prompt row.
+     */
+    public TextInput chromeless(boolean chromeless) {
+        this.chromeless = chromeless;
+        markLayoutDirty();
+        return this;
+    }
+
     public TextInput maxLength(int maxLength) {
         this.maxLength = Math.max(0, maxLength);
         if (this.maxLength > 0 && text.length() > this.maxLength) {
@@ -321,11 +336,12 @@ public final class TextInput extends UiNode<TextInput> {
     }
 
     private float textLeft() {
-        return bounds().x() + PAD_X + (leadingIcon != null ? iconSize + ICON_GAP : 0f);
+        float leftPad = chromeless ? 2f : PAD_X;
+        return bounds().x() + leftPad + (leadingIcon != null ? iconSize + ICON_GAP : 0f);
     }
 
     private float textRight() {
-        float right = bounds().right() - PAD_X;
+        float right = bounds().right() - (chromeless ? 6f : PAD_X);
         if (showClearButton()) {
             right -= CLEAR_BUTTON_SIZE + 4f;
         } else if (shortcutHint != null && !shortcutHint.isBlank()) {
@@ -926,66 +942,68 @@ public final class TextInput extends UiNode<TextInput> {
         float fT = focusAnim.value();
         float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
 
-        int bg;
-        int border;
-        float borderW;
-        if (theme.isHighContrast()) {
-            bg = !enabled ? theme.surfaceDisabled() : (isHovered() ? sem.inputSurfaceHover() : sem.inputSurface());
-            border = invalid ? sem.critical() : (isFocused() ? sem.inputBorderFocus() : sem.inputBorder());
-            borderW = (isFocused() || invalid) ? 1.5f : 1f;
-        } else if (!enabled) {
-            bg = theme.surfaceDisabled();
-            border = borderless ? 0 : sem.inputBorder();
-            borderW = borderless ? 0f : 1f;
-        } else if (borderless) {
-            boolean light = theme.isLight();
-            int restFill = ColorUtil.withAlpha(sem.inputSurface(), light ? 0.62f : 0.48f);
-            int hoverFill = ColorUtil.withAlpha(sem.inputSurfaceHover(), light ? 0.78f : 0.62f);
-            int focusFill = ColorUtil.withAlpha(sem.inputSurfaceFocus(), light ? 0.88f : 0.74f);
-            bg = ColorUtil.lerp(ColorUtil.lerp(restFill, hoverFill, hT), focusFill, fT);
-            border = invalid ? sem.critical() : 0;
-            borderW = invalid ? 1.5f : 0f;
-        } else {
-            int hoverBg = ColorUtil.lerp(sem.inputSurface(), sem.inputSurfaceHover(), hT);
-            bg = ColorUtil.lerp(hoverBg, sem.inputSurfaceFocus(), fT);
-            int restBorder = ColorUtil.lerp(sem.inputBorder(), theme.edge(), hT);
-            border = invalid ? sem.critical() : ColorUtil.lerp(restBorder, sem.inputBorderFocus(), fT);
-            borderW = (isFocused() || invalid) ? 1.5f : 1f;
-        }
-
-        if (frosted && !theme.isHighContrast() && theme.acrylicBlurRadius() > 0f) {
-            int glassTint = borderless
-                ? bg
-                : ColorUtil.withAlpha(bg, theme.isLight() ? 0.80f : 0.72f);
-            canvas.acrylic(bounds(), radius, glassTint, theme.acrylicBlurRadius());
-            if (borderW > 0f && (border >>> 24) > 0) {
-                canvas.surface(bounds(), radius, 0, 0, borderW, border, BevelStyle.FLAT, 0, 0, 0);
+        if (!chromeless) {
+            int bg;
+            int border;
+            float borderW;
+            if (theme.isHighContrast()) {
+                bg = !enabled ? theme.surfaceDisabled() : (isHovered() ? sem.inputSurfaceHover() : sem.inputSurface());
+                border = invalid ? sem.critical() : (isFocused() ? sem.inputBorderFocus() : sem.inputBorder());
+                borderW = (isFocused() || invalid) ? 1.5f : 1f;
+            } else if (!enabled) {
+                bg = theme.surfaceDisabled();
+                border = borderless ? 0 : sem.inputBorder();
+                borderW = borderless ? 0f : 1f;
+            } else if (borderless) {
+                boolean light = theme.isLight();
+                int restFill = ColorUtil.withAlpha(sem.inputSurface(), light ? 0.62f : 0.48f);
+                int hoverFill = ColorUtil.withAlpha(sem.inputSurfaceHover(), light ? 0.78f : 0.62f);
+                int focusFill = ColorUtil.withAlpha(sem.inputSurfaceFocus(), light ? 0.88f : 0.74f);
+                bg = ColorUtil.lerp(ColorUtil.lerp(restFill, hoverFill, hT), focusFill, fT);
+                border = invalid ? sem.critical() : 0;
+                borderW = invalid ? 1.5f : 0f;
+            } else {
+                int hoverBg = ColorUtil.lerp(sem.inputSurface(), sem.inputSurfaceHover(), hT);
+                bg = ColorUtil.lerp(hoverBg, sem.inputSurfaceFocus(), fT);
+                int restBorder = ColorUtil.lerp(sem.inputBorder(), theme.edge(), hT);
+                border = invalid ? sem.critical() : ColorUtil.lerp(restBorder, sem.inputBorderFocus(), fT);
+                borderW = (isFocused() || invalid) ? 1.5f : 1f;
             }
-        } else {
-            canvas.surface(bounds(), radius, bg, bg, borderW, border, BevelStyle.FLAT, 0, 0, 0);
-        }
 
-        if (borderless && enabled && !theme.isHighContrast() && isWithinRevealRange(ctx, 64f)) {
-            boolean light = theme.isLight();
-            int lightBase = light ? theme.primary() : sem.selectionIndicator();
-            canvas.reveal(
-                bounds(),
-                radius,
-                toLocalPointerX(ctx),
-                toLocalPointerY(ctx),
-                64f,
-                104f,
-                1.0f,
-                ColorUtil.withAlpha(lightBase, light ? 0.42f : 0.56f),
-                ColorUtil.withAlpha(lightBase, hT * (light ? 0.045f : 0.075f)),
-                0f
-            );
-        }
+            if (frosted && !theme.isHighContrast() && theme.acrylicBlurRadius() > 0f) {
+                int glassTint = borderless
+                    ? bg
+                    : ColorUtil.withAlpha(bg, theme.isLight() ? 0.80f : 0.72f);
+                canvas.acrylic(bounds(), radius, glassTint, theme.acrylicBlurRadius());
+                if (borderW > 0f && (border >>> 24) > 0) {
+                    canvas.surface(bounds(), radius, 0, 0, borderW, border, BevelStyle.FLAT, 0, 0, 0);
+                }
+            } else {
+                canvas.surface(bounds(), radius, bg, bg, borderW, border, BevelStyle.FLAT, 0, 0, 0);
+            }
 
-        if ((isFocused() || invalid) && !theme.isHighContrast() && enabled) {
-            int underline = invalid ? sem.critical() : sem.inputBorderFocus();
-            Rect bottomAccent = new Rect(bounds().x() + 1f, bounds().bottom() - 2f, Math.max(0f, bounds().width() - 2f), 2f);
-            canvas.surface(bottomAccent, 0f, underline, underline, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            if (borderless && enabled && !theme.isHighContrast() && isWithinRevealRange(ctx, 64f)) {
+                boolean light = theme.isLight();
+                int lightBase = light ? theme.primary() : sem.selectionIndicator();
+                canvas.reveal(
+                    bounds(),
+                    radius,
+                    toLocalPointerX(ctx),
+                    toLocalPointerY(ctx),
+                    64f,
+                    104f,
+                    1.0f,
+                    ColorUtil.withAlpha(lightBase, light ? 0.42f : 0.56f),
+                    ColorUtil.withAlpha(lightBase, hT * (light ? 0.045f : 0.075f)),
+                    0f
+                );
+            }
+
+            if ((isFocused() || invalid) && !theme.isHighContrast() && enabled) {
+                int underline = invalid ? sem.critical() : sem.inputBorderFocus();
+                Rect bottomAccent = new Rect(bounds().x() + 1f, bounds().bottom() - 2f, Math.max(0f, bounds().width() - 2f), 2f);
+                canvas.surface(bottomAccent, 0f, underline, underline, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            }
         }
 
         float cy = bounds().y() + bounds().height() * 0.5f;
@@ -1110,7 +1128,7 @@ public final class TextInput extends UiNode<TextInput> {
             );
         }
 
-        if (isFocused() && ctx.focusVisible()) {
+        if (!chromeless && isFocused() && ctx.focusVisible()) {
             canvas.focusRing(bounds(), theme.focus(), 2f, 2f);
         }
 

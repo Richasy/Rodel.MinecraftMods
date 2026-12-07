@@ -121,6 +121,26 @@ public final class RodelThemes {
             0xE8141B22, // crosshairColor
             0x88CFD8E4, // cooldownTrack
             0xFF22303F  // cooldownFill
+        ),
+        new DebugPalette(
+            0xFFB8453E, // axisX (terracotta)
+            0xFF3A7D56, // axisY (moss)
+            0xFF2E6DA4, // axisZ (steel blue)
+            0x444C5766, // chartGrid
+            0xCC2E4054, // chartBarBase (architectural slate)
+            0xFF2E6DA4, // tpsTick
+            0xFFB87A24, // tpsTasks
+            0xFF8C4A78, // tpsOther
+            0xFF6B8A72, // tpsIdle
+            0xFF2E6DA4, // pie0
+            0xFF3A7D56, // pie1
+            0xFFB87A24, // pie2
+            0xFFB8453E, // pie3
+            0xFF7B5799, // pie4
+            0xFF2E858C, // pie5
+            0xFFA66246, // pie6
+            0xFF5A6B7D, // pie7
+            0xFF141B22  // lightmapReticle
         )
     );
 
@@ -239,6 +259,26 @@ public final class RodelThemes {
             0xE8F4F2EC, // crosshairColor
             0x700A1118, // cooldownTrack
             0xFFE6E0D4  // cooldownFill
+        ),
+        new DebugPalette(
+            0xFFE07A72, // axisX (soft terracotta)
+            0xFF7DC292, // axisY (soft moss)
+            0xFF78B4E6, // axisZ (soft steel blue)
+            0x3CE6E0D4, // chartGrid
+            0xCCE6E0D4, // chartBarBase (warm alabaster ivory)
+            0xFF78B4E6, // tpsTick
+            0xFFE8B45A, // tpsTasks
+            0xFFC48AB8, // tpsOther
+            0xFF78A88C, // tpsIdle
+            0xFF78B4E6, // pie0
+            0xFF7DC292, // pie1
+            0xFFE8B45A, // pie2
+            0xFFE07A72, // pie3
+            0xFFB592D6, // pie4
+            0xFF6EC4C8, // pie5
+            0xFFD99672, // pie6
+            0xFFAAB8C4, // pie7
+            0xFFF4DE9B  // lightmapReticle
         )
     );
 
@@ -333,6 +373,26 @@ public final class RodelThemes {
             0xFFFFFF00, // crosshairColor
             0xFF000000, // cooldownTrack
             0xFFFFFF00  // cooldownFill
+        ),
+        new DebugPalette(
+            0xFFFF5555, // axisX
+            0xFF55FF55, // axisY
+            0xFF55CCFF, // axisZ
+            0xAAFFFFFF, // chartGrid
+            0xFFFFFFFF, // chartBarBase
+            0xFF00FFFF, // tpsTick
+            0xFFFFFF00, // tpsTasks
+            0xFFFF66FF, // tpsOther
+            0xFF00FF66, // tpsIdle
+            0xFFFFFF00, // pie0
+            0xFF00FFFF, // pie1
+            0xFF00FF66, // pie2
+            0xFFFF5555, // pie3
+            0xFFFF66FF, // pie4
+            0xFFFFAA00, // pie5
+            0xFF88CCFF, // pie6
+            0xFFFFFFFF, // pie7
+            0xFFFFFF00  // lightmapReticle
         )
     );
 

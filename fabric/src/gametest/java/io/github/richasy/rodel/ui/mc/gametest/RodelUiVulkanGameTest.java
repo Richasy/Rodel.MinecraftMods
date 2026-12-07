@@ -79,14 +79,26 @@ import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.container.RodelCraftingScreen;
 import io.github.richasy.rodel.ui.mc.container.RodelInventoryScreen;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
+import io.github.richasy.rodel.ui.mc.hud.RodelChatScreen;
+import io.github.richasy.rodel.ui.mc.hud.RodelHudBatch1Controller;
+import io.github.richasy.rodel.ui.mc.hud.RodelHudBatch2Controller;
 import io.github.richasy.rodel.ui.mc.hud.RodelHudController;
+import io.github.richasy.rodel.ui.mc.hud.RodelInBedChatScreen;
 import io.github.richasy.rodel.ui.mc.hud.vitals.HudVitalsAtlasRenderer;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.TitlePipelines;
 import io.github.richasy.rodel.ui.mc.render.diorama.DioramaPipelines;
 import io.github.richasy.rodel.ui.mc.render.diorama.LoadingDioramaRenderer;
 import io.github.richasy.rodel.ui.mc.render.diorama.WorldDioramaRenderer;
+import io.github.richasy.rodel.ui.screens.hud.DemoTimerView;
+import io.github.richasy.rodel.ui.screens.hud.HudRichText;
 import io.github.richasy.rodel.ui.screens.hud.HudView;
+import io.github.richasy.rodel.ui.screens.hud.SavingIndicatorView;
+import io.github.richasy.rodel.ui.screens.hud.SubtitlesHudState;
+import io.github.richasy.rodel.ui.screens.hud.TabListHudState;
+import io.github.richasy.rodel.ui.screens.hud.TabListHudView;
+import io.github.richasy.rodel.ui.screens.hud.ToastHudState;
+import io.github.richasy.rodel.ui.screens.hud.ToastHudView;
 import io.github.richasy.rodel.ui.screens.pause.StatsState;
 import io.github.richasy.rodel.ui.screens.reporting.AbuseReportComposerState;
 import io.github.richasy.rodel.ui.screens.settings.SettingsCategory;
@@ -646,6 +658,35 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         }
         if ("containers".equals(focus)) {
             verifyIngameContainersPrototypeE2e(context, scaleX, scaleY, expectedBackend);
+            return;
+        }
+        if ("hud_batch1".equals(focus)) {
+            verifyHudBatch1E2e(context, scaleX, scaleY, expectedBackend);
+            return;
+        }
+        if ("hud_batch2".equals(focus)) {
+            verifyHudBatch2E2e(context, scaleX, scaleY, expectedBackend);
+            return;
+        }
+        if ("hud_batch3".equals(focus)) {
+            verifyHudBatch3E2e(context, scaleX, scaleY, expectedBackend);
+            return;
+        }
+        if ("hud_batch4".equals(focus)) {
+            verifyHudBatch4E2e(context, scaleX, scaleY, expectedBackend);
+            return;
+        }
+        if ("hud_b123".equals(focus)) {
+            verifyHudBatch1E2e(context, scaleX, scaleY, expectedBackend);
+            verifyHudBatch2E2e(context, scaleX, scaleY, expectedBackend);
+            verifyHudBatch3E2e(context, scaleX, scaleY, expectedBackend);
+            return;
+        }
+        if ("hud_all".equals(focus)) {
+            verifyHudBatch1E2e(context, scaleX, scaleY, expectedBackend);
+            verifyHudBatch2E2e(context, scaleX, scaleY, expectedBackend);
+            verifyHudBatch3E2e(context, scaleX, scaleY, expectedBackend);
+            verifyHudBatch4E2e(context, scaleX, scaleY, expectedBackend);
             return;
         }
 
@@ -4433,6 +4474,900 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.waitForScreen(RodelTitleScreen.class);
         context.waitTicks(6);
         LOGGER.info("Scenic In-Game HUD E2E ({}) PASSED!", backendTag);
+    }
+
+    /**
+     * Batch 1 Remaining HUD E2E:
+     * Verifies Spectator HUD (live 9-slot SpectatorGui + icons + prompt), deferred Accessibility
+     * Subtitles (directional chevrons + intensity fade + top-stratum ordering), post-screen
+     * Autosave Indicator pill, and Demo Countdown pill across Dark, Light, and High Contrast on
+     * both Vulkan 1.4 and OpenGL 3.3.
+     */
+    private static void verifyHudBatch1E2e(
+        ClientGameTestContext context,
+        double scaleX,
+        double scaleY,
+        String backendTag
+    ) {
+        context.runOnClient(mc -> {
+            mc.debugEntries.setOverlayVisible(false);
+            mc.debugEntries.loadProfile(net.minecraft.client.gui.components.debug.DebugScreenProfile.DEFAULT);
+            mc.debugEntries.save();
+            RodelUiConfig cfg = RodelUiConfig.get();
+            cfg.setThemeMode(ThemeMode.DARK);
+            cfg.setStylizedBackdrop(true);
+            cfg.setIngameHudEnabled(true);
+            cfg.setHudTelemetryEnabled(true);
+            requireScreen(context).setThemeMode(ThemeMode.DARK, true);
+            requireScreen(context).setLayoutVariant(TitleLayoutVariant.SIDEBAR, true);
+        });
+        waitUntilSettled(context);
+        Rect spBounds = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("singleplayer").bounds());
+        context.getInput().setCursorPos(
+            (spBounds.x() + spBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (spBounds.y() + spBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelSelectWorldScreen.class);
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelSelectWorldScreen s && !s.state().loading().get());
+        waitRodelScreenSettled(context, RodelSelectWorldScreen.class);
+        double curScaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
+        double curScaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+        Rect createBtn = context.computeOnClient(mc -> ((RodelScreen) mc.gui.screen()).uiRoot().findById("world-hub-create").transformedBounds());
+        if (createBtn.width() > 1f && createBtn.height() > 1f) {
+            context.getInput().setCursorPos(
+                (createBtn.x() + createBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleX,
+                (createBtn.y() + createBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleY
+            );
+            context.waitTicks(4);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        } else {
+            context.runOnClient(mc -> ((RodelSelectWorldScreen) mc.gui.screen()).state().invokeCreateNewWorld());
+        }
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelCreateWorldScreen, 600);
+        context.waitTicks(10);
+        Rect submitBtn = context.computeOnClient(mc ->
+            ((RodelCreateWorldScreen) mc.gui.screen()).uiRoot().findById("create-world-submit").transformedBounds()
+        );
+        context.getInput().setCursorPos(
+            (submitBtn.x() + submitBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleX,
+            (submitBtn.y() + submitBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level != null && mc.gui.screen() == null && mc.gui.overlay() == null, 2400);
+        context.waitTicks(20);
+
+        context.runOnClient(mc -> {
+            net.minecraft.client.server.IntegratedServer server = mc.getSingleplayerServer();
+            if (server == null) {
+                return;
+            }
+            server.execute(() -> {
+                var src = server.createCommandSourceStack().withSuppressedOutput();
+                server.getCommands().performPrefixedCommand(src, "time set 2200");
+                server.getCommands().performPrefixedCommand(src, "weather clear 12000");
+                server.getCommands().performPrefixedCommand(src, "gamerule doDaylightCycle false");
+                server.getCommands().performPrefixedCommand(src, "gamerule doMobSpawning false");
+                server.getCommands().performPrefixedCommand(src, "gamemode spectator @a");
+            });
+        });
+        context.waitFor(mc -> mc.gameMode != null && mc.gameMode.isSpectator(), 200);
+        context.waitTicks(10);
+
+        // Stage live Spectator menu + directional Subtitles + Saving Indicator + Demo Timer (Dark).
+        context.runOnClient(mc -> {
+            mc.gui.hud.getChat().clearMessages(true);
+            mc.gui.hud.getSpectatorGui().onHotbarSelected(0);
+            RodelHudBatch1Controller b1 = RodelHudBatch1Controller.get();
+            b1.setTestSubtitlesOverride(new SubtitlesHudState(
+                List.of(
+                    new SubtitlesHudState.SubtitleEntry("Footsteps", 1.0f, SubtitlesHudState.Direction.LEFT),
+                    new SubtitlesHudState.SubtitleEntry("Water splashes", 0.84f, SubtitlesHudState.Direction.CENTER),
+                    new SubtitlesHudState.SubtitleEntry("Sheep baas", 0.62f, SubtitlesHudState.Direction.RIGHT)
+                ),
+                SubtitlesHudState.DEFAULT_BOTTOM_OFFSET
+            ));
+            b1.setTestSavingOverride(new SavingIndicatorView.State(true, 1.0f, "Saving level"));
+            b1.setTestDemoOverride(new DemoTimerView.State(true, "Remaining time: 42:18", false));
+        });
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b1_01_" + backendTag + "_dark"));
+
+        // Switch to Light theme + select slot 1 + expired Demo warning state.
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT);
+            mc.gui.hud.getSpectatorGui().onHotbarSelected(1);
+            RodelHudBatch1Controller b1 = RodelHudBatch1Controller.get();
+            b1.setTestDemoOverride(new DemoTimerView.State(true, "Demo time expired!", true));
+        });
+        context.waitTicks(12);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b1_02_" + backendTag + "_light"));
+
+        // Switch to High-Contrast theme (await resource reload overlay per Pitfall #17).
+        context.runOnClient(mc -> mc.options.highContrast().set(true));
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(10);
+        context.runOnClient(mc -> mc.gui.hud.getSpectatorGui().onHotbarSelected(0));
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b1_03_" + backendTag + "_hc"));
+
+        // Restore High-Contrast & verify clean exit (0 Vulkan leaks).
+        context.runOnClient(mc -> {
+            RodelHudBatch1Controller.get().clearTestOverrides();
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.options.highContrast().set(false);
+        });
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(8);
+
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelPauseScreen.class);
+        context.waitTicks(10);
+        Rect discBtn = context.computeOnClient(mc ->
+            ((RodelPauseScreen) mc.gui.screen()).uiRoot().findById("pause-disconnect").transformedBounds()
+        );
+        double pauseScaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
+        double pauseScaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+        context.getInput().setCursorPos(
+            (discBtn.x() + discBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * pauseScaleX,
+            (discBtn.y() + discBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * pauseScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 600);
+        context.waitTicks(4);
+        context.runOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof RodelTitleScreen)) {
+                mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+            }
+        });
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(6);
+        LOGGER.info("Batch 1 Remaining HUD E2E ({}) PASSED!", backendTag);
+    }
+
+    /**
+     * Batch 2 Remaining HUD E2E:
+     * Verifies the multi-column Player Tab List (header/footer, player heads, rich colored team
+     * names, spectator dimming, integer &amp; heart objectives, 5-bar latency indicators) and all 6
+     * built-in Toast families (Advancement, Recipe, System, Tutorial + progress rail, Friend + avatar,
+     * Now Playing pill) across Dark, Light, and High Contrast on both Vulkan 1.4 and OpenGL 3.3.
+     */
+    private static void verifyHudBatch2E2e(
+        ClientGameTestContext context,
+        double scaleX,
+        double scaleY,
+        String backendTag
+    ) {
+        context.runOnClient(mc -> {
+            mc.debugEntries.setOverlayVisible(false);
+            mc.debugEntries.loadProfile(net.minecraft.client.gui.components.debug.DebugScreenProfile.DEFAULT);
+            mc.debugEntries.save();
+            RodelUiConfig cfg = RodelUiConfig.get();
+            cfg.setThemeMode(ThemeMode.DARK);
+            cfg.setStylizedBackdrop(true);
+            cfg.setIngameHudEnabled(true);
+            cfg.setHudTelemetryEnabled(true);
+            requireScreen(context).setThemeMode(ThemeMode.DARK, true);
+            requireScreen(context).setLayoutVariant(TitleLayoutVariant.SIDEBAR, true);
+        });
+        waitUntilSettled(context);
+        Rect spBounds = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("singleplayer").bounds());
+        context.getInput().setCursorPos(
+            (spBounds.x() + spBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (spBounds.y() + spBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelSelectWorldScreen.class);
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelSelectWorldScreen s && !s.state().loading().get());
+        waitRodelScreenSettled(context, RodelSelectWorldScreen.class);
+        double curScaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
+        double curScaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+        Rect createBtn = context.computeOnClient(mc -> ((RodelScreen) mc.gui.screen()).uiRoot().findById("world-hub-create").transformedBounds());
+        if (createBtn.width() > 1f && createBtn.height() > 1f) {
+            context.getInput().setCursorPos(
+                (createBtn.x() + createBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleX,
+                (createBtn.y() + createBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleY
+            );
+            context.waitTicks(4);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        } else {
+            context.runOnClient(mc -> ((RodelSelectWorldScreen) mc.gui.screen()).state().invokeCreateNewWorld());
+        }
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelCreateWorldScreen, 600);
+        context.waitTicks(10);
+        Rect submitBtn = context.computeOnClient(mc ->
+            ((RodelCreateWorldScreen) mc.gui.screen()).uiRoot().findById("create-world-submit").transformedBounds()
+        );
+        context.getInput().setCursorPos(
+            (submitBtn.x() + submitBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleX,
+            (submitBtn.y() + submitBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level != null && mc.gui.screen() == null && mc.gui.overlay() == null, 2400);
+        context.waitTicks(20);
+
+        context.runOnClient(mc -> {
+            net.minecraft.client.server.IntegratedServer server = mc.getSingleplayerServer();
+            if (server == null) {
+                return;
+            }
+            server.execute(() -> {
+                var src = server.createCommandSourceStack().withSuppressedOutput();
+                server.getCommands().performPrefixedCommand(src, "time set 2200");
+                server.getCommands().performPrefixedCommand(src, "weather clear 12000");
+                server.getCommands().performPrefixedCommand(src, "gamerule doDaylightCycle false");
+                server.getCommands().performPrefixedCommand(src, "gamerule doMobSpawning false");
+            });
+        });
+        context.waitTicks(10);
+
+        // Stage Tab List (multi-column, header/footer, colored team tags, hearts + latency) & all 6 Toasts.
+        context.runOnClient(mc -> {
+            mc.gui.hud.getChat().clearMessages(true);
+            net.minecraft.resources.Identifier playerSkin = mc.player.getSkin().body().texturePath();
+            Map<String, RodelHudBatch2Controller.PlayerFaceBind> faces = new java.util.HashMap<>();
+            List<TabListHudState.PlayerEntry> players = new java.util.ArrayList<>();
+            String[] names = {
+                "Alex", "Steve", "Ari", "Noor", "Sunny", "Kai", "Makena", "Efe", "Zuri", "BuilderOne",
+                "RedstonePro", "Cartographer", "Alchemist", "Blacksmith", "Librarian", "Mason",
+                "Navigator", "Surveyor", "Archivist", "WardenScout", "ObservingGuest", "SpectatorTwo"
+            };
+            int[] pings = {24, 42, 88, 130, 190, 260, 340, 480, 720, 1120, -1, 35, 64, 118, 210, 410, 58, 92, 145, 290, 62, 115};
+            for (int i = 0; i < names.length; i++) {
+                String aid = TabListHudView.faceAnchorId(i);
+                boolean spec = i >= 20;
+                faces.put(aid, new RodelHudBatch2Controller.PlayerFaceBind(playerSkin, true, false, spec));
+                List<HudRichText.Run> runs = new java.util.ArrayList<>();
+                if (i == 0) {
+                    runs.add(new HudRichText.Run("[Admin] ", true, 0xFFAA00, true, false, false, false));
+                } else if (i % 4 == 1) {
+                    runs.add(new HudRichText.Run("[Builder] ", true, 0x55FFFF, false, false, false, false));
+                } else if (i % 4 == 2) {
+                    runs.add(new HudRichText.Run("[Tech] ", true, 0xFFFF55, false, false, false, false));
+                }
+                runs.add(HudRichText.Run.plain(names[i]));
+                players.add(new TabListHudState.PlayerEntry(
+                    aid,
+                    new HudRichText.Line(runs),
+                    true,
+                    spec,
+                    pings[i],
+                    HudRichText.Line.plain(Integer.toString(20 - (i % 9))),
+                    20 - (i % 9),
+                    20 - (i % 9),
+                    i == 1
+                ));
+            }
+            TabListHudState tabState = new TabListHudState(
+                true,
+                List.of(new HudRichText.Line(List.of(
+                    new HudRichText.Run("ALPINE FJORD SMP", true, 0xFFFF55, true, false, false, false),
+                    HudRichText.Run.plain(" · Season IV")
+                ))),
+                List.of(HudRichText.Line.plain("22 Players Online · 20.0 TPS · RenderPearl " + backendTag.toUpperCase(java.util.Locale.ROOT))),
+                players,
+                true,
+                true
+            );
+
+            Map<String, net.minecraft.world.item.ItemStack> toastItems = new java.util.HashMap<>();
+            Map<String, net.minecraft.world.item.ItemStack> toastSubItems = new java.util.HashMap<>();
+            String a0 = ToastHudView.itemAnchorId(0);
+            String a1 = ToastHudView.itemAnchorId(1);
+            String a2 = ToastHudView.itemAnchorId(2);
+            String a3 = ToastHudView.itemAnchorId(3);
+            String a4 = ToastHudView.itemAnchorId(4);
+            toastItems.put(a0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE));
+            toastItems.put(a1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CRAFTING_TABLE));
+            toastSubItems.put(ToastHudView.subItemAnchorId(a1), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS));
+            ToastHudState toastState = new ToastHudState(
+                List.of(
+                    new ToastHudState.ToastCard(a0, ToastHudState.ToastKind.ADVANCEMENT_CHALLENGE, 0, 1, 1.0f, "Challenge Complete!", List.of("Cover Me in Debris"), true, false, false, io.github.richasy.rodel.ui.core.scene.IconId.TROPHY, false, 0f),
+                    new ToastHudState.ToastCard(a1, ToastHudState.ToastKind.RECIPE, 1, 1, 1.0f, "New Recipes Unlocked!", List.of("Check your recipe book"), true, true, false, io.github.richasy.rodel.ui.core.scene.IconId.BOOK_OPEN, false, 0f),
+                    new ToastHudState.ToastCard(a2, ToastHudState.ToastKind.SYSTEM_WARNING, 2, 1, 1.0f, "Unsecured Server", List.of("Chat messages cannot be verified"), false, false, false, io.github.richasy.rodel.ui.core.scene.IconId.WARNING, false, 0f),
+                    new ToastHudState.ToastCard(a3, ToastHudState.ToastKind.TUTORIAL, 3, 1, 1.0f, "Punch a Tree", List.of("Hold left click to gather wood"), false, false, false, io.github.richasy.rodel.ui.core.scene.IconId.MOUNTAIN, true, 0.68f),
+                    new ToastHudState.ToastCard(a4, ToastHudState.ToastKind.FRIEND, 4, 1, 1.0f, "Friend Online", List.of("Alex joined your realm"), false, false, false, io.github.richasy.rodel.ui.core.scene.IconId.PEOPLE, false, 0f)
+                ),
+                new ToastHudState.NowPlayingCard(1.0f, "Now Playing: C418 - Aria Math", 78f, false)
+            );
+
+            RodelHudBatch2Controller.get().setTestTabOverride(tabState, faces);
+            RodelHudBatch2Controller.get().setTestToastOverride(toastState, toastItems, toastSubItems, null);
+        });
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b2_01_" + backendTag + "_dark"));
+
+        // Light Theme (verify WCAG contrast-adapted bright team/header colors on porcelain glass).
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(12);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b2_02_" + backendTag + "_light"));
+
+        // High-Contrast Theme (await resource reload overlay per Pitfall #17).
+        context.runOnClient(mc -> mc.options.highContrast().set(true));
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b2_03_" + backendTag + "_hc"));
+
+        // Restore & exit cleanly.
+        context.runOnClient(mc -> {
+            RodelHudBatch2Controller.get().clearTestOverrides();
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.options.highContrast().set(false);
+        });
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(8);
+
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelPauseScreen.class);
+        context.waitTicks(10);
+        Rect discBtn = context.computeOnClient(mc ->
+            ((RodelPauseScreen) mc.gui.screen()).uiRoot().findById("pause-disconnect").transformedBounds()
+        );
+        double pauseScaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
+        double pauseScaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+        context.getInput().setCursorPos(
+            (discBtn.x() + discBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * pauseScaleX,
+            (discBtn.y() + discBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * pauseScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 600);
+        context.waitTicks(4);
+        context.runOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof RodelTitleScreen)) {
+                mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+            }
+        });
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(6);
+        LOGGER.info("Batch 2 Remaining HUD E2E ({}) PASSED!", backendTag);
+    }
+
+    /**
+     * Batch 3 Remaining HUD E2E:
+     * Verifies unfocused HUD Chat feed, focused RodelChatScreen (message signature trust strips,
+     * rich colored chat runs, Brigadier CommandSuggestions popup, Chinese IME preedit overlay, and
+     * smooth scroll), and RodelInBedChatScreen (Leave Bed action bar) across Dark, Light, and High
+     * Contrast on both Vulkan 1.4 and OpenGL 3.3.
+     */
+    private static void verifyHudBatch3E2e(
+        ClientGameTestContext context,
+        double scaleX,
+        double scaleY,
+        String backendTag
+    ) {
+        context.runOnClient(mc -> {
+            mc.debugEntries.setOverlayVisible(false);
+            mc.debugEntries.loadProfile(net.minecraft.client.gui.components.debug.DebugScreenProfile.DEFAULT);
+            mc.debugEntries.save();
+            RodelUiConfig cfg = RodelUiConfig.get();
+            cfg.setThemeMode(ThemeMode.DARK);
+            cfg.setStylizedBackdrop(true);
+            cfg.setIngameHudEnabled(true);
+            cfg.setHudTelemetryEnabled(true);
+            requireScreen(context).setThemeMode(ThemeMode.DARK, true);
+            requireScreen(context).setLayoutVariant(TitleLayoutVariant.SIDEBAR, true);
+        });
+        waitUntilSettled(context);
+        Rect spBounds = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("singleplayer").bounds());
+        context.getInput().setCursorPos(
+            (spBounds.x() + spBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (spBounds.y() + spBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelSelectWorldScreen.class);
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelSelectWorldScreen s && !s.state().loading().get());
+        waitRodelScreenSettled(context, RodelSelectWorldScreen.class);
+        double curScaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
+        double curScaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+        Rect createBtn = context.computeOnClient(mc -> ((RodelScreen) mc.gui.screen()).uiRoot().findById("world-hub-create").transformedBounds());
+        if (createBtn.width() > 1f && createBtn.height() > 1f) {
+            context.getInput().setCursorPos(
+                (createBtn.x() + createBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleX,
+                (createBtn.y() + createBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleY
+            );
+            context.waitTicks(4);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        } else {
+            context.runOnClient(mc -> ((RodelSelectWorldScreen) mc.gui.screen()).state().invokeCreateNewWorld());
+        }
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelCreateWorldScreen, 600);
+        context.waitTicks(10);
+        Rect submitBtn = context.computeOnClient(mc ->
+            ((RodelCreateWorldScreen) mc.gui.screen()).uiRoot().findById("create-world-submit").transformedBounds()
+        );
+        context.getInput().setCursorPos(
+            (submitBtn.x() + submitBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleX,
+            (submitBtn.y() + submitBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level != null && mc.gui.screen() == null && mc.gui.overlay() == null, 2400);
+        context.waitTicks(20);
+
+        context.runOnClient(mc -> {
+            net.minecraft.client.server.IntegratedServer server = mc.getSingleplayerServer();
+            if (server == null) {
+                return;
+            }
+            server.execute(() -> {
+                var src = server.createCommandSourceStack().withSuppressedOutput();
+                server.getCommands().performPrefixedCommand(src, "time set 2200");
+                server.getCommands().performPrefixedCommand(src, "weather clear 12000");
+                server.getCommands().performPrefixedCommand(src, "gamerule doDaylightCycle false");
+                server.getCommands().performPrefixedCommand(src, "gamerule doMobSpawning false");
+            });
+        });
+        context.waitTicks(10);
+
+        // Populate realistic rich-text chat and console messages for visual verification.
+        context.runOnClient(mc -> {
+            var chat = mc.gui.hud.getChat();
+            chat.clearMessages(true);
+            chat.addClientSystemMessage(net.minecraft.network.chat.Component.literal("Welcome to ")
+                .append(net.minecraft.network.chat.Component.literal("Alpine Fjord SMP")
+                    .withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD)));
+            chat.addPlayerMessage(
+                net.minecraft.network.chat.Component.literal("<Alex> ")
+                    .withStyle(net.minecraft.ChatFormatting.AQUA)
+                    .append(net.minecraft.network.chat.Component.literal("Anyone up for an Ancient City expedition?")
+                        .withStyle(net.minecraft.ChatFormatting.WHITE)),
+                null,
+                net.minecraft.client.multiplayer.chat.GuiMessageTag.chatNotSecure()
+            );
+            chat.addPlayerMessage(
+                net.minecraft.network.chat.Component.literal("<Steve> ")
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW)
+                    .append(net.minecraft.network.chat.Component.literal("Bringing wool and night vision potions.")
+                        .withStyle(net.minecraft.ChatFormatting.WHITE)),
+                null,
+                net.minecraft.client.multiplayer.chat.GuiMessageTag.chatModified("Original text")
+            );
+            chat.addClientSystemMessage(
+                net.minecraft.network.chat.Component.literal("[Server] ")
+                    .withStyle(net.minecraft.ChatFormatting.GRAY)
+                    .append(net.minecraft.network.chat.Component.literal("Spawn protection radius set to 16 blocks.")
+                        .withStyle(net.minecraft.ChatFormatting.WHITE))
+            );
+            chat.addClientSystemMessage(
+                net.minecraft.network.chat.Component.literal("Coords shared · ")
+                    .append(net.minecraft.network.chat.Component.literal("[Click to inspect]")
+                        .withStyle(s -> s.withColor(net.minecraft.ChatFormatting.GREEN)
+                            .withUnderlined(true)
+                            .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(
+                                net.minecraft.network.chat.Component.literal("Verified interactive MiSans chat tooltip")
+                            ))))
+            );
+        });
+        context.waitTicks(8);
+        // 1. Unfocused HUD chat feed (Dark).
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b3_01_" + backendTag + "_unfocused_dark"));
+
+        // 2. Open focused RodelChatScreen with command suggestions ("/gamem").
+        context.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("/", false)));
+        context.waitForScreen(RodelChatScreen.class);
+        context.waitTicks(6);
+        context.runOnClient(mc -> {
+            if (mc.gui.screen() instanceof RodelChatScreen cs && cs.commandSuggestions != null) {
+                cs.commandSuggestions.showSuggestions(true);
+            }
+        });
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b3_02_" + backendTag + "_focused_suggestions_dark"));
+
+        // 3. Light theme focused chat + Chinese IME preedit overlay check.
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT);
+            if (mc.gui.screen() instanceof RodelChatScreen cs) {
+                cs.chatView().input().text("准备出发 ");
+                cs.preeditUpdated(net.minecraft.client.input.PreeditEvent.fromSdlTextEditing("tanxian", 7, 0));
+            }
+        });
+        context.waitTicks(12);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b3_03_" + backendTag + "_focused_ime_light"));
+
+        // 4. RodelInBedChatScreen (Dark) showing centered Leave Bed action bar above input.
+        context.runOnClient(mc -> {
+            if (mc.gui.screen() instanceof RodelChatScreen cs) {
+                cs.chatView().input().text("");
+            }
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.gui.setScreen(null);
+            net.minecraft.client.server.IntegratedServer server = mc.getSingleplayerServer();
+            if (server != null) {
+                server.execute(() -> {
+                    var src = server.createCommandSourceStack().withSuppressedOutput();
+                    server.getCommands().performPrefixedCommand(src, "time set 14000");
+                    var players = server.getPlayerList().getPlayers();
+                    if (!players.isEmpty()) {
+                        var sp = players.getFirst();
+                        var bedPos = sp.blockPosition();
+                        var headState = net.minecraft.world.level.block.Blocks.BED.red().defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.AbstractBedBlock.FACING, net.minecraft.core.Direction.NORTH)
+                            .setValue(net.minecraft.world.level.block.AbstractBedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD);
+                        var footState = net.minecraft.world.level.block.Blocks.BED.red().defaultBlockState()
+                            .setValue(net.minecraft.world.level.block.AbstractBedBlock.FACING, net.minecraft.core.Direction.NORTH)
+                            .setValue(net.minecraft.world.level.block.AbstractBedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.FOOT);
+                        sp.level().setBlock(bedPos.south(), footState, 2);
+                        sp.level().setBlock(bedPos, headState, 2);
+                        sp.startSleeping(bedPos);
+                    }
+                });
+            }
+        });
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelInBedChatScreen, 200);
+        context.waitTicks(12);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b3_04_" + backendTag + "_inbed_dark"));
+        context.runOnClient(mc -> {
+            net.minecraft.client.server.IntegratedServer server = mc.getSingleplayerServer();
+            if (server != null) {
+                server.execute(() -> {
+                    var players = server.getPlayerList().getPlayers();
+                    if (!players.isEmpty()) {
+                        players.getFirst().stopSleeping();
+                    }
+                });
+            }
+        });
+        context.waitTicks(6);
+
+        // 5. High-Contrast focused chat (await resource reload overlay per Pitfall #17).
+        context.runOnClient(mc -> {
+            mc.options.highContrast().set(true);
+            mc.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("/help ", false));
+        });
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b3_05_" + backendTag + "_hc"));
+
+        // Restore & exit cleanly.
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.options.highContrast().set(false);
+            mc.gui.setScreen(null);
+        });
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(8);
+
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelPauseScreen.class);
+        context.waitTicks(10);
+        Rect discBtn = context.computeOnClient(mc ->
+            ((RodelPauseScreen) mc.gui.screen()).uiRoot().findById("pause-disconnect").transformedBounds()
+        );
+        double pauseScaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
+        double pauseScaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+        context.getInput().setCursorPos(
+            (discBtn.x() + discBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * pauseScaleX,
+            (discBtn.y() + discBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * pauseScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 600);
+        context.waitTicks(4);
+        context.runOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof RodelTitleScreen)) {
+                mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+            }
+        });
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(6);
+        LOGGER.info("Batch 3 Remaining HUD E2E ({}) PASSED!", backendTag);
+    }
+
+    /**
+     * Batch 4 Remaining HUD E2E:
+     * Verifies the redesigned F3 Debug Overlay (7 semantic telemetry cards, 3-up XYZ axis strip,
+     * long target tag +N overflow badge, top-center hotkey chips, Full F3 collision avoidance with
+     * Weather/Coords/BossBars/Scoreboard), real-time F3+2 FPS &amp; stacked TPS charts, F3+1 flat 2D
+     * architectural Profiler Donut, F3+3 Network Bandwidth &amp; Ping charts, F3+4 live 16x16 Lightmap
+     * GPU texture &amp; reticle, and compact ALWAYS_ON MiniHUD strip across Dark, Light, and High Contrast.
+     */
+    private static void verifyHudBatch4E2e(
+        ClientGameTestContext context,
+        double scaleX,
+        double scaleY,
+        String backendTag
+    ) {
+        context.runOnClient(mc -> {
+            RodelUiConfig cfg = RodelUiConfig.get();
+            cfg.setThemeMode(ThemeMode.DARK);
+            cfg.setStylizedBackdrop(true);
+            cfg.setIngameHudEnabled(true);
+            cfg.setHudTelemetryEnabled(true);
+            requireScreen(context).setThemeMode(ThemeMode.DARK, true);
+            requireScreen(context).setLayoutVariant(TitleLayoutVariant.SIDEBAR, true);
+        });
+        waitUntilSettled(context);
+        Rect spBounds = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("singleplayer").bounds());
+        context.getInput().setCursorPos(
+            (spBounds.x() + spBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (spBounds.y() + spBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelSelectWorldScreen.class);
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelSelectWorldScreen s && !s.state().loading().get());
+        waitRodelScreenSettled(context, RodelSelectWorldScreen.class);
+        double curScaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
+        double curScaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+        Rect createBtn = context.computeOnClient(mc -> ((RodelScreen) mc.gui.screen()).uiRoot().findById("world-hub-create").transformedBounds());
+        if (createBtn.width() > 1f && createBtn.height() > 1f) {
+            context.getInput().setCursorPos(
+                (createBtn.x() + createBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleX,
+                (createBtn.y() + createBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleY
+            );
+            context.waitTicks(4);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        } else {
+            context.runOnClient(mc -> ((RodelSelectWorldScreen) mc.gui.screen()).state().invokeCreateNewWorld());
+        }
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelCreateWorldScreen, 600);
+        context.waitTicks(10);
+        Rect submitBtn = context.computeOnClient(mc ->
+            ((RodelCreateWorldScreen) mc.gui.screen()).uiRoot().findById("create-world-submit").transformedBounds()
+        );
+        context.getInput().setCursorPos(
+            (submitBtn.x() + submitBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleX,
+            (submitBtn.y() + submitBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level != null && mc.gui.screen() == null && mc.gui.overlay() == null, 2400);
+        context.waitTicks(20);
+
+        // Daylight scenic view + aim slightly down at terrain so TARGET block state & tags populate,
+        // plus seed a Boss Bar + Scoreboard to verify Full F3 hides them and MiniHUD restores them.
+        context.runOnClient(mc -> {
+            if (mc.player != null) {
+                mc.player.setXRot(32.0f);
+            }
+            net.minecraft.client.server.IntegratedServer server = mc.getSingleplayerServer();
+            if (server == null) {
+                return;
+            }
+            server.execute(() -> {
+                var src = server.createCommandSourceStack().withSuppressedOutput();
+                server.getCommands().performPrefixedCommand(src, "time set 2400");
+                server.getCommands().performPrefixedCommand(src, "weather clear 12000");
+                server.getCommands().performPrefixedCommand(src, "gamerule doDaylightCycle false");
+                server.getCommands().performPrefixedCommand(src, "gamerule doMobSpawning false");
+                server.getCommands().performPrefixedCommand(src, "bossbar add rodel:f3_test \"Warden Telemetry Guard\"");
+                server.getCommands().performPrefixedCommand(src, "bossbar set rodel:f3_test players @a");
+                server.getCommands().performPrefixedCommand(src, "bossbar set rodel:f3_test value 68");
+                server.getCommands().performPrefixedCommand(src, "scoreboard objectives add f3_board dummy \"Alpine Metrics\"");
+                server.getCommands().performPrefixedCommand(src, "scoreboard objectives setdisplay sidebar f3_board");
+                server.getCommands().performPrefixedCommand(src, "scoreboard players set Alex f3_board 1420");
+                server.getCommands().performPrefixedCommand(src, "scoreboard players set Steve f3_board 980");
+            });
+        });
+        context.waitTicks(12);
+
+        // 1. Full F3 + F3+2 (FPS + stacked TPS) + F3+1 (Profiler Donut) in Dark mode.
+        context.runOnClient(mc -> {
+            mc.debugEntries.loadProfile(net.minecraft.client.gui.components.debug.DebugScreenProfile.DEFAULT);
+            mc.debugEntries.setStatus(
+                net.minecraft.client.gui.components.debug.DebugScreenEntries.BIOME,
+                net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.IN_OVERLAY
+            );
+            mc.debugEntries.setStatus(
+                net.minecraft.client.gui.components.debug.DebugScreenEntries.LIGHT_LEVELS,
+                net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.IN_OVERLAY
+            );
+            mc.debugEntries.setStatus(
+                net.minecraft.client.gui.components.debug.DebugScreenEntries.DAY_COUNT,
+                net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.IN_OVERLAY
+            );
+            mc.debugEntries.setStatus(
+                net.minecraft.client.gui.components.debug.DebugScreenEntries.LOOKING_AT_BLOCK_STATE,
+                net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.IN_OVERLAY
+            );
+            mc.debugEntries.setStatus(
+                net.minecraft.client.gui.components.debug.DebugScreenEntries.LOOKING_AT_BLOCK_TAGS,
+                net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.IN_OVERLAY
+            );
+            mc.debugEntries.setOverlayVisible(true);
+            var dbg = mc.gui.hud.getDebugOverlay();
+            dbg.reset();
+            dbg.toggleFpsCharts();
+            dbg.toggleProfilerChart();
+            // Seed rich TPS stacked samples so the 4-layer stacked histogram is dense immediately.
+            var tpsLog = dbg.getTickTimeLogger();
+            for (int i = 0; i < 64; i++) {
+                long tickNs = 9_000_000L + (i % 9) * 1_800_000L;
+                long tasksNs = 3_200_000L + (i % 5) * 900_000L;
+                long otherNs = 2_400_000L + (i % 4) * 600_000L;
+                long idleNs = Math.max(2_000_000L, 50_000_000L - tickNs - tasksNs - otherNs);
+                long fullNs = tickNs + tasksNs + otherNs + idleNs;
+                tpsLog.logFullSample(new long[] { fullNs, tickNs, tasksNs, idleNs });
+            }
+        });
+        context.waitFor(mc -> {
+            var st = io.github.richasy.rodel.ui.mc.hud.RodelDebugHudController.get().view().state();
+            return st.fullOverlay()
+                && !st.leftCards().isEmpty()
+                && !st.rightCards().isEmpty()
+                && st.bottomLeftChart() != null
+                && st.bottomRightChart() != null
+                && st.profilerPie() != null;
+        }, 120);
+        context.waitTicks(12);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b4_01_" + backendTag + "_f3_fps_tps_pie_dark"));
+
+        // 2. Full F3 + FPS/TPS + Profiler Donut in Light mode.
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b4_02_" + backendTag + "_f3_fps_tps_pie_light"));
+
+        // 3. Full F3 + FPS/TPS + Profiler Donut in High-Contrast mode.
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.options.highContrast().set(true);
+        });
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b4_03_" + backendTag + "_f3_fps_tps_pie_hc"));
+
+        // Leave High Contrast cleanly before Network + Lightmap captures.
+        context.runOnClient(mc -> mc.options.highContrast().set(false));
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(8);
+
+        // 4. Full F3 + F3+3 (Network Bandwidth + Ping) in Dark & Light modes.
+        // Note: vanilla DebugScreenOverlay keeps F3+2, F3+3, and F3+4 mutually exclusive, so
+        // toggle Profiler & FPS off cleanly before enabling Network charts.
+        context.runOnClient(mc -> {
+            var dbg = mc.gui.hud.getDebugOverlay();
+            dbg.reset();
+            if (dbg.showProfilerChart()) {
+                dbg.toggleProfilerChart();
+            }
+            if (dbg.showFpsCharts()) {
+                dbg.toggleFpsCharts();
+            }
+            if (dbg.showLightmapTexture()) {
+                dbg.toggleLightmapTexture();
+            }
+            if (!dbg.showNetworkCharts()) {
+                dbg.toggleNetworkCharts();
+            }
+            var bwLog = dbg.getBandwidthLogger();
+            var pingLog = dbg.getPingLogger();
+            for (int i = 0; i < 64; i++) {
+                long bytesPerTick = 480L + (i % 13) * 1_650L + (i % 17 == 0 ? 18_000L : 0L);
+                bwLog.logSample(bytesPerTick);
+                long pingMs = 24L + (i % 8) * 11L + (i % 19 == 0 ? 185L : (i % 11 == 0 ? 75L : 0L));
+                pingLog.logSample(pingMs);
+            }
+        });
+        context.waitFor(mc -> {
+            var st = io.github.richasy.rodel.ui.mc.hud.RodelDebugHudController.get().view().state();
+            return st.bottomLeftChart() != null
+                && "Bandwidth".equals(st.bottomLeftChart().title())
+                && st.bottomRightChart() != null
+                && "Ping".equals(st.bottomRightChart().title());
+        }, 60);
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b4_04_" + backendTag + "_f3_net_dark"));
+
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b4_05_" + backendTag + "_f3_net_light"));
+
+        // 5. Full F3 + F3+4 (live 16x16 Lightmap GPU texture & live B/S reticle) in Dark & Light modes.
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            var dbg = mc.gui.hud.getDebugOverlay();
+            if (!dbg.showLightmapTexture()) {
+                dbg.toggleLightmapTexture();
+            }
+        });
+        context.waitFor(mc -> io.github.richasy.rodel.ui.mc.hud.RodelDebugHudController.get().view().state().lightmapCard() != null, 60);
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b4_06_" + backendTag + "_f3_lightmap_dark"));
+
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b4_07_" + backendTag + "_f3_lightmap_light"));
+
+        // 6. ALWAYS_ON compact MiniHUD mode (Dark) — Full F3 closed so Weather/Coords, Boss Bar & Scoreboard restore!
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            var dbg = mc.gui.hud.getDebugOverlay();
+            dbg.reset();
+            if (dbg.showLightmapTexture()) {
+                dbg.toggleLightmapTexture();
+            }
+            if (dbg.showNetworkCharts()) {
+                dbg.toggleNetworkCharts();
+            }
+            if (dbg.showFpsCharts()) {
+                dbg.toggleFpsCharts();
+            }
+            if (dbg.showProfilerChart()) {
+                dbg.toggleProfilerChart();
+            }
+            mc.debugEntries.setOverlayVisible(false);
+            mc.debugEntries.loadProfile(net.minecraft.client.gui.components.debug.DebugScreenProfile.DEFAULT);
+            mc.debugEntries.setStatus(
+                net.minecraft.client.gui.components.debug.DebugScreenEntries.FPS,
+                net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.ALWAYS_ON
+            );
+            mc.debugEntries.setStatus(
+                net.minecraft.client.gui.components.debug.DebugScreenEntries.PLAYER_POSITION,
+                net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.ALWAYS_ON
+            );
+            mc.debugEntries.setStatus(
+                net.minecraft.client.gui.components.debug.DebugScreenEntries.BIOME,
+                net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.ALWAYS_ON
+            );
+            mc.debugEntries.setStatus(
+                net.minecraft.client.gui.components.debug.DebugScreenEntries.LIGHT_LEVELS,
+                net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.ALWAYS_ON
+            );
+        });
+        context.waitFor(mc -> {
+            var st = io.github.richasy.rodel.ui.mc.hud.RodelDebugHudController.get().view().state();
+            return !st.fullOverlay() && !st.compactLines().isEmpty();
+        }, 60);
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("hud_b4_08_" + backendTag + "_minihud_always_on_dark"));
+
+        // Restore default F3 profile, clear bossbar/scoreboard, and exit cleanly to TitleScreen.
+        context.runOnClient(mc -> {
+            mc.gui.hud.getDebugOverlay().reset();
+            mc.debugEntries.setOverlayVisible(false);
+            mc.debugEntries.loadProfile(net.minecraft.client.gui.components.debug.DebugScreenProfile.DEFAULT);
+            mc.debugEntries.save();
+            net.minecraft.client.server.IntegratedServer server = mc.getSingleplayerServer();
+            if (server != null) {
+                server.execute(() -> {
+                    var src = server.createCommandSourceStack().withSuppressedOutput();
+                    server.getCommands().performPrefixedCommand(src, "bossbar remove rodel:f3_test");
+                    server.getCommands().performPrefixedCommand(src, "scoreboard objectives remove f3_board");
+                });
+            }
+        });
+        context.waitTicks(6);
+
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelPauseScreen.class);
+        context.waitTicks(10);
+        Rect discBtn = context.computeOnClient(mc ->
+            ((RodelPauseScreen) mc.gui.screen()).uiRoot().findById("pause-disconnect").transformedBounds()
+        );
+        double pauseScaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
+        double pauseScaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+        context.getInput().setCursorPos(
+            (discBtn.x() + discBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * pauseScaleX,
+            (discBtn.y() + discBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * pauseScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 600);
+        context.waitTicks(4);
+        context.runOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof RodelTitleScreen)) {
+                mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+            }
+        });
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(6);
+        LOGGER.info("Batch 4 Remaining HUD E2E ({}) PASSED!", backendTag);
     }
 
     /**

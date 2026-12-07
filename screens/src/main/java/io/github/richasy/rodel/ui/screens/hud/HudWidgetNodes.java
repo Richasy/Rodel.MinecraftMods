@@ -214,6 +214,38 @@ final class HudWidgetNodes {
     }
 
     /**
+     * Paints a slim vertical semantic accent bar flush inside a card's leading inner edge so icons
+     * can float directly on frosted architectural glass without a nested box frame.
+     */
+    static void paintLeadingAccentBar(
+        SceneCanvas canvas,
+        UiTheme theme,
+        Rect cardRect,
+        float bottomY,
+        int accentColor
+    ) {
+        if (cardRect.isEmpty() || ((accentColor >>> 24) & 0xFF) == 0) {
+            return;
+        }
+        float radius = theme.cornerRadius();
+        float inset = theme.isHighContrast() ? 2.0f : 1.0f;
+        float barHeight = Math.max(0f, bottomY - cardRect.y() - inset * 2f);
+        if (barHeight <= 2f) {
+            return;
+        }
+        Rect bar = new Rect(cardRect.x() + inset, cardRect.y() + inset, 3.0f, barHeight);
+        if (theme.isHighContrast()) {
+            emitFlat(canvas, bar, radius, accentColor);
+            return;
+        }
+        int ink = HudOverlayNodes.boldInkContour(theme, 1.0f);
+        int accentTop = ColorUtil.lerp(accentColor, theme.bevelHighlight(), 0.24f);
+        int accentBot = ColorUtil.lerp(accentColor, ink, 0.20f);
+        canvas.surface(bar, radius, accentTop, accentBot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+        emitFlat(canvas, new Rect(bar.x(), bar.y(), bar.width(), 1f), radius, ColorUtil.withAlpha(theme.bevelHighlight(), 0.65f));
+    }
+
+    /**
      * Paints a crisp segmented sculpted micro-rail matching our Emerald XP &amp; Golden Saturation
      * bar craftsmanship (reusable for day-cycle phase, effect timers, and telemetry gauges).
      */

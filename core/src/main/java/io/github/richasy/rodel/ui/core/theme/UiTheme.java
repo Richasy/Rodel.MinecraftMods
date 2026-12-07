@@ -41,7 +41,8 @@ public record UiTheme(
     float acrylicBlurRadius,
     SemanticPalette semantics,
     EditorialCtaPalette editorialCta,
-    HudPalette hud
+    HudPalette hud,
+    DebugPalette debug
 ) {
     public boolean isLight() {
         return mode == ThemeMode.LIGHT;
@@ -63,7 +64,7 @@ public record UiTheme(
             bevelHighlight, bevelShadow, insetShadow, glint, shadow,
             primary, primaryHover, primaryPressed, primaryInk, primaryBorder, primaryHighlight, primaryShadow,
             focus, shadeTop, shadeBottom, shadeLeft, shadeRight, radius, acrylicBlurRadius,
-            semantics, editorialCta, hud
+            semantics, editorialCta, hud, debug
         );
     }
 
@@ -75,7 +76,7 @@ public record UiTheme(
             bevelHighlight, bevelShadow, insetShadow, glint, shadow,
             primary, primaryHover, primaryPressed, primaryInk, primaryBorder, primaryHighlight, primaryShadow,
             focus, shadeTop, shadeBottom, shadeLeft, shadeRight, cornerRadius, blur,
-            semantics, editorialCta, hud
+            semantics, editorialCta, hud, debug
         );
     }
 
@@ -95,7 +96,7 @@ public record UiTheme(
             newPrimary, newPrimaryHover, newPrimaryPressed, newPrimaryInk,
             newPrimaryBorder, newPrimaryHighlight, primaryShadow,
             focus, shadeTop, shadeBottom, shadeLeft, shadeRight, cornerRadius, acrylicBlurRadius,
-            semantics, editorialCta, hud
+            semantics, editorialCta, hud, debug
         );
     }
 
@@ -143,7 +144,8 @@ public record UiTheme(
             a.acrylicBlurRadius + (b.acrylicBlurRadius - a.acrylicBlurRadius) * c,
             SemanticPalette.lerp(a.semantics, b.semantics, c),
             EditorialCtaPalette.lerp(a.editorialCta, b.editorialCta, c),
-            HudPalette.lerp(a.hud, b.hud, c)
+            HudPalette.lerp(a.hud, b.hud, c),
+            DebugPalette.lerp(a.debug, b.debug, c)
         );
     }
 }

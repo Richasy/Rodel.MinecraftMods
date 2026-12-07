@@ -11,7 +11,6 @@ import io.github.richasy.rodel.ui.mc.mixin.HudAccessor;
 import io.github.richasy.rodel.ui.screens.hud.HudState;
 import io.github.richasy.rodel.ui.screens.hud.HudStrings;
 import io.github.richasy.rodel.ui.screens.hud.HudView;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Camera;
@@ -19,6 +18,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.LerpingBossEvent;
+import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -155,11 +155,6 @@ public final class RodelHudController {
         }
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.player == null || mc.level == null) {
-            return false;
-        }
-        if (mc.gameMode != null && mc.gameMode.isSpectator()
-            && VanillaHudElements.CROSSHAIR.equals(vanillaElementId)
-        ) {
             return false;
         }
         return true;
@@ -361,17 +356,22 @@ public final class RodelHudController {
         }
 
         int guiTicks = mc.gui.hud.getGuiTicks();
-        boolean debugOpen = mc.gui.hud.getDebugOverlay().showDebugScreen();
+        boolean fullDebugOpen = mc.debugEntries != null && mc.debugEntries.isOverlayVisible();
+        boolean debugCrosshair = fullDebugOpen
+            || (mc.debugEntries != null
+                && mc.debugEntries.isCurrentlyEnabled(DebugScreenEntries.THREE_DIMENSIONAL_CROSSHAIR));
         boolean spectator = mc.gameMode != null && mc.gameMode.isSpectator();
 
-        HudState.TelemetryData telemetry = captureTelemetry(mc, player, level, debugOpen);
+        HudState.TelemetryData telemetry = captureTelemetry(mc, player, level, fullDebugOpen);
         HudState.VitalsData vitals = captureVitals(mc, player, level, guiTicks, partialTick, spectator);
         HudState.HotbarData hotbar = captureHotbar(player, spectator);
         HudState.ContextualBarData contextualBar = captureContextualBar(mc, localPlayer, level, guiTicks, partialTick, spectator);
         List<HudState.StatusEffectEntry> statusEffects = captureStatusEffects(localPlayer);
-        List<HudState.BossBarEntry> bossBars = captureBossBars(mc);
-        HudState.ScoreboardData scoreboard = captureScoreboard(level, localPlayer);
-        HudState.CrosshairData crosshair = captureCrosshair(mc, localPlayer, debugOpen, spectator);
+        // User-confirmed Option A: temporarily hide Boss Bars & Scoreboard while full F3 is open
+        // so right-column F3 cards and top-center hotkey strip never collide with survival chrome.
+        List<HudState.BossBarEntry> bossBars = fullDebugOpen ? List.of() : captureBossBars(mc);
+        HudState.ScoreboardData scoreboard = fullDebugOpen ? null : captureScoreboard(level, localPlayer);
+        HudState.CrosshairData crosshair = captureCrosshair(mc, localPlayer, debugCrosshair, spectator);
         HudState.MessageOverlayData messages = captureMessages(mc, partialTick, spectator);
 
         return new HudState(
@@ -940,13 +940,18 @@ public final class RodelHudController {
         boolean debugOpen,
         boolean spectator
     ) {
-        boolean visible = !spectator
+        boolean spectatorCrosshairAllowed = !spectator
+            || (mc.gui != null && mc.gui.hud != null && mc.gui.hud.canRenderCrosshairForSpectator(mc.hitResult));
+        boolean visible = spectatorCrosshairAllowed
             && !debugOpen
             && mc.gui.screen() == null
             && mc.options.getCameraType().isFirstPerson()
             && !player.isScoping();
         if (!visible) {
             return HudState.CrosshairData.EMPTY;
+        }
+        if (spectator) {
+            return new HudState.CrosshairData(true, 1.0f, false, false);
         }
 
         boolean attackCrosshair = mc.options.attackIndicator().get() == AttackIndicatorStatus.CROSSHAIR;

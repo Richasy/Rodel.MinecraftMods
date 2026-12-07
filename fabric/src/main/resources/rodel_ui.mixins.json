@@ -6,9 +6,13 @@
     "AbstractContainerScreenMixin",
     "BossHealthOverlayAccessor",
     "ClientTextTooltipMixin",
+    "DebugScreenOverlayMixin",
     "GuiMixin",
     "HudAccessor",
+    "HudSavingIndicatorMixin",
+    "NowPlayingToastMixin",
     "PanoramaMixin",
+    "ToastManagerMixin",
     "TooltipRenderUtilMixin"
   ],
   "injectors": {

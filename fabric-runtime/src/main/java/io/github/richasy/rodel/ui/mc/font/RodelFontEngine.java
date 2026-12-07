@@ -1094,7 +1094,10 @@ public final class RodelFontEngine {
 
         // Shelf-pack into the current 1024x1024 Vulkan R8_UNORM atlas page; append a fresh page if full
         // so already-queued draws referencing earlier pages in the same frame are NEVER invalidated!
-        if (cursorX + bw + GLYPH_PAD >= ATLAS_SIZE) {
+        // Pad R8_UNORM upload width to a 4-byte multiple so RenderPearl's shared Vulkan transient
+        // staging ring always stays 4-byte aligned for subsequent RGBA8_UNORM uploads.
+        int uploadW = (bw + 3) & ~3;
+        if (cursorX + uploadW + GLYPH_PAD >= ATLAS_SIZE) {
             cursorX = GLYPH_PAD;
             cursorY += shelfHeight + GLYPH_PAD;
             shelfHeight = 0;
@@ -1112,23 +1115,23 @@ public final class RodelFontEngine {
 
         int destX = cursorX;
         int destY = cursorY;
-        cursorX += bw + GLYPH_PAD;
+        cursorX += uploadW + GLYPH_PAD;
         shelfHeight = Math.max(shelfHeight, bh);
 
         int pitch = Math.abs(bmp.pitch());
         ByteBuffer src = bmp.buffer(pitch * bh);
         if (src != null) {
-            ByteBuffer upload = MemoryUtil.memAlloc(bw * bh);
+            ByteBuffer upload = MemoryUtil.memCalloc(uploadW * bh);
             try {
                 for (int row = 0; row < bh; row++) {
                     int srcOffset = row * pitch;
+                    int dstOffset = row * uploadW;
                     for (int col = 0; col < bw; col++) {
-                        upload.put(src.get(srcOffset + col));
+                        upload.put(dstOffset + col, src.get(srcOffset + col));
                     }
                 }
-                upload.flip();
                 RenderSystem.getDevice().createCommandEncoder()
-                    .writeToTexture(page.texture(), upload, 0, 0, destX, destY, bw, bh);
+                    .writeToTexture(page.texture(), upload, 0, 0, destX, destY, uploadW, bh);
             } finally {
                 MemoryUtil.memFree(upload);
             }

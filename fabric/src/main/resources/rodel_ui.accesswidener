@@ -236,3 +236,85 @@ accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent
 accessible field net/minecraft/client/gui/screens/recipebook/GhostSlots ingredients Lit/unimi/dsi/fastutil/objects/Reference2ObjectMap;
 accessible field net/minecraft/client/gui/screens/recipebook/GhostSlots slotSelectTime Lnet/minecraft/client/gui/screens/recipebook/SlotSelectTime;
 accessible class net/minecraft/client/gui/screens/recipebook/GhostSlots$GhostSlot
+accessible field net/minecraft/client/gui/Hud subtitleOverlay Lnet/minecraft/client/gui/components/SubtitleOverlay;
+accessible field net/minecraft/client/gui/Hud autosaveIndicatorValue F
+accessible field net/minecraft/client/gui/Hud lastAutosaveIndicatorValue F
+accessible method net/minecraft/client/gui/Hud canRenderCrosshairForSpectator (Lnet/minecraft/world/phys/HitResult;)Z
+accessible field net/minecraft/client/gui/components/spectator/SpectatorGui menu Lnet/minecraft/client/gui/spectator/SpectatorMenu;
+accessible field net/minecraft/client/gui/components/spectator/SpectatorGui lastSelectionTime J
+accessible method net/minecraft/client/gui/components/spectator/SpectatorGui getHotbarAlpha ()F
+accessible field net/minecraft/client/gui/components/SubtitleOverlay subtitles Ljava/util/List;
+accessible field net/minecraft/client/gui/components/SubtitleOverlay isListening Z
+accessible field net/minecraft/client/gui/components/SubtitleOverlay audibleSubtitles Ljava/util/List;
+accessible class net/minecraft/client/gui/components/SubtitleOverlay$Subtitle
+accessible field net/minecraft/client/gui/components/SubtitleOverlay$Subtitle playedAt Ljava/util/List;
+accessible method net/minecraft/client/gui/components/SubtitleOverlay$Subtitle getBrightness (Lnet/minecraft/client/gui/components/SubtitleOverlay$SoundPlayedAt;D)I
+accessible class net/minecraft/client/gui/components/SubtitleOverlay$SoundPlayedAt
+accessible field net/minecraft/client/gui/components/PlayerTabOverlay header Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/components/PlayerTabOverlay footer Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/components/PlayerTabOverlay healthStates Ljava/util/Map;
+accessible method net/minecraft/client/gui/components/PlayerTabOverlay getPlayerInfos ()Ljava/util/List;
+accessible class net/minecraft/client/gui/components/PlayerTabOverlay$HealthState
+accessible field net/minecraft/client/gui/components/toasts/ToastManager visibleToasts Ljava/util/List;
+accessible field net/minecraft/client/gui/components/toasts/ToastManager nowPlayingToast Lnet/minecraft/client/gui/components/toasts/ToastManager$ToastInstance;
+accessible class net/minecraft/client/gui/components/toasts/ToastManager$ToastInstance
+accessible field net/minecraft/client/gui/components/toasts/ToastManager$ToastInstance toast Lnet/minecraft/client/gui/components/toasts/Toast;
+accessible field net/minecraft/client/gui/components/toasts/ToastManager$ToastInstance firstSlotIndex I
+accessible field net/minecraft/client/gui/components/toasts/ToastManager$ToastInstance occupiedSlotCount I
+accessible field net/minecraft/client/gui/components/toasts/ToastManager$ToastInstance visiblePortion F
+accessible field net/minecraft/client/gui/components/toasts/ToastManager$ToastInstance fullyVisibleFor J
+accessible field net/minecraft/client/gui/components/toasts/AdvancementToast advancement Lnet/minecraft/advancements/AdvancementHolder;
+accessible field net/minecraft/client/gui/components/toasts/AdvancementToast iconItem Lnet/minecraft/world/item/ItemStack;
+accessible field net/minecraft/client/gui/components/toasts/RecipeToast recipeItems Ljava/util/List;
+accessible field net/minecraft/client/gui/components/toasts/RecipeToast displayedRecipeIndex I
+accessible class net/minecraft/client/gui/components/toasts/RecipeToast$Entry
+accessible field net/minecraft/client/gui/components/toasts/SystemToast id Lnet/minecraft/client/gui/components/toasts/SystemToast$SystemToastId;
+accessible field net/minecraft/client/gui/components/toasts/SystemToast titleLines Ljava/util/List;
+accessible field net/minecraft/client/gui/components/toasts/SystemToast messageLines Ljava/util/List;
+accessible field net/minecraft/client/gui/components/toasts/TutorialToast icon Lnet/minecraft/client/gui/components/toasts/TutorialToast$Icons;
+accessible field net/minecraft/client/gui/components/toasts/TutorialToast lines Ljava/util/List;
+accessible field net/minecraft/client/gui/components/toasts/TutorialToast progressable Z
+accessible field net/minecraft/client/gui/components/toasts/TutorialToast smoothedProgress F
+accessible field net/minecraft/client/gui/components/toasts/FriendToast skinProfile Lnet/minecraft/world/item/component/ResolvableProfile;
+accessible field net/minecraft/client/gui/components/toasts/FriendToast messageLines Ljava/util/List;
+accessible method net/minecraft/client/gui/components/toasts/NowPlayingToast getCurrentSongName ()Ljava/lang/String;
+accessible field net/minecraft/client/gui/components/ChatComponent trimmedMessages Ljava/util/List;
+accessible field net/minecraft/client/gui/components/ChatComponent chatScrollbarPos I
+accessible field net/minecraft/client/gui/components/ChatComponent newMessageSinceScroll Z
+accessible method net/minecraft/client/gui/components/ChatComponent getWidth ()I
+accessible method net/minecraft/client/gui/components/ChatComponent getHeight ()I
+accessible method net/minecraft/client/gui/components/ChatComponent getScale ()D
+accessible field net/minecraft/client/gui/screens/ChatScreen closeOnSubmit Z
+accessible field net/minecraft/client/gui/screens/ChatScreen input Lnet/minecraft/client/gui/components/EditBox;
+accessible field net/minecraft/client/gui/screens/ChatScreen initial Ljava/lang/String;
+accessible field net/minecraft/client/gui/screens/ChatScreen isDraft Z
+accessible field net/minecraft/client/gui/screens/ChatScreen exitReason Lnet/minecraft/client/gui/screens/ChatScreen$ExitReason;
+accessible class net/minecraft/client/gui/screens/ChatScreen$ExitReason
+accessible field net/minecraft/client/gui/screens/ChatScreen commandSuggestions Lnet/minecraft/client/gui/components/CommandSuggestions;
+accessible field net/minecraft/client/gui/screens/ChatScreen displayMode Lnet/minecraft/client/gui/components/ChatComponent$DisplayMode;
+accessible method net/minecraft/client/gui/screens/ChatScreen insertionClickMode ()Z
+accessible method net/minecraft/client/gui/screens/ChatScreen handleComponentClicked (Lnet/minecraft/network/chat/Style;Z)Z
+accessible method net/minecraft/client/gui/screens/InBedChatScreen sendWakeUp ()V
+accessible field net/minecraft/client/gui/components/CommandSuggestions commandUsage Ljava/util/List;
+accessible field net/minecraft/client/gui/components/CommandSuggestions commandUsagePosition I
+accessible field net/minecraft/client/gui/components/CommandSuggestions suggestions Lnet/minecraft/client/gui/components/CommandSuggestions$SuggestionsList;
+accessible class net/minecraft/client/gui/components/CommandSuggestions$SuggestionsList
+accessible field net/minecraft/client/gui/components/CommandSuggestions$SuggestionsList rect Lnet/minecraft/client/renderer/Rect2i;
+accessible field net/minecraft/client/gui/components/CommandSuggestions$SuggestionsList suggestionList Ljava/util/List;
+accessible field net/minecraft/client/gui/components/CommandSuggestions$SuggestionsList offset I
+accessible field net/minecraft/client/gui/components/CommandSuggestions$SuggestionsList current I
+accessible field net/minecraft/client/gui/components/DebugScreenOverlay frameTimeLogger Lnet/minecraft/util/debugchart/LocalSampleLogger;
+accessible field net/minecraft/client/gui/components/DebugScreenOverlay tickTimeLogger Lnet/minecraft/util/debugchart/LocalSampleLogger;
+accessible field net/minecraft/client/gui/components/DebugScreenOverlay pingLogger Lnet/minecraft/util/debugchart/LocalSampleLogger;
+accessible field net/minecraft/client/gui/components/DebugScreenOverlay bandwidthLogger Lnet/minecraft/util/debugchart/LocalSampleLogger;
+accessible field net/minecraft/client/gui/components/DebugScreenOverlay tpsChart Lnet/minecraft/client/gui/components/debugchart/TpsDebugChart;
+accessible field net/minecraft/client/gui/components/DebugScreenOverlay profilerPieChart Lnet/minecraft/client/gui/components/debugchart/ProfilerPieChart;
+accessible field net/minecraft/client/gui/components/DebugScreenOverlay lastPos Lnet/minecraft/world/level/ChunkPos;
+accessible field net/minecraft/client/gui/components/DebugScreenOverlay clientChunk Lnet/minecraft/world/level/chunk/LevelChunk;
+accessible field net/minecraft/client/gui/components/DebugScreenOverlay serverChunk Ljava/util/concurrent/CompletableFuture;
+accessible method net/minecraft/client/gui/components/DebugScreenOverlay getLevel ()Lnet/minecraft/world/level/Level;
+accessible method net/minecraft/client/gui/components/DebugScreenOverlay getClientChunk ()Lnet/minecraft/world/level/chunk/LevelChunk;
+accessible method net/minecraft/client/gui/components/DebugScreenOverlay getServerChunk ()Lnet/minecraft/world/level/chunk/LevelChunk;
+accessible field net/minecraft/client/gui/components/debugchart/ProfilerPieChart profilerPieChartResults Lnet/minecraft/util/profiling/ProfileResults;
+accessible field net/minecraft/client/gui/components/debugchart/ProfilerPieChart profilerTreePath Ljava/lang/String;
+accessible field net/minecraft/client/gui/components/debugchart/TpsDebugChart msptSupplier Ljava/util/function/Supplier;

@@ -47,6 +47,10 @@ public final class RodelUiClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             WorldDioramaLiveCapture.captureCurrentWorld(client);
             RodelHudController.get().onDisconnect();
+            io.github.richasy.rodel.ui.mc.hud.RodelHudBatch1Controller.get().onDisconnect();
+            io.github.richasy.rodel.ui.mc.hud.RodelHudBatch2Controller.get().onDisconnect();
+            io.github.richasy.rodel.ui.mc.hud.RodelChatHudController.get().onDisconnect();
+            io.github.richasy.rodel.ui.mc.hud.RodelDebugHudController.get().onDisconnect();
         });
         initialized = true;
         LOGGER.info("Rodel UI initialized (preferredTheme={}, titleScreenEnabled={})",

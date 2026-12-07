@@ -53,12 +53,15 @@ import io.github.richasy.rodel.ui.mc.config.RodelOverhaulConfig;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.container.RodelCraftingScreen;
 import io.github.richasy.rodel.ui.mc.container.RodelInventoryScreen;
+import io.github.richasy.rodel.ui.mc.hud.RodelChatScreen;
+import io.github.richasy.rodel.ui.mc.hud.RodelInBedChatScreen;
 import io.github.richasy.rodel.ui.screens.settings.SettingsCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.gui.screens.BackupConfirmScreen;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.ConnectScreen;
@@ -72,6 +75,7 @@ import net.minecraft.client.gui.screens.ErrorScreen;
 import net.minecraft.client.gui.screens.FileFixerAbortedScreen;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.GenericWaitingScreen;
+import net.minecraft.client.gui.screens.InBedChatScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.NoticeWithLinkScreen;
 import net.minecraft.client.gui.screens.OutOfMemoryScreen;
@@ -413,6 +417,17 @@ public abstract class GuiMixin {
             }
             if (cls == CraftingScreen.class) {
                 return RodelCraftingScreen.fromVanilla((CraftingScreen) screen, minecraft.player.getInventory());
+            }
+        }
+
+        if (RodelUiConfig.get().ingameHudEnabled()) {
+            if (cls == ChatScreen.class) {
+                ChatScreen vanilla = (ChatScreen) screen;
+                return new RodelChatScreen(vanilla.initial, vanilla.isDraft);
+            }
+            if (cls == InBedChatScreen.class) {
+                InBedChatScreen vanilla = (InBedChatScreen) screen;
+                return new RodelInBedChatScreen(vanilla.initial, vanilla.isDraft);
             }
         }
 
