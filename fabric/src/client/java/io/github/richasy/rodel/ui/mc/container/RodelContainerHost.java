@@ -5,11 +5,13 @@ import io.github.richasy.rodel.ui.core.layout.UiRoot;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.mc.adapter.InputMapper;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerScreenView;
+import io.github.richasy.rodel.ui.screens.container.ContainerStationStrings;
 import io.github.richasy.rodel.ui.screens.container.ContainerStrings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -115,8 +117,9 @@ public final class RodelContainerHost {
             return true;
         }
         if (capturesTextInput()) {
-            if (event.isEscape() && !view.catalogSearchInput().isComposingText()) {
-                if (!view.catalogSearchInput().text().isEmpty()) {
+            TextInput activeInput = view.activeTextInput();
+            if (event.isEscape() && (activeInput == null || !activeInput.isComposingText())) {
+                if (activeInput == view.catalogSearchInput() && !activeInput.text().isEmpty()) {
                     return screenHost.keyPressed(event);
                 }
                 clearFocus();
@@ -138,8 +141,27 @@ public final class RodelContainerHost {
 
         // 1. Give Rodel TextInput (Side Catalog search box) priority when clicked inside it.
         if (view.catalogSearchInput().isVisible()
-            && view.catalogSearchInput().transformedBounds().contains(logicalX, logicalY)
+            && (view.catalogSearchInput().transformedBounds().contains(logicalX, logicalY)
+                || view.state().layout().catalogSearchRect().contains(logicalX, logicalY))
         ) {
+            if (!view.catalogSearchInput().isFocused()) {
+                screenHost.uiRoot().focus(view.catalogSearchInput());
+            }
+            return screenHost.mouseClicked(event);
+        }
+
+        // 1b. Give Rodel station TextInput (Anvil rename / Creative search) priority when clicked.
+        Rect stationInputBox = view.state().station().showTextInput()
+            ? view.state().station().geometry().primaryWidgetRect()
+            : Rect.ZERO;
+        if (view.stationTextInput().isVisible()
+            && view.stationTextInput().isEnabled()
+            && (view.stationTextInput().transformedBounds().contains(logicalX, logicalY)
+                || stationInputBox.contains(logicalX, logicalY))
+        ) {
+            if (!view.stationTextInput().isFocused()) {
+                screenHost.uiRoot().focus(view.stationTextInput());
+            }
             return screenHost.mouseClicked(event);
         }
 
@@ -197,11 +219,49 @@ public final class RodelContainerHost {
         @Nullable Runnable modWidgetsRenderer,
         @Nullable Runnable tooltipRenderer
     ) {
+        renderContainer(
+            mc,
+            screen,
+            graphics,
+            guiWidth,
+            guiHeight,
+            mouseX,
+            mouseY,
+            state,
+            strings,
+            null,
+            spatialSlotRectsGui,
+            catalogProvider,
+            str2EntityRenderer,
+            null,
+            modWidgetsRenderer,
+            tooltipRenderer
+        );
+    }
+
+    public void renderContainer(
+        Minecraft mc,
+        AbstractContainerScreen<?> screen,
+        GuiGraphicsExtractor graphics,
+        int guiWidth,
+        int guiHeight,
+        int mouseX,
+        int mouseY,
+        ContainerChromeState state,
+        ContainerStrings strings,
+        @Nullable ContainerStationStrings stationStrings,
+        Map<Slot, Rect> spatialSlotRectsGui,
+        @Nullable ContainerCatalogProvider catalogProvider,
+        @Nullable Runnable str2EntityRenderer,
+        @Nullable Runnable str3StationItemsRenderer,
+        @Nullable Runnable modWidgetsRenderer,
+        @Nullable Runnable tooltipRenderer
+    ) {
         if (mc == null || graphics == null) {
             return;
         }
         ThemeMode preferredMode = RodelUiConfig.get().preferredThemeMode();
-        view.update(state, strings);
+        view.update(state, strings, stationStrings);
 
         // Stratum 0 + 1: Full Rodel declarative container chrome + Side Catalog search input.
         screenHost.render(
@@ -228,10 +288,19 @@ public final class RodelContainerHost {
 
         // Stratum 2: Live 3D entities inside showcase alcoves + empty slot placeholder icons + ghost tints.
         graphics.nextStratum();
-        if (str2EntityRenderer != null && state.layout().showLeftWing() && !state.catalogOpen()) {
+        if (str2EntityRenderer != null
+            && (state.layout().showLeftWing() || state.station().isActive())
+            && !state.catalogOpen()
+        ) {
             str2EntityRenderer.run();
         }
         renderSpatialSlotPass(mc, screen, graphics, activeTheme, spatialSlotRectsGui, catalogProvider);
+
+        // Stratum 3 (station-specific native items, icons, or overlays such as Stonecutter/Merchant/Creative/Beacon).
+        if (str3StationItemsRenderer != null) {
+            graphics.nextStratum();
+            str3StationItemsRenderer.run();
+        }
 
         // Stratum 3 (continued): Side Catalog 3D category tab icons and 5x4 grid icons.
         if (catalogProvider != null && catalogProvider.isVisible()) {
@@ -599,6 +668,99 @@ public final class RodelContainerHost {
 
     private static String translateWithFallback(String key, String fallback) {
         return Language.getInstance().has(key) ? I18n.get(key) : fallback;
+    }
+
+    /**
+     * Captures localized labels for Batch 2–6 Spatial Field Studio workstations.
+     */
+    public static ContainerStationStrings buildLocalizedStationStrings() {
+        Minecraft mc = Minecraft.getInstance();
+        String lang = (mc != null && mc.getLanguageManager() != null)
+            ? mc.getLanguageManager().getSelected().toLowerCase(Locale.ROOT)
+            : "";
+        if (lang.startsWith("zh")) {
+            return new ContainerStationStrings(
+                "储物格",
+                "潜影盒",
+                "3×3 机械槽",
+                "漏斗传输轨",
+                "自动合成矩阵",
+                "已充能",
+                "待机",
+                "点击空槽锁定",
+                "已锁定 %d 格",
+                "放入材料开始",
+                "烧炼炉膛",
+                "高炉冶炼室",
+                "烟熏烤室",
+                "燃料",
+                "烧炼中",
+                "待机",
+                "炼药蒸馏台",
+                "烈焰粉充能",
+                "酿造中",
+                "需要烈焰粉",
+                "就绪",
+                "输入物品名称...",
+                "修复与重命名",
+                "锻造升级与纹饰",
+                "3D 盔甲架预览",
+                "放入锻造模板、装备底材与材料",
+                "奥术书台",
+                "附魔方案",
+                "放入装备与青金石",
+                "青金石",
+                "Lv.%d",
+                "修复与去魔",
+                "合并耐久或去除非诅咒附魔",
+                "切石配方",
+                "石材切制台",
+                "放入石材方块",
+                "旗帜实时预览",
+                "图案样式",
+                "织布槽位",
+                "已达最大 6 层图案上限",
+                "放入旗帜与染料",
+                "制图预览台",
+                "地图加工",
+                "缩放地图",
+                "复制地图 ×2",
+                "锁定地图",
+                "地图预览",
+                "地图已锁定，无法继续操作",
+                "放入地图 + 纸 / 玻璃板",
+                "主要效果",
+                "辅助效果",
+                "层级 %d",
+                "确认",
+                "取消",
+                "激活供品",
+                "交易账本",
+                "交易台",
+                "从左侧选择交易项目",
+                "已售罄，等待补货",
+                "暂无可用交易",
+                "坐骑预览",
+                "鞍囊储物",
+                "坐骑装备",
+                "已装备",
+                "空槽",
+                "鞍具",
+                "护甲",
+                "生命",
+                "移速",
+                "跳跃",
+                "冲刺",
+                "水生坐骑",
+                "物品分类",
+                "搜索物品或 #标签...",
+                "保存: C + 1–9  ·  读取: X + 1–9",
+                "摧毁物品",
+                "共 %d 项",
+                "未找到匹配物品"
+            );
+        }
+        return ContainerStationStrings.ENGLISH_DEFAULT;
     }
 
     private static String formatRomanAmplifier(int amplifier) {

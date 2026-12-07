@@ -668,6 +668,419 @@ public final class SpatialContainerLayout {
         );
     }
 
+    /**
+     * Parametric spatial chassis solver shared across Batch 2–6 storage containers, smelting &amp;
+     * brewing stations, equipment forges, specialty workstations, merchant, and mount screens.
+     */
+    public static SpatialContainerLayout solveForStation(
+        float viewportW,
+        float viewportH,
+        ContainerKind kind,
+        boolean catalogOpen,
+        int visibleCatalogTabCount,
+        boolean hasLeftStationWing,
+        float baseLeftW,
+        float baseRightW,
+        float baseWorkstationH,
+        float baseBackpackH,
+        float baseQuickbarH,
+        float baseModuleGap,
+        float baseSlotSize,
+        float baseSlotGap,
+        float baseBagRowGap
+    ) {
+        float safeW = Math.max(320f, viewportW);
+        float safeH = Math.max(240f, viewportH);
+        int tabCount = Math.max(1, Math.min(6, visibleCatalogTabCount));
+
+        boolean dualWingRequested = hasLeftStationWing || catalogOpen;
+        boolean narrowCollapse = dualWingRequested && safeW < 760f && catalogOpen;
+        boolean showLeftWing = dualWingRequested && (!narrowCollapse || catalogOpen);
+        boolean showRightWing = !narrowCollapse;
+
+        float resolvedLeftW = baseLeftW > 0f ? baseLeftW : BASE_LEFT_W;
+        float resolvedRightW = baseRightW > 0f ? baseRightW : BASE_RIGHT_W;
+        float baseWingH = baseWorkstationH + baseModuleGap + baseBackpackH + baseModuleGap + baseQuickbarH;
+
+        float baseTotalW = (showLeftWing && showRightWing)
+            ? (resolvedLeftW + BASE_WING_GAP + resolvedRightW)
+            : (showLeftWing ? resolvedLeftW : resolvedRightW);
+        float baseTotalH = BASE_HEADER_H + BASE_HEADER_GAP + baseWingH;
+
+        float marginX = Math.max(18f, Math.min(48f, safeW * 0.04f));
+        float marginY = Math.max(12f, Math.min(36f, safeH * 0.035f));
+        float availW = Math.max(280f, safeW - marginX * 2f);
+        float availH = Math.max(200f, safeH - marginY * 2f);
+
+        float s = Math.min(1.0f, Math.min(availW / baseTotalW, availH / baseTotalH));
+        s = Math.max(0.52f, s);
+
+        float headerH = snap(BASE_HEADER_H * s);
+        float headerGap = snap(BASE_HEADER_GAP * s);
+        float leftW = snap(resolvedLeftW * s);
+        float wingGap = snap(BASE_WING_GAP * s);
+        float rightW = snap(resolvedRightW * s);
+        float wingH = snap(baseWingH * s);
+
+        float totalW = (showLeftWing && showRightWing)
+            ? (leftW + wingGap + rightW)
+            : (showLeftWing ? leftW : rightW);
+        float totalH = headerH + headerGap + wingH;
+
+        float originX = snap((safeW - totalW) * 0.5f);
+        float originY = snap((safeH - totalH) * 0.5f);
+
+        Rect studioBounds = new Rect(originX, originY, totalW, totalH);
+        Rect headerRect = new Rect(originX, originY, totalW, headerH);
+
+        float toggleW = snap(112f * s);
+        float toggleH = snap(32f * s);
+        Rect headerCatalogToggleRect = new Rect(
+            headerRect.right() - toggleW,
+            headerRect.y() + snap((headerH - toggleH) * 0.5f),
+            toggleW,
+            toggleH
+        );
+
+        float wingsTop = originY + headerH + headerGap;
+        Rect leftWingRect = showLeftWing
+            ? new Rect(originX, wingsTop, leftW, wingH)
+            : Rect.ZERO;
+        float rightWingX = (showLeftWing && showRightWing) ? (originX + leftW + wingGap) : originX;
+        Rect rightWingRect = showRightWing
+            ? new Rect(rightWingX, wingsTop, rightW, wingH)
+            : Rect.ZERO;
+
+        float modeBarH = snap(38f * s);
+        Rect leftCloseCatalogRect = Rect.ZERO;
+        List<Rect> catalogTabRects = new ArrayList<>(tabCount);
+        Rect catalogSearchRect = Rect.ZERO;
+        Rect catalogFilterRect = Rect.ZERO;
+        List<Rect> catalogTileRects = new ArrayList<>(RECIPE_TILE_COUNT);
+        Rect catalogPrevRect = Rect.ZERO;
+        Rect catalogNextRect = Rect.ZERO;
+        Rect catalogFooterRect = Rect.ZERO;
+
+        if (showLeftWing && catalogOpen) {
+            float closeSz = snap(28f * s);
+            leftCloseCatalogRect = new Rect(
+                leftWingRect.right() - closeSz - snap(8f * s),
+                leftWingRect.y() + snap((modeBarH - closeSz) * 0.5f),
+                closeSz,
+                closeSz
+            );
+
+            float padX = snap(14f * s);
+            float innerW = leftW - padX * 2f;
+            float tabY = leftWingRect.y() + modeBarH + snap(10f * s);
+            float tabH = snap(40f * s);
+            float tabGap = snap(5f * s);
+            float tabW = snap((innerW - tabGap * (tabCount - 1)) / tabCount);
+            for (int i = 0; i < tabCount; i++) {
+                float tx = leftWingRect.x() + padX + i * (tabW + tabGap);
+                float w = (i == tabCount - 1) ? (leftWingRect.right() - padX - tx) : tabW;
+                catalogTabRects.add(new Rect(tx, tabY, w, tabH));
+            }
+
+            float toolbarY = tabY + tabH + snap(10f * s);
+            float toolbarH = snap(34f * s);
+            float filterW = snap(68f * s);
+            float toolbarGap = snap(8f * s);
+            catalogSearchRect = new Rect(leftWingRect.x() + padX, toolbarY, innerW - filterW - toolbarGap, toolbarH);
+            catalogFilterRect = new Rect(catalogSearchRect.right() + toolbarGap, toolbarY, filterW, toolbarH);
+
+            float footerH = snap(38f * s);
+            catalogFooterRect = new Rect(
+                leftWingRect.x() + padX,
+                leftWingRect.bottom() - snap(12f * s) - footerH,
+                innerW,
+                footerH
+            );
+            float pageBtnW = snap(36f * s);
+            float pageBtnH = snap(30f * s);
+            float pageBtnY = catalogFooterRect.y() + snap((footerH - pageBtnH) * 0.5f);
+            catalogPrevRect = new Rect(catalogFooterRect.x(), pageBtnY, pageBtnW, pageBtnH);
+            catalogNextRect = new Rect(catalogFooterRect.right() - pageBtnW, pageBtnY, pageBtnW, pageBtnH);
+
+            float gridTop = toolbarY + toolbarH + snap(12f * s);
+            float gridAvailH = Math.max(80f, catalogFooterRect.y() - snap(12f * s) - gridTop);
+            float tileGap = snap(10f * s);
+            float maxTileW = (innerW - tileGap * (RECIPE_COLS - 1)) / RECIPE_COLS;
+            float maxTileH = (gridAvailH - tileGap * (RECIPE_ROWS - 1)) / RECIPE_ROWS;
+            float tileSz = snap(Math.min(58f * s, Math.min(maxTileW, maxTileH)));
+            float gridW = tileSz * RECIPE_COLS + tileGap * (RECIPE_COLS - 1);
+            float gridH = tileSz * RECIPE_ROWS + tileGap * (RECIPE_ROWS - 1);
+            float gridX = leftWingRect.x() + snap((leftW - gridW) * 0.5f);
+            float gridY = gridTop + snap((gridAvailH - gridH) * 0.5f);
+
+            for (int r = 0; r < RECIPE_ROWS; r++) {
+                for (int c = 0; c < RECIPE_COLS; c++) {
+                    catalogTileRects.add(new Rect(
+                        gridX + c * (tileSz + tileGap),
+                        gridY + r * (tileSz + tileGap),
+                        tileSz,
+                        tileSz
+                    ));
+                }
+            }
+        } else {
+            for (int i = 0; i < RECIPE_TILE_COUNT; i++) {
+                catalogTileRects.add(Rect.ZERO);
+            }
+        }
+
+        Rect workstationCardRect = Rect.ZERO;
+        Rect backpackCardRect = Rect.ZERO;
+        Rect backpackCapacityBarRect = Rect.ZERO;
+        List<Rect> backpackSlotRects = new ArrayList<>(27);
+        Rect quickbarCardRect = Rect.ZERO;
+        List<Rect> hotbarSlotRects = new ArrayList<>(9);
+
+        if (showRightWing) {
+            float slotSz = snap(baseSlotSize * s);
+            float slotGap = snap(baseSlotGap * s);
+            float row9W = slotSz * 9f + slotGap * 8f;
+            float gridPadX = snap((rightW - row9W) * 0.5f);
+
+            float modGap = snap(baseModuleGap * s);
+            float mod1H = snap(baseWorkstationH * s);
+            float mod2H = snap(baseBackpackH * s);
+            float mod3H = Math.max(snap(baseQuickbarH * s), wingH - mod1H - modGap - mod2H - modGap);
+
+            workstationCardRect = new Rect(rightWingRect.x(), rightWingRect.y(), rightW, mod1H);
+            backpackCardRect = new Rect(rightWingRect.x(), workstationCardRect.bottom() + modGap, rightW, mod2H);
+            quickbarCardRect = new Rect(rightWingRect.x(), backpackCardRect.bottom() + modGap, rightW, mod3H);
+
+            float capBarW = snap(74f * s);
+            float capBarH = snap(4f * s);
+            backpackCapacityBarRect = new Rect(
+                backpackCardRect.right() - gridPadX - capBarW,
+                backpackCardRect.y() + snap(16f * s),
+                capBarW,
+                capBarH
+            );
+            float bagGapY = snap(baseBagRowGap * s);
+            float bagGridH = slotSz * 3f + bagGapY * 2f;
+            float bagStartX = backpackCardRect.x() + gridPadX;
+            float bagHeaderH = snap(30f * s);
+            float bagStartY = backpackCardRect.y() + bagHeaderH
+                + snap((backpackCardRect.height() - bagHeaderH - bagGridH) * 0.5f);
+            for (int r = 0; r < 3; r++) {
+                for (int c = 0; c < 9; c++) {
+                    backpackSlotRects.add(new Rect(
+                        bagStartX + c * (slotSz + slotGap),
+                        bagStartY + r * (slotSz + bagGapY),
+                        slotSz,
+                        slotSz
+                    ));
+                }
+            }
+
+            float barHeaderH = snap(20f * s);
+            float barStartY = quickbarCardRect.y() + barHeaderH
+                + snap((quickbarCardRect.height() - barHeaderH - slotSz) * 0.45f);
+            for (int c = 0; c < 9; c++) {
+                hotbarSlotRects.add(new Rect(
+                    bagStartX + c * (slotSz + slotGap),
+                    barStartY,
+                    slotSz,
+                    slotSz
+                ));
+            }
+        } else {
+            for (int i = 0; i < 27; i++) {
+                backpackSlotRects.add(Rect.ZERO);
+            }
+            for (int i = 0; i < 9; i++) {
+                hotbarSlotRects.add(Rect.ZERO);
+            }
+        }
+
+        List<Rect> emptyArmor = List.of(Rect.ZERO, Rect.ZERO, Rect.ZERO, Rect.ZERO);
+        return new SpatialContainerLayout(
+            kind,
+            safeW,
+            safeH,
+            s,
+            catalogOpen,
+            false,
+            narrowCollapse,
+            showLeftWing,
+            showRightWing,
+            studioBounds,
+            headerRect,
+            headerCatalogToggleRect,
+            leftWingRect,
+            Rect.ZERO,
+            Rect.ZERO,
+            leftCloseCatalogRect,
+            Rect.ZERO,
+            Rect.ZERO,
+            Rect.ZERO,
+            emptyArmor,
+            Rect.ZERO,
+            workstationCardRect,
+            Rect.ZERO,
+            Rect.ZERO,
+            Rect.ZERO,
+            List.of(),
+            Rect.ZERO,
+            Rect.ZERO,
+            Rect.ZERO,
+            backpackCardRect,
+            backpackCapacityBarRect,
+            backpackSlotRects,
+            quickbarCardRect,
+            hotbarSlotRects,
+            catalogTabRects,
+            catalogSearchRect,
+            catalogFilterRect,
+            catalogTileRects,
+            catalogPrevRect,
+            catalogNextRect,
+            catalogFooterRect
+        );
+    }
+
+    /**
+     * Full-canvas spatial chassis solver for bespoke multi-zone screens such as Creative Mode.
+     */
+    public static SpatialContainerLayout solveCustomStudio(
+        float viewportW,
+        float viewportH,
+        ContainerKind kind,
+        float baseTotalW,
+        float baseContentH
+    ) {
+        return solveCreativeStudio(viewportW, viewportH, kind, 0f, baseTotalW, baseContentH, 0f, 0f, 44f, 6f, 0f);
+    }
+
+    /**
+     * Full-canvas spatial studio solver for Creative Mode: frameless top editorial bar, full-height
+     * left category navigation rail, right main content card, and a separated 1x9 floating Quickbar
+     * dock column-aligned with the 9-column catalog and survival backpack grids.
+     */
+    public static SpatialContainerLayout solveCreativeStudio(
+        float viewportW,
+        float viewportH,
+        ContainerKind kind,
+        float baseLeftW,
+        float baseRightW,
+        float baseMainH,
+        float baseQuickbarH,
+        float baseModuleGap,
+        float baseSlotSize,
+        float baseSlotGap,
+        float baseGridPadLeft
+    ) {
+        float safeW = Math.max(320f, viewportW);
+        float safeH = Math.max(240f, viewportH);
+        boolean hasLeft = baseLeftW > 0f;
+        boolean hasQuickbar = baseQuickbarH > 0f;
+        float baseWingGap = hasLeft ? 20f : 0f;
+        float baseTotalW = baseLeftW + baseWingGap + baseRightW;
+        float baseContentH = baseMainH + (hasQuickbar ? (baseModuleGap + baseQuickbarH) : 0f);
+        float baseTotalH = BASE_HEADER_H + BASE_HEADER_GAP + baseContentH;
+
+        float marginX = Math.max(16f, Math.min(44f, safeW * 0.035f));
+        float marginY = Math.max(12f, Math.min(34f, safeH * 0.03f));
+        float availW = Math.max(280f, safeW - marginX * 2f);
+        float availH = Math.max(200f, safeH - marginY * 2f);
+
+        float s = Math.min(1.0f, Math.min(availW / baseTotalW, availH / baseTotalH));
+        s = Math.max(0.54f, s);
+
+        float headerH = snap(BASE_HEADER_H * s);
+        float headerGap = snap(BASE_HEADER_GAP * s);
+        float leftW = hasLeft ? snap(baseLeftW * s) : 0f;
+        float wingGap = hasLeft ? snap(baseWingGap * s) : 0f;
+        float rightW = snap(baseRightW * s);
+        float totalW = leftW + wingGap + rightW;
+        float contentH = snap(baseContentH * s);
+        float totalH = headerH + headerGap + contentH;
+        float originX = snap((safeW - totalW) * 0.5f);
+        float originY = snap((safeH - totalH) * 0.5f);
+
+        Rect studioBounds = new Rect(originX, originY, totalW, totalH);
+        Rect headerRect = new Rect(originX, originY, totalW, headerH);
+        float wingsTop = originY + headerH + headerGap;
+        Rect leftWingRect = hasLeft ? new Rect(originX, wingsTop, leftW, contentH) : Rect.ZERO;
+        float rightX = originX + leftW + wingGap;
+
+        float modGap = hasQuickbar ? snap(baseModuleGap * s) : 0f;
+        float mainH = hasQuickbar ? snap(baseMainH * s) : contentH;
+        float quickbarH = hasQuickbar ? Math.max(snap(baseQuickbarH * s), contentH - mainH - modGap) : 0f;
+        Rect mainCardRect = new Rect(rightX, wingsTop, rightW, mainH);
+        Rect quickbarCardRect = hasQuickbar
+            ? new Rect(rightX, mainCardRect.bottom() + modGap, rightW, quickbarH)
+            : Rect.ZERO;
+
+        List<Rect> hotbarSlotRects = new ArrayList<>(hasQuickbar ? 9 : 0);
+        if (hasQuickbar) {
+            float slotSz = snap(baseSlotSize * s);
+            float slotGap = snap(baseSlotGap * s);
+            float row9W = slotSz * 9f + slotGap * 8f;
+            float startX = baseGridPadLeft > 0f
+                ? (quickbarCardRect.x() + snap(baseGridPadLeft * s))
+                : (quickbarCardRect.x() + snap((rightW - row9W) * 0.5f));
+            float barHeaderH = snap(20f * s);
+            float barStartY = quickbarCardRect.y() + barHeaderH
+                + snap((quickbarCardRect.height() - barHeaderH - slotSz) * 0.45f);
+            for (int c = 0; c < 9; c++) {
+                hotbarSlotRects.add(new Rect(startX + c * (slotSz + slotGap), barStartY, slotSz, slotSz));
+            }
+        }
+
+        List<Rect> emptyArmor = List.of(Rect.ZERO, Rect.ZERO, Rect.ZERO, Rect.ZERO);
+        List<Rect> emptyTiles = new ArrayList<>(RECIPE_TILE_COUNT);
+        for (int i = 0; i < RECIPE_TILE_COUNT; i++) {
+            emptyTiles.add(Rect.ZERO);
+        }
+        return new SpatialContainerLayout(
+            kind,
+            safeW,
+            safeH,
+            s,
+            false,
+            false,
+            false,
+            hasLeft,
+            true,
+            studioBounds,
+            headerRect,
+            Rect.ZERO,
+            leftWingRect,
+            Rect.ZERO,
+            Rect.ZERO,
+            Rect.ZERO,
+            Rect.ZERO,
+            Rect.ZERO,
+            Rect.ZERO,
+            emptyArmor,
+            Rect.ZERO,
+            mainCardRect,
+            Rect.ZERO,
+            Rect.ZERO,
+            Rect.ZERO,
+            List.of(),
+            Rect.ZERO,
+            Rect.ZERO,
+            Rect.ZERO,
+            Rect.ZERO,
+            Rect.ZERO,
+            List.of(),
+            quickbarCardRect,
+            hotbarSlotRects,
+            List.of(),
+            Rect.ZERO,
+            Rect.ZERO,
+            emptyTiles,
+            Rect.ZERO,
+            Rect.ZERO,
+            Rect.ZERO
+        );
+    }
+
     public static Rect toGuiRect(Rect logicalRect) {
         if (logicalRect.isEmpty()) {
             return Rect.ZERO;

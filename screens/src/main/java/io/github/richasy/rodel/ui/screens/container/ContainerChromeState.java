@@ -20,7 +20,8 @@ public record ContainerChromeState(
     SideCatalogState catalog,
     List<StatusEffectItem> statusEffects,
     float pointerLogicalX,
-    float pointerLogicalY
+    float pointerLogicalY,
+    ContainerStationState station
 ) {
     public static final ContainerChromeState EMPTY = new ContainerChromeState(
         ContainerKind.SURVIVAL_INVENTORY,
@@ -35,8 +36,42 @@ public record ContainerChromeState(
         SideCatalogState.HIDDEN,
         List.of(),
         -10_000f,
-        -10_000f
+        -10_000f,
+        ContainerStationState.NONE
     );
+
+    public ContainerChromeState(
+        ContainerKind kind,
+        String title,
+        IconId headerIcon,
+        SpatialContainerLayout layout,
+        boolean hasCatalogToggle,
+        boolean catalogOpen,
+        boolean craftResultReady,
+        PlayerTelemetry telemetry,
+        List<ContainerSlotModel> slots,
+        SideCatalogState catalog,
+        List<StatusEffectItem> statusEffects,
+        float pointerLogicalX,
+        float pointerLogicalY
+    ) {
+        this(
+            kind,
+            title,
+            headerIcon,
+            layout,
+            hasCatalogToggle,
+            catalogOpen,
+            craftResultReady,
+            telemetry,
+            slots,
+            catalog,
+            statusEffects,
+            pointerLogicalX,
+            pointerLogicalY,
+            ContainerStationState.NONE
+        );
+    }
 
     public ContainerChromeState {
         title = title != null ? title : "";
@@ -46,6 +81,7 @@ public record ContainerChromeState(
         slots = slots != null ? List.copyOf(slots) : List.of();
         catalog = catalog != null ? catalog : SideCatalogState.HIDDEN;
         statusEffects = statusEffects != null ? List.copyOf(statusEffects) : List.of();
+        station = station != null ? station : ContainerStationState.NONE;
     }
 
     /**

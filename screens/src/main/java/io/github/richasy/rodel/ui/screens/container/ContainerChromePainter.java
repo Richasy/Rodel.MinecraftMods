@@ -77,9 +77,12 @@ public final class ContainerChromePainter {
 
         String title = state.title().isBlank() ? strings.inventorySectionTitle() : state.title();
         ContainerChromeState.PlayerTelemetry tel = state.telemetry();
-        String metaText = tel.playerName().isBlank()
-            ? ("Lv." + tel.experienceLevel())
-            : (tel.playerName() + "  ·  Lv." + tel.experienceLevel());
+        String metaOverride = state.station().headerMetaOverride();
+        String metaText = !metaOverride.isBlank()
+            ? metaOverride
+            : (tel.playerName().isBlank()
+                ? ("Lv." + tel.experienceLevel())
+                : (tel.playerName() + "  ·  Lv." + tel.experienceLevel()));
 
         float titleSize = 20f * s;
         float metaSize = 11.5f * s;
@@ -239,7 +242,8 @@ public final class ContainerChromePainter {
         boolean filterHovered,
         boolean prevHovered,
         boolean nextHovered,
-        boolean reducedMotion
+        boolean reducedMotion,
+        boolean searchFocused
     ) {
         SpatialContainerLayout layout = state.layout();
         Rect wing = layout.leftWingRect();
@@ -263,6 +267,29 @@ public final class ContainerChromePainter {
 
         for (SideCatalogState.CatalogTab tab : cat.tabs()) {
             paintHorizontalCatalogTab(canvas, theme, tab, stationAccent, revealBase, px, py, allowReveal);
+        }
+
+        if (!layout.catalogSearchRect().isEmpty()) {
+            Rect searchRect = layout.catalogSearchRect();
+            if (!cat.supportsFilterToggle() && !layout.catalogFilterRect().isEmpty()) {
+                searchRect = new Rect(
+                    searchRect.x(),
+                    searchRect.y(),
+                    Math.max(searchRect.width(), layout.catalogFilterRect().right() - searchRect.x()),
+                    searchRect.height()
+                );
+            }
+            paintArchitecturalInputBox(
+                canvas,
+                theme,
+                searchRect,
+                true,
+                searchFocused,
+                !overlayOpen && searchRect.contains(px, py),
+                px,
+                py,
+                allowReveal
+            );
         }
 
         if (cat.supportsFilterToggle()) {
@@ -566,6 +593,25 @@ public final class ContainerChromePainter {
         }
 
         paintCarvedSlotCavity(canvas, theme, wellRect, slot.disabledOrLocked(), false);
+
+        if (slot.kind() == ContainerSlotModel.SlotKind.LOCKED_CRAFTER && slot.disabledOrLocked()) {
+            int lockWash = theme.isHighContrast()
+                ? ColorUtil.withAlpha(theme.edge(), 0.20f)
+                : ColorUtil.withAlpha(theme.semantics().critical(), theme.isLight() ? 0.08f : 0.12f);
+            emitFlat(canvas, insetRect(wellRect, 1.5f), theme.cornerRadius(), lockWash);
+            int lockColor = theme.isHighContrast()
+                ? theme.ink()
+                : ColorUtil.withAlpha(theme.muted(), 0.78f);
+            float lockSz = Math.min(wellRect.width(), wellRect.height()) * 0.42f;
+            drawIcon(
+                canvas,
+                IconId.LOCK,
+                wellRect.x() + (wellRect.width() - lockSz) * 0.5f,
+                wellRect.y() + (wellRect.height() - lockSz) * 0.5f,
+                lockSz,
+                lockColor
+            );
+        }
 
         if (slot.selectedHotbar()) {
             int activeAccent = theme.isHighContrast()
@@ -992,7 +1038,7 @@ public final class ContainerChromePainter {
         );
     }
 
-    private static void paintCornerDraftingBrackets(
+    static void paintCornerDraftingBrackets(
         SceneCanvas canvas,
         UiTheme theme,
         Rect rect,
@@ -1002,7 +1048,7 @@ public final class ContainerChromePainter {
         paintCornerDraftingBrackets(canvas, theme, rect, arm, thick, 0);
     }
 
-    private static void paintCornerDraftingBrackets(
+    static void paintCornerDraftingBrackets(
         SceneCanvas canvas,
         UiTheme theme,
         Rect rect,
@@ -1026,7 +1072,7 @@ public final class ContainerChromePainter {
         emitFlat(canvas, new Rect(rect.right() - thick, rect.bottom() - arm, thick, arm), r, color);
     }
 
-    private static void paintStudioPedestal(SceneCanvas canvas, UiTheme theme, Rect ped) {
+    static void paintStudioPedestal(SceneCanvas canvas, UiTheme theme, Rect ped) {
         float r = theme.cornerRadius();
         if (theme.isHighContrast()) {
             canvas.surface(ped, r, theme.hud().slotFill(), theme.hud().slotFill(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
@@ -1334,7 +1380,7 @@ public final class ContainerChromePainter {
         }
     }
 
-    private static void paintDraftingMat(
+    static void paintDraftingMat(
         SceneCanvas canvas,
         UiContext ctx,
         Rect matRect,
@@ -1540,7 +1586,7 @@ public final class ContainerChromePainter {
         }
     }
 
-    private static void paintModuleMicroHeader(
+    static void paintModuleMicroHeader(
         SceneCanvas canvas,
         UiContext ctx,
         Rect rect,
@@ -1581,7 +1627,7 @@ public final class ContainerChromePainter {
         }
     }
 
-    private static void paintCapacityGauge(SceneCanvas canvas, UiTheme theme, Rect bar, int used, int total) {
+    static void paintCapacityGauge(SceneCanvas canvas, UiTheme theme, Rect bar, int used, int total) {
         if (bar.isEmpty()) {
             return;
         }
@@ -1872,7 +1918,7 @@ public final class ContainerChromePainter {
         }
     }
 
-    private static void paintArchitecturalIconButton(
+    static void paintArchitecturalIconButton(
         SceneCanvas canvas,
         UiTheme theme,
         Rect rect,
@@ -1957,7 +2003,54 @@ public final class ContainerChromePainter {
         canvas.surface(rect, radius, wash, wash, 1.5f, border, BevelStyle.FLAT, 0, 0, 0);
     }
 
-    private static int resolveRevealLightBase(UiTheme theme, ContainerKind kind, int stationAccent, boolean warmWorkbench) {
+    /**
+     * Paints a clean, unified 0px architectural text input well with crisp 1px perimeter border,
+     * calm focus border transition, optional Fluent Reveal, and zero distracting bottom focus bar.
+     */
+    public static void paintArchitecturalInputBox(
+        SceneCanvas canvas,
+        UiTheme theme,
+        Rect rect,
+        boolean enabled,
+        boolean focused,
+        boolean hovered,
+        float pointerX,
+        float pointerY,
+        boolean allowReveal
+    ) {
+        if (rect.isEmpty()) {
+            return;
+        }
+        float radius = theme.cornerRadius();
+        int fill;
+        int border;
+        float borderW;
+        if (theme.isHighContrast()) {
+            fill = enabled ? theme.semantics().inputSurface() : theme.surfaceDisabled();
+            border = focused ? theme.focus() : theme.edge();
+            borderW = focused ? 2.0f : 1.5f;
+        } else if (!enabled) {
+            fill = ColorUtil.withAlpha(theme.hud().slotFill(), 0.45f);
+            border = ColorUtil.withAlpha(theme.edge(), 0.34f);
+            borderW = 1.0f;
+        } else {
+            int baseSurface = focused
+                ? theme.semantics().inputSurfaceFocus()
+                : (hovered ? theme.semantics().inputSurfaceHover() : theme.semantics().inputSurface());
+            fill = ColorUtil.withAlpha(baseSurface, theme.isLight() ? 0.88f : 0.78f);
+            border = focused
+                ? (theme.isLight() ? theme.primary() : theme.editorialCta().fillTop())
+                : ColorUtil.withAlpha(theme.edge(), hovered ? 0.78f : 0.50f);
+            borderW = focused ? 1.25f : 1.0f;
+        }
+        canvas.surface(rect, radius, fill, fill, borderW, border, BevelStyle.FLAT, 0, 0, 0);
+        if (enabled && allowReveal && !theme.isHighContrast()) {
+            int lightBase = theme.isLight() ? theme.primary() : theme.semantics().selectionIndicator();
+            emitChromeReveal(canvas, theme, rect, pointerX, pointerY, lightBase, hovered);
+        }
+    }
+
+    static int resolveRevealLightBase(UiTheme theme, ContainerKind kind, int stationAccent, boolean warmWorkbench) {
         int neutral = theme.isLight() ? theme.primary() : theme.semantics().selectionIndicator();
         if (warmWorkbench && kind == ContainerKind.CRAFTING_TABLE && !theme.isHighContrast()) {
             return ColorUtil.lerp(neutral, stationAccent, 0.42f);
@@ -1965,7 +2058,7 @@ public final class ContainerChromePainter {
         return neutral;
     }
 
-    private static void emitSlotReveal(
+    static void emitSlotReveal(
         SceneCanvas canvas,
         UiTheme theme,
         Rect rect,
@@ -1990,7 +2083,7 @@ public final class ContainerChromePainter {
         canvas.reveal(rect, theme.cornerRadius(), pointerX, pointerY, borderRadius, fillRadius, 1.35f, borderColor, fillColor, 0f);
     }
 
-    private static void emitChromeReveal(
+    static void emitChromeReveal(
         SceneCanvas canvas,
         UiTheme theme,
         Rect rect,
@@ -2030,7 +2123,7 @@ public final class ContainerChromePainter {
             : ColorUtil.withAlpha(theme.isLight() ? theme.edge() : theme.ink(), theme.isLight() ? 0.48f : 0.14f);
     }
 
-    private static int resolveHeaderIconColor(UiTheme theme) {
+    static int resolveHeaderIconColor(UiTheme theme) {
         if (theme.isHighContrast()) {
             return theme.primary();
         }
@@ -2046,16 +2139,35 @@ public final class ContainerChromePainter {
         if (theme.isHighContrast()) {
             return theme.focus();
         }
-        if (kind == ContainerKind.CRAFTING_TABLE) {
-            // Warm oak-amber joinery tone derived strictly from HudPalette & SemanticPalette tokens.
+        if (kind == ContainerKind.CRAFTING_TABLE
+            || kind == ContainerKind.FURNACE
+            || kind == ContainerKind.BLAST_FURNACE
+            || kind == ContainerKind.SMOKER
+        ) {
             int warmBase = ColorUtil.lerp(theme.hud().vitalFood(), theme.semantics().warning(), 0.42f);
             return theme.isLight()
                 ? ColorUtil.lerp(warmBase, theme.ink(), 0.28f)
                 : ColorUtil.lerp(warmBase, theme.bevelHighlight(), 0.14f);
         }
+        if (kind == ContainerKind.BREWING_STAND
+            || kind == ContainerKind.ENCHANTING
+            || kind == ContainerKind.BEACON
+            || kind == ContainerKind.NAUTILUS
+        ) {
+            int coolBase = theme.semantics().info();
+            return theme.isLight()
+                ? ColorUtil.lerp(coolBase, theme.ink(), 0.26f)
+                : ColorUtil.lerp(coolBase, theme.bevelHighlight(), 0.18f);
+        }
+        if (kind == ContainerKind.MERCHANT) {
+            int tradeBase = theme.semantics().success();
+            return theme.isLight()
+                ? ColorUtil.lerp(tradeBase, theme.ink(), 0.28f)
+                : ColorUtil.lerp(tradeBase, theme.bevelHighlight(), 0.14f);
+        }
         return theme.isLight() ? theme.primary() : theme.editorialCta().fillTop();
     }
-    private static int resolveSocketIconColor(UiTheme theme, int accentColor) {
+    static int resolveSocketIconColor(UiTheme theme, int accentColor) {
         if (theme.isHighContrast()) {
             return accentColor;
         }
@@ -2064,7 +2176,7 @@ public final class ContainerChromePainter {
             : ColorUtil.lerp(accentColor, theme.bevelHighlight(), 0.16f);
     }
 
-    private static int resolveSemanticTextColor(UiTheme theme, int accentColor) {
+    static int resolveSemanticTextColor(UiTheme theme, int accentColor) {
         if (theme.isHighContrast()) {
             return accentColor;
         }
@@ -2151,7 +2263,7 @@ public final class ContainerChromePainter {
         emitFlat(canvas, new Rect(rect.right(), rect.y(), thickness, rect.height()), radius, color);
     }
 
-    private static Rect insetRect(Rect rect, float amount) {
+    static Rect insetRect(Rect rect, float amount) {
         if (amount <= 0f) {
             return rect;
         }
@@ -2170,7 +2282,7 @@ public final class ContainerChromePainter {
         canvas.surface(rect, radius, color, color, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
     }
 
-    private static void drawTextBox(
+    static void drawTextBox(
         SceneCanvas canvas,
         UiContext ctx,
         String text,
@@ -2188,7 +2300,7 @@ public final class ContainerChromePainter {
         canvas.text(text, box.x(), y, Math.max(4f, box.width()), role, size, color, align, true);
     }
 
-    private static void drawIcon(SceneCanvas canvas, IconId icon, float x, float y, float size, int color) {
+    static void drawIcon(SceneCanvas canvas, IconId icon, float x, float y, float size, int color) {
         canvas.icon(icon, x, y, size, color, false);
     }
 }

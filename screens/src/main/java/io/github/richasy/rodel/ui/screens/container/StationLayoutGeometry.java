@@ -1,0 +1,89 @@
+package io.github.richasy.rodel.ui.screens.container;
+
+import io.github.richasy.rodel.ui.core.scene.Rect;
+
+import java.util.List;
+
+/**
+ * Pure-Java immutable spatial geometry for Batch 2–6 container workstations, wrapping a canonical
+ * {@link SpatialContainerLayout} chassis plus station-specific slots, progress gauges, previews,
+ * scrollbars, inputs, and interactive zones in Rodel logical pixels.
+ */
+public record StationLayoutGeometry(
+    SpatialContainerLayout base,
+    List<Rect> stationSlotRects,
+    Rect primaryWidgetRect,
+    Rect secondaryWidgetRect,
+    Rect previewStageRect,
+    Rect previewPedestalRect,
+    Rect progressPrimaryRect,
+    Rect progressSecondaryRect,
+    Rect arrowRect,
+    Rect infoReadoutRect,
+    Rect capacityBarRect,
+    Rect scrollbarTrackRect,
+    Rect scrollbarThumbRect,
+    Rect confirmButtonRect,
+    Rect cancelButtonRect,
+    Rect destroySlotRect,
+    List<Rect> interactiveRects,
+    List<Rect> secondaryInteractiveRects
+) {
+    public static final StationLayoutGeometry EMPTY = new StationLayoutGeometry(
+        SpatialContainerLayout.EMPTY,
+        List.of(),
+        Rect.ZERO,
+        Rect.ZERO,
+        Rect.ZERO,
+        Rect.ZERO,
+        Rect.ZERO,
+        Rect.ZERO,
+        Rect.ZERO,
+        Rect.ZERO,
+        Rect.ZERO,
+        Rect.ZERO,
+        Rect.ZERO,
+        Rect.ZERO,
+        Rect.ZERO,
+        Rect.ZERO,
+        List.of(),
+        List.of()
+    );
+
+    public StationLayoutGeometry {
+        base = base != null ? base : SpatialContainerLayout.EMPTY;
+        stationSlotRects = stationSlotRects != null ? List.copyOf(stationSlotRects) : List.of();
+        primaryWidgetRect = primaryWidgetRect != null ? primaryWidgetRect : Rect.ZERO;
+        secondaryWidgetRect = secondaryWidgetRect != null ? secondaryWidgetRect : Rect.ZERO;
+        previewStageRect = previewStageRect != null ? previewStageRect : Rect.ZERO;
+        previewPedestalRect = previewPedestalRect != null ? previewPedestalRect : Rect.ZERO;
+        progressPrimaryRect = progressPrimaryRect != null ? progressPrimaryRect : Rect.ZERO;
+        progressSecondaryRect = progressSecondaryRect != null ? progressSecondaryRect : Rect.ZERO;
+        arrowRect = arrowRect != null ? arrowRect : Rect.ZERO;
+        infoReadoutRect = infoReadoutRect != null ? infoReadoutRect : Rect.ZERO;
+        capacityBarRect = capacityBarRect != null ? capacityBarRect : Rect.ZERO;
+        scrollbarTrackRect = scrollbarTrackRect != null ? scrollbarTrackRect : Rect.ZERO;
+        scrollbarThumbRect = scrollbarThumbRect != null ? scrollbarThumbRect : Rect.ZERO;
+        confirmButtonRect = confirmButtonRect != null ? confirmButtonRect : Rect.ZERO;
+        cancelButtonRect = cancelButtonRect != null ? cancelButtonRect : Rect.ZERO;
+        destroySlotRect = destroySlotRect != null ? destroySlotRect : Rect.ZERO;
+        interactiveRects = interactiveRects != null ? List.copyOf(interactiveRects) : List.of();
+        secondaryInteractiveRects = secondaryInteractiveRects != null
+            ? List.copyOf(secondaryInteractiveRects)
+            : List.of();
+    }
+
+    public Rect stationSlot(int index) {
+        return (index >= 0 && index < stationSlotRects.size()) ? stationSlotRects.get(index) : Rect.ZERO;
+    }
+
+    public Rect interactive(int index) {
+        return (index >= 0 && index < interactiveRects.size()) ? interactiveRects.get(index) : Rect.ZERO;
+    }
+
+    public Rect secondaryInteractive(int index) {
+        return (index >= 0 && index < secondaryInteractiveRects.size())
+            ? secondaryInteractiveRects.get(index)
+            : Rect.ZERO;
+    }
+}

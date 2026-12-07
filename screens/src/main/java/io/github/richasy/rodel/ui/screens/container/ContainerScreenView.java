@@ -23,18 +23,43 @@ public final class ContainerScreenView {
     private final Box root;
     private final ContainerCanvasNode canvasNode;
     private final TextInput catalogSearchInput;
+    private final TextInput stationTextInput;
 
     private ContainerChromeState state = ContainerChromeState.EMPTY;
     private ContainerStrings strings = ContainerStrings.ENGLISH_DEFAULT;
+    private ContainerStationStrings stationStrings = ContainerStationStrings.ENGLISH_DEFAULT;
     private @Nullable Runnable onToggleCatalog;
     private @Nullable Runnable onToggleCatalogFilter;
     private @Nullable Runnable onCatalogPrevPage;
     private @Nullable Runnable onCatalogNextPage;
     private @Nullable Consumer<String> onCatalogSearchChanged;
+    private @Nullable Consumer<String> onStationTextChanged;
+    private @Nullable StationClickHandler onStationClick;
+    private @Nullable StationHoverTooltipProvider onStationHoverTooltip;
+    private @Nullable StationHoverChecker onStationHoverInteractive;
     private boolean syncingSearchText;
+    private boolean syncingStationText;
 
     private Rect lastSearchRect = Rect.ZERO;
     private boolean lastSearchVisible;
+    private Rect lastStationInputRect = Rect.ZERO;
+    private boolean lastStationInputVisible;
+    private int lastStationInputMaxLen = 50;
+
+    @FunctionalInterface
+    public interface StationClickHandler {
+        boolean onClick(float logicalX, float logicalY, int coreButton);
+    }
+
+    @FunctionalInterface
+    public interface StationHoverTooltipProvider {
+        @Nullable String tooltipAt(float logicalX, float logicalY);
+    }
+
+    @FunctionalInterface
+    public interface StationHoverChecker {
+        boolean isInteractiveAt(float logicalX, float logicalY);
+    }
 
     public ContainerScreenView() {
         this.root = Ui.box().id("container-root").fillSize();
@@ -44,6 +69,7 @@ public final class ContainerScreenView {
             .id("container-catalog-search")
             .fontSize(12.5f)
             .frosted(false)
+            .chromeless(true)
             .absolute()
             .left(0f)
             .top(0f)
@@ -56,7 +82,26 @@ public final class ContainerScreenView {
                 }
             });
 
-        this.root.children(canvasNode, catalogSearchInput);
+        this.stationTextInput = Ui.textInput()
+            .id("container-station-input")
+            .fontSize(13f)
+            .frosted(false)
+            .chromeless(true)
+            .clearable(false)
+            .clearOnEscape(false)
+            .absolute()
+            .left(0f)
+            .top(0f)
+            .width(240f)
+            .height(34f)
+            .visible(false)
+            .onChange(value -> {
+                if (!syncingStationText && onStationTextChanged != null) {
+                    onStationTextChanged.accept(value);
+                }
+            });
+
+        this.root.children(canvasNode, catalogSearchInput, stationTextInput);
     }
 
     public Box root() {
@@ -69,6 +114,20 @@ public final class ContainerScreenView {
 
     public TextInput catalogSearchInput() {
         return catalogSearchInput;
+    }
+
+    public TextInput stationTextInput() {
+        return stationTextInput;
+    }
+
+    public @Nullable TextInput activeTextInput() {
+        if (stationTextInput.isVisible() && stationTextInput.isFocused()) {
+            return stationTextInput;
+        }
+        if (catalogSearchInput.isVisible() && catalogSearchInput.isFocused()) {
+            return catalogSearchInput;
+        }
+        return null;
     }
 
     public void setCallbacks(
@@ -85,17 +144,43 @@ public final class ContainerScreenView {
         this.onCatalogSearchChanged = onCatalogSearchChanged;
     }
 
+    public void setStationCallbacks(
+        @Nullable Consumer<String> onStationTextChanged,
+        @Nullable StationClickHandler onStationClick,
+        @Nullable StationHoverTooltipProvider onStationHoverTooltip,
+        @Nullable StationHoverChecker onStationHoverInteractive
+    ) {
+        this.onStationTextChanged = onStationTextChanged;
+        this.onStationClick = onStationClick;
+        this.onStationHoverTooltip = onStationHoverTooltip;
+        this.onStationHoverInteractive = onStationHoverInteractive;
+    }
+
     /**
      * Updates the retained view from a live spatial container snapshot without triggering Taffy
      * layout recomputation unless Side Catalog search visibility or coordinates changed.
      */
     public void update(ContainerChromeState nextState, ContainerStrings nextStrings) {
+        update(nextState, nextStrings, ContainerStationStrings.ENGLISH_DEFAULT);
+    }
+
+    public void update(
+        ContainerChromeState nextState,
+        ContainerStrings nextStrings,
+        @Nullable ContainerStationStrings nextStationStrings
+    ) {
         ContainerChromeState resolvedState = Objects.requireNonNull(nextState, "nextState");
         ContainerStrings resolvedStrings = nextStrings != null ? nextStrings : ContainerStrings.ENGLISH_DEFAULT;
+        ContainerStationStrings resolvedStationStrings = nextStationStrings != null
+            ? nextStationStrings
+            : ContainerStationStrings.ENGLISH_DEFAULT;
 
-        boolean visualChanged = !resolvedState.equals(this.state) || !resolvedStrings.equals(this.strings);
+        boolean visualChanged = !resolvedState.equals(this.state)
+            || !resolvedStrings.equals(this.strings)
+            || !resolvedStationStrings.equals(this.stationStrings);
         this.state = resolvedState;
         this.strings = resolvedStrings;
+        this.stationStrings = resolvedStationStrings;
 
         SideCatalogState cat = resolvedState.catalog();
         SpatialContainerLayout layout = resolvedState.layout();
@@ -145,6 +230,53 @@ public final class ContainerScreenView {
             }
         }
 
+        ContainerStationState st = resolvedState.station();
+        Rect stationInputRect = st.showTextInput() ? st.geometry().primaryWidgetRect() : Rect.ZERO;
+        boolean showStationInput = st.showTextInput() && !stationInputRect.isEmpty();
+        float rightPad = (st.model() instanceof ContainerStationModel.Creative) ? 32f : 8f;
+        Rect innerStationRect = showStationInput
+            ? new Rect(
+                stationInputRect.x() + 8f,
+                stationInputRect.y() + 1f,
+                Math.max(20f, stationInputRect.width() - 8f - rightPad),
+                Math.max(18f, stationInputRect.height() - 2f)
+            )
+            : Rect.ZERO;
+        if (showStationInput != lastStationInputVisible
+            || (showStationInput && !rectsClose(lastStationInputRect, innerStationRect))
+        ) {
+            lastStationInputVisible = showStationInput;
+            lastStationInputRect = innerStationRect;
+            stationTextInput.visible(showStationInput);
+            if (showStationInput) {
+                stationTextInput
+                    .left(innerStationRect.x())
+                    .top(innerStationRect.y())
+                    .width(innerStationRect.width())
+                    .height(innerStationRect.height());
+            }
+        }
+        if (showStationInput) {
+            if (st.textInputMaxLength() != lastStationInputMaxLen) {
+                lastStationInputMaxLen = st.textInputMaxLength();
+                stationTextInput.maxLength(st.textInputMaxLength());
+            }
+            if (stationTextInput.isEnabled() != st.textInputEnabled()) {
+                stationTextInput.enabled(st.textInputEnabled());
+            }
+            if (!st.textInputPlaceholder().equals(stationTextInput.placeholder())) {
+                stationTextInput.placeholder(st.textInputPlaceholder());
+            }
+            if (!stationTextInput.isFocused() && !st.textInputValue().equals(stationTextInput.text())) {
+                syncingStationText = true;
+                try {
+                    stationTextInput.text(st.textInputValue());
+                } finally {
+                    syncingStationText = false;
+                }
+            }
+        }
+
         if (visualChanged) {
             canvasNode.invalidateVisual();
         }
@@ -155,6 +287,9 @@ public final class ContainerScreenView {
      * Loadout/Catalog mode tabs, Catalog close button, filter pill, and pagination).
      */
     public boolean handleChromeClick(float logicalX, float logicalY, int coreButton) {
+        if (onStationClick != null && onStationClick.onClick(logicalX, logicalY, coreButton)) {
+            return true;
+        }
         if (coreButton != 0) {
             return false;
         }
@@ -240,6 +375,12 @@ public final class ContainerScreenView {
     }
 
     public @Nullable String hoverChromeTooltip(float logicalX, float logicalY) {
+        if (onStationHoverTooltip != null) {
+            String tip = onStationHoverTooltip.tooltipAt(logicalX, logicalY);
+            if (tip != null && !tip.isBlank()) {
+                return tip;
+            }
+        }
         SpatialContainerLayout layout = state.layout();
         SideCatalogState cat = state.catalog();
         if (state.hasCatalogToggle() && layout.headerCatalogToggleRect().contains(logicalX, logicalY)) {
@@ -262,6 +403,9 @@ public final class ContainerScreenView {
     }
 
     private boolean isHoveringInteractiveChrome(float logicalX, float logicalY) {
+        if (onStationHoverInteractive != null && onStationHoverInteractive.isInteractiveAt(logicalX, logicalY)) {
+            return true;
+        }
         SpatialContainerLayout layout = state.layout();
         SideCatalogState cat = state.catalog();
         if (state.hasCatalogToggle() && layout.headerCatalogToggleRect().contains(logicalX, logicalY)) {
@@ -347,9 +491,10 @@ public final class ContainerScreenView {
                         filterHov,
                         prevHov,
                         nextHov,
-                        reducedMotion
+                        reducedMotion,
+                        catalogSearchInput.isFocused()
                     );
-                } else {
+                } else if (!state.station().isActive()) {
                     ContainerChromePainter.paintCharacterStudioWing(
                         canvas,
                         ctx,
@@ -362,7 +507,17 @@ public final class ContainerScreenView {
                 }
             }
 
-            if (layout.showRightWing()) {
+            if (state.station().isActive()) {
+                ContainerStationPainter.paintStationModules(
+                    canvas,
+                    ctx,
+                    state,
+                    strings,
+                    stationStrings,
+                    stationTextInput.isFocused(),
+                    reducedMotion
+                );
+            } else if (layout.showRightWing()) {
                 ContainerChromePainter.paintRightWingModules(canvas, ctx, state, strings);
             }
 

@@ -51,8 +51,29 @@ import io.github.richasy.rodel.ui.mc.adapter.RodelWinScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelWorldOptionsScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelOverhaulConfig;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
+import io.github.richasy.rodel.ui.mc.container.RodelAnvilScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelBeaconScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelBlastFurnaceScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelBrewingStandScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelCartographyTableScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelChestScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelCrafterScreen;
 import io.github.richasy.rodel.ui.mc.container.RodelCraftingScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelCreativeModeInventoryScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelDispenserScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelEnchantmentScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelFurnaceScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelGrindstoneScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelHopperScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelHorseInventoryScreen;
 import io.github.richasy.rodel.ui.mc.container.RodelInventoryScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelLoomScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelMerchantScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelNautilusInventoryScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelShulkerBoxScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelSmithingScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelSmokerScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelStonecutterScreen;
 import io.github.richasy.rodel.ui.mc.hud.RodelChatScreen;
 import io.github.richasy.rodel.ui.mc.hud.RodelInBedChatScreen;
 import io.github.richasy.rodel.ui.screens.settings.SettingsCategory;
@@ -98,8 +119,29 @@ import net.minecraft.client.gui.screens.dialog.SimpleDialogScreen;
 import net.minecraft.client.gui.screens.dialog.WaitingForResponseScreen;
 import net.minecraft.client.gui.screens.friends.FriendsListConfirmScreen;
 import net.minecraft.client.gui.screens.friends.FriendsOverlayScreen;
+import net.minecraft.client.gui.screens.inventory.AnvilScreen;
+import net.minecraft.client.gui.screens.inventory.BeaconScreen;
+import net.minecraft.client.gui.screens.inventory.BlastFurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
+import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CrafterScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.DispenserScreen;
+import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
+import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
+import net.minecraft.client.gui.screens.inventory.HopperScreen;
+import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.LoomScreen;
+import net.minecraft.client.gui.screens.inventory.MerchantScreen;
+import net.minecraft.client.gui.screens.inventory.NautilusInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
+import net.minecraft.client.gui.screens.inventory.SmithingScreen;
+import net.minecraft.client.gui.screens.inventory.SmokerScreen;
+import net.minecraft.client.gui.screens.inventory.StonecutterScreen;
 import net.minecraft.client.gui.screens.multiplayer.CodeOfConductScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.RestrictionsScreen;
@@ -417,6 +459,69 @@ public abstract class GuiMixin {
             }
             if (cls == CraftingScreen.class) {
                 return RodelCraftingScreen.fromVanilla((CraftingScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == ContainerScreen.class) {
+                return RodelChestScreen.fromVanilla((ContainerScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == ShulkerBoxScreen.class) {
+                return RodelShulkerBoxScreen.fromVanilla((ShulkerBoxScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == DispenserScreen.class) {
+                return RodelDispenserScreen.fromVanilla((DispenserScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == HopperScreen.class) {
+                return RodelHopperScreen.fromVanilla((HopperScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == CrafterScreen.class) {
+                return RodelCrafterScreen.fromVanilla((CrafterScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == FurnaceScreen.class) {
+                return RodelFurnaceScreen.fromVanilla((FurnaceScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == BlastFurnaceScreen.class) {
+                return RodelBlastFurnaceScreen.fromVanilla((BlastFurnaceScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == SmokerScreen.class) {
+                return RodelSmokerScreen.fromVanilla((SmokerScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == BrewingStandScreen.class) {
+                return RodelBrewingStandScreen.fromVanilla((BrewingStandScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == AnvilScreen.class) {
+                return RodelAnvilScreen.fromVanilla((AnvilScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == SmithingScreen.class) {
+                return RodelSmithingScreen.fromVanilla((SmithingScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == EnchantmentScreen.class) {
+                return RodelEnchantmentScreen.fromVanilla((EnchantmentScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == GrindstoneScreen.class) {
+                return RodelGrindstoneScreen.fromVanilla((GrindstoneScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == StonecutterScreen.class) {
+                return RodelStonecutterScreen.fromVanilla((StonecutterScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == LoomScreen.class) {
+                return RodelLoomScreen.fromVanilla((LoomScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == CartographyTableScreen.class) {
+                return RodelCartographyTableScreen.fromVanilla((CartographyTableScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == BeaconScreen.class) {
+                return RodelBeaconScreen.fromVanilla((BeaconScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == MerchantScreen.class) {
+                return RodelMerchantScreen.fromVanilla((MerchantScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == HorseInventoryScreen.class) {
+                return RodelHorseInventoryScreen.fromVanilla((HorseInventoryScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == NautilusInventoryScreen.class) {
+                return RodelNautilusInventoryScreen.fromVanilla((NautilusInventoryScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == CreativeModeInventoryScreen.class) {
+                return RodelCreativeModeInventoryScreen.fromVanilla((CreativeModeInventoryScreen) screen, minecraft.player);
             }
         }
 
