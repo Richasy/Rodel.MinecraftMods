@@ -33,6 +33,7 @@ import io.github.richasy.hearthharvest.content.tool.HearthEntities;
 import io.github.richasy.hearthharvest.content.workstation.HearthBlockEntities;
 import io.github.richasy.hearthharvest.content.workstation.HearthMenus;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -48,13 +49,24 @@ import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 public final class HearthAndHarvestClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        MenuScreens.register(HearthMenus.COOKING_POT, CookingPotScreen::new);
-        MenuScreens.register(HearthMenus.KEG, KegScreen::new);
-        MenuScreens.register(HearthMenus.KETTLE, KettleScreen::new);
-        MenuScreens.register(HearthMenus.CRAB_TRAP, CrabTrapScreen::new);
-        MenuScreens.register(AquacultureRegistries.TACKLE_BOX_MENU, TackleBoxScreen::new);
-        MenuScreens.register(AquacultureRegistries.POND_CORE_MENU, PondCoreScreen::new);
-        MenuScreens.register(AquacultureRegistries.AQUACULTURE_CAGE_MENU, AquacultureCageScreen::new);
+        boolean rodelUiAvailable = FabricLoader.getInstance().isModLoaded("rodel_ui_runtime");
+        if (rodelUiAvailable) {
+            io.github.richasy.hearthharvest.client.rodelui.RodelHearthBridge.register();
+        } else {
+            MenuScreens.register(HearthMenus.COOKING_POT, CookingPotScreen::new);
+            MenuScreens.register(HearthMenus.KEG, KegScreen::new);
+            MenuScreens.register(HearthMenus.KETTLE, KettleScreen::new);
+            MenuScreens.register(HearthMenus.CRAB_TRAP, CrabTrapScreen::new);
+            MenuScreens.register(AquacultureRegistries.TACKLE_BOX_MENU, TackleBoxScreen::new);
+            MenuScreens.register(AquacultureRegistries.POND_CORE_MENU, PondCoreScreen::new);
+            MenuScreens.register(AquacultureRegistries.AQUACULTURE_CAGE_MENU, AquacultureCageScreen::new);
+            TasteJournalItem.setClientScreenOpener(player ->
+                Minecraft.getInstance().gui.setScreen(new TasteJournalScreen(player))
+            );
+            AnglerJournalItem.setClientScreenOpener(player ->
+                Minecraft.getInstance().gui.setScreen(new AnglerJournalScreen(player))
+            );
+        }
 
         BlockEntityRenderers.register(HearthBlockEntities.STOVE, StoveBlockEntityRenderer::new);
         BlockEntityRenderers.register(HearthBlockEntities.COOKING_POT, CookingPotBlockEntityRenderer::new);
@@ -78,11 +90,5 @@ public final class HearthAndHarvestClient implements ClientModInitializer {
         FishingReelHudOverlay.register();
         FoodTooltipHandler.register();
         FishTooltipHandler.register();
-        TasteJournalItem.setClientScreenOpener(player ->
-            Minecraft.getInstance().gui.setScreen(new TasteJournalScreen(player))
-        );
-        AnglerJournalItem.setClientScreenOpener(player ->
-            Minecraft.getInstance().gui.setScreen(new AnglerJournalScreen(player))
-        );
     }
 }

@@ -4,6 +4,7 @@
   "package": "io.github.richasy.hearthharvest.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "BossHealthOverlayAccessor",
     "FirstPersonHandsAndItemsRendererMixin",
     "HumanoidModelMixin",
     "ItemInHandLayerMixin"

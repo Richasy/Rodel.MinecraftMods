@@ -4,6 +4,7 @@ import io.github.richasy.hearthharvest.api.HearthHarvestApi;
 import io.github.richasy.hearthharvest.api.fishing.BlindBoxRarity;
 import io.github.richasy.hearthharvest.api.fishing.FishGrade;
 import io.github.richasy.hearthharvest.api.fishing.FishVariant;
+import io.github.richasy.hearthharvest.client.mixin.BossHealthOverlayAccessor;
 import io.github.richasy.hearthharvest.content.fishing.FishingItemHelper;
 import io.github.richasy.hearthharvest.content.fishing.FishingNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -11,6 +12,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -77,15 +79,35 @@ public final class FishingReelHudOverlay {
             revealToastTicks = 0;
             lastPulling = false;
             syncTickCounter = 0;
+            if (FabricLoader.getInstance().isModLoaded("rodel_ui_runtime")) {
+                io.github.richasy.hearthharvest.client.rodelui.RodelHearthBridge.onDisconnect();
+            }
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(FishingReelHudOverlay::onClientTick);
 
         HudElementRegistry.attachElementAfter(
-            VanillaHudElements.CROSSHAIR,
+            VanillaHudElements.OVERLAY_MESSAGE,
             HearthHarvestApi.id("fishing_reel_hud"),
             FishingReelHudOverlay::renderHud
         );
+    }
+
+    /** Returns true when a top-center catch/blind-box reveal banner is currently visible. */
+    public static boolean isRevealBannerVisible() {
+        return activeToast != null && revealToastTicks > 0;
+    }
+
+    /** Returns vertical clearance in GUI pixels occupied by active vanilla Boss Bars. */
+    public static int vanillaBossBarOffsetGuiPx(Minecraft mc, int screenHeight) {
+        if (mc == null || mc.gui == null || mc.gui.hud == null || mc.gui.hud.getBossOverlay() == null) {
+            return 0;
+        }
+        var events = ((BossHealthOverlayAccessor) mc.gui.hud.getBossOverlay()).hearthharvest$events();
+        if (events == null || events.isEmpty()) {
+            return 0;
+        }
+        return Math.min(screenHeight / 3, 12 + events.size() * 19);
     }
 
     private static void onClientTick(Minecraft mc) {
@@ -122,11 +144,25 @@ public final class FishingReelHudOverlay {
         int height = graphics.guiHeight();
         float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
 
+        if (FabricLoader.getInstance().isModLoaded("rodel_ui_runtime")) {
+            io.github.richasy.hearthharvest.client.rodelui.RodelHearthBridge.renderFishingHud(
+                graphics,
+                mc,
+                activeReel,
+                activeToast,
+                toastIcon,
+                revealToastTicks,
+                REVEAL_DURATION_TICKS,
+                partialTick
+            );
+            return;
+        }
+
         if (activeReel != null && activeReel.active()) {
             renderCrosshairTensionGauge(graphics, mc, width / 2, height / 2, activeReel, partialTick);
         }
         if (activeToast != null && revealToastTicks > 0) {
-            renderRevealBanner(graphics, mc.font, width, activeToast, partialTick);
+            renderRevealBanner(graphics, mc, width, height, activeToast, partialTick);
         }
     }
 
@@ -250,11 +286,13 @@ public final class FishingReelHudOverlay {
 
     private static void renderRevealBanner(
         GuiGraphicsExtractor graphics,
-        Font font,
+        Minecraft mc,
         int screenWidth,
+        int screenHeight,
         FishingNetworking.RevealToastPayload toast,
         float partialTick
     ) {
+        Font font = mc.font;
         int cardW = 196;
         int cardH = 34;
         int x = (screenWidth - cardW) / 2;
@@ -263,7 +301,9 @@ public final class FishingReelHudOverlay {
         float slideIn = Mth.clamp(elapsed / 8.0F, 0.0F, 1.0F);
         float fadeOut = Mth.clamp((revealToastTicks - partialTick) / 12.0F, 0.0F, 1.0F);
         float eased = 1.0F - (1.0F - slideIn) * (1.0F - slideIn);
-        int y = Math.round(Mth.lerp(eased, -cardH - 4.0F, 14.0F));
+        int bossOffset = vanillaBossBarOffsetGuiPx(mc, screenHeight);
+        float targetY = 14.0F + bossOffset + (bossOffset > 0 ? 4.0F : 0.0F);
+        int y = Math.round(Mth.lerp(eased, -cardH - 4.0F, targetY));
         int alpha = Math.max(0, Math.min(255, Math.round(fadeOut * 255.0F)));
         if (alpha <= 8) {
             return;
