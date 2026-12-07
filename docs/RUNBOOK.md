@@ -17,7 +17,7 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 Run after every code edit across `:core`, `:screens`, `:fabric-runtime`, or `:fabric`:
 
 ```powershell
-.\gradlew.bat spotlessCheck :core:test :screens:test :fabric:test :fabric-runtime:jar :fabric:jar --console=plain
+.\gradlew.bat spotlessApply spotlessCheck :core:test :screens:test :fabric:test :fabric-runtime:jar :fabric:jar :fabric:compileGametestJava --console=plain
 ```
 
 Expected:
@@ -27,14 +27,20 @@ Expected:
   - Reusable SDK JAR: `fabric-runtime\build\libs\rodel-minecraft-ui-runtime-0.1.0+26.3.jar` (`rodel_ui_runtime`, `maven-publish`, zero vanilla screen mixins)
   - Vanilla Overhaul JAR: `fabric\build\libs\rodel-minecraft-ui-fabric-0.1.0+26.3.jar` (`rodel_ui`, bundling `:fabric-runtime`, `:core`, `:screens`, `taffy`, Fluent Icons TTFs, and 4K vista asset)
 
-## 3. Real Vulkan 1.4 E2E & Leak Gate
+## 3. Real Dual-Backend (Vulkan 1.4 & OpenGL 3.3) E2E & Leak Gate
 
 Run before pushing or deploying any rendering, shader, font, icon, input, or screen change:
 
 ```powershell
-$shotsDir = "fabric\build\run\clientGameTest\screenshots"
-if (Test-Path $shotsDir) { Remove-Item "$shotsDir\*" -Force }
-.\gradlew.bat :fabric:runClientGameTest --console=plain
+# Clean prior screenshots safely (without -Force wildcards)
+$shotsDir = Join-Path (Get-Location).Path "fabric\build\run\clientGameTest\screenshots"
+if (Test-Path -LiteralPath $shotsDir) {
+  Get-ChildItem -LiteralPath $shotsDir -File | ForEach-Object { Remove-Item -LiteralPath $_.FullName }
+}
+# Vulkan 1.4 (with --vulkanValidation enabled by default)
+.\gradlew.bat :fabric:runClientGameTest '-Drodel.gametest.focus=containers_all' --console=plain
+# OpenGL 3.3 parity run (always single-quote -D flags in PowerShell)
+.\gradlew.bat :fabric:runClientGameTest '-Drodel.gametest.backend=opengl' '-Drodel.gametest.focus=containers_all' --console=plain
 ```
 
 Immediately verify zero Vulkan object leaks on shutdown:
@@ -45,11 +51,11 @@ Write-Output "Vulkan shutdown leak lines: $($leaks.Count)"
 ```
 
 Acceptance criteria:
-- Exit code `0` (`--graphicsBackend vulkan --vulkanValidation` configured in `fabric/build.gradle`).
-- All 12 custom RenderPearl SPIR-V pipelines (including `reveal=true`) report `true` in log.
+- Exit code `0` (`--graphicsBackend vulkan --vulkanValidation` configured in `fabric/build.gradle`; pass `'-Drodel.gametest.backend=opengl'` for OpenGL 3.3 verification).
+- All core RenderPearl pipelines, 3D HUD vitals atlas pipelines, and `Rodel UI container ornament pipeline compiled (available=true)` report `true` in log.
 - `RodelFontEngine` initializes with `fluentIcons=true`.
 - Real SDL 3.4 left-click (`InputConstants.MOUSE_BUTTON_LEFT`) and keyboard (`KEY_F8`) navigation pass.
-- **`Vulkan shutdown leak lines: 0`**.
+- **`Vulkan shutdown leak lines: 0`** and `vkCmdCopyBufferToImage = 0`.
 - Visually inspect captured screenshots in `fabric\build\run\clientGameTest\screenshots\` (including 2×–3× nearest-neighbor zoomed crops for text, Fluent icons, shadows, tooltips, and 3D title contours).
 
 ## 4. Interactive Client Launch
@@ -63,10 +69,10 @@ In-game controls & diagnostics:
 - `F8` (or bottom-left Layout Fluent icon): Switch between `SIDEBAR` and `CENTERED` home styles.
 - `F9`: Toggle built-in `UiInspector` box-model & GPU pipeline telemetry overlay.
 - `Shift+F9` (on Title Screen): Open the built-in interactive **Desktop Widget Gallery** (`RodelWidgetGalleryScreen`) showcasing all `:core` controls, overlays, and themes.
-- `config/rodel-ui.json`: Persists framework theme mode, layout variant, and backdrop mode atomically.
-- `config/rodel-ui-screens.json`: Persists per-screen vanilla overhaul toggles (`settingsWorkbenchEnabled`, `pauseMenuEnabled`, `worldHubEnabled`, `multiplayerHubEnabled`, `packManagerEnabled`, `worldOptionsEnabled`, `systemDialogsEnabled`, `loadingScreensEnabled`, `deathScreenEnabled`, `infoScreensEnabled`, `worldCustomizersEnabled`, `progressionScreensEnabled`, `socialScreensEnabled`, `serverDialogsEnabled`, `reportingScreensEnabled`, `recoveryScreensEnabled`, `onboardingAndCreditsEnabled`).
+- `config/rodel-ui.json`: Persists framework theme mode, layout variant, backdrop mode, and `ingameHudEnabled` / `hudTelemetryEnabled` toggles atomically.
+- `config/rodel-ui-screens.json`: Persists per-screen vanilla overhaul toggles (`settingsWorkbenchEnabled`, `pauseMenuEnabled`, `worldHubEnabled`, `multiplayerHubEnabled`, `packManagerEnabled`, `worldOptionsEnabled`, `systemDialogsEnabled`, `loadingScreensEnabled`, `deathScreenEnabled`, `infoScreensEnabled`, `worldCustomizersEnabled`, `progressionScreensEnabled`, `socialScreensEnabled`, `serverDialogsEnabled`, `reportingScreensEnabled`, `recoveryScreensEnabled`, `onboardingAndCreditsEnabled`, `containerScreensEnabled`).
 - `config/rodel-ui-tokens.json`: Hot-reloads theme token overrides live while the game is running.
-- Focused Vulkan GameTest modes (`-Drodel.gametest.focus=<mode>`): supports `worlds` (Singleplayer World Hub), `batch1` (all Batch 1 screens + live 3D world rules/death checks), `batch2` (all 8 Batch 2 info, world-customizer, stats & interactive advancements screens), `batch3` (all 10 Batch 3 social & MC 26.3 server dialog screens across frontend + live in-world 3D items), `batch4` (all 15 Batch 4 recovery, onboarding, End Poem / Credits & in-world abuse-reporting screens including live 3D skin preview and discard modal), and `loading_gif` (49-frame 0%→100% Dark/Light 3D progressive loading sequence capture + real fresh-world creation frame count verification).
+- Focused GameTest modes (`'-Drodel.gametest.focus=<mode>'`, runnable on both Vulkan 1.4 and `'-Drodel.gametest.backend=opengl'`): supports `worlds`, `batch1`, `batch2`, `batch3`, `batch4`, `loading_gif`, `hud_foundation`, `hud`, `hud_batch1`, `hud_batch2`, `hud_batch3`, `hud_batch4`, `hud_b123`, `hud_all`, `containers` (Batch 1 Inventory + Crafting prototype), and `containers_all` (full 23/23 vanilla containers across Dark, Light, and High-Contrast themes, 37 screenshots per backend).
 
 ## 5. Local RMCL Trial Deployment (Behavior Review)
 
