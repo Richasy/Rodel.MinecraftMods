@@ -10,6 +10,7 @@ import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
+import io.github.richasy.rodel.ui.core.scene.SurfaceOrnamentPayload;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
@@ -18,6 +19,7 @@ import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.Label;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
+import io.github.richasy.rodel.ui.core.widget.SurfacePanel;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 
@@ -87,8 +89,12 @@ public final class WorldMapView {
             .gap(8f)
             .children(backBtn, titleLabel, undergroundBadge);
 
-        FloatingPlate topLeftCard = new FloatingPlate()
+        SurfacePanel topLeftCard = Ui.panel()
             .id("worldmap-header-card")
+            .localBlur(true)
+            .ornament(SurfaceOrnamentPayload.MOTIF_NAUTICAL_CHART, SurfaceOrnamentPayload.ROLE_HERO)
+            .ornamentIntensities(0.45f, 0.34f)
+            .column()
             .absolute()
             .left(18f)
             .top(18f)
@@ -167,8 +173,11 @@ public final class WorldMapView {
             .shrink(0f)
             .onClick(state::toggleWaypointsDrawer);
 
-        FloatingPlate topRightBar = new FloatingPlate()
+        SurfacePanel topRightBar = Ui.panel()
             .id("worldmap-toolbar")
+            .localBlur(true)
+            .ornament(SurfaceOrnamentPayload.MOTIF_NAUTICAL_CHART, SurfaceOrnamentPayload.ROLE_HEADER)
+            .ornamentIntensities(0.32f, 0.20f)
             .row()
             .absolute()
             .right(18f)
@@ -253,8 +262,12 @@ public final class WorldMapView {
             .minHeight(80f)
             .children(wpListContainer);
 
-        FloatingPlate waypointsDrawer = new FloatingPlate()
+        SurfacePanel waypointsDrawer = Ui.panel()
             .id("worldmap-waypoints-drawer")
+            .localBlur(true)
+            .ornament(SurfaceOrnamentPayload.MOTIF_NAUTICAL_CHART, SurfaceOrnamentPayload.ROLE_SUPPORT)
+            .ornamentIntensities(0.38f, 0.28f)
+            .column()
             .absolute()
             .left(18f)
             .top(108f)
@@ -297,8 +310,12 @@ public final class WorldMapView {
             .color(UiTheme::muted)
             .visible(!compact);
 
-        FloatingPlate bottomLeftBar = new FloatingPlate()
+        SurfacePanel bottomLeftBar = Ui.panel()
             .id("worldmap-footer")
+            .localBlur(true)
+            .ornament(SurfaceOrnamentPayload.MOTIF_NAUTICAL_CHART, SurfaceOrnamentPayload.ROLE_SUPPORT)
+            .ornamentIntensities(0.28f, 0.18f)
+            .column()
             .absolute()
             .left(18f)
             .bottom(18f)
@@ -423,34 +440,6 @@ public final class WorldMapView {
             state.activeLodLabel(),
             state.backendLabel()
         );
-    }
-
-    private static final class FloatingPlate extends UiNode<FloatingPlate> {
-        private FloatingPlate() {
-            column();
-        }
-
-        @Override
-        protected void render(SceneCanvas canvas, UiContext ctx) {
-            Rect r = bounds();
-            if (r.isEmpty()) {
-                return;
-            }
-            UiTheme theme = ctx.theme();
-            if (theme.isHighContrast()) {
-                canvas.surface(r, 0f, theme.surface(), theme.surface(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
-                return;
-            }
-            if (theme.acrylicBlurRadius() > 0f) {
-                int tint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.86f : 0.74f);
-                canvas.acrylic(r, 0f, tint, theme.acrylicBlurRadius());
-            } else {
-                int bg = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.92f : 0.86f);
-                canvas.surface(r, 0f, bg, bg, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
-            }
-            int border = ColorUtil.withAlpha(theme.edge(), theme.isLight() ? 0.68f : 0.56f);
-            canvas.surface(r, 0f, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
-        }
     }
 
     private static final class ColorSwatchStrip extends UiNode<ColorSwatchStrip> {

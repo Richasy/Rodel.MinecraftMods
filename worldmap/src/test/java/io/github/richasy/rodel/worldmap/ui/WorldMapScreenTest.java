@@ -6,6 +6,7 @@ import io.github.richasy.rodel.ui.core.layout.UiRoot;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.RecordingCanvas;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.core.scene.SurfaceOrnamentPayload;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
@@ -155,6 +156,14 @@ final class WorldMapScreenTest {
                     && p.drainWater()
             );
             assertTrue(emittedViewportEffect, "Expected WorldMapViewportNode custom GPU effect command with drainWater=true");
+            boolean emittedNauticalOrnament = canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Custom ce
+                    && SurfaceOrnamentPayload.EFFECT_ID.equals(ce.effectId())
+                    && ce.payload() instanceof SurfaceOrnamentPayload p
+                    && p.motifId() == SurfaceOrnamentPayload.MOTIF_NAUTICAL_CHART
+            );
+            assertEquals(!theme.isHighContrast(), emittedNauticalOrnament,
+                "Expected MOTIF_NAUTICAL_CHART ornament on non-HC themes and suppression in HC");
             state.setDrainWater(false);
         }
     }

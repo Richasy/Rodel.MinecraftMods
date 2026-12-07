@@ -1,17 +1,21 @@
 package io.github.richasy.rodel.worldmap.mc;
 
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import io.github.richasy.rodel.ui.core.scene.BevelStyle;
+import io.github.richasy.rodel.ui.core.layout.FlexAlign;
+import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.Rect;
-import io.github.richasy.rodel.ui.core.theme.ColorUtil;
-import io.github.richasy.rodel.ui.core.theme.RodelThemes;
-import io.github.richasy.rodel.ui.core.theme.ThemeMode;
+import io.github.richasy.rodel.ui.core.scene.SurfaceOrnamentPayload;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.Label;
+import io.github.richasy.rodel.ui.core.widget.SurfacePanel;
+import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.mc.api.PublishedHudFrame;
+import io.github.richasy.rodel.ui.mc.api.RodelHudHost;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
-import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
-import io.github.richasy.rodel.ui.mc.render.RenderPearlCanvas;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,19 +24,22 @@ import net.minecraft.client.player.LocalPlayer;
 import java.util.Locale;
 
 /**
- * Self-contained POC in-game HUD adapter rendering the live 3D miniature world medallion in the
- * top-right corner of the viewport.
- *
- * <p>Intentionally isolated behind a single {@link #extract(GuiGraphicsExtractor, DeltaTracker)}
- * entrypoint so it migrates cleanly into the shared {@code OffscreenUiLayer} / {@code AnchorSlot}
- * HUD foundation once that branch merges into {@code main}.
+ * In-game HUD adapter rendering the live 3D miniature world medallion in the top-right corner
+ * paired with a {@link RodelHudHost}-backed localized-blur coordinate &amp; biome micro-plate.
  */
 public final class LiveWorldMapHudOverlay {
     private static final float MEDALLION_LOGICAL_SIZE = 152f;
-    private static final float CAPTION_LOGICAL_HEIGHT = 28f;
+    private static final float CAPTION_LOGICAL_HEIGHT = 30f;
     private static final float MARGIN_LOGICAL = 14f;
 
-    private static long startNanos = System.nanoTime();
+    private static final long START_NANOS = System.nanoTime();
+    private static final RodelHudHost HUD_HOST = new RodelHudHost("worldmap_minimap_hud");
+
+    private static boolean mounted;
+    private static Label coordLabel;
+    private static Label subLabel;
+    private static String lastCoordLine = "";
+    private static String lastSubLine = "";
 
     private LiveWorldMapHudOverlay() {}
 
@@ -58,6 +65,53 @@ public final class LiveWorldMapHudOverlay {
         return Math.round(totalLogical * RodelScreenHost.DESIGN_SCALE);
     }
 
+    private static void ensureMounted() {
+        if (mounted) {
+            return;
+        }
+        coordLabel = Ui.label("")
+            .id("worldmap-hud-coords")
+            .fontRole(FontRole.UI_SEMIBOLD)
+            .fontSize(10.5f)
+            .align(DrawCommand.TextAlign.CENTER)
+            .color(UiTheme::ink)
+            .widthPercent(1f);
+
+        subLabel = Ui.label("")
+            .id("worldmap-hud-sub")
+            .fontRole(FontRole.UI_REGULAR)
+            .fontSize(9.5f)
+            .align(DrawCommand.TextAlign.CENTER)
+            .color(UiTheme::muted)
+            .widthPercent(1f);
+
+        SurfacePanel microPlate = Ui.panel()
+            .id("worldmap-hud-plate")
+            .localBlur(true)
+            .elevatedShadow(false)
+            .ornament(SurfaceOrnamentPayload.MOTIF_NAUTICAL_CHART, SurfaceOrnamentPayload.ROLE_SUPPORT)
+            .ornamentIntensities(0.32f, 0.22f)
+            .column()
+            .alignItems(FlexAlign.CENTER)
+            .justifyContent(Justify.CENTER)
+            .absolute()
+            .right(MARGIN_LOGICAL + 4f)
+            .top(MARGIN_LOGICAL + MEDALLION_LOGICAL_SIZE - 4f)
+            .width(MEDALLION_LOGICAL_SIZE - 8f)
+            .height(CAPTION_LOGICAL_HEIGHT)
+            .padding(6f, 2f, 6f, 2f)
+            .gap(1f)
+            .children(coordLabel, subLabel);
+
+        Box root = Ui.box()
+            .id("worldmap-hud-root")
+            .fillSize()
+            .children(microPlate);
+
+        HUD_HOST.setRoot(root);
+        mounted = true;
+    }
+
     public static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         if (!isVisibleNow(mc)) {
@@ -68,19 +122,18 @@ public final class LiveWorldMapHudOverlay {
             return;
         }
 
+        ensureMounted();
         WorldMapService service = WorldMapService.get();
-        boolean highContrast = RodelScreenHost.isHighContrast(mc);
-        boolean lightTheme = !highContrast && RodelUiConfig.get().preferredThemeMode() == ThemeMode.LIGHT;
-        UiTheme theme = highContrast
-            ? RodelThemes.HIGH_CONTRAST
-            : (lightTheme ? RodelThemes.LIGHT : RodelThemes.DARK);
+        UiTheme theme = RodelUiExtensions.resolveActiveTheme(mc);
+        boolean highContrast = theme.isHighContrast();
+        boolean lightTheme = theme.isLight();
 
         float partial = deltaTracker.getGameTimeDeltaPartialTick(false);
         double px = player.getPosition(partial).x;
         double py = player.getPosition(partial).y;
         double pz = player.getPosition(partial).z;
         float yaw = player.getViewYRot(partial);
-        float timeSec = (System.nanoTime() - startNanos) * 1e-9f;
+        float timeSec = (System.nanoTime() - START_NANOS) * 1e-9f;
 
         boolean autoCutaway = service.isUndergroundDetected();
         int sliceY = (int) Math.floor(py) + 5;
@@ -96,65 +149,58 @@ public final class LiveWorldMapHudOverlay {
             sliceY
         );
 
+        String coordLine = String.format(Locale.ROOT, "%d, %d, %d", player.getBlockX(), player.getBlockY(), player.getBlockZ());
+        String subLine = service.biomeName().isBlank() ? service.dimensionName() : service.biomeName();
+        if (!coordLine.equals(lastCoordLine) || !subLine.equals(lastSubLine)) {
+            lastCoordLine = coordLine;
+            lastSubLine = subLine;
+            coordLabel.text(coordLine);
+            subLabel.text(subLine);
+            HUD_HOST.markVisualDirty();
+        }
+
+        // Layer 1 + cached Layer 2A micro-plate via RodelHudHost (real-time localized blur + 60Hz cache).
+        PublishedHudFrame frame = HUD_HOST.prepareAndEmitBackdropBlur(mc, graphics);
+
+        // Live 16-tap RGSS sculpted 3D miniature figurine medallion.
         float scale = RodelScreenHost.DESIGN_SCALE;
         float logicalW = mc.getWindow().getGuiScaledWidth() / scale;
         float x = logicalW - MEDALLION_LOGICAL_SIZE - MARGIN_LOGICAL;
         float y = MARGIN_LOGICAL;
-
-        RenderPearlCanvas canvas = new RenderPearlCanvas(graphics, mc.font, scale);
-        canvas.begin();
-        try {
-            // 1. Live 16-tap RGSS sculpted 3D miniature figurine medallion
-            Rect dioramaRect = new Rect(x, y, MEDALLION_LOGICAL_SIZE, MEDALLION_LOGICAL_SIZE);
-            if (view != null && !view.isClosed()) {
-                WorldMapMedallionBlitState blit = WorldMapMedallionBlitState.create(
-                    graphics.pose(),
-                    dioramaRect,
-                    0xFFFFFFFF,
-                    view,
-                    graphics.scissorStack.peek()
-                );
-                if (blit != null) {
-                    graphics.guiRenderState.addGuiElement(blit);
-                }
+        Rect dioramaRect = new Rect(x, y, MEDALLION_LOGICAL_SIZE, MEDALLION_LOGICAL_SIZE);
+        if (view != null && !view.isClosed()) {
+            graphics.pose().pushMatrix();
+            graphics.pose().scale(scale);
+            WorldMapMedallionBlitState blit = WorldMapMedallionBlitState.create(
+                graphics.pose(),
+                dioramaRect,
+                0xFFFFFFFF,
+                view,
+                graphics.scissorStack.peek()
+            );
+            if (blit != null) {
+                graphics.guiRenderState.addGuiElement(blit);
             }
-
-            // 2. Sharp-90-degree translucent coordinate & biome micro-plate anchored beneath medallion
-            Rect plate = new Rect(x + 4f, y + MEDALLION_LOGICAL_SIZE - 4f, MEDALLION_LOGICAL_SIZE - 8f, CAPTION_LOGICAL_HEIGHT);
-            int bg = highContrast
-                ? theme.surface()
-                : ColorUtil.withAlpha(theme.surface(), lightTheme ? 0.84f : 0.72f);
-            int border = highContrast
-                ? theme.edge()
-                : ColorUtil.withAlpha(theme.edge(), lightTheme ? 0.65f : 0.52f);
-            canvas.surface(plate, 0f, bg, bg, 1f, border, BevelStyle.FLAT, 0, 0, 0);
-
-            String coordLine = String.format(Locale.ROOT, "%d, %d, %d", player.getBlockX(), player.getBlockY(), player.getBlockZ());
-            String subLine = service.biomeName().isBlank() ? service.dimensionName() : service.biomeName();
-            canvas.text(
-                coordLine,
-                plate.x() + 6f,
-                plate.y() + 3f,
-                plate.width() - 12f,
-                FontRole.UI_SEMIBOLD,
-                10.5f,
-                theme.ink(),
-                DrawCommand.TextAlign.CENTER,
-                true
-            );
-            canvas.text(
-                subLine,
-                plate.x() + 6f,
-                plate.y() + 15f,
-                plate.width() - 12f,
-                FontRole.UI_REGULAR,
-                9.5f,
-                theme.muted(),
-                DrawCommand.TextAlign.CENTER,
-                true
-            );
-        } finally {
-            canvas.end();
+            graphics.pose().popMatrix();
         }
+
+        // Composite cached coordinate micro-plate cleanly above the medallion lower lip.
+        if (frame != null && frame.hasForeground()) {
+            graphics.nextStratum();
+            HUD_HOST.emitForeground(graphics, frame, 1.0f);
+        }
+    }
+
+    public static void onDisconnect() {
+        lastCoordLine = "";
+        lastSubLine = "";
+        HUD_HOST.resetClock();
+    }
+
+    public static void close() {
+        HUD_HOST.close();
+        mounted = false;
+        lastCoordLine = "";
+        lastSubLine = "";
     }
 }

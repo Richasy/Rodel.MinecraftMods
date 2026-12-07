@@ -1,7 +1,9 @@
 package io.github.richasy.rodel.worldmap.mc;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
 import io.github.richasy.rodel.ui.mc.render.CustomEffectRegistry;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.SurfaceSdfRenderState;
@@ -16,6 +18,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -121,8 +124,31 @@ public final class RodelWorldMapClient implements ClientModInitializer {
             Identifier.fromNamespaceAndPath(WorldMapPipelines.MOD_ID, "live_medallion_hud"),
             LiveWorldMapHudOverlay::extract
         );
+        RodelUiExtensions.registerHudReservation(new RodelUiExtensions.HudReservation(
+            "rodel-worldmap-minimap",
+            RodelUiExtensions.HudZone.TOP_RIGHT_MINIMAP,
+            LiveWorldMapHudOverlay::isVisibleNow,
+            LiveWorldMapHudOverlay::reservedTopRightGuiHeight
+        ));
+        RodelUiExtensions.registerPauseAction(new RodelUiExtensions.PauseMenuAction(
+            "rodel-worldmap",
+            () -> Component.translatable("rodel_worldmap.title"),
+            () -> KEY_OPEN_WORLD_MAP != null ? KEY_OPEN_WORLD_MAP.getTranslatedKeyMessage().getString() : "M",
+            IconId.COMPASS,
+            mc -> mc != null && mc.level != null && mc.player != null,
+            mc -> mc != null && mc.level != null && mc.player != null,
+            () -> Component.translatable("key.rodel_worldmap.open_world_map"),
+            parent -> {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc != null && mc.gui != null) {
+                    mc.gui.setScreen(new RodelWorldMapScreen(parent));
+                }
+            }
+        ));
         HudElementRegistry.replaceElement(VanillaHudElements.MOB_EFFECTS, original -> (graphics, deltaTracker) -> {
-            int offset = LiveWorldMapHudOverlay.reservedTopRightGuiHeight(Minecraft.getInstance());
+            int offset = RodelUiExtensions.isRodelHudActive()
+                ? 0
+                : LiveWorldMapHudOverlay.reservedTopRightGuiHeight(Minecraft.getInstance());
             if (offset > 0) {
                 graphics.pose().pushMatrix();
                 graphics.pose().translate(0f, (float) offset);
@@ -147,12 +173,14 @@ public final class RodelWorldMapClient implements ClientModInitializer {
             }
         });
 
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
-            WorldMapService.get().onDisconnect()
-        );
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client ->
-            WorldMapService.get().onClientStopping()
-        );
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            LiveWorldMapHudOverlay.onDisconnect();
+            WorldMapService.get().onDisconnect();
+        });
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            LiveWorldMapHudOverlay.close();
+            WorldMapService.get().onClientStopping();
+        });
 
         LOGGER.info("Rodel WorldMap initialized (standalone mod powered by rodel_ui_runtime)");
     }
