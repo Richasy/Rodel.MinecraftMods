@@ -147,6 +147,19 @@ public final class RodelPipelines {
         .withCull(false)
         .build();
 
+    public static final RenderPipeline SURFACE_ORNAMENT = RenderPipeline.builder()
+        .withLocation(id("pipeline/surface_ornament"))
+        .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+        .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+        .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+        .withVertexShader(id("core/rodel_container_ornament"))
+        .withFragmentShader(id("core/rodel_container_ornament"))
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withVertexBinding(0, SDF_VERTEX_FORMAT)
+        .withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .withCull(false)
+        .build();
+
     public static final RenderPipeline KAWASE_BLUR = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
         .withLocation(id("pipeline/kawase_blur"))
         .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
@@ -174,6 +187,7 @@ public final class RodelPipelines {
     private static boolean progressiveBlurAvailable;
     private static boolean hudLocalBlurAvailable;
     private static boolean iconAvailable;
+    private static boolean ornamentAvailable;
 
     private RodelPipelines() {}
 
@@ -205,9 +219,10 @@ public final class RodelPipelines {
         progressiveBlurAvailable = blurAvailable && probe(PROGRESSIVE_BLUR);
         hudLocalBlurAvailable = probe(KAWASE_BLUR) && probe(HUD_LOCAL_BLUR);
         iconAvailable = probe(ICON_SDF);
+        ornamentAvailable = probe(SURFACE_ORNAMENT);
         LOGGER.info(
-            "Rodel UI core RenderPearl pipelines compiled (backend={}, sdf={}, reveal={}, text={}, blur={}, progressive={}, hudLocalBlur={}, icon={})",
-            backendName(), sdfAvailable, revealAvailable, textAvailable, blurAvailable, progressiveBlurAvailable, hudLocalBlurAvailable, iconAvailable
+            "Rodel UI core RenderPearl pipelines compiled (backend={}, sdf={}, reveal={}, text={}, blur={}, progressive={}, hudLocalBlur={}, icon={}, ornament={})",
+            backendName(), sdfAvailable, revealAvailable, textAvailable, blurAvailable, progressiveBlurAvailable, hudLocalBlurAvailable, iconAvailable, ornamentAvailable
         );
     }
 
@@ -255,6 +270,11 @@ public final class RodelPipelines {
         return iconAvailable;
     }
 
+    public static boolean ornamentAvailable() {
+        ensureCoreChecked();
+        return ornamentAvailable;
+    }
+
     public static void invalidate() {
         coreChecked = false;
         sdfAvailable = false;
@@ -264,5 +284,6 @@ public final class RodelPipelines {
         progressiveBlurAvailable = false;
         hudLocalBlurAvailable = false;
         iconAvailable = false;
+        ornamentAvailable = false;
     }
 }

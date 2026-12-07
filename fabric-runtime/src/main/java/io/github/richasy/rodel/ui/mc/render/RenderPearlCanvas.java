@@ -28,6 +28,10 @@ import java.util.Deque;
  * SDF vector icons, and real-time 2x SSAA 3D sculpted stone promotional title.
  */
 public final class RenderPearlCanvas implements SceneCanvas {
+    static {
+        RodelOrnamentRenderer.ensureRegistered();
+    }
+
     /**
      * Optional sink used by offscreen cached hosts (such as {@code RodelHudHost}) to capture
      * real-time localized blur pads and 3D-item/overlay anchors with their exact transformed pose,

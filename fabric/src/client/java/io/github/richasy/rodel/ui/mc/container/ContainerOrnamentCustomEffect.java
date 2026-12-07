@@ -1,7 +1,9 @@
 package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.core.scene.SurfaceOrnamentPayload;
 import io.github.richasy.rodel.ui.mc.render.CustomEffectRegistry;
+import io.github.richasy.rodel.ui.mc.render.RodelOrnamentRenderer;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -13,6 +15,7 @@ public final class ContainerOrnamentCustomEffect {
     private ContainerOrnamentCustomEffect() {}
 
     public static void register() {
+        RodelOrnamentRenderer.ensureRegistered();
         CustomEffectRegistry.register(ContainerOrnamentPayload.EFFECT_ID, ContainerOrnamentCustomEffect::render);
     }
 
@@ -20,15 +23,22 @@ public final class ContainerOrnamentCustomEffect {
         if (bounds.isEmpty() || !(payload instanceof ContainerOrnamentPayload ornament)) {
             return;
         }
-        ContainerOrnamentRenderState state = ContainerOrnamentRenderState.create(
-            graphics.pose(),
+        SurfaceOrnamentPayload surfacePayload = new SurfaceOrnamentPayload(
+            ornament.motifId(),
+            ornament.panelRole(),
+            ornament.auraPrimaryArgb(),
+            ornament.auraSecondaryArgb(),
+            ornament.motifColorArgb(),
+            ornament.auraIntensity(),
+            ornament.motifIntensity(),
+            ornament.lightTheme()
+        );
+        RodelOrnamentRenderer.emit(
+            graphics,
             bounds,
-            ornament,
+            surfacePayload,
             opacity,
             graphics.scissorStack.peek()
         );
-        if (state != null) {
-            graphics.guiRenderState.addGuiElement(state);
-        }
     }
 }

@@ -1,10 +1,9 @@
-package io.github.richasy.rodel.ui.mc.container;
+package io.github.richasy.rodel.ui.mc.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import io.github.richasy.rodel.ui.core.scene.Rect;
-import io.github.richasy.rodel.ui.mc.render.SurfaceSdfRenderState;
-import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
+import io.github.richasy.rodel.ui.core.scene.SurfaceOrnamentPayload;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
@@ -13,21 +12,22 @@ import org.joml.Matrix3x2fc;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Single-quad RenderPearl Vulkan 1.4 &amp; OpenGL 3.3 render state painting a workstation's
- * engraved SDF architectural motif and dual-zone ambient glass aura with zero extra GPU allocations.
+ * Single-quad RenderPearl Vulkan 1.4 &amp; OpenGL 3.3 render state painting Rodel UI's engraved
+ * SDF architectural motif and customizable dual-zone ambient glass aura with zero extra GPU
+ * allocations.
  */
-public final class ContainerOrnamentRenderState implements GuiElementRenderState {
+public final class SurfaceOrnamentRenderState implements GuiElementRenderState {
     private final Matrix3x2f pose;
     private final Rect rect;
-    private final ContainerOrnamentPayload payload;
+    private final SurfaceOrnamentPayload payload;
     private final float opacity;
     private final @Nullable ScreenRectangle scissorArea;
     private final ScreenRectangle bounds;
 
-    private ContainerOrnamentRenderState(
+    private SurfaceOrnamentRenderState(
         Matrix3x2fc pose,
         Rect rect,
-        ContainerOrnamentPayload payload,
+        SurfaceOrnamentPayload payload,
         float opacity,
         @Nullable ScreenRectangle scissorArea,
         ScreenRectangle bounds
@@ -40,14 +40,14 @@ public final class ContainerOrnamentRenderState implements GuiElementRenderState
         this.bounds = bounds;
     }
 
-    public static @Nullable ContainerOrnamentRenderState create(
+    public static @Nullable SurfaceOrnamentRenderState create(
         Matrix3x2fc pose,
         Rect rect,
-        ContainerOrnamentPayload payload,
+        SurfaceOrnamentPayload payload,
         float opacity,
         @Nullable ScreenRectangle scissorArea
     ) {
-        if (rect == null || rect.isEmpty() || payload == null || opacity <= 0.001f || !ContainerOrnamentPipelines.available()) {
+        if (rect == null || rect.isEmpty() || payload == null || opacity <= 0.001f || !RodelPipelines.ornamentAvailable()) {
             return null;
         }
         ScreenRectangle raw = SurfaceSdfRenderState.computeScreenBounds(
@@ -61,7 +61,7 @@ public final class ContainerOrnamentRenderState implements GuiElementRenderState
         if (clipped == null) {
             return null;
         }
-        return new ContainerOrnamentRenderState(pose, rect, payload, opacity, scissorArea, clipped);
+        return new SurfaceOrnamentRenderState(pose, rect, payload, opacity, scissorArea, clipped);
     }
 
     private static short packRg(int argb) {
@@ -78,7 +78,7 @@ public final class ContainerOrnamentRenderState implements GuiElementRenderState
 
     @Override
     public RenderPipeline pipeline() {
-        return ContainerOrnamentPipelines.ORNAMENT;
+        return RodelPipelines.SURFACE_ORNAMENT;
     }
 
     @Override
@@ -100,8 +100,6 @@ public final class ContainerOrnamentRenderState implements GuiElementRenderState
     public void buildVertices(VertexConsumer vc) {
         float halfW = rect.width() * 0.5f;
         float halfH = rect.height() * 0.5f;
-        float cx = rect.x() + halfW;
-        float cy = rect.y() + halfH;
 
         short secRg = packRg(payload.auraSecondaryArgb());
         short secBa = packBa(payload.auraSecondaryArgb());

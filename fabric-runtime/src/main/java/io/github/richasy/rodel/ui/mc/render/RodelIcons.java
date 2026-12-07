@@ -170,6 +170,7 @@ public final class RodelIcons {
             case BACKPACK -> 0xF8F3;       // ic_fluent_backpack_24_regular
             case TOOLBOX -> 0xF82F;        // ic_fluent_toolbox_24_regular
             case BOX -> 0xE1BC;            // ic_fluent_box_24_regular
+            case CURSOR_CLICK -> 0xE446;   // ic_fluent_cursor_click_24_regular
         };
     }
 
@@ -268,6 +269,7 @@ public final class RodelIcons {
             case BACKPACK -> 0xE143;       // ic_fluent_backpack_24_filled
             case TOOLBOX -> 0xF848;        // ic_fluent_toolbox_24_filled
             case BOX -> 0xE1D0;            // ic_fluent_box_24_filled
+            case CURSOR_CLICK -> 0xE452;   // ic_fluent_cursor_click_24_filled
         };
     }
 
@@ -400,6 +402,12 @@ public final class RodelIcons {
                 seg(out, 8.5f, 6.5f, 8.5f, 4.2f, STROKE_HALF);
                 seg(out, 8.5f, 4.2f, 15.5f, 4.2f, STROKE_HALF);
                 seg(out, 15.5f, 4.2f, 15.5f, 6.5f, STROKE_HALF);
+            }
+            case CURSOR_CLICK -> {
+                path(out, 9f, 9f, 11.2f, 19.2f, 14.2f, 15.4f, 19.2f, 14.2f, 9f, 9f);
+                seg(out, 4.2f, 9.2f, 6.4f, 9.2f, STROKE_HALF * 0.85f);
+                seg(out, 9.2f, 4.2f, 9.2f, 6.4f, STROKE_HALF * 0.85f);
+                seg(out, 5.4f, 5.4f, 7.0f, 7.0f, STROKE_HALF * 0.85f);
             }
             case WEATHER_RAIN, WEATHER_STORM, WEATHER_PARTLY_CLOUDY, POTION, CALENDAR, FLAME,
                 WATER_DROP, CROWN, PIN, DELETE, EDIT, COPY, REFRESH, SYNC, FOLDER, FOLDER_OPEN,

@@ -55,6 +55,7 @@ final class RodelExternalModsCompatE2eSuite {
         check(loader.isModLoaded("worldreroll"), "worldreroll must be loaded in mods/ for compat suite");
         check(loader.isModLoaded("bettertools"), "bettertools must be loaded in mods/ for compat suite");
         check(loader.isModLoaded("rodel_ai"), "rodel_ai must be loaded in mods/ for compat suite");
+        context.runOnClient(mc -> verifyThemeSettingsDelegatedToRodelUi());
 
         context.runOnClient(mc -> {
             RodelUiConfig cfg = RodelUiConfig.get();
@@ -143,13 +144,16 @@ final class RodelExternalModsCompatE2eSuite {
             context.runOnClient(mc -> ((RodelPauseScreen) mc.gui.screen()).setThemeMode(ThemeMode.DARK));
             context.waitTicks(8);
 
-            // 2. World Reroll Screens (Settings -> Confirm -> Progress -> Config)
+            // 2. World Reroll Screens (Settings -> Confirm -> Progress)
             clickPauseExtension(context, "pause-ext-worldreroll-reroll", curScaleX, curScaleY);
             context.waitTicks(10);
-            context.runOnClient(mc -> checkScreenClass(
-                mc.gui.screen(),
-                "dev.richasy.worldreroll.rodelui.RodelRerollSettingsScreen"
-            ));
+            context.runOnClient(mc -> {
+                checkScreenClass(
+                    mc.gui.screen(),
+                    "dev.richasy.worldreroll.rodelui.RodelRerollSettingsScreen"
+                );
+                checkNoNodeById(mc.gui.screen(), "wr-open-config");
+            });
             context.takeScreenshot("compat_03_wr_settings_dark");
 
             context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
@@ -200,24 +204,7 @@ final class RodelExternalModsCompatE2eSuite {
             ));
             context.takeScreenshot("compat_06_wr_progress_dark");
 
-            // Open World Reroll Config
-            context.runOnClient(mc -> {
-                try {
-                    Method create = Class.forName("dev.richasy.worldreroll.RerollClientConfig")
-                        .getMethod("create", Screen.class);
-                    mc.gui.setScreen((Screen) create.invoke(null, new Object[]{null}));
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-            });
-            context.waitTicks(10);
-            context.runOnClient(mc -> checkScreenClass(
-                mc.gui.screen(),
-                "dev.richasy.worldreroll.rodelui.RodelRerollConfigScreen"
-            ));
-            context.takeScreenshot("compat_07_wr_config_dark");
-
-            // 3. BetterTools Tool Cube Tooltip (Dark & Light) inside RodelInventoryScreen + CubeClientConfig
+            // 3. BetterTools Tool Cube Tooltip (Dark & Light) inside RodelInventoryScreen
             context.runOnClient(mc -> {
                 RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
                 mc.gui.setScreen(new InventoryScreen(mc.player));
@@ -237,31 +224,18 @@ final class RodelExternalModsCompatE2eSuite {
             // Scroll once over the Tool Cube slot to select slot 0 and surface the floating detail bubble.
             context.getInput().scroll(0.0, -1.0);
             context.waitTicks(10);
-            context.takeScreenshot("compat_08_bt_tooltip_dark");
+            context.takeScreenshot("compat_07_bt_tooltip_dark");
 
             context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
             context.waitTicks(12);
-            context.takeScreenshot("compat_09_bt_tooltip_light");
+            context.takeScreenshot("compat_08_bt_tooltip_light");
 
             context.runOnClient(mc -> {
                 RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
-                try {
-                    Method create = Class.forName("io.github.richasy.bettertools.client.CubeClientConfig")
-                        .getMethod("create", Screen.class);
-                    mc.gui.setScreen((Screen) create.invoke(null, new Object[]{null}));
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
+                mc.gui.setScreen(new ChatScreen("", false));
             });
-            context.waitTicks(10);
-            context.runOnClient(mc -> checkScreenClass(
-                mc.gui.screen(),
-                "io.github.richasy.bettertools.client.rodelui.RodelCubeConfigScreen"
-            ));
-            context.takeScreenshot("compat_10_bt_config_dark");
 
-            // 4. Rodel AI Chat Keep-Open on RodelChatScreen + Right-Docked RodelAiChatScreen + Config
-            context.runOnClient(mc -> mc.gui.setScreen(new ChatScreen("", false)));
+            // 4. Rodel AI Chat Keep-Open on RodelChatScreen + Right-Docked RodelAiChatScreen
             context.waitForScreen(RodelChatScreen.class);
             context.waitTicks(6);
             context.runOnClient(mc -> {
@@ -275,32 +249,20 @@ final class RodelExternalModsCompatE2eSuite {
                 chat.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
             });
             context.waitTicks(12);
-            context.runOnClient(mc -> checkScreenClass(
-                mc.gui.screen(),
-                "io.github.richasy.rodel.ai.RodelAiChatScreen"
-            ));
-            context.takeScreenshot("compat_11_ai_drawer_dark");
+            context.runOnClient(mc -> {
+                checkScreenClass(
+                    mc.gui.screen(),
+                    "io.github.richasy.rodel.ai.RodelAiChatScreen"
+                );
+                checkNoNodeById(mc.gui.screen(), "rai-open-config");
+            });
+            context.takeScreenshot("compat_09_ai_drawer_dark");
 
             context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
             context.waitTicks(12);
-            context.takeScreenshot("compat_12_ai_drawer_light");
-
-            context.runOnClient(mc -> {
-                RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
-                try {
-                    Method create = Class.forName("io.github.richasy.rodel.ai.AiClientConfig")
-                        .getMethod("create", Screen.class);
-                    mc.gui.setScreen((Screen) create.invoke(null, new Object[]{null}));
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-            });
-            context.waitTicks(10);
-            context.runOnClient(mc -> checkScreenClass(
-                mc.gui.screen(),
-                "io.github.richasy.rodel.ai.RodelAiConfigScreen"
-            ));
-            context.takeScreenshot("compat_13_ai_config_dark");
+            context.takeScreenshot("compat_10_ai_drawer_light");
+            context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.DARK));
+            context.waitTicks(4);
 
             context.runOnClient(mc -> mc.gui.setScreen(null));
             context.waitTicks(4);
@@ -363,6 +325,33 @@ final class RodelExternalModsCompatE2eSuite {
             return cube;
         } catch (Exception e) {
             throw new RuntimeException("Failed to build stocked BetterTools Tool Cube", e);
+        }
+    }
+
+    private static void verifyThemeSettingsDelegatedToRodelUi() {
+        String[] configClasses = {
+            "dev.richasy.worldreroll.RerollClientConfig",
+            "io.github.richasy.bettertools.client.CubeClientConfig",
+            "io.github.richasy.rodel.ai.AiClientConfig"
+        };
+        for (String name : configClasses) {
+            try {
+                Method managed = Class.forName(name).getMethod("isManagedExternally");
+                check(Boolean.TRUE.equals(managed.invoke(null)), name + ".isManagedExternally() must be true under Rodel UI");
+            } catch (Exception e) {
+                throw new RuntimeException("Failed verifying external theme delegation on " + name, e);
+            }
+        }
+    }
+
+    private static void checkNoNodeById(Screen screen, String nodeId) {
+        try {
+            var field = screen.getClass().getDeclaredField("host");
+            field.setAccessible(true);
+            RodelScreenHost host = (RodelScreenHost) field.get(screen);
+            check(host.uiRoot().findById(nodeId) == null, "Expected hidden theme config node: " + nodeId);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed inspecting screen nodes for " + nodeId, e);
         }
     }
 

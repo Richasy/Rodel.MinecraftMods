@@ -212,6 +212,30 @@ vec4 computeAmbientAura(vec2 uv, vec2 c, float edgeDist, int motif, int role, fl
         p2 = vec2(0.0, 0.92);
         r2 = vec2(1.32, 0.95);
         w2 = 0.48;
+    } else if (motif == 12) {
+        // Nautical Chart / World Exploration: warm compass-rose bloom top-right + horizon wash bottom-left.
+        p1 = vec2(0.58, -0.74);
+        r1 = vec2(1.26, 1.12);
+        w1 = 0.88;
+        p2 = vec2(-0.62, 0.68);
+        r2 = vec2(1.24, 1.12);
+        w2 = 0.56;
+    } else if (motif == 24) {
+        // Isometric Cube / Workshop Equipment: forge-amber top-right glow + cool steel lower-left balance.
+        p1 = vec2(0.62, -0.70);
+        r1 = vec2(1.28, 1.15);
+        w1 = 0.90;
+        p2 = vec2(-0.64, 0.68);
+        r2 = vec2(1.24, 1.14);
+        w2 = 0.54;
+    } else if (motif == 25) {
+        // Constellation Spark / Assistant Arcane: celestial top-right radiance + astral lower-left shimmer.
+        p1 = vec2(0.56, -0.76);
+        r1 = vec2(1.30, 1.16);
+        w1 = 0.92;
+        p2 = vec2(-0.56, 0.72);
+        r2 = vec2(1.28, 1.16);
+        w2 = 0.60;
     }
 
     float d1 = length((uv - p1) / r1);
@@ -241,6 +265,9 @@ vec4 computeAmbientAura(vec2 uv, vec2 c, float edgeDist, int motif, int role, fl
 
 // Computes razor-sharp 1px SDF architectural motif engraving (returns 0..1 intensity).
 float computeMotif(vec2 p, vec2 hs, vec2 c, float edgeDist, int motif, int role, float aa) {
+    if (motif < 0) {
+        return 0.0;
+    }
     if (role == 2) {
         // Editorial Header Chip: micro architectural diamond finial on the right end.
         vec2 rightPt = vec2(hs.x - 10.0, 0.0);
@@ -618,7 +645,7 @@ float computeMotif(vec2 p, vec2 hs, vec2 c, float edgeDist, int motif, int role,
         float star = max(max(ringOuter, ringInner), max(max(dMain, dSub), core)) * 0.86;
         float cornerPip = fillSdf(sdDiamond(c - vec2(11.0, 11.0), 2.1), aa) * 0.84;
         m = max(max(outerFrame, max(br * 0.84, cornerPip)), star);
-    } else {
+    } else if (motif == 23) {
         // DEATH_OBELISK (23 — Living-World Death Dossier): chamfered memorial frame, twin vertical obelisk lines, and subtle fractured-diamond crest.
         float outerFrame = stroke(sdBox(p, hs - vec2(7.0)), 0.54, aa) * 0.66;
         float innerFrame = stroke(sdBox(p, hs - vec2(11.5)), 0.42, aa) * 0.40;
@@ -631,6 +658,80 @@ float computeMotif(vec2 p, vec2 hs, vec2 c, float edgeDist, int motif, int role,
         float obeliskBar = stroke(sdSegment(q, vec2(0.0, -18.0), vec2(0.0, 18.0)), 0.44, aa) * 0.58;
         float crest = max(max(outerD, innerD), max(fissure, obeliskBar)) * 0.84;
         m = max(max(outerFrame, innerFrame), max(chamfer, crest));
+    } else if (motif == 24) {
+        // ISOMETRIC_CUBE (24 — Precision Tool Cube & Workshop Gear): drafting hairline frame, chamfered brackets, and etched isometric cube emblem.
+        float outerFrame = stroke(sdBox(p, hs - vec2(6.5)), 0.50, aa) * 0.56;
+        float br = cornerLBracket(c, 5.0, 13.0, 0.56, aa);
+        float cornerPip = fillSdf(sdBox(c - vec2(9.5, 9.5), vec2(1.3)), aa) * 0.82;
+        vec2 grid = abs(fract((p + 16.0) / 32.0) - 0.5) * 32.0;
+        float drafting = stroke(min(grid.x, grid.y), 0.36, aa) * borderBand * 0.34;
+        float cr = clamp(minDim * 0.28, 12.0, 20.0);
+        vec2 cubeO = vec2(hs.x - min(38.0, hs.x * 0.24), -hs.y + min(30.0, hs.y * 0.34));
+        vec2 q = p - cubeO;
+        float rx = cr * 0.8660254;
+        float ry = cr * 0.5;
+        vec2 vTop = vec2(0.0, -cr);
+        vec2 vTR = vec2(rx, -ry);
+        vec2 vBR = vec2(rx, ry);
+        vec2 vBot = vec2(0.0, cr);
+        vec2 vBL = vec2(-rx, ry);
+        vec2 vTL = vec2(-rx, -ry);
+        float hexOut = max(
+            max(stroke(sdSegment(q, vTop, vTR), 0.54, aa), stroke(sdSegment(q, vTR, vBR), 0.54, aa)),
+            max(
+                max(stroke(sdSegment(q, vBR, vBot), 0.54, aa), stroke(sdSegment(q, vBot, vBL), 0.54, aa)),
+                max(stroke(sdSegment(q, vBL, vTL), 0.54, aa), stroke(sdSegment(q, vTL, vTop), 0.54, aa))
+            )
+        );
+        float innerY = max(
+            stroke(sdSegment(q, vec2(0.0), vTL), 0.48, aa),
+            max(stroke(sdSegment(q, vec2(0.0), vTR), 0.48, aa), stroke(sdSegment(q, vec2(0.0), vBot), 0.48, aa))
+        ) * 0.84;
+        float centerPip = fillSdf(length(q) - 1.7, aa);
+        float emblem = max(max(hexOut, innerY), centerPip) * 0.86;
+        m = max(max(max(outerFrame, drafting), max(br * 0.82, cornerPip)), emblem);
+    } else if (motif == 25) {
+        // CONSTELLATION_SPARK (25 — Celestial Assistant & Arcane Surfaces): refined 4-point sparkle star, orbital halo, and constellation nodes.
+        float outerFrame = stroke(sdBox(p, hs - vec2(7.0)), 0.48, aa) * 0.54;
+        float br = cornerLBracket(c, 5.5, 14.0, 0.54, aa);
+        vec2 sparkO = vec2(hs.x - min(50.0, hs.x * 0.28), -hs.y + min(48.0, hs.y * 0.24));
+        vec2 q = p - sparkO;
+        float r = length(q);
+        float haloOuter = stroke(r - 23.0, 0.42, aa) * 0.52;
+        float haloInner = stroke(r - 12.5, 0.38, aa) * 0.42;
+        float starCross = max(
+            stroke(sdSegment(q, vec2(-16.0, 0.0), vec2(16.0, 0.0)), 0.56, aa),
+            stroke(sdSegment(q, vec2(0.0, -16.0), vec2(0.0, 16.0)), 0.56, aa)
+        );
+        float starCore = stroke(sdDiamond(q, 6.2), 0.52, aa);
+        float starDiag = max(
+            stroke(sdSegment(q, vec2(-7.0, -7.0), vec2(7.0, 7.0)), 0.40, aa),
+            stroke(sdSegment(q, vec2(-7.0, 7.0), vec2(7.0, -7.0)), 0.40, aa)
+        ) * 0.64;
+        vec2 n1 = vec2(-32.0, 14.0);
+        vec2 n2 = vec2(-18.0, -24.0);
+        vec2 n3 = vec2(22.0, 22.0);
+        float filaments = max(
+            stroke(sdSegment(q, vec2(-10.0, 4.0), n1), 0.38, aa),
+            max(stroke(sdSegment(q, vec2(-5.0, -8.0), n2), 0.38, aa), stroke(sdSegment(q, vec2(7.0, 7.0), n3), 0.38, aa))
+        ) * 0.48;
+        float nodes = max(
+            fillSdf(sdDiamond(q - n1, 2.6), aa),
+            max(fillSdf(sdDiamond(q - n2, 2.1), aa), fillSdf(sdDiamond(q - n3, 2.4), aa))
+        ) * 0.88;
+        float emblem = max(max(max(haloOuter, haloInner), max(starCross, max(starCore, starDiag))), max(filaments, nodes)) * 0.88;
+        // Companion subtle lower-left constellation pip on tall drawers.
+        float lowerSpark = 0.0;
+        if (hs.y > 120.0) {
+            vec2 lq = p - vec2(-hs.x + 36.0, hs.y - 36.0);
+            float lc = max(
+                stroke(sdSegment(lq, vec2(-9.0, 0.0), vec2(9.0, 0.0)), 0.46, aa),
+                stroke(sdSegment(lq, vec2(0.0, -9.0), vec2(0.0, 9.0)), 0.46, aa)
+            );
+            float ld = stroke(sdDiamond(lq, 3.8), 0.44, aa);
+            lowerSpark = max(lc, ld) * 0.62;
+        }
+        m = max(max(outerFrame, br * 0.78), max(emblem, lowerSpark));
     }
 
     // Subtle soft fade right against outer 1.5px edge so engraving sits cleanly inside glass bevel.

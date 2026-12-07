@@ -96,5 +96,6 @@ public enum IconId {
     BOOK_OPEN,
     BACKPACK,
     TOOLBOX,
-    BOX
+    BOX,
+    CURSOR_CLICK
 }
