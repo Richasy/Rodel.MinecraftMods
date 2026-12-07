@@ -56,7 +56,7 @@ public abstract class RodelBackdropScreen extends RodelScreen implements Fullscr
      * Pause drawers), so a child screen can preserve continuous full-screen blur without
      * re-sweeping the curtain from {@code 0}.
      */
-    protected static boolean shouldPreserveBackdropCurtain(@Nullable Screen parent) {
+    public static boolean shouldPreserveBackdropCurtain(@Nullable Screen parent) {
         return parent instanceof FullscreenFrostedScreen || parent instanceof RodelCreateWorldScreen;
     }
 
@@ -75,7 +75,7 @@ public abstract class RodelBackdropScreen extends RodelScreen implements Fullscr
      * live blur curtain progress back to a left-rail parent without inheriting from
      * {@link RodelBackdropScreen}.
      */
-    static void handoffFullscreenBlurReturn(
+    public static void handoffFullscreenBlurReturn(
         io.github.richasy.rodel.ui.core.layout.UiRoot root,
         @Nullable Screen target,
         String backdropId

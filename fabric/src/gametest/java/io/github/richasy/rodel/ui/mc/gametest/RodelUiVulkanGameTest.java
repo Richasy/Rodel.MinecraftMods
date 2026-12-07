@@ -668,6 +668,10 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             RodelRemainingInGameE2eSuite.runRemainingInGameE2e(context, scaleX, scaleY, expectedBackend);
             return;
         }
+        if ("realms_and_routes".equals(focus)) {
+            RodelRealmsAndRoutesE2eSuite.runRealmsAndRoutesE2e(context, scaleX, scaleY, expectedBackend);
+            return;
+        }
         if ("hud_batch1".equals(focus)) {
             verifyHudBatch1E2e(context, scaleX, scaleY, expectedBackend);
             return;

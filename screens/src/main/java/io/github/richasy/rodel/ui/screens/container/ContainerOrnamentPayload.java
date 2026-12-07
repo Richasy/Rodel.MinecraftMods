@@ -44,4 +44,5 @@ public record ContainerOrnamentPayload(
     public static final int MOTIF_TIMBER_GRAIN = 17;
     public static final int MOTIF_COMMAND_CONSOLE = 18;
     public static final int MOTIF_STRUCTURAL_WIREFRAME = 19;
+    public static final int MOTIF_REALMS_CROWN = 20;
 }

@@ -517,7 +517,7 @@ float computeMotif(vec2 p, vec2 hs, vec2 c, float edgeDist, int motif, int role,
         float lattice = stroke(min(grid.x, grid.y), 0.38, aa) * perimMask * 0.34;
         float cornerDot = fillSdf(sdBox(c - vec2(9.0, 9.0), vec2(1.8)), aa);
         m = max(max(outerBus, lattice), max(max(ch1 * 0.86, max(busH, busDiag) * 0.80), max(via, cornerDot)));
-    } else {
+    } else if (motif == 19) {
         // STRUCTURAL_WIREFRAME (19 — Structure / Jigsaw / Test Blocks): technical XYZ bounding-box ticks + interlocking keyway corners.
         vec2 g = abs(fract((p + 14.0) / 28.0) - 0.5) * 28.0;
         float gridLine = stroke(min(g.x, g.y), 0.40, aa) * perimMask * 0.44;
@@ -528,6 +528,29 @@ float computeMotif(vec2 p, vec2 hs, vec2 c, float edgeDist, int motif, int role,
         float tickV = stroke(sdSegment(c, vec2(13.0, 19.5), vec2(13.0, 34.0)), 0.52, aa);
         float br = cornerLBracket(c, 5.5, 16.0, 0.58, aa);
         m = max(max(gridLine, outerBox), max(max(sq1 * 0.88, max(tickH, tickV) * 0.78), br * 0.86));
+    } else {
+        // REALMS_CROWN (20 — Minecraft Realms Hub & Hero Cards): sovereign double border, faceted diamond-lattice perimeter, and 3-peak architectural crown watermark.
+        float outerFrame = stroke(sdBox(p, hs - vec2(7.0)), 0.55, aa) * 0.68;
+        float innerFrame = stroke(sdBox(p, hs - vec2(11.5)), 0.42, aa) * 0.42;
+        vec2 rp = vec2(p.x + p.y, p.x - p.y) * 0.70710678;
+        float period = 34.0;
+        vec2 cell = abs(fract(rp / period + 0.5) - 0.5) * period;
+        float lattice = stroke(min(cell.x, cell.y), 0.42, aa) * borderBand * 0.48;
+        // Subtle 3-peak architectural crown silhouette anchored near top-right.
+        vec2 crownO = vec2(hs.x - 52.0, -hs.y + 34.0);
+        vec2 q = p - crownO;
+        float baseBar = stroke(sdSegment(q, vec2(-24.0, 10.0), vec2(24.0, 10.0)), 0.58, aa);
+        float leftPeak = max(stroke(sdSegment(q, vec2(-22.0, 10.0), vec2(-26.0, -8.0)), 0.55, aa),
+                             stroke(sdSegment(q, vec2(-26.0, -8.0), vec2(-11.0, 2.0)), 0.55, aa));
+        float midPeak = max(stroke(sdSegment(q, vec2(-11.0, 2.0), vec2(0.0, -14.0)), 0.58, aa),
+                            stroke(sdSegment(q, vec2(0.0, -14.0), vec2(11.0, 2.0)), 0.58, aa));
+        float rightPeak = max(stroke(sdSegment(q, vec2(11.0, 2.0), vec2(26.0, -8.0)), 0.55, aa),
+                              stroke(sdSegment(q, vec2(26.0, -8.0), vec2(22.0, 10.0)), 0.55, aa));
+        float jewel = stroke(sdDiamond(q - vec2(0.0, -2.0), 4.0), 0.52, aa);
+        float crown = max(max(baseBar, jewel), max(midPeak, max(leftPeak, rightPeak))) * 0.86;
+        float cornerGem = max(stroke(sdDiamond(c - vec2(13.5, 13.5), 6.2), 0.56, aa),
+                              fillSdf(sdDiamond(c - vec2(13.5, 13.5), 2.2), aa));
+        m = max(max(max(outerFrame, innerFrame), lattice), max(crown, cornerGem * 0.88));
     }
 
     // Subtle soft fade right against outer 1.5px edge so engraving sits cleanly inside glass bevel.

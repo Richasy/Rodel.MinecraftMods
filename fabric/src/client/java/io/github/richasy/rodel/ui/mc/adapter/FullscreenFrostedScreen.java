@@ -5,4 +5,4 @@ package io.github.richasy.rodel.ui.mc.adapter;
  * {@code LivingBackdropNode.FULLSCREEN_EXPAND} curtain (including adapters that extend vanilla
  * Minecraft screen subclasses rather than {@link RodelBackdropScreen}).
  */
-interface FullscreenFrostedScreen {}
+public interface FullscreenFrostedScreen {}

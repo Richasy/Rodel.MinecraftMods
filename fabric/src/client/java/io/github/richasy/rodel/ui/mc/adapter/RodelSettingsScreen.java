@@ -78,6 +78,7 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
 
     private final Screen parentScreen;
     private final SettingsCategory initialCategory;
+    private final String initialControlsSubTab;
     private final Map<String, KeyMapping> keyMappingsById = new LinkedHashMap<>();
 
     private SettingsWorkbenchState state;
@@ -93,9 +94,16 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
     }
 
     public RodelSettingsScreen(Screen parent, SettingsCategory initialCategory) {
+        this(parent, initialCategory, SettingsWorkbenchState.CONTROLS_TAB_GENERAL);
+    }
+
+    public RodelSettingsScreen(Screen parent, SettingsCategory initialCategory, String initialControlsSubTab) {
         super(Component.translatable("options.title"), parent);
         this.parentScreen = parent;
         this.initialCategory = initialCategory != null ? initialCategory : SettingsCategory.VIDEO;
+        this.initialControlsSubTab = initialControlsSubTab != null && !initialControlsSubTab.isBlank()
+            ? initialControlsSubTab
+            : SettingsWorkbenchState.CONTROLS_TAB_GENERAL;
     }
 
     public SettingsWorkbenchState state() {
@@ -185,7 +193,7 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
     protected void init() {
         captureVideoSnapshot();
         SettingsCategory preservedCategory = state != null ? state.activeCategory().get() : initialCategory;
-        String preservedSubTab = state != null ? state.controlsSubTab().get() : SettingsWorkbenchState.CONTROLS_TAB_GENERAL;
+        String preservedSubTab = state != null ? state.controlsSubTab().get() : initialControlsSubTab;
         String preservedSearch = state != null ? state.searchQuery().get() : "";
         ThemeMode preservedTheme = state != null ? state.themeMode().get() : RodelUiConfig.get().preferredThemeMode();
 

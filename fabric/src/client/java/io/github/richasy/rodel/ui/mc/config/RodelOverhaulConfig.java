@@ -44,6 +44,7 @@ public final class RodelOverhaulConfig {
     private boolean booksAndSignsEnabled = true;
     private boolean technicalBlocksEnabled = true;
     private boolean edgePolishEnabled = true;
+    private boolean realmsScreensEnabled = true;
 
     public static RodelOverhaulConfig get() {
         if (current == null) {
@@ -234,6 +235,14 @@ public final class RodelOverhaulConfig {
 
     public void setEdgePolishEnabled(boolean enabled) {
         this.edgePolishEnabled = enabled;
+    }
+
+    public boolean realmsScreensEnabled() {
+        return realmsScreensEnabled;
+    }
+
+    public void setRealmsScreensEnabled(boolean enabled) {
+        this.realmsScreensEnabled = enabled;
     }
 
     public static RodelOverhaulConfig load() {

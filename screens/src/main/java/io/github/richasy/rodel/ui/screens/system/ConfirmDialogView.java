@@ -446,17 +446,21 @@ public final class ConfirmDialogView {
         }
     }
 
-    static final class WrappedCopyNode extends UiNode<WrappedCopyNode> {
+    public static final class WrappedCopyNode extends UiNode<WrappedCopyNode> {
         private final String text;
         private final float fontSize;
         private final FontRole fontRole;
         private final @Nullable ToIntFunction<UiTheme> colorProvider;
 
-        WrappedCopyNode(String text, float fontSize) {
+        public WrappedCopyNode(String text, float fontSize) {
             this(text, fontSize, FontRole.UI_REGULAR, null);
         }
 
-        WrappedCopyNode(
+        public WrappedCopyNode(String text, float fontSize, @Nullable ToIntFunction<UiTheme> colorProvider) {
+            this(text, fontSize, FontRole.UI_REGULAR, colorProvider);
+        }
+
+        public WrappedCopyNode(
             String text,
             float fontSize,
             FontRole fontRole,

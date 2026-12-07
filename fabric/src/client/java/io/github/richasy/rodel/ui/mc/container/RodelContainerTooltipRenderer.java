@@ -9,8 +9,10 @@ import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
+import io.github.richasy.rodel.ui.mc.config.RodelOverhaulConfig;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
+import io.github.richasy.rodel.ui.mc.realms.RodelRealmsScreenMarker;
 import io.github.richasy.rodel.ui.mc.render.ShadowSdfRenderState;
 import io.github.richasy.rodel.ui.mc.render.SurfaceSdfRenderState;
 import net.minecraft.client.Minecraft;
@@ -49,15 +51,22 @@ public final class RodelContainerTooltipRenderer {
             return false;
         }
         Minecraft mc = Minecraft.getInstance();
-        return mc != null && mc.gui != null && mc.gui.screen() instanceof RodelContainerScreenMarker;
+        if (mc == null || mc.gui == null) {
+            return false;
+        }
+        Object screen = mc.gui.screen();
+        return screen instanceof RodelContainerScreenMarker
+            || (screen instanceof RodelRealmsScreenMarker && RodelOverhaulConfig.get().realmsScreensEnabled());
     }
 
     public static boolean shouldStyleTooltipText() {
         Minecraft mc = Minecraft.getInstance();
-        return mc != null
-            && mc.gui != null
-            && mc.gui.screen() instanceof RodelContainerScreenMarker
-            && RodelFontEngine.get().isAvailable();
+        if (mc == null || mc.gui == null || !RodelFontEngine.get().isAvailable()) {
+            return false;
+        }
+        Object screen = mc.gui.screen();
+        return screen instanceof RodelContainerScreenMarker
+            || (screen instanceof RodelRealmsScreenMarker && RodelOverhaulConfig.get().realmsScreensEnabled());
     }
 
     /**

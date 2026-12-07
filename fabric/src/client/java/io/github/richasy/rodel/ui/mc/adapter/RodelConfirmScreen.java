@@ -1,5 +1,15 @@
 package io.github.richasy.rodel.ui.mc.adapter;
 
+import com.mojang.blaze3d.Blaze3D;
+import com.mojang.realmsclient.client.RealmsClient;
+import com.mojang.realmsclient.exception.RealmsServiceException;
+import com.mojang.realmsclient.gui.screens.RealmsClientOutdatedScreen;
+import com.mojang.realmsclient.gui.screens.RealmsConfirmScreen;
+import com.mojang.realmsclient.gui.screens.RealmsGenericErrorScreen;
+import com.mojang.realmsclient.gui.screens.RealmsLongRunningMcoTaskScreen;
+import com.mojang.realmsclient.gui.screens.RealmsParentalConsentScreen;
+import com.mojang.realmsclient.gui.screens.RealmsTermsScreen;
+import com.mojang.realmsclient.util.task.GetServerDetailsTask;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.screens.system.ConfirmDialogState;
@@ -29,6 +39,8 @@ import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.CommonLinks;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -45,6 +57,8 @@ import java.util.stream.Collectors;
  * {@code Enter} = confirm).
  */
 public final class RodelConfirmScreen extends RodelBackdropScreen {
+    private static final Logger LOGGER = LoggerFactory.getLogger("RodelUI");
+
     private final BooleanConsumer callback;
     private final @Nullable String eyebrow;
     private final Component message;
@@ -60,6 +74,7 @@ public final class RodelConfirmScreen extends RodelBackdropScreen {
     private final @Nullable Screen originScreen;
     private final @Nullable BooleanConsumer onConfirmWithCheckbox;
     private final Map<String, URI> privacyLinks;
+    private final List<ConfirmDialogState.LinkAction> extraLinkActions;
     private final boolean standardExternalLinks;
     private final IconId icon;
 
@@ -210,6 +225,50 @@ public final class RodelConfirmScreen extends RodelBackdropScreen {
         boolean standardExternalLinks,
         IconId icon
     ) {
+        this(
+            callback,
+            eyebrow,
+            title,
+            message,
+            confirmLabel,
+            cancelLabel,
+            critical,
+            allowEscapeDismiss,
+            preserveBackdropCurtain,
+            warningTone,
+            warningTitle,
+            warningMessage,
+            checkboxLabel,
+            originScreen,
+            onConfirmWithCheckbox,
+            privacyLinks,
+            List.of(),
+            standardExternalLinks,
+            icon
+        );
+    }
+
+    private RodelConfirmScreen(
+        BooleanConsumer callback,
+        @Nullable String eyebrow,
+        Component title,
+        Component message,
+        Component confirmLabel,
+        @Nullable Component cancelLabel,
+        boolean critical,
+        boolean allowEscapeDismiss,
+        boolean preserveBackdropCurtain,
+        ConfirmDialogState.NoticeTone warningTone,
+        @Nullable Component warningTitle,
+        @Nullable Component warningMessage,
+        @Nullable Component checkboxLabel,
+        @Nullable Screen originScreen,
+        @Nullable BooleanConsumer onConfirmWithCheckbox,
+        Map<String, URI> privacyLinks,
+        List<ConfirmDialogState.LinkAction> extraLinkActions,
+        boolean standardExternalLinks,
+        IconId icon
+    ) {
         super(title);
         this.callback = callback != null ? callback : accepted -> {};
         this.eyebrow = eyebrow;
@@ -226,6 +285,7 @@ public final class RodelConfirmScreen extends RodelBackdropScreen {
         this.originScreen = originScreen;
         this.onConfirmWithCheckbox = onConfirmWithCheckbox;
         this.privacyLinks = privacyLinks != null ? Map.copyOf(privacyLinks) : Map.of();
+        this.extraLinkActions = extraLinkActions != null ? List.copyOf(extraLinkActions) : List.of();
         this.standardExternalLinks = standardExternalLinks;
         this.icon = icon != null ? icon : (critical ? IconId.WARNING : IconId.INFO);
     }
@@ -472,8 +532,23 @@ public final class RodelConfirmScreen extends RodelBackdropScreen {
                 .map(Pack::getTitle)
                 .map(Component::getString)
                 .collect(Collectors.joining(", "));
-        return new RodelConfirmScreen(
+        final RodelConfirmScreen[] holder = new RodelConfirmScreen[1];
+        List<ConfirmDialogState.LinkAction> actions = new ArrayList<>();
+        if (vanilla.enabledPacks != null && !vanilla.enabledPacks.isEmpty()) {
+            actions.add(new ConfirmDialogState.LinkAction(
+                "experimental-details",
+                Component.translatable("selectWorld.experimental.details").getString(),
+                () -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    if (mc != null && holder[0] != null) {
+                        mc.gui.setScreen(new RodelExperimentalDetailsScreen(holder[0], vanilla.enabledPacks));
+                    }
+                }
+            ));
+        }
+        RodelConfirmScreen screen = new RodelConfirmScreen(
             vanilla.callback,
+            Component.translatable("rodel_ui.experimental.details.eyebrow").getString(),
             Component.translatable("selectWorld.experimental.title"),
             Component.translatable("selectWorld.experimental.message"),
             CommonComponents.GUI_PROCEED,
@@ -481,9 +556,200 @@ public final class RodelConfirmScreen extends RodelBackdropScreen {
             false,
             true,
             true,
+            ConfirmDialogState.NoticeTone.WARNING,
             packSummary.isBlank() ? null : Component.translatable("selectWorld.experimental.details.title"),
             packSummary.isBlank() ? null : Component.literal(packSummary),
+            null,
+            null,
+            null,
+            Map.of(),
+            actions,
+            false,
             IconId.SPARKLE
+        );
+        holder[0] = screen;
+        return screen;
+    }
+
+    public static RodelConfirmScreen fromRealmsConfirm(RealmsConfirmScreen vanilla, @Nullable Screen previous) {
+        Component t1 = vanilla.title1 != null ? vanilla.title1 : Component.translatable("mco.question");
+        Component t2 = vanilla.title2 != null ? vanilla.title2 : CommonComponents.EMPTY;
+        return new RodelConfirmScreen(
+            vanilla.callback,
+            Component.translatable("rodel_ui.realms.eyebrow").getString(),
+            t1,
+            t2,
+            CommonComponents.GUI_YES,
+            CommonComponents.GUI_NO,
+            false,
+            true,
+            shouldPreserveBackdropCurtain(previous),
+            ConfirmDialogState.NoticeTone.WARNING,
+            null,
+            null,
+            null,
+            previous,
+            null,
+            Map.of(),
+            List.of(),
+            true,
+            IconId.WARNING
+        );
+    }
+
+    public static RodelConfirmScreen fromRealmsError(RealmsGenericErrorScreen vanilla, @Nullable Screen previous) {
+        Screen next = vanilla.nextScreen;
+        Component detail = vanilla.detail != null ? vanilla.detail : Component.translatable("mco.errorMessage.noDetails");
+        return new RodelConfirmScreen(
+            ignored -> {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc != null) {
+                    mc.gui.setScreen(next);
+                }
+            },
+            Component.translatable("rodel_ui.realms.eyebrow").getString(),
+            vanilla.getTitle(),
+            detail,
+            CommonComponents.GUI_OK,
+            null,
+            false,
+            true,
+            shouldPreserveBackdropCurtain(previous),
+            ConfirmDialogState.NoticeTone.CRITICAL,
+            null,
+            null,
+            null,
+            next,
+            null,
+            Map.of(),
+            List.of(),
+            true,
+            IconId.ERROR
+        );
+    }
+
+    public static RodelConfirmScreen fromRealmsOutdated(RealmsClientOutdatedScreen vanilla, @Nullable Screen previous) {
+        Screen last = vanilla.lastScreen;
+        Component msg = vanilla.getErrorMessage();
+        return new RodelConfirmScreen(
+            ignored -> {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc != null) {
+                    mc.gui.setScreen(last);
+                }
+            },
+            Component.translatable("rodel_ui.realms.eyebrow").getString(),
+            Component.translatable("mco.client.incompatible.title"),
+            msg != null ? msg : Component.translatable("mco.compatibility.incompatible.releaseType.popup.message"),
+            CommonComponents.GUI_BACK,
+            null,
+            false,
+            true,
+            shouldPreserveBackdropCurtain(previous),
+            ConfirmDialogState.NoticeTone.CRITICAL,
+            null,
+            null,
+            null,
+            last,
+            null,
+            Map.of(),
+            List.of(),
+            true,
+            IconId.WARNING
+        );
+    }
+
+    public static RodelConfirmScreen fromRealmsTerms(RealmsTermsScreen vanilla, @Nullable Screen previous) {
+        Screen last = vanilla.lastScreen;
+        Component body = Component.translatable("mco.terms.sentence.1")
+            .append(CommonComponents.SPACE)
+            .append(Component.translatable("mco.terms.sentence.2"));
+        List<ConfirmDialogState.LinkAction> actions = List.of(
+            new ConfirmDialogState.LinkAction(
+                "realms-tos",
+                Component.translatable("mco.terms.sentence.2").getString(),
+                () -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    if (mc != null && mc.keyboardHandler != null) {
+                        mc.keyboardHandler.setClipboard(CommonLinks.REALMS_TERMS.toString());
+                    }
+                    Blaze3D.openUri(CommonLinks.REALMS_TERMS);
+                }
+            )
+        );
+        return new RodelConfirmScreen(
+            accepted -> {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc == null) {
+                    return;
+                }
+                if (!accepted) {
+                    mc.gui.setScreen(last);
+                    return;
+                }
+                try {
+                    RealmsClient.getOrCreate().agreeToTos();
+                    mc.gui.setScreen(new RealmsLongRunningMcoTaskScreen(
+                        last,
+                        new GetServerDetailsTask(last, vanilla.realmsServer)
+                    ));
+                } catch (RealmsServiceException e) {
+                    LOGGER.error("Couldn't agree to Realms TOS", e);
+                    mc.gui.setScreen(new RealmsGenericErrorScreen(e, last));
+                }
+            },
+            Component.translatable("rodel_ui.realms.eyebrow").getString(),
+            Component.translatable("mco.terms.title"),
+            body,
+            Component.translatable("mco.terms.buttons.agree"),
+            Component.translatable("mco.terms.buttons.disagree"),
+            false,
+            true,
+            shouldPreserveBackdropCurtain(previous),
+            ConfirmDialogState.NoticeTone.INFO,
+            null,
+            null,
+            null,
+            last,
+            null,
+            Map.of(),
+            actions,
+            true,
+            IconId.SHIELD
+        );
+    }
+
+    public static RodelConfirmScreen fromRealmsParentalConsent(RealmsParentalConsentScreen vanilla, @Nullable Screen previous) {
+        Screen last = vanilla.lastScreen;
+        Map<String, URI> links = Map.of(
+            Component.translatable("mco.account.privacy.info.button").getString(),
+            CommonLinks.GDPR
+        );
+        return new RodelConfirmScreen(
+            ignored -> {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc != null) {
+                    mc.gui.setScreen(last);
+                }
+            },
+            Component.translatable("rodel_ui.realms.eyebrow").getString(),
+            Component.translatable("rodel_ui.realms.privacy.title"),
+            Component.translatable("mco.account.privacy.information"),
+            CommonComponents.GUI_BACK,
+            null,
+            false,
+            true,
+            shouldPreserveBackdropCurtain(previous),
+            ConfirmDialogState.NoticeTone.INFO,
+            null,
+            null,
+            null,
+            last,
+            null,
+            links,
+            List.of(),
+            true,
+            IconId.SHIELD
         );
     }
 
@@ -564,6 +830,7 @@ public final class RodelConfirmScreen extends RodelBackdropScreen {
                 }
             ));
         }
+        linkActions.addAll(extraLinkActions);
         return new ConfirmDialogState(
             icon,
             eyebrow,
