@@ -166,6 +166,10 @@ public final class RodelIcons {
             case CROWN -> 0xF020F;         // ic_fluent_crown_24_regular
             case TARGET -> 0xF782;         // ic_fluent_target_24_regular
             case PIN -> 0xF602;            // ic_fluent_pin_24_regular
+            case BOOK_OPEN -> 0xE179;      // ic_fluent_book_open_24_regular
+            case BACKPACK -> 0xF8F3;       // ic_fluent_backpack_24_regular
+            case TOOLBOX -> 0xF82F;        // ic_fluent_toolbox_24_regular
+            case BOX -> 0xE1BC;            // ic_fluent_box_24_regular
         };
     }
 
@@ -260,6 +264,10 @@ public final class RodelIcons {
             case CROWN -> 0xF020F;         // ic_fluent_crown_24_filled
             case TARGET -> 0xF79A;         // ic_fluent_target_24_filled
             case PIN -> 0xF60C;            // ic_fluent_pin_24_filled
+            case BOOK_OPEN -> 0xE18D;      // ic_fluent_book_open_24_filled
+            case BACKPACK -> 0xE143;       // ic_fluent_backpack_24_filled
+            case TOOLBOX -> 0xF848;        // ic_fluent_toolbox_24_filled
+            case BOX -> 0xE1D0;            // ic_fluent_box_24_filled
         };
     }
 
@@ -382,6 +390,16 @@ public final class RodelIcons {
             }
             case HEART -> {
                 path(out, 12f, 19.2f, 4.6f, 12.2f, 4.6f, 8.2f, 8.2f, 5.4f, 12f, 8.6f, 15.8f, 5.4f, 19.4f, 8.2f, 19.4f, 12.2f, 12f, 19.2f);
+            }
+            case BOOK_OPEN -> {
+                box(out, 3.5f, 5.5f, 8.5f, 13f);
+                box(out, 12f, 5.5f, 8.5f, 13f);
+            }
+            case BACKPACK, TOOLBOX, BOX -> {
+                box(out, 4.5f, 6.5f, 15f, 13f);
+                seg(out, 8.5f, 6.5f, 8.5f, 4.2f, STROKE_HALF);
+                seg(out, 8.5f, 4.2f, 15.5f, 4.2f, STROKE_HALF);
+                seg(out, 15.5f, 4.2f, 15.5f, 6.5f, STROKE_HALF);
             }
             case WEATHER_RAIN, WEATHER_STORM, WEATHER_PARTLY_CLOUDY, POTION, CALENDAR, FLAME,
                 WATER_DROP, CROWN, PIN, DELETE, EDIT, COPY, REFRESH, SYNC, FOLDER, FOLDER_OPEN,

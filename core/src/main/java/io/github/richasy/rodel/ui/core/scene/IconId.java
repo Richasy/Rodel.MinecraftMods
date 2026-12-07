@@ -92,5 +92,9 @@ public enum IconId {
     WATER_DROP,
     CROWN,
     TARGET,
-    PIN
+    PIN,
+    BOOK_OPEN,
+    BACKPACK,
+    TOOLBOX,
+    BOX
 }

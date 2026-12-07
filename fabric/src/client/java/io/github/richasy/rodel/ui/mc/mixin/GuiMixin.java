@@ -51,6 +51,8 @@ import io.github.richasy.rodel.ui.mc.adapter.RodelWinScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelWorldOptionsScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelOverhaulConfig;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
+import io.github.richasy.rodel.ui.mc.container.RodelCraftingScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelInventoryScreen;
 import io.github.richasy.rodel.ui.screens.settings.SettingsCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -92,6 +94,8 @@ import net.minecraft.client.gui.screens.dialog.SimpleDialogScreen;
 import net.minecraft.client.gui.screens.dialog.WaitingForResponseScreen;
 import net.minecraft.client.gui.screens.friends.FriendsListConfirmScreen;
 import net.minecraft.client.gui.screens.friends.FriendsOverlayScreen;
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.multiplayer.CodeOfConductScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.RestrictionsScreen;
@@ -401,6 +405,15 @@ public abstract class GuiMixin {
                 vanilla.getTitle(),
                 currentScreen
             );
+        }
+
+        if (overhaul.containerScreensEnabled() && minecraft != null && minecraft.player != null) {
+            if (cls == InventoryScreen.class) {
+                return RodelInventoryScreen.fromVanilla((InventoryScreen) screen, minecraft.player);
+            }
+            if (cls == CraftingScreen.class) {
+                return RodelCraftingScreen.fromVanilla((CraftingScreen) screen, minecraft.player.getInventory());
+            }
         }
 
         return screen;

@@ -5,6 +5,7 @@ import io.github.richasy.rodel.ui.mc.api.PublishedHudFrame;
 import io.github.richasy.rodel.ui.mc.api.RodelHudHost;
 import io.github.richasy.rodel.ui.mc.api.RodelScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
+import io.github.richasy.rodel.ui.mc.container.RodelContainerScreenMarker;
 import io.github.richasy.rodel.ui.mc.mixin.BossHealthOverlayAccessor;
 import io.github.richasy.rodel.ui.mc.mixin.HudAccessor;
 import io.github.richasy.rodel.ui.screens.hud.HudState;
@@ -313,7 +314,7 @@ public final class RodelHudController {
             return false;
         }
         Screen screen = mc.gui.screen();
-        if (screen instanceof PauseScreen || screen instanceof RodelScreen) {
+        if (screen instanceof PauseScreen || screen instanceof RodelScreen || screen instanceof RodelContainerScreenMarker) {
             return false;
         }
         return true;

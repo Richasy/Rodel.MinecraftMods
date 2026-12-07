@@ -1,0 +1,374 @@
+package io.github.richasy.rodel.ui.screens.container;
+
+import io.github.richasy.rodel.ui.core.input.CursorShape;
+import io.github.richasy.rodel.ui.core.input.UiContext;
+import io.github.richasy.rodel.ui.core.layout.UiNode;
+import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
+import io.github.richasy.rodel.ui.core.widget.Box;
+import io.github.richasy.rodel.ui.core.widget.TextInput;
+import io.github.richasy.rodel.ui.core.widget.Ui;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Objects;
+import java.util.function.Consumer;
+
+/**
+ * Retained declarative view graph for Rodel's open-air Spatial Field Studio container screens.
+ *
+ * <p>Combines a zero-layout-churn {@link ContainerCanvasNode} with an embedded native Rodel
+ * {@link TextInput} search field positioned inside the pluggable Left Wing Side Catalog toolbar.
+ */
+public final class ContainerScreenView {
+    private final Box root;
+    private final ContainerCanvasNode canvasNode;
+    private final TextInput catalogSearchInput;
+
+    private ContainerChromeState state = ContainerChromeState.EMPTY;
+    private ContainerStrings strings = ContainerStrings.ENGLISH_DEFAULT;
+    private @Nullable Runnable onToggleCatalog;
+    private @Nullable Runnable onToggleCatalogFilter;
+    private @Nullable Runnable onCatalogPrevPage;
+    private @Nullable Runnable onCatalogNextPage;
+    private @Nullable Consumer<String> onCatalogSearchChanged;
+    private boolean syncingSearchText;
+
+    private Rect lastSearchRect = Rect.ZERO;
+    private boolean lastSearchVisible;
+
+    public ContainerScreenView() {
+        this.root = Ui.box().id("container-root").fillSize();
+        this.canvasNode = new ContainerCanvasNode().id("container-canvas");
+
+        this.catalogSearchInput = TextInput.searchBox()
+            .id("container-catalog-search")
+            .fontSize(12.5f)
+            .frosted(false)
+            .absolute()
+            .left(0f)
+            .top(0f)
+            .width(240f)
+            .height(34f)
+            .visible(false)
+            .onChange(value -> {
+                if (!syncingSearchText && onCatalogSearchChanged != null) {
+                    onCatalogSearchChanged.accept(value);
+                }
+            });
+
+        this.root.children(canvasNode, catalogSearchInput);
+    }
+
+    public Box root() {
+        return root;
+    }
+
+    public ContainerChromeState state() {
+        return state;
+    }
+
+    public TextInput catalogSearchInput() {
+        return catalogSearchInput;
+    }
+
+    public void setCallbacks(
+        @Nullable Runnable onToggleCatalog,
+        @Nullable Runnable onToggleCatalogFilter,
+        @Nullable Runnable onCatalogPrevPage,
+        @Nullable Runnable onCatalogNextPage,
+        @Nullable Consumer<String> onCatalogSearchChanged
+    ) {
+        this.onToggleCatalog = onToggleCatalog;
+        this.onToggleCatalogFilter = onToggleCatalogFilter;
+        this.onCatalogPrevPage = onCatalogPrevPage;
+        this.onCatalogNextPage = onCatalogNextPage;
+        this.onCatalogSearchChanged = onCatalogSearchChanged;
+    }
+
+    /**
+     * Updates the retained view from a live spatial container snapshot without triggering Taffy
+     * layout recomputation unless Side Catalog search visibility or coordinates changed.
+     */
+    public void update(ContainerChromeState nextState, ContainerStrings nextStrings) {
+        ContainerChromeState resolvedState = Objects.requireNonNull(nextState, "nextState");
+        ContainerStrings resolvedStrings = nextStrings != null ? nextStrings : ContainerStrings.ENGLISH_DEFAULT;
+
+        boolean visualChanged = !resolvedState.equals(this.state) || !resolvedStrings.equals(this.strings);
+        this.state = resolvedState;
+        this.strings = resolvedStrings;
+
+        SideCatalogState cat = resolvedState.catalog();
+        SpatialContainerLayout layout = resolvedState.layout();
+        boolean showSearch = cat.visible() && !layout.catalogSearchRect().isEmpty();
+        Rect targetSearchRect = Rect.ZERO;
+        if (showSearch) {
+            Rect base = layout.catalogSearchRect();
+            if (!cat.supportsFilterToggle() && !layout.catalogFilterRect().isEmpty()) {
+                targetSearchRect = new Rect(
+                    base.x(),
+                    base.y(),
+                    Math.max(base.width(), layout.catalogFilterRect().right() - base.x()),
+                    base.height()
+                );
+            } else {
+                targetSearchRect = base;
+            }
+        }
+
+        if (showSearch != lastSearchVisible || (showSearch && !rectsClose(lastSearchRect, targetSearchRect))) {
+            lastSearchVisible = showSearch;
+            lastSearchRect = targetSearchRect;
+            catalogSearchInput.visible(showSearch);
+            if (showSearch) {
+                catalogSearchInput
+                    .left(targetSearchRect.x())
+                    .top(targetSearchRect.y())
+                    .width(targetSearchRect.width())
+                    .height(targetSearchRect.height());
+            }
+        }
+
+        if (showSearch) {
+            String placeholder = !cat.searchPlaceholder().isBlank()
+                ? cat.searchPlaceholder()
+                : resolvedStrings.recipeSearchPlaceholder();
+            if (!placeholder.equals(catalogSearchInput.placeholder())) {
+                catalogSearchInput.placeholder(placeholder);
+            }
+            if (!catalogSearchInput.isFocused() && !cat.searchQuery().equals(catalogSearchInput.text())) {
+                syncingSearchText = true;
+                try {
+                    catalogSearchInput.text(cat.searchQuery());
+                } finally {
+                    syncingSearchText = false;
+                }
+            }
+        }
+
+        if (visualChanged) {
+            canvasNode.invalidateVisual();
+        }
+    }
+
+    /**
+     * Routes left-clicks on Rodel's spatial chrome controls (Header Catalog Toggle, Left Wing
+     * Loadout/Catalog mode tabs, Catalog close button, filter pill, and pagination).
+     */
+    public boolean handleChromeClick(float logicalX, float logicalY, int coreButton) {
+        if (coreButton != 0) {
+            return false;
+        }
+        SpatialContainerLayout layout = state.layout();
+        SideCatalogState cat = state.catalog();
+
+        if (state.hasCatalogToggle() && layout.headerCatalogToggleRect().contains(logicalX, logicalY)) {
+            if (onToggleCatalog != null) {
+                onToggleCatalog.run();
+            }
+            return true;
+        }
+
+        if (state.kind() == ContainerKind.SURVIVAL_INVENTORY && layout.showLeftWing()) {
+            if (layout.leftModeEquipTabRect().contains(logicalX, logicalY)) {
+                if (state.catalogOpen() && onToggleCatalog != null) {
+                    onToggleCatalog.run();
+                }
+                return true;
+            }
+            if (state.hasCatalogToggle() && layout.leftModeCatalogTabRect().contains(logicalX, logicalY)) {
+                if (!state.catalogOpen() && onToggleCatalog != null) {
+                    onToggleCatalog.run();
+                }
+                return true;
+            }
+        } else if (cat.visible() && layout.leftCloseCatalogRect().contains(logicalX, logicalY)) {
+            if (onToggleCatalog != null) {
+                onToggleCatalog.run();
+            }
+            return true;
+        }
+
+        if (cat.visible()) {
+            if (cat.overlay() != null) {
+                return false;
+            }
+            if (cat.supportsFilterToggle() && layout.catalogFilterRect().contains(logicalX, logicalY)) {
+                if (onToggleCatalogFilter != null) {
+                    onToggleCatalogFilter.run();
+                }
+                return true;
+            }
+            if (cat.hasPrevPage() && layout.catalogPrevRect().contains(logicalX, logicalY)) {
+                if (onCatalogPrevPage != null) {
+                    onCatalogPrevPage.run();
+                }
+                return true;
+            }
+            if (cat.hasNextPage() && layout.catalogNextRect().contains(logicalX, logicalY)) {
+                if (onCatalogNextPage != null) {
+                    onCatalogNextPage.run();
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns whether the given logical coordinate falls inside any visible Rodel spatial studio
+     * surface so clicks on chrome or inter-module channels never drop carried items accidentally.
+     */
+    public boolean containsAnyChrome(float logicalX, float logicalY) {
+        SpatialContainerLayout layout = state.layout();
+        if (layout.studioBounds().contains(logicalX, logicalY)) {
+            return true;
+        }
+        SideCatalogState cat = state.catalog();
+        if (cat.visible() && cat.overlay() != null) {
+            Rect raw = cat.overlay().boundsGui();
+            Rect popRect = new Rect(
+                raw.x() * ContainerChromePainter.LOGICAL_PER_GUI - 4f,
+                raw.y() * ContainerChromePainter.LOGICAL_PER_GUI - 4f,
+                raw.width() * ContainerChromePainter.LOGICAL_PER_GUI + 8f,
+                raw.height() * ContainerChromePainter.LOGICAL_PER_GUI + 8f
+            );
+            if (popRect.contains(logicalX, logicalY)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public @Nullable String hoverChromeTooltip(float logicalX, float logicalY) {
+        SpatialContainerLayout layout = state.layout();
+        SideCatalogState cat = state.catalog();
+        if (state.hasCatalogToggle() && layout.headerCatalogToggleRect().contains(logicalX, logicalY)) {
+            return strings.recipeBookToggleTooltip();
+        }
+        if (cat.visible() && cat.overlay() == null) {
+            if (cat.supportsFilterToggle() && layout.catalogFilterRect().contains(logicalX, logicalY)) {
+                return !cat.filterTooltip().isBlank()
+                    ? cat.filterTooltip()
+                    : (cat.filterActive() ? strings.recipeFilterCraftableTooltip() : strings.recipeFilterAllTooltip());
+            }
+            if (cat.hasPrevPage() && layout.catalogPrevRect().contains(logicalX, logicalY)) {
+                return strings.previousPageTooltip();
+            }
+            if (cat.hasNextPage() && layout.catalogNextRect().contains(logicalX, logicalY)) {
+                return strings.nextPageTooltip();
+            }
+        }
+        return null;
+    }
+
+    private boolean isHoveringInteractiveChrome(float logicalX, float logicalY) {
+        SpatialContainerLayout layout = state.layout();
+        SideCatalogState cat = state.catalog();
+        if (state.hasCatalogToggle() && layout.headerCatalogToggleRect().contains(logicalX, logicalY)) {
+            return true;
+        }
+        if (state.kind() == ContainerKind.SURVIVAL_INVENTORY && layout.showLeftWing()) {
+            if (layout.leftModeEquipTabRect().contains(logicalX, logicalY)
+                || (state.hasCatalogToggle() && layout.leftModeCatalogTabRect().contains(logicalX, logicalY))
+            ) {
+                return true;
+            }
+        } else if (cat.visible() && layout.leftCloseCatalogRect().contains(logicalX, logicalY)) {
+            return true;
+        }
+        if (cat.visible() && cat.overlay() == null) {
+            if (cat.supportsFilterToggle() && layout.catalogFilterRect().contains(logicalX, logicalY)) {
+                return true;
+            }
+            if (cat.hasPrevPage() && layout.catalogPrevRect().contains(logicalX, logicalY)) {
+                return true;
+            }
+            if (cat.hasNextPage() && layout.catalogNextRect().contains(logicalX, logicalY)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean rectsClose(Rect a, Rect b) {
+        return Math.abs(a.x() - b.x()) < 0.25f
+            && Math.abs(a.y() - b.y()) < 0.25f
+            && Math.abs(a.width() - b.width()) < 0.25f
+            && Math.abs(a.height() - b.height()) < 0.25f;
+    }
+
+    private final class ContainerCanvasNode extends UiNode<ContainerCanvasNode> {
+        ContainerCanvasNode() {
+            absolute().left(0f).top(0f).fillSize();
+        }
+
+        void invalidateVisual() {
+            markVisualDirty();
+        }
+
+        @Override
+        protected void render(SceneCanvas canvas, UiContext ctx) {
+            if (bounds().isEmpty()) {
+                return;
+            }
+            SpatialContainerLayout layout = state.layout();
+            SideCatalogState cat = state.catalog();
+            float px = state.pointerLogicalX();
+            float py = state.pointerLogicalY();
+            if (isHoveringInteractiveChrome(px, py)) {
+                ctx.requestCursor(CursorShape.POINTER);
+            }
+            boolean reducedMotion = root() != null && root().motion().isReducedMotion();
+            boolean overlayOpen = cat.visible() && cat.overlay() != null;
+
+            ContainerChromePainter.paintWorldFocusVeil(canvas, ctx.theme(), bounds());
+
+            boolean headerToggleHov = !overlayOpen
+                && state.hasCatalogToggle()
+                && layout.headerCatalogToggleRect().contains(px, py);
+            ContainerChromePainter.paintEditorialHeader(canvas, ctx, state, strings, headerToggleHov, reducedMotion);
+
+            if (layout.showLeftWing()) {
+                boolean equipHov = !overlayOpen && layout.leftModeEquipTabRect().contains(px, py);
+                boolean catalogHov = !overlayOpen && layout.leftModeCatalogTabRect().contains(px, py);
+                if (cat.visible()) {
+                    boolean closeHov = !overlayOpen && layout.leftCloseCatalogRect().contains(px, py);
+                    boolean filterHov = !overlayOpen && layout.catalogFilterRect().contains(px, py);
+                    boolean prevHov = !overlayOpen && layout.catalogPrevRect().contains(px, py);
+                    boolean nextHov = !overlayOpen && layout.catalogNextRect().contains(px, py);
+                    ContainerChromePainter.paintCatalogAtelierWing(
+                        canvas,
+                        ctx,
+                        state,
+                        strings,
+                        equipHov,
+                        catalogHov,
+                        closeHov,
+                        filterHov,
+                        prevHov,
+                        nextHov,
+                        reducedMotion
+                    );
+                } else {
+                    ContainerChromePainter.paintCharacterStudioWing(
+                        canvas,
+                        ctx,
+                        state,
+                        strings,
+                        equipHov,
+                        catalogHov,
+                        reducedMotion
+                    );
+                }
+            }
+
+            if (layout.showRightWing()) {
+                ContainerChromePainter.paintRightWingModules(canvas, ctx, state, strings);
+            }
+
+            for (ContainerSlotModel slot : state.slots()) {
+                ContainerChromePainter.paintSlotWell(canvas, ctx, state.kind(), slot, layout.scale(), px, py, reducedMotion);
+            }
+        }
+    }
+}

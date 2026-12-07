@@ -74,7 +74,10 @@ import io.github.richasy.rodel.ui.mc.adapter.RodelWorldOptionsScreen;
 import io.github.richasy.rodel.ui.mc.api.PublishedHudFrame;
 import io.github.richasy.rodel.ui.mc.api.RodelHudHost;
 import io.github.richasy.rodel.ui.mc.api.RodelScreen;
+import io.github.richasy.rodel.ui.mc.config.RodelOverhaulConfig;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
+import io.github.richasy.rodel.ui.mc.container.RodelCraftingScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelInventoryScreen;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
 import io.github.richasy.rodel.ui.mc.hud.RodelHudController;
 import io.github.richasy.rodel.ui.mc.hud.vitals.HudVitalsAtlasRenderer;
@@ -639,6 +642,10 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         }
         if ("hud".equals(focus)) {
             verifyIngameHudScenicE2e(context, scaleX, scaleY, expectedBackend);
+            return;
+        }
+        if ("containers".equals(focus)) {
+            verifyIngameContainersPrototypeE2e(context, scaleX, scaleY, expectedBackend);
             return;
         }
 
@@ -4426,6 +4433,660 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.waitForScreen(RodelTitleScreen.class);
         context.waitTicks(6);
         LOGGER.info("Scenic In-Game HUD E2E ({}) PASSED!", backendTag);
+    }
+
+    /**
+     * Batch 1 In-Game Containers Prototype E2E:
+     * Verifies RodelInventoryScreen (Survival Inventory + 3D player alcove + docked Status Effects +
+     * smoked-glass Tooltips + shared Recipe Book drawer + CJK search capture) and RodelCraftingScreen
+     * (3x3 crafting grid + lit flow arrow + 52x52 illuminated Output Pedestal + real Shift+Click crafting)
+     * across Dark, Light, and High Contrast modes on both Vulkan 1.4 and OpenGL 3.3.
+     */
+    private static void verifyIngameContainersPrototypeE2e(
+        ClientGameTestContext context,
+        double scaleX,
+        double scaleY,
+        String backendTag
+    ) {
+        // Enter a live 3D Survival world via Rodel TitleScreen -> World Hub -> Create World.
+        context.runOnClient(mc -> {
+            RodelUiConfig cfg = RodelUiConfig.get();
+            cfg.setThemeMode(ThemeMode.DARK);
+            cfg.setStylizedBackdrop(true);
+            cfg.setIngameHudEnabled(true);
+            RodelOverhaulConfig.get().setContainerScreensEnabled(true);
+            mc.options.highContrast().set(false);
+            requireScreen(context).setThemeMode(ThemeMode.DARK, true);
+            requireScreen(context).setLayoutVariant(TitleLayoutVariant.SIDEBAR, true);
+        });
+        waitUntilSettled(context);
+        Rect spBounds = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("singleplayer").bounds());
+        context.getInput().setCursorPos(
+            (spBounds.x() + spBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (spBounds.y() + spBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelSelectWorldScreen.class);
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelSelectWorldScreen s && !s.state().loading().get());
+        waitRodelScreenSettled(context, RodelSelectWorldScreen.class);
+        double curScaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
+        double curScaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+        Rect createBtn = context.computeOnClient(mc -> ((RodelScreen) mc.gui.screen()).uiRoot().findById("world-hub-create").transformedBounds());
+        if (createBtn.width() > 1f && createBtn.height() > 1f) {
+            context.getInput().setCursorPos(
+                (createBtn.x() + createBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleX,
+                (createBtn.y() + createBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleY
+            );
+            context.waitTicks(4);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        } else {
+            context.runOnClient(mc -> ((RodelSelectWorldScreen) mc.gui.screen()).state().invokeCreateNewWorld());
+        }
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelCreateWorldScreen, 600);
+        context.waitTicks(10);
+        Rect submitBtn = context.computeOnClient(mc ->
+            ((RodelCreateWorldScreen) mc.gui.screen()).uiRoot().findById("create-world-submit").transformedBounds()
+        );
+        context.getInput().setCursorPos(
+            (submitBtn.x() + submitBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleX,
+            (submitBtn.y() + submitBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * curScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level != null && mc.gui.screen() == null && mc.gui.overlay() == null, 2400);
+        context.waitTicks(20);
+
+        // Stage a scenic morning overlook, rich survival gear, unlocked recipes, active status effects,
+        // and a nearby Crafting Table block on the integrated server.
+        final net.minecraft.core.BlockPos[] craftingTablePosHolder = new net.minecraft.core.BlockPos[1];
+        context.runOnClient(mc -> {
+            net.minecraft.client.server.IntegratedServer server = mc.getSingleplayerServer();
+            if (server == null) {
+                return;
+            }
+            server.execute(() -> {
+                var src = server.createCommandSourceStack().withSuppressedOutput();
+                server.getCommands().performPrefixedCommand(src, "time set 2200");
+                server.getCommands().performPrefixedCommand(src, "weather clear 12000");
+                server.getCommands().performPrefixedCommand(src, "gamerule doDaylightCycle false");
+                server.getCommands().performPrefixedCommand(src, "gamerule doMobSpawning false");
+                server.getCommands().performPrefixedCommand(src, "gamerule announceAdvancements false");
+                var players = server.getPlayerList().getPlayers();
+                if (players.isEmpty()) {
+                    return;
+                }
+                net.minecraft.server.level.ServerPlayer sp = players.getFirst();
+                net.minecraft.server.level.ServerLevel lvl = sp.level();
+                int baseX = sp.getBlockX();
+                int baseZ = sp.getBlockZ();
+                int deckY = lvl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, baseX, baseZ) + 4;
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        lvl.setBlockAndUpdate(
+                            new net.minecraft.core.BlockPos(baseX + dx, deckY, baseZ + dz),
+                            Blocks.STONE_BRICKS.defaultBlockState()
+                        );
+                        for (int dy = 1; dy <= 5; dy++) {
+                            lvl.setBlockAndUpdate(
+                                new net.minecraft.core.BlockPos(baseX + dx, deckY + dy, baseZ + dz),
+                                Blocks.AIR.defaultBlockState()
+                            );
+                        }
+                    }
+                }
+                net.minecraft.core.BlockPos tablePos = new net.minecraft.core.BlockPos(baseX + 1, deckY + 1, baseZ + 1);
+                lvl.setBlockAndUpdate(tablePos, Blocks.CRAFTING_TABLE.defaultBlockState());
+                craftingTablePosHolder[0] = tablePos;
+                sp.teleportTo(lvl, baseX + 0.5, deckY + 1.0, baseZ + 0.5, java.util.Set.of(), 0f, 16.0f, true);
+
+                // Unlock all vanilla recipes so the Recipe Book drawer has a full craftable & total catalog.
+                server.getCommands().performPrefixedCommand(src, "recipe give @a *");
+
+                var inv = sp.getInventory();
+                inv.clearContent();
+
+                // Equip full armor + offhand shield for the 3D recessed studio entity alcove.
+                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS));
+                ItemStack shield = new ItemStack(Items.SHIELD);
+                shield.setDamageValue(85);
+                sp.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, shield);
+
+                // Populate hotbar (0..8) and main inventory (9..35) with varied stack counts, durability, and rarities.
+                ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+                sword.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+                sword.setDamageValue(220);
+                ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
+                pick.setDamageValue(540);
+                inv.setItem(0, sword);
+                inv.setItem(1, pick);
+                inv.setItem(2, new ItemStack(Items.TORCH, 64));
+                inv.setItem(3, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 2));
+                inv.setItem(4, new ItemStack(Items.BOW));
+                inv.setItem(5, new ItemStack(Items.COOKED_BEEF, 28));
+                inv.setItem(6, new ItemStack(Items.WATER_BUCKET));
+                inv.setItem(7, new ItemStack(Items.OAK_PLANKS, 48));
+                inv.setItem(8, new ItemStack(Items.COMPASS));
+
+                // Main bag items (indices 9..35) including Diamonds & Sticks for 3x3 crafting.
+                inv.setItem(9, new ItemStack(Items.DIAMOND, 12));
+                inv.setItem(10, new ItemStack(Items.STICK, 16));
+                inv.setItem(11, new ItemStack(Items.IRON_INGOT, 32));
+                inv.setItem(12, new ItemStack(Items.GOLD_INGOT, 16));
+                inv.setItem(13, new ItemStack(Items.REDSTONE, 64));
+                inv.setItem(14, new ItemStack(Items.LAPIS_LAZULI, 24));
+                inv.setItem(15, new ItemStack(Items.COAL, 40));
+                inv.setItem(16, new ItemStack(Items.OAK_LOG, 24));
+                inv.setItem(17, new ItemStack(Items.COBBLESTONE, 64));
+                inv.setItem(18, new ItemStack(Items.NETHER_STAR, 1));
+                inv.setItem(19, new ItemStack(Items.HEART_OF_THE_SEA, 1));
+                inv.setItem(20, new ItemStack(Items.EMERALD, 18));
+                inv.setItem(21, new ItemStack(Items.BREAD, 14));
+                inv.setItem(22, new ItemStack(Items.SPYGLASS));
+                inv.setItem(23, new ItemStack(Items.CLOCK));
+                inv.setSelectedSlot(0);
+                sp.giveExperienceLevels(27);
+
+                // Add beneficial + harmful status effects to verify docked Status Effects card.
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.SPEED, 6400, 1
+                ));
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.REGENERATION, 3600, 0
+                ));
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.NIGHT_VISION, 9200, 0
+                ));
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.WEAKNESS, 1800, 0
+                ));
+                sp.inventoryMenu.broadcastChanges();
+            });
+        });
+        context.waitTicks(32);
+        context.runOnClient(mc -> {
+            mc.gui.toastManager().clear();
+            mc.gui.hud.getChat().clearMessages(true);
+        });
+        context.waitTicks(6);
+
+        // =========================================================================
+        // PART A: Survival Inventory (RodelInventoryScreen) via real E key press
+        // =========================================================================
+        context.getInput().pressKey(InputConstants.KEY_E);
+        context.waitForScreen(RodelInventoryScreen.class);
+        context.waitTicks(10);
+        context.runOnClient(mc -> {
+            if (RodelHudController.get().currentFrame().hasForeground()) {
+                throw new AssertionError("Expected in-game HUD to suppress cleanly while RodelInventoryScreen is open");
+            }
+            RodelInventoryScreen invScr = (RodelInventoryScreen) mc.gui.screen();
+            if (invScr.catalogProvider() == null
+                || !io.github.richasy.rodel.ui.mc.container.VanillaRecipeBookCatalogProvider.PROVIDER_ID.equals(
+                    invScr.catalogProvider().id()
+                )
+            ) {
+                throw new AssertionError("Expected default ContainerCatalogRegistry provider 'vanilla_recipe_book'");
+            }
+            if (!invScr.activeLayout().hasStatusEffects()) {
+                throw new AssertionError("Expected staged status effects to activate the docked Status Effects bay");
+            }
+        });
+
+        double liveScaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
+        double liveScaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+
+        // Hover Enchanted Golden Apple (hotbar slot index 3 -> InventoryMenu slot 39) to showcase
+        // smoked-glass tooltip + rarity color contrast + HUD-twin quickbar hover + Fluent Reveal.
+        double[] invHoverPt = context.computeOnClient(mc -> {
+            RodelInventoryScreen invScr = (RodelInventoryScreen) mc.gui.screen();
+            Rect slotGui = invScr.spatialSlotRectGui(39);
+            if (slotGui == null || slotGui.isEmpty()) {
+                throw new AssertionError("Expected spatial rect for hotbar slot 39");
+            }
+            return new double[] {
+                (slotGui.x() + slotGui.width() * 0.5) * liveScaleX,
+                (slotGui.y() + slotGui.height() * 0.5) * liveScaleY
+            };
+        });
+        context.getInput().setCursorPos(invHoverPt[0], invHoverPt[1]);
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("container_01_" + backendTag + "_inventory_dark"));
+
+        // Light Mode Survival Inventory (porcelain slab + deep obsidian smoked-glass tooltip)
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("container_02_" + backendTag + "_inventory_light"));
+
+        // High Contrast Mode Survival Inventory (0 blur, 0 Reveal, crisp 2px borders)
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.options.highContrast().set(true);
+        });
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("container_03_" + backendTag + "_inventory_hc"));
+
+        context.runOnClient(mc -> mc.options.highContrast().set(false));
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(10);
+
+        // Record Right Wing Backpack bounds before toggling Recipe Book to assert 0px layout jump!
+        Rect bagCardBefore = context.computeOnClient(mc ->
+            ((RodelInventoryScreen) mc.gui.screen()).activeLayout().backpackCardRect()
+        );
+
+        // Click the Rodel header Recipe Book toggle via real SDL mouse click.
+        Rect invToggleRect = context.computeOnClient(mc -> {
+            RodelInventoryScreen invScr = (RodelInventoryScreen) mc.gui.screen();
+            return invScr.activeLayout().headerCatalogToggleRect();
+        });
+        context.getInput().setCursorPos(
+            (invToggleRect.x() + invToggleRect.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleX,
+            (invToggleRect.y() + invToggleRect.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(10);
+        context.runOnClient(mc -> {
+            RodelInventoryScreen invScr = (RodelInventoryScreen) mc.gui.screen();
+            if (!invScr.containerHost().view().state().catalog().visible()) {
+                throw new AssertionError("Expected header toggle click to open Rodel Recipe Book Atelier");
+            }
+            Rect bagCardAfter = invScr.activeLayout().backpackCardRect();
+            if (!bagCardBefore.equals(bagCardAfter)) {
+                throw new AssertionError("Expected 0px Right Wing jump on Recipe Book swap: before="
+                    + bagCardBefore + " after=" + bagCardAfter);
+            }
+        });
+
+        // Move cursor to neutral studio title plate so Recipe Book Atelier renders cleanly in Dark mode.
+        double[] invNeutralPt = context.computeOnClient(mc -> {
+            RodelInventoryScreen invScr = (RodelInventoryScreen) mc.gui.screen();
+            Rect hdr = invScr.activeLayout().headerRect();
+            return new double[] {
+                (hdr.x() + 24.0) * RodelTitleScreen.DESIGN_SCALE * liveScaleX,
+                (hdr.y() + hdr.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleY
+            };
+        });
+        context.getInput().setCursorPos(invNeutralPt[0], invNeutralPt[1]);
+        context.waitTicks(6);
+        LOGGER.info("Captured: {}", context.takeScreenshot("container_04_" + backendTag + "_inventory_recipe_dark"));
+
+        // Click Recipe Book native Rodel TextInput search box, assert isInputCaptured(), test CJK search filter!
+        Rect searchRect = context.computeOnClient(mc -> {
+            RodelInventoryScreen invScr = (RodelInventoryScreen) mc.gui.screen();
+            return invScr.activeLayout().catalogSearchRect();
+        });
+        context.getInput().setCursorPos(
+            (searchRect.x() + searchRect.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleX,
+            (searchRect.y() + searchRect.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(6);
+        context.runOnClient(mc -> {
+            RodelInventoryScreen invScr = (RodelInventoryScreen) mc.gui.screen();
+            if (!invScr.isInputCaptured()) {
+                throw new AssertionError("Expected clicking Recipe Book search box to capture text input");
+            }
+            invScr.charTyped(new CharacterEvent('木'));
+        });
+        context.waitTicks(6);
+        context.runOnClient(mc -> {
+            RodelInventoryScreen invScr = (RodelInventoryScreen) mc.gui.screen();
+            String query = invScr.containerHost().view().catalogSearchInput().text();
+            if (!"木".equals(query)) {
+                throw new AssertionError("Expected CJK Recipe Book search query '木', got: " + query);
+            }
+            if (invScr.containerHost().view().state().catalog().entries().isEmpty()) {
+                throw new AssertionError("Expected CJK Recipe Book search '木' to return matching recipes");
+            }
+            invScr.clearFocus();
+        });
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("container_05_" + backendTag + "_inventory_recipe_light"));
+
+        // Verify clicking the TextInput clear button ('x') clears both the search field and MC Recipe Book filter.
+        Rect clearSearchRect = context.computeOnClient(mc -> {
+            RodelInventoryScreen invScr = (RodelInventoryScreen) mc.gui.screen();
+            return invScr.containerHost().view().catalogSearchInput().transformedBounds();
+        });
+        context.getInput().setCursorPos(
+            (clearSearchRect.right() - 14.0) * RodelTitleScreen.DESIGN_SCALE * liveScaleX,
+            (clearSearchRect.y() + clearSearchRect.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleY
+        );
+        context.waitTicks(3);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(6);
+        context.runOnClient(mc -> {
+            RodelInventoryScreen invScr = (RodelInventoryScreen) mc.gui.screen();
+            if (!invScr.containerHost().view().catalogSearchInput().text().isEmpty()) {
+                throw new AssertionError("Expected clicking Recipe Book search clear button to clear query");
+            }
+        });
+
+        // Close Recipe Book & return to Dark mode before closing Survival Inventory via ESC.
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.DARK));
+        context.waitTicks(4);
+        // First ESC blurs the focused (now empty) Recipe Book search box without closing the screen.
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(4);
+        context.runOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof RodelInventoryScreen invScr) || invScr.isInputCaptured()) {
+                throw new AssertionError("Expected first ESC on empty focused search box to blur input only");
+            }
+        });
+
+        // Close Side Catalog and clear all status effects to verify the full-width Quick Workbench Studio
+        // (0 status effects layout + architectural keycap chips) in both Dark and Light themes.
+        context.getInput().setCursorPos(
+            (invToggleRect.x() + invToggleRect.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleX,
+            (invToggleRect.y() + invToggleRect.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleY
+        );
+        context.waitTicks(3);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.runOnClient(mc -> {
+            net.minecraft.client.server.IntegratedServer server = mc.getSingleplayerServer();
+            if (server == null) {
+                return;
+            }
+            server.execute(() -> {
+                var players = server.getPlayerList().getPlayers();
+                if (!players.isEmpty()) {
+                    players.getFirst().removeAllEffects();
+                }
+            });
+        });
+        context.waitFor(mc ->
+            mc.gui.screen() instanceof RodelInventoryScreen invScr
+                && !invScr.containerHost().view().state().catalog().visible()
+                && !invScr.activeLayout().hasStatusEffects(),
+            120
+        );
+        context.getInput().setCursorPos(invNeutralPt[0], invNeutralPt[1]);
+        context.waitTicks(8);
+        context.runOnClient(mc -> {
+            RodelInventoryScreen invScr = (RodelInventoryScreen) mc.gui.screen();
+            if (invScr.activeLayout().craftResultInfoRect().isEmpty()) {
+                throw new AssertionError("Expected full-width Quick Workbench readout rect when 0 status effects are active");
+            }
+        });
+        LOGGER.info("Captured: {}", context.takeScreenshot("container_01b_" + backendTag + "_inventory_no_effects_dark"));
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("container_02b_" + backendTag + "_inventory_no_effects_light"));
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.DARK));
+        context.waitTicks(6);
+
+        // Second ESC closes RodelInventoryScreen cleanly.
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitFor(mc -> mc.gui.screen() == null, 200);
+        context.waitTicks(6);
+
+        // =========================================================================
+        // PART B: Crafting Table (RodelCraftingScreen) via real server openMenu
+        // =========================================================================
+        context.runOnClient(mc -> {
+            net.minecraft.client.server.IntegratedServer server = mc.getSingleplayerServer();
+            net.minecraft.core.BlockPos tablePos = craftingTablePosHolder[0];
+            if (server == null || tablePos == null) {
+                return;
+            }
+            server.execute(() -> {
+                var players = server.getPlayerList().getPlayers();
+                if (players.isEmpty()) {
+                    return;
+                }
+                net.minecraft.server.level.ServerPlayer sp = players.getFirst();
+                net.minecraft.server.level.ServerLevel lvl = sp.level();
+                sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                    (syncId, playerInv, p) -> new net.minecraft.world.inventory.CraftingMenu(
+                        syncId,
+                        playerInv,
+                        net.minecraft.world.inventory.ContainerLevelAccess.create(lvl, tablePos)
+                    ),
+                    Component.translatable("container.crafting")
+                ));
+            });
+        });
+        context.waitForScreen(RodelCraftingScreen.class);
+        context.waitTicks(10);
+
+        // Ensure Recipe Book starts closed for clean Crafting Table Dark/Light/HC captures.
+        boolean craftRecipeInitiallyOpen = context.computeOnClient(mc ->
+            ((RodelCraftingScreen) mc.gui.screen()).containerHost().view().state().catalog().visible()
+        );
+        context.runOnClient(mc -> {
+            RodelCraftingScreen craftScr = (RodelCraftingScreen) mc.gui.screen();
+            if (craftScr.catalogProvider() == null
+                || !io.github.richasy.rodel.ui.mc.container.VanillaRecipeBookCatalogProvider.PROVIDER_ID.equals(
+                    craftScr.catalogProvider().id()
+                )
+            ) {
+                throw new AssertionError("Expected RodelCraftingScreen to resolve default catalog provider");
+            }
+        });
+        if (craftRecipeInitiallyOpen) {
+            Rect craftToggle = context.computeOnClient(mc -> {
+                RodelCraftingScreen craftScr = (RodelCraftingScreen) mc.gui.screen();
+                return craftScr.activeLayout().headerCatalogToggleRect();
+            });
+            context.getInput().setCursorPos(
+                (craftToggle.x() + craftToggle.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleX,
+                (craftToggle.y() + craftToggle.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleY
+            );
+            context.waitTicks(3);
+            context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+            context.waitTicks(8);
+        }
+
+        // Assemble a genuine 3x3 Diamond Pickaxe recipe via authentic ContainerInput netcode:
+        // Diamonds (menu slot 10) -> crafting slots 1, 2, 3; Sticks (menu slot 11) -> crafting slots 5, 8.
+        context.runOnClient(mc -> {
+            RodelCraftingScreen craftScr = (RodelCraftingScreen) mc.gui.screen();
+            var menu = craftScr.getMenu();
+            int cid = menu.containerId;
+            var gm = mc.gameMode;
+            var p = mc.player;
+            if (gm == null || p == null) {
+                return;
+            }
+            // Pick up Diamonds from slot 10 (main inv index 9), place 1 each in slots 1, 2, 3, return rest to slot 10.
+            gm.handleContainerInput(cid, 10, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+            gm.handleContainerInput(cid, 1, 1, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+            gm.handleContainerInput(cid, 2, 1, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+            gm.handleContainerInput(cid, 3, 1, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+            gm.handleContainerInput(cid, 10, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+            // Pick up Sticks from slot 11 (main inv index 10), place 1 each in slots 5, 8, return rest to slot 11.
+            gm.handleContainerInput(cid, 11, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+            gm.handleContainerInput(cid, 5, 1, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+            gm.handleContainerInput(cid, 8, 1, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+            gm.handleContainerInput(cid, 11, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, p);
+        });
+        context.waitFor(mc ->
+            mc.gui.screen() instanceof RodelCraftingScreen cs
+                && cs.getMenu().slots.get(0).getItem().is(Items.DIAMOND_PICKAXE),
+            100
+        );
+        context.waitTicks(6);
+
+        // Hover the 68x68 illuminated Output Pedestal (slot 0) to capture lit arrow + pedestal + readout + tooltip.
+        double[] resultSlotPt = context.computeOnClient(mc -> {
+            RodelCraftingScreen craftScr = (RodelCraftingScreen) mc.gui.screen();
+            Rect slot0Gui = craftScr.spatialSlotRectGui(0);
+            if (slot0Gui == null || slot0Gui.isEmpty()) {
+                throw new AssertionError("Expected spatial rect for Crafting Table output slot 0");
+            }
+            return new double[] {
+                (slot0Gui.x() + slot0Gui.width() * 0.5) * liveScaleX,
+                (slot0Gui.y() + slot0Gui.height() * 0.5) * liveScaleY
+            };
+        });
+        context.getInput().setCursorPos(resultSlotPt[0], resultSlotPt[1]);
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("container_06_" + backendTag + "_crafting_dark"));
+
+        // Move pointer to neutral header in Light mode so the entire warm oak workbench plate,
+        // ruler ticks, 3x3 watermark, and live crafted item readout stay unobstructed.
+        double[] craftNeutralBeforeOpen = context.computeOnClient(mc -> {
+            RodelCraftingScreen craftScr = (RodelCraftingScreen) mc.gui.screen();
+            Rect hdr = craftScr.activeLayout().headerRect();
+            return new double[] {
+                (hdr.x() + 24.0) * RodelTitleScreen.DESIGN_SCALE * liveScaleX,
+                (hdr.y() + hdr.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleY
+            };
+        });
+        context.getInput().setCursorPos(craftNeutralBeforeOpen[0], craftNeutralBeforeOpen[1]);
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("container_07_" + backendTag + "_crafting_light"));
+
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.options.highContrast().set(true);
+        });
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("container_08_" + backendTag + "_crafting_hc"));
+
+        context.runOnClient(mc -> mc.options.highContrast().set(false));
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(10);
+
+        // Open Recipe Book inside RodelCraftingScreen via real SDL click on the header toggle.
+        Rect craftToggleRect = context.computeOnClient(mc -> {
+            RodelCraftingScreen craftScr = (RodelCraftingScreen) mc.gui.screen();
+            return craftScr.activeLayout().headerCatalogToggleRect();
+        });
+        context.getInput().setCursorPos(
+            (craftToggleRect.x() + craftToggleRect.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleX,
+            (craftToggleRect.y() + craftToggleRect.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitTicks(10);
+        context.runOnClient(mc -> {
+            RodelCraftingScreen craftScr = (RodelCraftingScreen) mc.gui.screen();
+            if (!craftScr.containerHost().view().state().catalog().visible()) {
+                throw new AssertionError("Expected header toggle click to open Recipe Book on RodelCraftingScreen");
+            }
+        });
+
+        // Capture unobscured Crafting Studio + Output Pedestal + live "可合成 / 钻石镐" readout
+        // alongside the open Recipe Book Atelier before clicking slot 0 to craft.
+        double[] neutralCraftPt = context.computeOnClient(mc -> {
+            RodelCraftingScreen craftScr = (RodelCraftingScreen) mc.gui.screen();
+            Rect hdr = craftScr.activeLayout().headerRect();
+            return new double[] {
+                (hdr.x() + 24.0) * RodelTitleScreen.DESIGN_SCALE * liveScaleX,
+                (hdr.y() + hdr.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleY
+            };
+        });
+        context.getInput().setCursorPos(neutralCraftPt[0], neutralCraftPt[1]);
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("container_09_" + backendTag + "_crafting_recipe_dark"));
+
+        // Re-center pointer on shifted 68x68 Output Pedestal (Right Wing shifted right when Left Wing opened!)
+        double[] shiftedResultPt = context.computeOnClient(mc -> {
+            RodelCraftingScreen craftScr = (RodelCraftingScreen) mc.gui.screen();
+            Rect slot0Gui = craftScr.spatialSlotRectGui(0);
+            if (slot0Gui == null || slot0Gui.isEmpty()) {
+                throw new AssertionError("Expected spatial rect for Crafting Table output slot 0");
+            }
+            return new double[] {
+                (slot0Gui.x() + slot0Gui.width() * 0.5) * liveScaleX,
+                (slot0Gui.y() + slot0Gui.height() * 0.5) * liveScaleY
+            };
+        });
+        context.getInput().setCursorPos(shiftedResultPt[0], shiftedResultPt[1]);
+        context.waitTicks(4);
+
+        // Perform real SDL Left-Click on the 68x68 Output Pedestal to craft the Diamond Pickaxe onto
+        // cursor, verify ingredients are consumed, then place it into an empty main inventory slot.
+        int pickaxesBefore = context.computeOnClient(mc -> countItemInPlayerInventory(mc.player, Items.DIAMOND_PICKAXE));
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc ->
+            mc.gui.screen() instanceof RodelCraftingScreen cs
+                && cs.getMenu().getCarried().is(Items.DIAMOND_PICKAXE),
+            100
+        );
+        context.runOnClient(mc -> {
+            RodelCraftingScreen craftScr = (RodelCraftingScreen) mc.gui.screen();
+            if (craftScr.getMenu().slots.get(1).hasItem() || craftScr.getMenu().slots.get(5).hasItem()) {
+                throw new AssertionError("Expected crafting output pickup to consume 3x3 ingredients cleanly");
+            }
+        });
+        // Drop the crafted Diamond Pickaxe from cursor into empty inventory slot 26 via real SDL Left-Click.
+        double[] emptyBagSlotPt = context.computeOnClient(mc -> {
+            RodelCraftingScreen craftScr = (RodelCraftingScreen) mc.gui.screen();
+            Rect emptySlotGui = craftScr.spatialSlotRectGui(26);
+            if (emptySlotGui == null || emptySlotGui.isEmpty()) {
+                throw new AssertionError("Expected spatial rect for Crafting Table bag slot 26");
+            }
+            return new double[] {
+                (emptySlotGui.x() + emptySlotGui.width() * 0.5) * liveScaleX,
+                (emptySlotGui.y() + emptySlotGui.height() * 0.5) * liveScaleY
+            };
+        });
+        context.getInput().setCursorPos(emptyBagSlotPt[0], emptyBagSlotPt[1]);
+        context.waitTicks(3);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> countItemInPlayerInventory(mc.player, Items.DIAMOND_PICKAXE) == pickaxesBefore + 1, 100);
+        context.waitTicks(4);
+
+        // Close Crafting Table -> Pause -> Disconnect cleanly back to TitleScreen for 0-leak Vulkan verification.
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitFor(mc -> mc.gui.screen() == null, 200);
+        context.waitTicks(6);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelPauseScreen.class);
+        context.waitTicks(8);
+        Rect discBtn = context.computeOnClient(mc ->
+            ((RodelPauseScreen) mc.gui.screen()).uiRoot().findById("pause-disconnect").transformedBounds()
+        );
+        context.getInput().setCursorPos(
+            (discBtn.x() + discBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleX,
+            (discBtn.y() + discBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * liveScaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 600);
+        context.waitTicks(4);
+        context.runOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof RodelTitleScreen)) {
+                mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+            }
+        });
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(6);
+        LOGGER.info("In-Game Containers Batch 1 Prototype E2E ({}) PASSED!", backendTag);
+    }
+
+    private static int countItemInPlayerInventory(
+        net.minecraft.client.player.@org.jspecify.annotations.Nullable LocalPlayer player,
+        net.minecraft.world.item.Item item
+    ) {
+        if (player == null) {
+            return 0;
+        }
+        int count = 0;
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack stack = inv.getItem(i);
+            if (stack.is(item)) {
+                count += stack.getCount();
+            }
+        }
+        return count;
     }
 
     private static AnchorSlot createFoundationSlot(String anchorId, boolean selected) {

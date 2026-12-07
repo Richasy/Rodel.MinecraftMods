@@ -39,6 +39,7 @@ public final class RodelOverhaulConfig {
     private boolean reportingScreensEnabled = true;
     private boolean recoveryScreensEnabled = true;
     private boolean onboardingAndCreditsEnabled = true;
+    private boolean containerScreensEnabled = true;
 
     public static RodelOverhaulConfig get() {
         if (current == null) {
@@ -189,6 +190,14 @@ public final class RodelOverhaulConfig {
 
     public void setOnboardingAndCreditsEnabled(boolean enabled) {
         this.onboardingAndCreditsEnabled = enabled;
+    }
+
+    public boolean containerScreensEnabled() {
+        return containerScreensEnabled;
+    }
+
+    public void setContainerScreensEnabled(boolean enabled) {
+        this.containerScreensEnabled = enabled;
     }
 
     public static RodelOverhaulConfig load() {
