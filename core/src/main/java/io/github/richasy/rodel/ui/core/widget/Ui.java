@@ -46,6 +46,10 @@ public final class Ui {
         return new Label(text);
     }
 
+    public static Paragraph paragraph(@Nullable String text) {
+        return new Paragraph(text);
+    }
+
     public static DynamicLabel dynamicLabel(Supplier<String> textSupplier) {
         return new DynamicLabel(textSupplier);
     }

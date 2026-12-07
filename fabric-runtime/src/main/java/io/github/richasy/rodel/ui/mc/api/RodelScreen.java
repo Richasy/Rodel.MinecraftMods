@@ -1,6 +1,7 @@
 package io.github.richasy.rodel.ui.mc.api;
 
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
+import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
@@ -11,6 +12,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Public SDK base class for third-party Minecraft 26.3 Fabric mods adopting Rodel UI.
@@ -20,15 +22,19 @@ import net.minecraft.network.chat.Component;
  */
 public abstract class RodelScreen extends Screen {
     protected final RodelScreenHost host = new RodelScreenHost();
-    private final Screen parent;
+    private final @Nullable Screen parent;
 
     protected RodelScreen(Component title) {
         this(title, null);
     }
 
-    protected RodelScreen(Component title, Screen parent) {
+    protected RodelScreen(Component title, @Nullable Screen parent) {
         super(title);
         this.parent = parent;
+    }
+
+    protected final @Nullable Screen parent() {
+        return parent;
     }
 
     public final UiRoot uiRoot() {
@@ -37,6 +43,14 @@ public abstract class RodelScreen extends Screen {
 
     protected ThemeMode themeMode() {
         return RodelUiConfig.get().preferredThemeMode();
+    }
+
+    /**
+     * When {@code true} (default), skips vanilla's blurred dark curtain while in a live world so
+     * Rodel frosted acrylic panels float cleanly over the unobstructed 3D world.
+     */
+    protected boolean transparentInGameBackground() {
+        return true;
     }
 
     protected abstract Box compose(float logicalWidth, float logicalHeight);
@@ -84,6 +98,18 @@ public abstract class RodelScreen extends Screen {
             return;
         }
         super.onClose();
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        if (RodelScreenHost.isHighContrast(minecraft)) {
+            graphics.fill(0, 0, width, height, RodelThemes.HIGH_CONTRAST.surface());
+            return;
+        }
+        if (minecraft != null && minecraft.level != null && transparentInGameBackground()) {
+            return;
+        }
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

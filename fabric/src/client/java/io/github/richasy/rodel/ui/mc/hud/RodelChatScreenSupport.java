@@ -5,6 +5,7 @@ import com.mojang.brigadier.suggestion.Suggestion;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.screens.hud.ChatHudState;
@@ -209,10 +210,15 @@ final class RodelChatScreenSupport {
                 return true;
             }
             String msg = view.input().text();
+            boolean keepOpen = inBedMode || RodelUiExtensions.shouldKeepChatOpen(msg);
             owner.handleChatInput(msg, true);
-            if (inBedMode) {
+            if (mc.gui.screen() != owner) {
+                return true;
+            }
+            if (keepOpen) {
                 view.input().text("");
                 syncToVanillaEditBox("");
+                updateSuggestionsState();
             } else {
                 owner.exitReason = ChatScreen.ExitReason.DONE;
                 mc.gui.setScreen(null);

@@ -73,6 +73,10 @@ loom.runConfigs.named('clientGameTest') {
     if (focusProp != null && !focusProp.isBlank()) {
         vmArg "-Drodel.gametest.focus=${focusProp}"
     }
+    def extraModsProp = System.getProperty('rodel.gametest.extraMods')
+    if (extraModsProp != null && !extraModsProp.isBlank()) {
+        vmArg "-Dfabric.addMods=${extraModsProp}"
+    }
 }
 
 def resourceTokens = [

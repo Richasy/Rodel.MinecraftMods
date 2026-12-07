@@ -5,6 +5,7 @@ import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
 import io.github.richasy.rodel.ui.mc.config.RodelOverhaulConfig;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
@@ -469,6 +470,31 @@ public final class RodelPauseScreen extends PauseScreen {
                 () -> {
                     playClickSound();
                     minecraft.player.connection.showDialog(holder, this);
+                }
+            ));
+        }
+
+        // 8. External Mod Pause Extensions registered via RodelUiExtensions
+        for (RodelUiExtensions.PauseMenuAction extension : RodelUiExtensions.pauseActions()) {
+            if (!extension.visible().test(minecraft)) {
+                continue;
+            }
+            Component labelComp = extension.label().get();
+            String label = cleanCaption(labelComp != null ? labelComp.getString() : extension.id());
+            String metaRight = extension.metaRight() != null ? extension.metaRight().get() : null;
+            Component tooltipComp = extension.tooltip() != null ? extension.tooltip().get() : null;
+            String tooltip = tooltipComp != null ? tooltipComp.getString() : null;
+            boolean enabled = extension.enabled().test(minecraft);
+            actions.add(PauseAction.of(
+                "pause-ext-" + extension.id(),
+                label,
+                metaRight,
+                extension.icon(),
+                enabled,
+                tooltip,
+                () -> {
+                    playClickSound();
+                    extension.onInvoke().accept(this);
                 }
             ));
         }

@@ -311,6 +311,10 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         double scaleX = context.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth());
         double scaleY = context.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
         String focus = System.getProperty("rodel.gametest.focus", "").trim().toLowerCase(java.util.Locale.ROOT);
+        if ("external_mods_compat".equals(focus)) {
+            RodelExternalModsCompatE2eSuite.run(context, scaleX, scaleY);
+            return;
+        }
         if ("worlds".equals(focus)) {
             context.runOnClient(mc -> {
                 RodelUiConfig.get().setStylizedBackdrop(true);
