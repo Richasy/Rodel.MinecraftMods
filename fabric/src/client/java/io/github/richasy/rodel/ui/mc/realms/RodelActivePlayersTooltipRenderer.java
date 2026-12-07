@@ -89,7 +89,7 @@ public final class RodelActivePlayersTooltipRenderer {
         int frameBorder = theme.isHighContrast()
             ? theme.focus()
             : ColorUtil.withAlpha(theme.isLight() ? theme.bevelHighlight() : theme.edge(), theme.isLight() ? 0.42f : 0.68f);
-        // RodelContainerTooltipRenderer uses a dark obsidian smoked-glass card in both Dark and
+        // RodelTooltipRenderer uses a dark obsidian smoked-glass card in both Dark and
         // Light modes to preserve Minecraft ChatFormatting WCAG contrast; match its alabaster ink.
         int inkColor = theme.isHighContrast()
             ? theme.ink()

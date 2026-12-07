@@ -1,5 +1,7 @@
 package io.github.richasy.rodel.ui.mc;
 
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.config.RodelOverhaulConfig;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.container.ContainerOrnamentCustomEffect;
 import io.github.richasy.rodel.ui.mc.container.ContainerOrnamentPipelines;
@@ -7,6 +9,7 @@ import io.github.richasy.rodel.ui.mc.hud.RodelHudController;
 import io.github.richasy.rodel.ui.mc.hud.RodelHudRegistrar;
 import io.github.richasy.rodel.ui.mc.hud.vitals.HudVitalsCustomEffect;
 import io.github.richasy.rodel.ui.mc.hud.vitals.HudVitalsPipelines;
+import io.github.richasy.rodel.ui.mc.realms.RodelRealmsScreenMarker;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.TextureRegistry;
 import io.github.richasy.rodel.ui.mc.render.TitlePipelines;
@@ -46,6 +49,10 @@ public final class RodelUiClient implements ClientModInitializer {
         HudVitalsCustomEffect.register();
         ContainerOrnamentCustomEffect.register();
         RodelHudRegistrar.register();
+        RodelUiExtensions.registerTooltipStylePredicate(
+            "rodel_realms",
+            screen -> screen instanceof RodelRealmsScreenMarker && RodelOverhaulConfig.get().realmsScreensEnabled()
+        );
         TextureRegistry.register(LanguageBadgeCatalog.ATLAS_TEXTURE_ID, LANGUAGE_EMBLEMS_ATLAS);
         TextureRegistry.register(BiomeIconCatalog.ATLAS_TEXTURE_ID, BIOME_ICONS_ATLAS);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {

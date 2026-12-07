@@ -1,6 +1,6 @@
 package io.github.richasy.rodel.ui.mc.mixin;
 
-import io.github.richasy.rodel.ui.mc.container.RodelContainerTooltipRenderer;
+import io.github.richasy.rodel.ui.mc.render.RodelTooltipRenderer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import net.minecraft.resources.Identifier;
@@ -11,8 +11,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Replaces vanilla's purple pixel-art tooltip background with Rodel's crisp 0px architectural
- * smoked-glass tooltip frame whenever a Rodel container screen is active and no custom datapack
+ * Replaces vanilla's purple pixel-art tooltip background with Rodel's sharp 0px architectural
+ * smoked-glass tooltip frame whenever an active screen opts in via
+ * {@link io.github.richasy.rodel.ui.mc.api.RodelTooltipStyleMarker} or
+ * {@link io.github.richasy.rodel.ui.mc.api.RodelUiExtensions} and no custom datapack
  * {@code TOOLTIP_STYLE} is specified.
  */
 @Mixin(TooltipRenderUtil.class)
@@ -27,8 +29,8 @@ public abstract class TooltipRenderUtilMixin {
         @Nullable Identifier style,
         CallbackInfo ci
     ) {
-        if (RodelContainerTooltipRenderer.shouldStyleTooltip(style)) {
-            RodelContainerTooltipRenderer.renderArchitecturalTooltipBackground(graphics, x, y, width, height);
+        if (RodelTooltipRenderer.shouldStyleTooltip(style)) {
+            RodelTooltipRenderer.renderArchitecturalTooltipBackground(graphics, x, y, width, height);
             ci.cancel();
         }
     }
@@ -43,7 +45,7 @@ public abstract class TooltipRenderUtilMixin {
         @Nullable Identifier style,
         CallbackInfo ci
     ) {
-        if (style != null && RodelContainerTooltipRenderer.shouldStyleTooltipText()) {
+        if (style != null && RodelTooltipRenderer.shouldStyleTooltipText()) {
             graphics.nextStratum();
         }
     }

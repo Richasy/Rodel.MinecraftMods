@@ -2,10 +2,11 @@ package io.github.richasy.rodel.ui.mc.hud;
 
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.mc.api.PublishedHudFrame;
+import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelHudHost;
 import io.github.richasy.rodel.ui.mc.api.RodelScreen;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
-import io.github.richasy.rodel.ui.mc.container.RodelContainerScreenMarker;
 import io.github.richasy.rodel.ui.mc.mixin.BossHealthOverlayAccessor;
 import io.github.richasy.rodel.ui.mc.mixin.HudAccessor;
 import io.github.richasy.rodel.ui.screens.hud.HudState;
@@ -55,7 +56,6 @@ import net.minecraft.world.scores.TeamColor;
 import net.minecraft.world.waypoints.TrackedWaypoint;
 import org.jspecify.annotations.Nullable;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -82,9 +82,6 @@ import java.util.UUID;
 public final class RodelHudController {
     private static final int EXPERIENCE_BAR_DISPLAY_TICKS = 100;
     private static final float WAYPOINT_HALF_FOV_DEG = 61f;
-    private static final String RODEL_WORLDMAP_MOD_ID = "rodel_worldmap";
-    private static final String RODEL_WORLDMAP_HUD_CLASS =
-        "io.github.richasy.rodel.worldmap.mc.LiveWorldMapHudOverlay";
     private static final List<String> THIRD_PARTY_MINIMAP_MOD_IDS = List.of(
         "xaerominimap",
         "xaerominimapfair",
@@ -121,8 +118,6 @@ public final class RodelHudController {
     private String cachedClockText = "06:00";
     private boolean minimapProbeInitialized;
     private boolean thirdPartyMinimapLoaded;
-    private boolean rodelWorldMapLoaded;
-    private @Nullable Method rodelWorldMapVisibleMethod;
 
     private RodelHudController() {}
 
@@ -169,6 +164,7 @@ public final class RodelHudController {
         Minecraft mc = Minecraft.getInstance();
         if (!shouldRenderActiveHud(mc)) {
             currentFrame = PublishedHudFrame.EMPTY;
+            RodelUiExtensions.publishRodelHudState(false, 0);
             return;
         }
 
@@ -176,6 +172,7 @@ public final class RodelHudController {
         float partialTick = deltaTracker != null ? deltaTracker.getGameTimeDeltaPartialTick(false) : 0f;
         HudStrings strings = buildLocalizedStrings();
         HudState nextState = captureHudState(mc, partialTick);
+        RodelUiExtensions.publishRodelHudState(true, computeActiveBossBarHeightGuiPx(nextState));
 
         boolean structural = hudView.update(nextState, strings);
         if (!hasStateSnapshot || structural) {
@@ -276,6 +273,7 @@ public final class RodelHudController {
      */
     public void onDisconnect() {
         currentFrame = PublishedHudFrame.EMPTY;
+        RodelUiExtensions.publishRodelHudState(false, 0);
         lastState = HudState.EMPTY;
         hasStateSnapshot = false;
         lastTrackedHealth = -1;
@@ -462,45 +460,34 @@ public final class RodelHudController {
         );
     }
 
+    private static int computeActiveBossBarHeightGuiPx(HudState state) {
+        int count = state.visibleBossBarCount();
+        if (count <= 0) {
+            return 0;
+        }
+        float bottomLogical = 16f + count * 38f + Math.max(0, count - 1) * 10f;
+        return Math.round(bottomLogical * RodelHudHost.DESIGN_SCALE);
+    }
+
     /**
-     * Detects when Rodel WorldMap's HUD minimap medallion (or another known minimap mod) is active
-     * so the top-left coordinates/biome card yields automatically without duplicating coordinates.
+     * Detects when a Rodel-integrated minimap (registered via {@link RodelUiExtensions.HudZone#TOP_RIGHT_MINIMAP})
+     * or a third-party minimap mod is active so the top-left coordinates/biome card yields cleanly.
      */
     private boolean isExternalMinimapActive(Minecraft mc) {
+        if (RodelUiExtensions.hasActiveHudReservation(RodelUiExtensions.HudZone.TOP_RIGHT_MINIMAP, mc)) {
+            return true;
+        }
         if (!minimapProbeInitialized) {
             minimapProbeInitialized = true;
             FabricLoader loader = FabricLoader.getInstance();
-            rodelWorldMapLoaded = loader.isModLoaded(RODEL_WORLDMAP_MOD_ID);
             for (String modId : THIRD_PARTY_MINIMAP_MOD_IDS) {
                 if (loader.isModLoaded(modId)) {
                     thirdPartyMinimapLoaded = true;
                     break;
                 }
             }
-            if (rodelWorldMapLoaded) {
-                try {
-                    Class<?> overlayClass = Class.forName(RODEL_WORLDMAP_HUD_CLASS);
-                    rodelWorldMapVisibleMethod = overlayClass.getMethod("isVisibleNow", Minecraft.class);
-                } catch (ReflectiveOperationException ignored) {
-                    rodelWorldMapVisibleMethod = null;
-                }
-            }
         }
-        if (thirdPartyMinimapLoaded) {
-            return true;
-        }
-        if (!rodelWorldMapLoaded) {
-            return false;
-        }
-        if (rodelWorldMapVisibleMethod == null) {
-            return true;
-        }
-        try {
-            Object visible = rodelWorldMapVisibleMethod.invoke(null, mc);
-            return Boolean.TRUE.equals(visible);
-        } catch (ReflectiveOperationException ignored) {
-            return true;
-        }
+        return thirdPartyMinimapLoaded;
     }
 
     private static String resolveBiomeDisplayName(ClientLevel level, BlockPos pos) {

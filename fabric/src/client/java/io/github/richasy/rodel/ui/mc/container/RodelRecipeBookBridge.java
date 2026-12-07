@@ -5,6 +5,7 @@ import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.mc.render.RenderPearlCanvas;
+import io.github.richasy.rodel.ui.mc.render.RodelItemSlotRenderer;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromePainter;
 import io.github.richasy.rodel.ui.screens.container.ContainerStrings;
 import io.github.richasy.rodel.ui.screens.container.SideCatalogState;
@@ -278,8 +279,8 @@ public final class RodelRecipeBookBridge {
             if (info == null || tabGui.isEmpty()) {
                 continue;
             }
-            int iconX = RodelContainerItemRenderer.centeredItemX(tabGui);
-            int iconY = RodelContainerItemRenderer.centeredItemY(tabGui);
+            int iconX = RodelItemSlotRenderer.centeredItemX(tabGui);
+            int iconY = RodelItemSlotRenderer.centeredItemY(tabGui);
             if (info.secondaryIcon().isPresent()) {
                 graphics.fakeItem(info.primaryIcon(), iconX - 3, iconY);
                 graphics.fakeItem(info.secondaryIcon().get(), iconX + 3, iconY);
@@ -300,7 +301,7 @@ public final class RodelRecipeBookBridge {
             ItemStack display = btn.getDisplayStack();
             Rect tileGui = SpatialContainerLayout.toGuiRect(tileRectsLogical.get(i));
             if (!display.isEmpty() && !tileGui.isEmpty()) {
-                RodelContainerItemRenderer.renderNativeItem(graphics, display, tileGui, true, 0);
+                RodelItemSlotRenderer.renderNativeItem(graphics, display, tileGui, true, 0);
             }
         }
     }
@@ -321,7 +322,7 @@ public final class RodelRecipeBookBridge {
         for (Reference2ObjectMap.Entry<Slot, GhostSlots.GhostSlot> entry : component.ghostSlots.ingredients.reference2ObjectEntrySet()) {
             Rect slotRectGui = slotRectsGui.get(entry.getKey());
             if (slotRectGui != null && !slotRectGui.isEmpty()) {
-                RodelContainerItemRenderer.renderSpatialGhostTint(
+                RodelItemSlotRenderer.renderSpatialGhostTint(
                     graphics,
                     slotRectGui,
                     entry.getValue().isResultSlot(),
@@ -350,7 +351,7 @@ public final class RodelRecipeBookBridge {
             }
             ItemStack stack = entry.getValue().getItem(selectIndex);
             if (!stack.isEmpty()) {
-                RodelContainerItemRenderer.renderNativeItem(graphics, stack, slotRectGui, true, 0);
+                RodelItemSlotRenderer.renderNativeItem(graphics, stack, slotRectGui, true, 0);
             }
         }
     }
@@ -380,9 +381,9 @@ public final class RodelRecipeBookBridge {
             if (stack.isEmpty()) {
                 continue;
             }
-            RodelContainerItemRenderer.renderSpatialGhostVeil(graphics, slotRectGui, theme);
+            RodelItemSlotRenderer.renderSpatialGhostVeil(graphics, slotRectGui, theme);
             if (ghost.isResultSlot() && stack.getCount() > 1) {
-                RodelContainerItemRenderer.renderItemDecorations(
+                RodelItemSlotRenderer.renderItemDecorations(
                     mc,
                     graphics,
                     mc.player,

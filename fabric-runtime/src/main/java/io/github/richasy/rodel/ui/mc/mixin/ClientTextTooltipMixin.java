@@ -1,6 +1,6 @@
 package io.github.richasy.rodel.ui.mc.mixin;
 
-import io.github.richasy.rodel.ui.mc.container.RodelContainerTooltipRenderer;
+import io.github.richasy.rodel.ui.mc.render.RodelTooltipRenderer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTextTooltip;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Routes tooltip text measurement and rendering through Rodel's FreeType 2 MiSans font engine
- * while a Rodel container screen is open, preserving Minecraft item rarity colors, bold/underline/
+ * while an opted-in Rodel screen is open, preserving Minecraft item rarity colors, bold/underline/
  * strikethrough styling, and automatic fallback for custom resource-pack or obfuscated fonts.
  */
 @Mixin(ClientTextTooltip.class)
@@ -26,7 +26,7 @@ public abstract class ClientTextTooltipMixin {
 
     @Inject(method = "getWidth", at = @At("HEAD"), cancellable = true)
     private void rodelUi$measureWidth(Font font, CallbackInfoReturnable<Integer> cir) {
-        int customWidth = RodelContainerTooltipRenderer.measureStyledTooltipWidth(this.text);
+        int customWidth = RodelTooltipRenderer.measureStyledTooltipWidth(this.text);
         if (customWidth >= 0) {
             cir.setReturnValue(customWidth);
         }
@@ -34,7 +34,7 @@ public abstract class ClientTextTooltipMixin {
 
     @Inject(method = "getHeight", at = @At("HEAD"), cancellable = true)
     private void rodelUi$measureHeight(Font font, CallbackInfoReturnable<Integer> cir) {
-        int customHeight = RodelContainerTooltipRenderer.measureStyledTooltipHeight(this.text);
+        int customHeight = RodelTooltipRenderer.measureStyledTooltipHeight(this.text);
         if (customHeight > 0) {
             cir.setReturnValue(customHeight);
         }
@@ -48,7 +48,7 @@ public abstract class ClientTextTooltipMixin {
         int y,
         CallbackInfo ci
     ) {
-        if (RodelContainerTooltipRenderer.renderStyledTooltipText(graphics, this.text, x, y)) {
+        if (RodelTooltipRenderer.renderStyledTooltipText(graphics, this.text, x, y)) {
             ci.cancel();
         }
     }

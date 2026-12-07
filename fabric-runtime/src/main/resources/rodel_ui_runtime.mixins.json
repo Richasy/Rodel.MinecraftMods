@@ -3,10 +3,14 @@
   "package": "io.github.richasy.rodel.ui.mc.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "AbstractContainerScreenAccessor",
+    "AbstractContainerScreenMixin",
+    "ClientTextTooltipMixin",
     "FontAtlasSamplingMixin",
     "GlyphStitcherMixin",
     "GuiRendererMixin",
-    "SystemFontMixin"
+    "SystemFontMixin",
+    "TooltipRenderUtilMixin"
   ],
   "injectors": {
     "defaultRequire": 1

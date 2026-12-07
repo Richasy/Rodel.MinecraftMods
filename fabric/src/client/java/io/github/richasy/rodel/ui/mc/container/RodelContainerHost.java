@@ -9,6 +9,7 @@ import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.mc.adapter.InputMapper;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
+import io.github.richasy.rodel.ui.mc.render.RodelItemSlotRenderer;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerScreenView;
 import io.github.richasy.rodel.ui.screens.container.ContainerStationStrings;
@@ -24,7 +25,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -318,7 +318,7 @@ public final class RodelContainerHost {
         }
 
         // Stratum 5: Carried floating ItemStack under the pointer.
-        renderCarriedItem(mc, screen, graphics, mouseX, mouseY, activeTheme);
+        RodelItemSlotRenderer.renderCarriedItem(mc, screen, graphics, mouseX, mouseY, activeTheme);
 
         // Stratum 6: Tooltips (slots, ghost recipes, Recipe Book buttons, or Rodel chrome buttons).
         if (tooltipRenderer != null) {
@@ -341,152 +341,38 @@ public final class RodelContainerHost {
         if (spatialSlotRectsGui.isEmpty()) {
             return;
         }
-        AbstractContainerMenu menu = screen.getMenu();
-        ItemStack carried = menu.getCarried();
-        List<SlotRenderPlan> plans = new ArrayList<>(spatialSlotRectsGui.size());
-
-        // Compute exact slot display stacks including vanilla's quick-craft drag-split preview math.
-        for (Slot slot : menu.slots) {
-            if (!slot.isActive()) {
-                continue;
-            }
-            Rect slotRectGui = spatialSlotRectsGui.get(slot);
-            if (slotRectGui == null || slotRectGui.isEmpty()) {
-                continue;
-            }
-            ItemStack displayStack = slot.getItem();
-            String countOverride = null;
-            boolean warningCount = false;
-
-            if (screen.isQuickCrafting && screen.quickCraftSlots.contains(slot) && !carried.isEmpty()) {
-                if (screen.quickCraftSlots.size() == 1) {
-                    continue;
+        RodelItemSlotRenderer.SlotPassHooks hooks = catalogProvider == null
+            ? null
+            : new RodelItemSlotRenderer.SlotPassHooks() {
+                @Override
+                public void onStratum2AfterEmptyIcons(
+                    GuiGraphicsExtractor g,
+                    UiTheme t,
+                    Map<Slot, Rect> slotRectsGui
+                ) {
+                    catalogProvider.renderGhostTints(g, slotRectsGui, t);
                 }
-                if (AbstractContainerMenu.canItemQuickReplace(slot, carried, true) && menu.canDragTo(slot)) {
-                    int maxStack = Math.min(carried.getMaxStackSize(), slot.getMaxStackSize(carried));
-                    int existingCount = slot.getItem().isEmpty() ? 0 : slot.getItem().getCount();
-                    int placed = AbstractContainerMenu.getQuickCraftPlaceCount(
-                        screen.quickCraftSlots.size(),
-                        screen.quickCraftingType,
-                        carried
-                    ) + existingCount;
-                    if (placed > maxStack) {
-                        placed = maxStack;
-                        countOverride = Integer.toString(maxStack);
-                        warningCount = true;
-                    }
-                    displayStack = carried.copyWithCount(placed);
-                } else {
-                    screen.quickCraftSlots.remove(slot);
-                    screen.recalculateQuickCraftRemaining();
+
+                @Override
+                public void onStratum3AfterSlotItems(
+                    GuiGraphicsExtractor g,
+                    UiTheme t,
+                    Map<Slot, Rect> slotRectsGui
+                ) {
+                    catalogProvider.renderGhostItems(g, slotRectsGui);
                 }
-            }
 
-            plans.add(new SlotRenderPlan(slot, slotRectGui, displayStack, countOverride, warningCount));
-        }
-
-        // Empty slot icons + ghost recipe backdrop tints (Stratum 2).
-        for (SlotRenderPlan plan : plans) {
-            if (plan.displayStack.isEmpty()) {
-                Identifier emptySprite = plan.slot.getNoItemIcon();
-                if (emptySprite != null) {
-                    RodelContainerItemRenderer.renderEmptySlotIcon(
-                        graphics,
-                        emptySprite,
-                        plan.slotRectGui,
-                        theme
-                    );
+                @Override
+                public void onStratum4AfterDecorations(
+                    Minecraft m,
+                    GuiGraphicsExtractor g,
+                    UiTheme t,
+                    Map<Slot, Rect> slotRectsGui
+                ) {
+                    catalogProvider.renderGhostVeils(m, g, slotRectsGui, t);
                 }
-            }
-        }
-        if (catalogProvider != null) {
-            catalogProvider.renderGhostTints(graphics, spatialSlotRectsGui, theme);
-        }
-
-        // Native 3D ItemStacks + spatial ghost recipe items (Stratum 3).
-        graphics.nextStratum();
-        for (SlotRenderPlan plan : plans) {
-            if (!plan.displayStack.isEmpty()) {
-                int seed = plan.slot.index * 31 + 17;
-                RodelContainerItemRenderer.renderNativeItem(
-                    graphics,
-                    plan.displayStack,
-                    plan.slotRectGui,
-                    plan.slot.isFake(),
-                    seed
-                );
-            }
-        }
-        if (catalogProvider != null) {
-            catalogProvider.renderGhostItems(graphics, spatialSlotRectsGui);
-        }
-
-        // Over-item decorations + translucent ghost veils (Stratum 4).
-        graphics.nextStratum();
-        for (SlotRenderPlan plan : plans) {
-            if (!plan.displayStack.isEmpty()) {
-                RodelContainerItemRenderer.renderItemDecorations(
-                    mc,
-                    graphics,
-                    mc.player,
-                    plan.displayStack,
-                    plan.slotRectGui,
-                    plan.countOverride,
-                    plan.warningCount,
-                    theme
-                );
-            }
-        }
-        if (catalogProvider != null) {
-            catalogProvider.renderGhostVeils(mc, graphics, spatialSlotRectsGui, theme);
-        }
-    }
-
-    private static void renderCarriedItem(
-        Minecraft mc,
-        AbstractContainerScreen<?> screen,
-        GuiGraphicsExtractor graphics,
-        int mouseX,
-        int mouseY,
-        UiTheme theme
-    ) {
-        ItemStack carried = screen.getMenu().getCarried();
-        if (carried.isEmpty()) {
-            return;
-        }
-        String countOverride = null;
-        boolean warningCount = false;
-        ItemStack display = carried;
-        if (screen.isQuickCrafting && screen.quickCraftSlots.size() > 1) {
-            display = carried.copyWithCount(screen.quickCraftingRemainder);
-            if (display.isEmpty()) {
-                countOverride = "0";
-                warningCount = true;
-            }
-        }
-        int drawX = mouseX - 8;
-        int drawY = mouseY - 8;
-        Rect carriedBox = new Rect(drawX, drawY, 16f, 16f);
-        graphics.nextStratum();
-        RodelContainerItemRenderer.renderNativeItemAt(
-            graphics,
-            display.isEmpty() ? carried : display,
-            drawX,
-            drawY,
-            false,
-            0
-        );
-        graphics.nextStratum();
-        RodelContainerItemRenderer.renderItemDecorations(
-            mc,
-            graphics,
-            mc.player,
-            display,
-            carriedBox,
-            countOverride,
-            warningCount,
-            theme
-        );
+            };
+        RodelItemSlotRenderer.renderSpatialSlots(mc, screen, graphics, theme, spatialSlotRectsGui, hooks);
     }
 
     /**
@@ -785,12 +671,4 @@ public final class RodelContainerHost {
         int seconds = totalSeconds % 60;
         return String.format(Locale.ROOT, "%d:%02d", minutes, seconds);
     }
-
-    private record SlotRenderPlan(
-        Slot slot,
-        Rect slotRectGui,
-        ItemStack displayStack,
-        @Nullable String countOverride,
-        boolean warningCount
-    ) {}
 }

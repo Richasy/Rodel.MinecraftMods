@@ -209,4 +209,12 @@ public final class Ui {
     public static EmptyState emptyState(IconId icon, String title, @Nullable String description) {
         return new EmptyState(icon, title, description);
     }
+
+    public static SlotWellNode slotWell(int slotIndex) {
+        return new SlotWellNode(slotIndex);
+    }
+
+    public static SlotWellNode slotWell(int slotIndex, SlotWellNode.Variant variant) {
+        return new SlotWellNode(slotIndex).variant(variant);
+    }
 }

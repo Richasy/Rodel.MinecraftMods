@@ -1,23 +1,19 @@
-package io.github.richasy.rodel.ui.mc.container;
+package io.github.richasy.rodel.ui.mc.render;
 
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
-import io.github.richasy.rodel.ui.core.theme.RodelThemes;
-import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
-import io.github.richasy.rodel.ui.mc.config.RodelOverhaulConfig;
-import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
+import io.github.richasy.rodel.ui.mc.api.RodelTooltipStyleMarker;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
-import io.github.richasy.rodel.ui.mc.realms.RodelRealmsScreenMarker;
-import io.github.richasy.rodel.ui.mc.render.ShadowSdfRenderState;
-import io.github.richasy.rodel.ui.mc.render.SurfaceSdfRenderState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
@@ -30,12 +26,13 @@ import java.util.Objects;
 
 /**
  * Emits crisp 0px Rodel architectural smoked-glass tooltip frames and FreeType 2 MiSans rich-text
- * lines when rendering item, recipe, bundle, and mod tooltips on top of Rodel container screens,
+ * lines for opted-in Rodel screens (including {@code RodelScreen}, {@code RodelSpatialContainerScreen},
+ * and external screens opted in via {@link RodelUiExtensions#registerTooltipStylePredicate}),
  * preserving custom datapack {@code DataComponents.TOOLTIP_STYLE} frames and full WCAG legibility
  * for Minecraft's {@code ChatFormatting} item rarity colors across Dark, Light, and High-Contrast
  * themes.
  */
-public final class RodelContainerTooltipRenderer {
+public final class RodelTooltipRenderer {
     private static final float DESIGN_SCALE = RodelScreenHost.DESIGN_SCALE;
     private static final float PAD_X = 6.5f;
     private static final float PAD_TOP = 4.5f;
@@ -44,7 +41,17 @@ public final class RodelContainerTooltipRenderer {
     private static final int TOOLTIP_LINE_HEIGHT_GUI = 11;
     private static final int DEFAULT_TEXT_COLOR = 0xFFFFFFFF;
 
-    private RodelContainerTooltipRenderer() {}
+    private RodelTooltipRenderer() {}
+
+    public static boolean isScreenOptedIn(@Nullable Screen screen) {
+        if (screen == null) {
+            return false;
+        }
+        if (screen instanceof RodelTooltipStyleMarker marker && marker.useRodelTooltipStyle()) {
+            return true;
+        }
+        return RodelUiExtensions.shouldStyleTooltipsFor(screen);
+    }
 
     public static boolean shouldStyleTooltip(@Nullable Identifier customStyle) {
         if (customStyle != null) {
@@ -54,9 +61,7 @@ public final class RodelContainerTooltipRenderer {
         if (mc == null || mc.gui == null) {
             return false;
         }
-        Object screen = mc.gui.screen();
-        return screen instanceof RodelContainerScreenMarker
-            || (screen instanceof RodelRealmsScreenMarker && RodelOverhaulConfig.get().realmsScreensEnabled());
+        return isScreenOptedIn(mc.gui.screen());
     }
 
     public static boolean shouldStyleTooltipText() {
@@ -64,9 +69,7 @@ public final class RodelContainerTooltipRenderer {
         if (mc == null || mc.gui == null || !RodelFontEngine.get().isAvailable()) {
             return false;
         }
-        Object screen = mc.gui.screen();
-        return screen instanceof RodelContainerScreenMarker
-            || (screen instanceof RodelRealmsScreenMarker && RodelOverhaulConfig.get().realmsScreensEnabled());
+        return isScreenOptedIn(mc.gui.screen());
     }
 
     /**
@@ -131,11 +134,10 @@ public final class RodelContainerTooltipRenderer {
         }
 
         Minecraft mc = Minecraft.getInstance();
-        UiTheme theme = resolveActiveTheme(mc);
+        UiTheme theme = RodelUiExtensions.resolveActiveTheme(mc);
         RodelFontEngine ft = RodelFontEngine.get();
         float deviceScale = ft.currentDeviceScale(DESIGN_SCALE);
         float lineH = ft.lineHeight(FontRole.UI_REGULAR, TOOLTIP_FONT_SIZE_LOGICAL);
-        // Center the 18 logical-px line box cleanly inside the 9 GUI-px (18 logical-px) row slot.
         float baseX = xGui / DESIGN_SCALE;
         float baseY = yGui / DESIGN_SCALE + ((TOOLTIP_LINE_HEIGHT_GUI - 2f) / DESIGN_SCALE - lineH) * 0.5f;
         ScreenRectangle scissor = graphics.scissorStack.peek();
@@ -193,7 +195,7 @@ public final class RodelContainerTooltipRenderer {
         int contentHeight
     ) {
         Minecraft mc = Minecraft.getInstance();
-        UiTheme theme = resolveActiveTheme(mc);
+        UiTheme theme = RodelUiExtensions.resolveActiveTheme(mc);
         Rect box = new Rect(
             contentX - PAD_X,
             contentY - PAD_TOP,
@@ -333,14 +335,6 @@ public final class RodelContainerTooltipRenderer {
         boolean underlined,
         boolean strikethrough
     ) {}
-
-    private static UiTheme resolveActiveTheme(@Nullable Minecraft mc) {
-        if (mc != null && RodelScreenHost.isHighContrast(mc)) {
-            return RodelThemes.HIGH_CONTRAST;
-        }
-        ThemeMode mode = RodelUiConfig.get().preferredThemeMode();
-        return RodelThemes.of(mode != null ? mode : ThemeMode.DARK);
-    }
 
     private static void emitSurface(
         GuiGraphicsExtractor graphics,

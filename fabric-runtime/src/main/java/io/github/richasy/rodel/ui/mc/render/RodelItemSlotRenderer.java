@@ -1,4 +1,4 @@
-package io.github.richasy.rodel.ui.mc.container;
+package io.github.richasy.rodel.ui.mc.render;
 
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
@@ -8,23 +8,60 @@ import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
-import io.github.richasy.rodel.ui.mc.render.SurfaceSdfRenderState;
+import io.github.richasy.rodel.ui.mc.mixin.AbstractContainerScreenAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 /**
- * Shared container item renderer inheriting the exact confirmed HUD Hotbar craft: native 3D
- * {@link ItemStack} rendering, crisp 0px durability bars, smooth vertical cooldown wipes, and
- * FreeType MiSans Bold stack counts framed by a closed 8-direction solid ink outline, centered
- * cleanly inside arbitrary spacious Spatial Field Studio slot wells.
+ * Shared container item and spatial slot-pass renderer inheriting Rodel's HUD Hotbar craft:
+ * native 3D {@link ItemStack} rendering, crisp 0px durability bars, smooth vertical cooldown wipes,
+ * FreeType MiSans Bold 8-direction outlined stack counts, vanilla quick-craft drag-split preview
+ * calculation, and Stratum 5 carried floating stack rendering.
+ *
+ * <p>Consumed identically by {@code :fabric}'s 23 vanilla container screens (via composition) and
+ * external mod workstations built on {@link io.github.richasy.rodel.ui.mc.api.RodelSpatialContainerScreen}.
  */
-public final class RodelContainerItemRenderer {
+public final class RodelItemSlotRenderer {
+    /**
+     * Optional per-stratum hooks invoked during {@link #renderSpatialSlots} so callers can inject
+     * ghost tints, recipe icons, locked-slot filter previews, or floating overlays without
+     * duplicating the 6-stratum slot pipeline.
+     */
+    public interface SlotPassHooks {
+        default void onStratum2AfterEmptyIcons(
+            GuiGraphicsExtractor graphics,
+            UiTheme theme,
+            Map<Slot, Rect> slotRectsGui
+        ) {}
+
+        default void onStratum3AfterSlotItems(
+            GuiGraphicsExtractor graphics,
+            UiTheme theme,
+            Map<Slot, Rect> slotRectsGui
+        ) {}
+
+        default void onStratum4AfterDecorations(
+            Minecraft mc,
+            GuiGraphicsExtractor graphics,
+            UiTheme theme,
+            Map<Slot, Rect> slotRectsGui
+        ) {}
+    }
+
     private static final float DESIGN_SCALE = RodelScreenHost.DESIGN_SCALE;
     private static final float COUNT_FONT_SIZE = 13.5f;
     private static final int[][] COUNT_OUTLINE_DIRS = {
@@ -32,7 +69,7 @@ public final class RodelContainerItemRenderer {
         {-1, 0}, {1, 0}, {0, -1}, {0, 1}
     };
 
-    private RodelContainerItemRenderer() {}
+    private RodelItemSlotRenderer() {}
 
     public static int centeredItemX(Rect slotRectGui) {
         return Math.round(slotRectGui.x() + (slotRectGui.width() - 16f) * 0.5f);
@@ -40,6 +77,150 @@ public final class RodelContainerItemRenderer {
 
     public static int centeredItemY(Rect slotRectGui) {
         return Math.round(slotRectGui.y() + (slotRectGui.height() - 16f) * 0.5f);
+    }
+
+    /**
+     * Executes Strata 2, 3, and 4 for all visible spatial slots mapped in {@code spatialSlotRectsGui},
+     * including vanilla quick-craft drag-split preview stacks, empty placeholder icons, native 3D
+     * items, and FreeType MiSans over-item decorations.
+     */
+    public static void renderSpatialSlots(
+        Minecraft mc,
+        AbstractContainerScreen<?> screen,
+        GuiGraphicsExtractor graphics,
+        UiTheme theme,
+        Map<Slot, Rect> spatialSlotRectsGui,
+        @Nullable SlotPassHooks hooks
+    ) {
+        AbstractContainerMenu menu = screen.getMenu();
+        AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) screen;
+        boolean quickCrafting = acc.rodelRuntime$isQuickCrafting();
+        Set<Slot> quickCraftSlots = acc.rodelRuntime$quickCraftSlots();
+        int quickCraftingType = acc.rodelRuntime$quickCraftingType();
+        ItemStack carried = menu.getCarried();
+
+        List<SlotRenderPlan> plans = new ArrayList<>(spatialSlotRectsGui.size());
+        if (!spatialSlotRectsGui.isEmpty()) {
+            for (Slot slot : menu.slots) {
+                if (!slot.isActive()) {
+                    continue;
+                }
+                Rect slotRectGui = spatialSlotRectsGui.get(slot);
+                if (slotRectGui == null || slotRectGui.isEmpty()) {
+                    continue;
+                }
+                ItemStack displayStack = slot.getItem();
+                String countOverride = null;
+                boolean warningCount = false;
+
+                if (quickCrafting && quickCraftSlots.contains(slot) && !carried.isEmpty()) {
+                    if (quickCraftSlots.size() == 1) {
+                        continue;
+                    }
+                    if (AbstractContainerMenu.canItemQuickReplace(slot, carried, true) && menu.canDragTo(slot)) {
+                        int maxStack = Math.min(carried.getMaxStackSize(), slot.getMaxStackSize(carried));
+                        int existingCount = slot.getItem().isEmpty() ? 0 : slot.getItem().getCount();
+                        int placed = AbstractContainerMenu.getQuickCraftPlaceCount(
+                            quickCraftSlots.size(),
+                            quickCraftingType,
+                            carried
+                        ) + existingCount;
+                        if (placed > maxStack) {
+                            placed = maxStack;
+                            countOverride = Integer.toString(maxStack);
+                            warningCount = true;
+                        }
+                        displayStack = carried.copyWithCount(placed);
+                    } else {
+                        quickCraftSlots.remove(slot);
+                        acc.rodelRuntime$recalculateQuickCraftRemaining();
+                    }
+                }
+
+                plans.add(new SlotRenderPlan(slot, slotRectGui, displayStack, countOverride, warningCount));
+            }
+        }
+
+        // Stratum 2: Empty slot icons + caller Stratum 2 hook (e.g. ghost tints).
+        for (SlotRenderPlan plan : plans) {
+            if (plan.displayStack.isEmpty()) {
+                Identifier emptySprite = plan.slot.getNoItemIcon();
+                if (emptySprite != null) {
+                    renderEmptySlotIcon(graphics, emptySprite, plan.slotRectGui, theme);
+                }
+            }
+        }
+        if (hooks != null) {
+            hooks.onStratum2AfterEmptyIcons(graphics, theme, spatialSlotRectsGui);
+        }
+
+        // Stratum 3: Native 3D ItemStacks + caller Stratum 3 hook (e.g. ghost items / recipe grid).
+        graphics.nextStratum();
+        for (SlotRenderPlan plan : plans) {
+            if (!plan.displayStack.isEmpty()) {
+                int seed = plan.slot.index * 31 + 17;
+                renderNativeItem(graphics, plan.displayStack, plan.slotRectGui, plan.slot.isFake(), seed);
+            }
+        }
+        if (hooks != null) {
+            hooks.onStratum3AfterSlotItems(graphics, theme, spatialSlotRectsGui);
+        }
+
+        // Stratum 4: Over-item decorations + caller Stratum 4 hook (e.g. ghost veils / lock overlays).
+        graphics.nextStratum();
+        for (SlotRenderPlan plan : plans) {
+            if (!plan.displayStack.isEmpty()) {
+                renderItemDecorations(
+                    mc,
+                    graphics,
+                    mc.player,
+                    plan.displayStack,
+                    plan.slotRectGui,
+                    plan.countOverride,
+                    plan.warningCount,
+                    theme
+                );
+            }
+        }
+        if (hooks != null) {
+            hooks.onStratum4AfterDecorations(mc, graphics, theme, spatialSlotRectsGui);
+        }
+    }
+
+    /**
+     * Executes Stratum 5 rendering for the floating {@link ItemStack} currently carried by the
+     * cursor, including vanilla's quick-craft drag-split remainder preview.
+     */
+    public static void renderCarriedItem(
+        Minecraft mc,
+        AbstractContainerScreen<?> screen,
+        GuiGraphicsExtractor graphics,
+        int mouseX,
+        int mouseY,
+        UiTheme theme
+    ) {
+        ItemStack carried = screen.getMenu().getCarried();
+        if (carried.isEmpty()) {
+            return;
+        }
+        AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) screen;
+        String countOverride = null;
+        boolean warningCount = false;
+        ItemStack display = carried;
+        if (acc.rodelRuntime$isQuickCrafting() && acc.rodelRuntime$quickCraftSlots().size() > 1) {
+            display = carried.copyWithCount(acc.rodelRuntime$quickCraftingRemainder());
+            if (display.isEmpty()) {
+                countOverride = "0";
+                warningCount = true;
+            }
+        }
+        int drawX = mouseX - 8;
+        int drawY = mouseY - 8;
+        Rect carriedBox = new Rect(drawX, drawY, 16f, 16f);
+        graphics.nextStratum();
+        renderNativeItemAt(graphics, display.isEmpty() ? carried : display, drawX, drawY, false, 0);
+        graphics.nextStratum();
+        renderItemDecorations(mc, graphics, mc.player, display, carriedBox, countOverride, warningCount, theme);
     }
 
     /**
@@ -321,4 +502,12 @@ public final class RodelContainerItemRenderer {
             );
         }
     }
+
+    private record SlotRenderPlan(
+        Slot slot,
+        Rect slotRectGui,
+        ItemStack displayStack,
+        @Nullable String countOverride,
+        boolean warningCount
+    ) {}
 }

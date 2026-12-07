@@ -20,7 +20,7 @@ import org.jspecify.annotations.Nullable;
  * and automatically receive RenderPearl Vulkan/OpenGL shaders, FreeType 2 + Fluent Icons,
  * Taffy Flexbox/Grid layout, SDL 3.4 input translation, theme transitions, and the F9 Inspector.
  */
-public abstract class RodelScreen extends Screen {
+public abstract class RodelScreen extends Screen implements RodelTooltipStyleMarker {
     protected final RodelScreenHost host = new RodelScreenHost();
     private final @Nullable Screen parent;
 

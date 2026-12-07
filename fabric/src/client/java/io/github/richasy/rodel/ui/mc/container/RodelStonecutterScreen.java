@@ -2,6 +2,8 @@ package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.render.RodelItemSlotRenderer;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
@@ -318,7 +320,7 @@ public final class RodelStonecutterScreen extends StonecutterScreen implements R
             ItemStack stack = entries.get(idx).recipe().optionDisplay().resolveForFirstStack(ctx);
             if (!stack.isEmpty()) {
                 Rect tileGui = SpatialContainerLayout.toGuiRect(geom.interactive(i));
-                RodelContainerItemRenderer.renderNativeItem(graphics, stack, tileGui, true, idx);
+                RodelItemSlotRenderer.renderNativeItem(graphics, stack, tileGui, true, idx);
             }
         }
     }

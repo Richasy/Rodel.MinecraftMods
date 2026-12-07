@@ -7,6 +7,7 @@ import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.NavRail;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.StylizedBackdropRenderer;
 import io.github.richasy.rodel.ui.mc.render.TitleEffectsRegistrar;
@@ -912,16 +913,17 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
             rawList = ui.getAltPresetList();
         }
         for (WorldCreationUiState.WorldTypeEntry entry : rawList) {
-            addWorldTypeOption(entry, options);
+            addWorldTypeOption(ui, entry, options);
         }
         WorldCreationUiState.WorldTypeEntry active = ui.getWorldType();
         if (active != null && !worldTypesById.containsKey(resolveWorldTypeId(active))) {
-            addWorldTypeOption(active, options);
+            addWorldTypeOption(ui, active, options);
         }
         return List.copyOf(options);
     }
 
     private void addWorldTypeOption(
+        WorldCreationUiState ui,
         WorldCreationUiState.WorldTypeEntry entry,
         List<CreateWorldState.WorldTypeOption> out
     ) {
@@ -930,8 +932,11 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
             return;
         }
         worldTypesById.put(id, entry);
-        boolean hasCustomizer = entry.preset() != null
-            && PresetEditor.EDITORS.containsKey(entry.preset().unwrapKey());
+        boolean isCurrent = Objects.equals(entry, ui.getWorldType());
+        boolean hasCustomizer = (entry.preset() != null
+            && (PresetEditor.EDITORS.containsKey(entry.preset().unwrapKey())
+                || RodelUiExtensions.hasCustomPresetEditor(entry.preset())))
+            || (isCurrent && ui.getPresetEditor() != null);
         out.add(new CreateWorldState.WorldTypeOption(
             id,
             entry.describePreset().getString(),

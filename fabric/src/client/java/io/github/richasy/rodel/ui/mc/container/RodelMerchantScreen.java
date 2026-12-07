@@ -3,6 +3,8 @@ package io.github.richasy.rodel.ui.mc.container;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.render.RodelItemSlotRenderer;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
@@ -382,17 +384,17 @@ public final class RodelMerchantScreen extends MerchantScreen implements RodelCo
 
             if (!costA.isEmpty()) {
                 Rect rA = SpatialContainerLayout.toGuiRect(StationLayoutSolver.merchantRowCostARect(row, s));
-                RodelContainerItemRenderer.renderNativeItem(graphics, costA, rA, true, idx * 7 + 1);
+                RodelItemSlotRenderer.renderNativeItem(graphics, costA, rA, true, idx * 7 + 1);
                 draws.add(new RowItemDraw(costA, rA));
             }
             if (!costB.isEmpty()) {
                 Rect rB = SpatialContainerLayout.toGuiRect(StationLayoutSolver.merchantRowCostBRect(row, s));
-                RodelContainerItemRenderer.renderNativeItem(graphics, costB, rB, true, idx * 7 + 2);
+                RodelItemSlotRenderer.renderNativeItem(graphics, costB, rB, true, idx * 7 + 2);
                 draws.add(new RowItemDraw(costB, rB));
             }
             if (!result.isEmpty()) {
                 Rect rRes = SpatialContainerLayout.toGuiRect(StationLayoutSolver.merchantRowResultRect(row, s));
-                RodelContainerItemRenderer.renderNativeItem(graphics, result, rRes, true, idx * 7 + 3);
+                RodelItemSlotRenderer.renderNativeItem(graphics, result, rRes, true, idx * 7 + 3);
                 draws.add(new RowItemDraw(result, rRes));
             }
         }
@@ -400,7 +402,7 @@ public final class RodelMerchantScreen extends MerchantScreen implements RodelCo
         if (!draws.isEmpty()) {
             graphics.nextStratum();
             for (RowItemDraw draw : draws) {
-                RodelContainerItemRenderer.renderItemDecorations(
+                RodelItemSlotRenderer.renderItemDecorations(
                     this.minecraft,
                     graphics,
                     this.minecraft.player,

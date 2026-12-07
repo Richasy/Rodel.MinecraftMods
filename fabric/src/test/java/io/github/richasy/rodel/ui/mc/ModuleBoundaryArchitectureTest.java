@@ -58,6 +58,8 @@ final class ModuleBoundaryArchitectureTest {
             assertNotNull(in, "rodel_ui_runtime.mixins.json must be on test classpath");
             String json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             assertTrue(json.contains("GuiRendererMixin"), "Runtime must include GuiRendererMixin for GPU cleanup");
+            assertTrue(json.contains("AbstractContainerScreenMixin"), "Runtime must include spatial container hook");
+            assertTrue(json.contains("TooltipRenderUtilMixin"), "Runtime must include opt-in tooltip hook");
             assertFalse(json.contains("GuiMixin"), "Runtime SDK must NEVER hook Gui.setScreen");
             assertFalse(json.contains("PanoramaMixin"), "Runtime SDK must NEVER hook vanilla PanoramaRenderer");
             assertFalse(json.contains("TitleScreenMixin"), "Runtime SDK must NEVER hook vanilla TitleScreen");

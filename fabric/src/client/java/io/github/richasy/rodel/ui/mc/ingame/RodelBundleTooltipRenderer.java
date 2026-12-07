@@ -12,9 +12,9 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.mc.config.RodelOverhaulConfig;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
-import io.github.richasy.rodel.ui.mc.container.RodelContainerItemRenderer;
-import io.github.richasy.rodel.ui.mc.container.RodelContainerTooltipRenderer;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
+import io.github.richasy.rodel.ui.mc.render.RodelItemSlotRenderer;
+import io.github.richasy.rodel.ui.mc.render.RodelTooltipRenderer;
 import io.github.richasy.rodel.ui.mc.render.SurfaceSdfRenderState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -60,7 +60,7 @@ public final class RodelBundleTooltipRenderer {
 
     public static boolean shouldStyle() {
         return RodelOverhaulConfig.get().edgePolishEnabled()
-            && RodelContainerTooltipRenderer.shouldStyleTooltip(null);
+            && RodelTooltipRenderer.shouldStyleTooltip(null);
     }
 
     public static int getHeight(BundleContents contents, Font font) {
@@ -149,9 +149,9 @@ public final class RodelBundleTooltipRenderer {
             emitSurface(graphics, crown, border, border, 0f, 0, scissor);
         }
 
-        RodelContainerItemRenderer.renderNativeItemAt(graphics, stack, slotX + 4, slotY + 4, false, seed);
+        RodelItemSlotRenderer.renderNativeItemAt(graphics, stack, slotX + 4, slotY + 4, false, seed);
         if (mc != null) {
-            RodelContainerItemRenderer.renderItemDecorations(
+            RodelItemSlotRenderer.renderItemDecorations(
                 mc,
                 graphics,
                 mc.player,
@@ -213,7 +213,7 @@ public final class RodelBundleTooltipRenderer {
         ItemStack stack = selected.create();
         Component name = stack.getStyledHoverName();
         FormattedCharSequence visual = name.getVisualOrderText();
-        int styledW = RodelContainerTooltipRenderer.measureStyledTooltipWidth(visual);
+        int styledW = RodelTooltipRenderer.measureStyledTooltipWidth(visual);
         int textW = styledW >= 0 ? styledW : font.width(visual);
         int centerX = x + width / 2 - 12;
         ClientTooltipComponent comp = ClientTooltipComponent.create(visual);
