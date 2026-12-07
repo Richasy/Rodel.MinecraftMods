@@ -10,7 +10,8 @@
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["dev.richasy.terravista.TerraVista"]
+    "main": ["dev.richasy.terravista.TerraVista"],
+    "client": ["dev.richasy.terravista.client.TerraVistaClient"]
   },
   "mixins": ["terravista.mixins.json"],
   "depends": {

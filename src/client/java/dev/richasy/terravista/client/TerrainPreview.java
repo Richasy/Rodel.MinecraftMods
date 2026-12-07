@@ -9,18 +9,18 @@ import java.util.Arrays;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 
-final class TerrainPreview {
-    static final int IMAGE_SIZE = 256;
+public final class TerrainPreview {
+    public static final int IMAGE_SIZE = 256;
 
-    enum Mode {
+    public enum Mode {
         LANDSCAPE, TERRAIN, HEIGHT, BIOMES, TEMPERATURE, MOISTURE, RIVERS
     }
 
     private TerrainPreview() {
     }
 
-    static NativeImage render(Tile tile, GeneratorContext context, MultiNoiseBiomeSource biomes,
-                              Mode mode, boolean perspective, double yaw, float zoom, float centerX, float centerZ) {
+    public static NativeImage render(Tile tile, GeneratorContext context, MultiNoiseBiomeSource biomes,
+                                     Mode mode, boolean perspective, double yaw, float zoom, float centerX, float centerZ) {
         int side = context.generator.getTileBlockSize();
         int[] colors = new int[side * side];
         float[] heights = new float[side * side];

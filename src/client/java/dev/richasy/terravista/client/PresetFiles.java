@@ -24,24 +24,24 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
 import net.minecraft.util.InclusiveRange;
 
-final class PresetFiles {
+public final class PresetFiles {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private final Path directory;
 
-    PresetFiles(Path gameDirectory) {
+    public PresetFiles(Path gameDirectory) {
         directory = gameDirectory.toAbsolutePath().resolve("config\\terravista\\presets");
     }
 
-    Path directory() { return directory; }
+    public Path directory() { return directory; }
 
-    List<Path> list() throws IOException {
+    public List<Path> list() throws IOException {
         Files.createDirectories(directory);
         try (var files = Files.list(directory)) {
             return files.filter(path -> path.getFileName().toString().endsWith(".json")).sorted().toList();
         }
     }
 
-    Preset load(Path path) throws IOException {
+    public Preset load(Path path) throws IOException {
         if (Files.size(path) > 1_048_576) throw new IOException("Preset exceeds 1 MiB");
         try (var reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             Preset preset = Preset.DIRECT_CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader)).getOrThrow();
@@ -50,7 +50,7 @@ final class PresetFiles {
         }
     }
 
-    Path save(String name, Preset preset) throws IOException {
+    public Path save(String name, Preset preset) throws IOException {
         Path path = resolve(name, ".json");
         Preset snapshot = preset.copy();
         snapshot.presentation().updateLastModified();
@@ -58,11 +58,11 @@ final class PresetFiles {
         return path;
     }
 
-    Path export(String name, Preset preset) throws IOException {
+    public Path export(String name, Preset preset) throws IOException {
         return exportTo(resolve(name, ".zip"), name, preset);
     }
 
-    Path exportTo(Path target, String name, Preset preset) throws IOException {
+    public Path exportTo(Path target, String name, Preset preset) throws IOException {
         FullWorldSettings.validate(preset);
         Files.createDirectories(target.getParent());
         Path temporary = Files.createTempFile(target.getParent(), "export-", ".tmp");
