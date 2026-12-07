@@ -93,6 +93,15 @@ public final class Paragraph extends UiNode<Paragraph> {
     }
 
     @Override
+    public Paragraph grow(float grow) {
+        if (grow > 0f) {
+            widthAuto();
+            shrink(1f);
+        }
+        return super.grow(grow);
+    }
+
+    @Override
     public boolean hasIntrinsicMeasure() {
         return true;
     }
@@ -107,10 +116,13 @@ public final class Paragraph extends UiNode<Paragraph> {
             ? knownDimensions.width()
             : (constraint.definiteWidth() ? Math.max(80f, constraint.availableWidth()) : 680f);
         List<String> lines = wrapLines(text, maxW, measurer, fontRole, fontSize);
-        float lineH = measurer.lineHeight(fontRole, fontSize) + lineGap;
+        float textLineH = measurer.lineHeight(fontRole, fontSize);
+        float naturalH = lines.isEmpty()
+            ? 0f
+            : lines.size() * textLineH + Math.max(0, lines.size() - 1) * lineGap;
         float h = knownDimensions.hasHeight()
             ? knownDimensions.height()
-            : (text.isEmpty() ? 0f : Math.max(lineH, lines.size() * lineH));
+            : naturalH;
         return new Size2f((float) Math.ceil(maxW), (float) Math.ceil(h));
     }
 
@@ -126,8 +138,13 @@ public final class Paragraph extends UiNode<Paragraph> {
             fontRole,
             fontSize
         );
-        float lineH = ctx.textMeasurer().lineHeight(fontRole, fontSize) + lineGap;
-        float y = bounds().y();
+        if (lines.isEmpty()) {
+            return;
+        }
+        float textLineH = ctx.textMeasurer().lineHeight(fontRole, fontSize);
+        float step = textLineH + lineGap;
+        float contentH = lines.size() * textLineH + Math.max(0, lines.size() - 1) * lineGap;
+        float y = bounds().y() + (bounds().height() - contentH) * 0.5f;
         int color = colorResolver.apply(ctx.theme());
         for (String line : lines) {
             canvas.text(
@@ -141,7 +158,7 @@ public final class Paragraph extends UiNode<Paragraph> {
                 align,
                 false
             );
-            y += lineH;
+            y += step;
         }
     }
 

@@ -262,6 +262,12 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         return self();
     }
 
+    public SELF widthAuto() {
+        style.size = new TaffySize<>(TaffyDimension.AUTO, style.size.height);
+        markLayoutDirty();
+        return self();
+    }
+
     public SELF heightPercent(float fraction) {
         style.size = new TaffySize<>(style.size.width, TaffyDimension.percent(fraction));
         markLayoutDirty();
