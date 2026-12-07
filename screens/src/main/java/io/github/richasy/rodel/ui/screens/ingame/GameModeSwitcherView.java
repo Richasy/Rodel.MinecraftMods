@@ -19,6 +19,7 @@ import io.github.richasy.rodel.ui.core.widget.AnchorSlot;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.DynamicLabel;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 
 import java.util.EnumMap;
@@ -32,7 +33,7 @@ public final class GameModeSwitcherView {
     public static final String ANCHOR_PREFIX = "gamemode-icon-";
 
     private final Box root;
-    private final InGameOrnamentSlab dockSlab;
+    private final FrostedOrnamentSlab dockSlab;
     private final Map<GameModeSwitcherState.ModeId, AnchorSlot> iconAnchors =
         new EnumMap<>(GameModeSwitcherState.ModeId.class);
 
@@ -50,7 +51,7 @@ public final class GameModeSwitcherView {
             .padding(18f, 16f, 18f, 14f)
             .gap(12f);
 
-        this.dockSlab = new InGameOrnamentSlab()
+        this.dockSlab = FrostedOrnamentSlab.localBlur()
             .id("gamemode-switcher-slab")
             .absolute()
             .left(0f)
@@ -131,7 +132,7 @@ public final class GameModeSwitcherView {
     }
 
     public void markDirty() {
-        InGameOrnamentSlab.requestRepaint(root);
+        FrostedOrnamentSlab.requestRepaint(root);
     }
 
     static int accentForMode(UiTheme theme, GameModeSwitcherState.ModeId id) {

@@ -13,6 +13,7 @@ import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.screens.common.DialogChrome;
 import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 
@@ -65,7 +66,7 @@ public final class RealmsBackupsView {
             .minHeight(0f)
             .children(listContainer);
 
-        RealmsChrome.FrostedPane pane = new RealmsChrome.FrostedPane()
+        FrostedOrnamentSlab pane = RealmsChrome.frostedPane()
             .id("realms-backups-pane")
             .width(contentWidth)
             .grow(1f)

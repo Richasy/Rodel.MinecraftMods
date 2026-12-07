@@ -14,10 +14,10 @@ import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.screens.common.DialogChrome;
 import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
-import io.github.richasy.rodel.ui.screens.ingame.InGameOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.system.ConfirmDialogView;
 
 import java.util.ArrayList;
@@ -128,7 +128,7 @@ public final class RealmsPdpView {
             );
 
         ScrollArea scroll = Ui.scrollArea().grow(1f).widthPercent(1f).minHeight(0f).children(content);
-        InGameOrnamentSlab slab = RealmsChrome.crownSlab(ContainerOrnamentPayload.ROLE_HERO)
+        FrostedOrnamentSlab slab = RealmsChrome.crownSlab(ContainerOrnamentPayload.ROLE_HERO)
             .id("realms-pdp-slab")
             .width(contentWidth)
             .grow(1f)

@@ -6,12 +6,28 @@ import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.RecordingCanvas;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.RodelThemes;
+import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
+import io.github.richasy.rodel.ui.screens.multiplayer.MultiplayerHubState;
+import io.github.richasy.rodel.ui.screens.multiplayer.MultiplayerHubView;
+import io.github.richasy.rodel.ui.screens.multiplayer.MultiplayerStrings;
+import io.github.richasy.rodel.ui.screens.multiplayer.ServerEntryModel;
+import io.github.richasy.rodel.ui.screens.pause.AdvancementsState;
+import io.github.richasy.rodel.ui.screens.pause.AdvancementsView;
+import io.github.richasy.rodel.ui.screens.pause.DeathScreenState;
+import io.github.richasy.rodel.ui.screens.pause.DeathScreenView;
+import io.github.richasy.rodel.ui.screens.pause.StatsState;
+import io.github.richasy.rodel.ui.screens.pause.StatsView;
 import io.github.richasy.rodel.ui.screens.title.ProgressiveAtmosphereNode;
+import io.github.richasy.rodel.ui.screens.worlds.WorldEntryModel;
+import io.github.richasy.rodel.ui.screens.worlds.WorldHubState;
+import io.github.richasy.rodel.ui.screens.worlds.WorldHubStrings;
+import io.github.richasy.rodel.ui.screens.worlds.WorldHubView;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -271,5 +287,240 @@ final class CommonStageTest {
 
         assertEquals(2, backClicks.get());
         assertEquals(2, themeClicks.get());
+    }
+
+    @Test
+    void frostedOrnamentSlabUnifiesBothGlassModesAndSuppressesOrnamentsInHighContrast() {
+        for (FrostedOrnamentSlab.GlassMode mode : FrostedOrnamentSlab.GlassMode.values()) {
+            FrostedOrnamentSlab slab = new FrostedOrnamentSlab()
+                .glassMode(mode)
+                .motif(ContainerOrnamentPayload.MOTIF_NETWORK_SIGNAL, ContainerOrnamentPayload.ROLE_HERO)
+                .topCrownBar(true)
+                .size(320f, 180f);
+            UiRoot ui = new UiRoot(Ui.box().fillSize().children(slab));
+            RecordingCanvas canvas = new RecordingCanvas();
+
+            ui.setTheme(RodelThemes.DARK);
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertTrue(hasOrnamentMotif(canvas, ContainerOrnamentPayload.MOTIF_NETWORK_SIGNAL));
+            if (mode == FrostedOrnamentSlab.GlassMode.ACRYLIC) {
+                assertTrue(canvas.commands().stream().anyMatch(DrawCommand.Acrylic.class::isInstance));
+            } else {
+                assertTrue(canvas.commands().stream().anyMatch(DrawCommand.LocalBlur.class::isInstance));
+            }
+
+            ui.setTheme(RodelThemes.LIGHT);
+            canvas.clear();
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertTrue(hasOrnamentMotif(canvas, ContainerOrnamentPayload.MOTIF_NETWORK_SIGNAL));
+
+            ui.setTheme(RodelThemes.HIGH_CONTRAST);
+            canvas.clear();
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertFalse(hasAnyOrnament(canvas), "High-Contrast must emit zero decorative ornaments");
+            assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Acrylic.class::isInstance));
+            assertTrue(canvas.commands().stream().noneMatch(DrawCommand.LocalBlur.class::isInstance));
+        }
+    }
+
+    @Test
+    void pregameAndProgressionHeroSurfacesEmitExpectedMotifsAndRespectHighContrast() {
+        // 1. MultiplayerHub showcase pane -> MOTIF_NETWORK_SIGNAL
+        MultiplayerHubState mpState = new MultiplayerHubState(
+            List.of(new ServerEntryModel(
+                "srv-1",
+                "Alpine SMP",
+                "play.alpine.invalid",
+                "Architectural Survival",
+                "Online",
+                "26.3",
+                false,
+                ServerEntryModel.PingState.SUCCESSFUL,
+                24L,
+                18,
+                100,
+                List.of("Richasy", "Alex"),
+                ServerEntryModel.PACK_POLICY_PROMPT,
+                0,
+                null,
+                "alpine"
+            )),
+            "srv-1",
+            "26.3",
+            false,
+            ThemeMode.DARK,
+            () -> {},
+            () -> {},
+            () -> {},
+            id -> {},
+            addr -> {},
+            form -> {},
+            edit -> {},
+            id -> {},
+            (id, pol) -> {},
+            (id, delta) -> {},
+            MultiplayerStrings.englishDefaults()
+        );
+        assertViewMotifAndHcSuppression(
+            MultiplayerHubView.compose(mpState, 1280f, 720f),
+            ContainerOrnamentPayload.MOTIF_NETWORK_SIGNAL
+        );
+
+        // 2. WorldHub Continue Spotlight hero card -> MOTIF_STUDIO_DRAFTING (ROLE_SUPPORT)
+        WorldHubState worldState = new WorldHubState(
+            List.of(new WorldEntryModel(
+                "fjord-hc",
+                "Fjord Hardcore",
+                1_750_000_000_000L,
+                "Today",
+                "26.3",
+                "hardcore",
+                "Hardcore",
+                true,
+                false,
+                false,
+                false,
+                false,
+                true,
+                false,
+                false,
+                "Play",
+                true,
+                true,
+                true,
+                true,
+                null,
+                "fjord hardcore"
+            )),
+            "fjord-hc",
+            false,
+            ThemeMode.DARK,
+            "26.3",
+            () -> {},
+            () -> {},
+            () -> {},
+            id -> {},
+            (id, name) -> {},
+            id -> {},
+            id -> {},
+            id -> {},
+            id -> {},
+            id -> {},
+            WorldHubStrings.englishDefaults()
+        );
+        assertViewMotifAndHcSuppression(
+            WorldHubView.compose(worldState, 1280f, 720f),
+            ContainerOrnamentPayload.MOTIF_STUDIO_DRAFTING
+        );
+
+        // 3. AdvancementsView -> MOTIF_ADVANCEMENT_STAR
+        AdvancementsState advState = new AdvancementsState(
+            List.of(new AdvancementsState.TabEntry(
+                "story",
+                "Story",
+                "minecraft:grass_block",
+                1,
+                1,
+                List.of(new AdvancementsState.NodeEntry(
+                    "story/root",
+                    null,
+                    "Minecraft",
+                    "The heart of the game",
+                    "minecraft:grass_block",
+                    AdvancementsState.NodeType.CHALLENGE,
+                    0f,
+                    0f,
+                    true,
+                    true,
+                    1.0f,
+                    "1/1",
+                    false
+                ))
+            )),
+            "story",
+            AdvancementsState.Strings.englishDefaults(),
+            id -> {},
+            () -> {}
+        );
+        assertViewMotifAndHcSuppression(
+            AdvancementsView.compose(advState, 1280f, 720f),
+            ContainerOrnamentPayload.MOTIF_ADVANCEMENT_STAR
+        );
+
+        // 4. StatsView KPI cards -> MOTIF_ADVANCEMENT_STAR
+        StatsState statsState = new StatsState(
+            false,
+            List.of(new StatsState.KpiCard("play", IconId.CLOCK, "Play Time", "42h")),
+            List.of(new StatsState.GeneralStatEntry("stat.play", "Time Played", "42h", 42)),
+            List.of(),
+            List.of(),
+            StatsState.Strings.englishDefaults(),
+            () -> {}
+        );
+        assertViewMotifAndHcSuppression(
+            StatsView.compose(statsState, 1280f, 720f),
+            ContainerOrnamentPayload.MOTIF_ADVANCEMENT_STAR
+        );
+
+        // 5. DeathScreenView dossier panel -> MOTIF_DEATH_OBELISK
+        DeathScreenState deathState = new DeathScreenState(
+            false,
+            "GAME OVER",
+            "YOU DIED",
+            "Player fell from a high place",
+            null,
+            "Score",
+            "1280",
+            "Respawn",
+            "Title Screen",
+            false,
+            null,
+            "Confirm Exit",
+            "Return to Title?",
+            "Title Screen",
+            "Respawn",
+            0,
+            () -> {},
+            () -> {},
+            () -> {},
+            () -> {},
+            null
+        );
+        assertViewMotifAndHcSuppression(
+            DeathScreenView.compose(deathState, 1280f, 720f),
+            ContainerOrnamentPayload.MOTIF_DEATH_OBELISK
+        );
+    }
+
+    private static void assertViewMotifAndHcSuppression(Box view, int expectedMotifId) {
+        UiRoot ui = new UiRoot(view);
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.setTheme(RodelThemes.DARK);
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertTrue(
+            hasOrnamentMotif(canvas, expectedMotifId),
+            "Expected ornament motif " + expectedMotifId + " in Dark theme"
+        );
+
+        ui.setTheme(RodelThemes.HIGH_CONTRAST);
+        canvas.clear();
+        ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        assertFalse(hasAnyOrnament(canvas), "High-Contrast must suppress all ornament payloads");
+    }
+
+    private static boolean hasOrnamentMotif(RecordingCanvas canvas, int motifId) {
+        return canvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Custom c
+                && ContainerOrnamentPayload.EFFECT_ID.equals(c.effectId())
+                && c.payload() instanceof ContainerOrnamentPayload p
+                && p.motifId() == motifId
+        );
+    }
+
+    private static boolean hasAnyOrnament(RecordingCanvas canvas) {
+        return canvas.commands().stream().anyMatch(
+            cmd -> cmd instanceof DrawCommand.Custom c
+                && ContainerOrnamentPayload.EFFECT_ID.equals(c.effectId())
+        );
     }
 }

@@ -18,10 +18,10 @@ import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.screens.common.DialogChrome;
 import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
-import io.github.richasy.rodel.ui.screens.ingame.InGameOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.social.PlayerAvatarNode;
 
 import java.util.ArrayList;
@@ -97,7 +97,7 @@ public final class RealmsConfigureView {
             .minHeight(0f)
             .children(tabBody);
 
-        InGameOrnamentSlab panel = RealmsChrome.crownSlab(ContainerOrnamentPayload.ROLE_SUPPORT)
+        FrostedOrnamentSlab panel = RealmsChrome.crownSlab(ContainerOrnamentPayload.ROLE_SUPPORT)
             .id("realms-configure-panel")
             .width(contentWidth)
             .grow(1f)

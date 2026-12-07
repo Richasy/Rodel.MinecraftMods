@@ -180,6 +180,38 @@ vec4 computeAmbientAura(vec2 uv, vec2 c, float edgeDist, int motif, int role, fl
         p2 = vec2(0.62, 0.68);
         r2 = vec2(1.22, 1.14);
         w2 = 0.54;
+    } else if (motif == 20) {
+        // Realms Crown: sovereign warm top-right radiance + quiet lower-left balance wash.
+        p1 = vec2(0.56, -0.78);
+        r1 = vec2(1.26, 1.08);
+        w1 = 0.84;
+        p2 = vec2(-0.58, 0.72);
+        r2 = vec2(1.20, 1.10);
+        w2 = 0.42;
+    } else if (motif == 21) {
+        // Network Signal (Multiplayer Showcase): crisp telemetry wash from top-right + calm lower anchor.
+        p1 = vec2(0.62, -0.76);
+        r1 = vec2(1.28, 1.10);
+        w1 = 0.82;
+        p2 = vec2(-0.60, 0.70);
+        r2 = vec2(1.18, 1.12);
+        w2 = 0.40;
+    } else if (motif == 22) {
+        // Advancement Star: gentle right-anchored celestial wash sweeping across progression inspector.
+        p1 = vec2(0.68, -0.18);
+        r1 = vec2(1.18, 1.24);
+        w1 = 0.84;
+        p2 = vec2(-0.62, -0.65);
+        r2 = vec2(1.22, 1.10);
+        w2 = 0.44;
+    } else if (motif == 23) {
+        // Death Obelisk: somber top-center crimson bloom + quiet lower ember edge refraction.
+        p1 = vec2(0.0, -0.86);
+        r1 = vec2(1.28, 1.08);
+        w1 = 0.96;
+        p2 = vec2(0.0, 0.92);
+        r2 = vec2(1.32, 0.95);
+        w2 = 0.48;
     }
 
     float d1 = length((uv - p1) / r1);
@@ -528,7 +560,7 @@ float computeMotif(vec2 p, vec2 hs, vec2 c, float edgeDist, int motif, int role,
         float tickV = stroke(sdSegment(c, vec2(13.0, 19.5), vec2(13.0, 34.0)), 0.52, aa);
         float br = cornerLBracket(c, 5.5, 16.0, 0.58, aa);
         m = max(max(gridLine, outerBox), max(max(sq1 * 0.88, max(tickH, tickV) * 0.78), br * 0.86));
-    } else {
+    } else if (motif == 20) {
         // REALMS_CROWN (20 — Minecraft Realms Hub & Hero Cards): sovereign double border, faceted diamond-lattice perimeter, and 3-peak architectural crown watermark.
         float outerFrame = stroke(sdBox(p, hs - vec2(7.0)), 0.55, aa) * 0.68;
         float innerFrame = stroke(sdBox(p, hs - vec2(11.5)), 0.42, aa) * 0.42;
@@ -551,6 +583,54 @@ float computeMotif(vec2 p, vec2 hs, vec2 c, float edgeDist, int motif, int role,
         float cornerGem = max(stroke(sdDiamond(c - vec2(13.5, 13.5), 6.2), 0.56, aa),
                               fillSdf(sdDiamond(c - vec2(13.5, 13.5), 2.2), aa));
         m = max(max(max(outerFrame, innerFrame), lattice), max(crown, cornerGem * 0.88));
+    } else if (motif == 21) {
+        // NETWORK_SIGNAL (21 — Multiplayer Server Showcase): subtle double frame, meridian globe rings, and radiating signal arcs in top-right corner.
+        float outerFrame = stroke(sdBox(p, hs - vec2(7.0)), 0.52, aa) * 0.62;
+        float br = cornerLBracket(c, 5.5, 15.0, 0.56, aa);
+        vec2 netO = vec2(hs.x - 46.0, -hs.y + 38.0);
+        vec2 q = p - netO;
+        float r = length(q);
+        float globeOuter = stroke(r - 16.0, 0.54, aa);
+        float meridian = stroke(length(vec2(q.x * 2.1, q.y)) - 16.0, 0.46, aa) * step(r, 16.6);
+        float equator = stroke(q.y, 0.46, aa) * step(abs(q.x), 15.8);
+        float latHi = stroke(q.y + 7.5, 0.40, aa) * step(abs(q.x), 13.8) * 0.72;
+        float latLo = stroke(q.y - 7.5, 0.40, aa) * step(abs(q.x), 13.8) * 0.72;
+        // Radiating signal wave arcs fanning toward upper-left / lower-left.
+        float waveSector = step(q.x, 4.0) * step(-18.0, q.y);
+        float arc1 = stroke(r - 24.0, 0.48, aa) * waveSector * 0.72;
+        float arc2 = stroke(r - 32.0, 0.44, aa) * waveSector * 0.48;
+        float hubDot = fillSdf(r - 2.0, aa);
+        float emblem = max(max(globeOuter, max(meridian, max(equator, max(latHi, latLo)))), max(max(arc1, arc2), hubDot)) * 0.84;
+        m = max(max(outerFrame, br * 0.84), emblem);
+    } else if (motif == 22) {
+        // ADVANCEMENT_STAR (22 — Advancements & Progression Milestones): precision 8-point celestial star medallion + crisp laurel corner brackets.
+        float outerFrame = stroke(sdBox(p, hs - vec2(6.5)), 0.52, aa) * 0.60;
+        float br = cornerLBracket(c, 5.0, 14.0, 0.56, aa);
+        vec2 starO = vec2(hs.x - min(44.0, hs.x * 0.28), hs.y > 70.0 ? -hs.y + 36.0 : 0.0);
+        vec2 q = p - starO;
+        float r = length(q);
+        float ringOuter = stroke(r - 20.0, 0.50, aa) * 0.78;
+        float ringInner = stroke(r - 11.5, 0.44, aa) * 0.62;
+        float dMain = stroke(sdDiamond(q, 17.0), 0.54, aa);
+        vec2 qRot = vec2(q.x + q.y, q.x - q.y) * 0.70710678;
+        float dSub = stroke(sdDiamond(qRot, 13.5), 0.48, aa) * 0.76;
+        float core = fillSdf(sdDiamond(q, 3.0), aa);
+        float star = max(max(ringOuter, ringInner), max(max(dMain, dSub), core)) * 0.86;
+        float cornerPip = fillSdf(sdDiamond(c - vec2(11.0, 11.0), 2.1), aa) * 0.84;
+        m = max(max(outerFrame, max(br * 0.84, cornerPip)), star);
+    } else {
+        // DEATH_OBELISK (23 — Living-World Death Dossier): chamfered memorial frame, twin vertical obelisk lines, and subtle fractured-diamond crest.
+        float outerFrame = stroke(sdBox(p, hs - vec2(7.0)), 0.54, aa) * 0.66;
+        float innerFrame = stroke(sdBox(p, hs - vec2(11.5)), 0.42, aa) * 0.40;
+        float chamfer = stroke(c.x + c.y - 24.0, 0.56, aa) * step(c.x, 19.0) * step(c.y, 19.0) * 0.86;
+        vec2 crestO = vec2(hs.x - 42.0, -hs.y + 34.0);
+        vec2 q = p - crestO;
+        float outerD = stroke(sdDiamond(q, 14.0), 0.56, aa);
+        float innerD = stroke(sdDiamond(q, 7.5), 0.46, aa) * 0.72;
+        float fissure = stroke(sdSegment(q, vec2(-9.0, -9.0), vec2(9.0, 9.0)), 0.50, aa) * 0.76;
+        float obeliskBar = stroke(sdSegment(q, vec2(0.0, -18.0), vec2(0.0, 18.0)), 0.44, aa) * 0.58;
+        float crest = max(max(outerD, innerD), max(fissure, obeliskBar)) * 0.84;
+        m = max(max(outerFrame, innerFrame), max(chamfer, crest));
     }
 
     // Subtle soft fade right against outer 1.5px edge so engraving sits cleanly inside glass bevel.

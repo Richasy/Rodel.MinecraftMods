@@ -22,11 +22,12 @@ import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
-import io.github.richasy.rodel.ui.screens.common.FrostedActionBar;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.ItemIconNode;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 import io.github.richasy.rodel.ui.screens.common.WrappedParagraphNode;
+import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -218,7 +219,19 @@ public final class AdvancementsView {
             .gap(4f)
             .children(titleRow, inspectorDesc, progressRow);
 
-        FrostedActionBar inspectorBar = new FrostedActionBar()
+        FrostedOrnamentSlab inspectorBar = FrostedOrnamentSlab.acrylic()
+            .row()
+            .shrink(0f)
+            .padding(16f, 12f)
+            .gap(12f)
+            .alignItems(FlexAlign.CENTER)
+            .surfaceOpacity(0.88f, 0.78f)
+            .borderAlpha(0.74f)
+            .motif(ContainerOrnamentPayload.MOTIF_ADVANCEMENT_STAR, ContainerOrnamentPayload.ROLE_HERO)
+            .accent(UiTheme::primary, UiTheme::muted)
+            .intensities(0.34f, 0.38f)
+            .topCrownBar(true)
+            .topCrownThickness(2.0f)
             .id("advancements-inspector")
             .widthPercent(1f)
             .children(iconFrame, infoColumn);
@@ -236,6 +249,9 @@ public final class AdvancementsView {
                 inspectorTitle.text(strings.title());
                 inspectorDesc.text("");
                 progressRow.visible(false);
+                inspectorBar
+                    .accent(UiTheme::primary, UiTheme::muted)
+                    .intensities(0.28f, 0.34f);
                 return;
             }
             inspectorIcon.itemId(node.iconItemId());
@@ -252,6 +268,23 @@ public final class AdvancementsView {
                 statusBadge.text(strings.badgeProgress()).tone(Badge.Tone.ACCENT);
             } else {
                 statusBadge.text(strings.badgeLocked()).tone(Badge.Tone.NEUTRAL);
+            }
+            if (node.type() == AdvancementsState.NodeType.CHALLENGE) {
+                inspectorBar
+                    .accent(t -> t.semantics().warning(), UiTheme::primary)
+                    .intensities(0.46f, 0.50f);
+            } else if (node.type() == AdvancementsState.NodeType.GOAL) {
+                inspectorBar
+                    .accent(t -> t.semantics().info(), UiTheme::primary)
+                    .intensities(0.44f, 0.48f);
+            } else if (node.done()) {
+                inspectorBar
+                    .accent(t -> t.semantics().success(), UiTheme::primary)
+                    .intensities(0.42f, 0.46f);
+            } else {
+                inspectorBar
+                    .accent(UiTheme::primary, UiTheme::muted)
+                    .intensities(0.28f, 0.34f);
             }
             double pct = node.done() ? 1.0 : node.progressPercent();
             progressBar.progress(pct);

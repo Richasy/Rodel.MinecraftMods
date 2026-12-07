@@ -1,23 +1,18 @@
 package io.github.richasy.rodel.ui.screens.worlds;
 
-import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.Justify;
-import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.motion.MotionController;
-import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
-import io.github.richasy.rodel.ui.core.scene.Rect;
-import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
-import io.github.richasy.rodel.ui.core.theme.SemanticPalette;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.Label;
 import io.github.richasy.rodel.ui.core.widget.ProgressBar;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 
@@ -177,7 +172,10 @@ public final class OptimizeWorldView {
         state.setViewSyncCallback(syncAll);
         syncAll.run();
 
-        FrostedCard panel = new FrostedCard()
+        FrostedOrnamentSlab panel = FrostedOrnamentSlab.acrylic()
+            .surfaceOpacity(0.90f, 0.84f)
+            .borderAlpha(0.82f)
+            .popoverHighContrast(true)
             .id("optimize-world-panel")
             .widthPercent(1f)
             .minWidth(Math.min(340f, maxPanelW))
@@ -225,37 +223,4 @@ public final class OptimizeWorldView {
             .background(t -> t.semantics().divider());
     }
 
-    private static final class FrostedCard extends UiNode<FrostedCard> {
-        private FrostedCard() {
-            column();
-        }
-
-        @Override
-        protected void render(SceneCanvas canvas, UiContext ctx) {
-            UiTheme theme = ctx.theme();
-            SemanticPalette sem = theme.semantics();
-            Rect r = bounds();
-            if (r.isEmpty()) {
-                return;
-            }
-            float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
-            if (theme.isHighContrast()) {
-                canvas.surface(r, 0f, sem.popoverSurface(), sem.popoverSurface(), 1.5f, sem.popoverBorder(), BevelStyle.FLAT, 0, 0, 0);
-                return;
-            }
-            canvas.shadow(r, radius, 20f, 0f, 0f, 8f, ColorUtil.withAlpha(theme.shadow(), 0.56f), false, false);
-            if (theme.acrylicBlurRadius() > 0f) {
-                int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.90f : 0.84f);
-                canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
-                canvas.surface(r, radius, 0, 0, 1f, ColorUtil.withAlpha(theme.edge(), 0.82f), BevelStyle.FLAT, 0, 0, 0);
-            } else {
-                int bg = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.94f : 0.90f);
-                canvas.surface(r, radius, bg, bg, 1f, ColorUtil.withAlpha(theme.edge(), 0.82f), BevelStyle.FLAT, 0, 0, 0);
-            }
-            if (r.width() > 2f && r.height() > 2f) {
-                int topSpecular = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.78f : 0.38f);
-                canvas.surface(new Rect(r.x() + 1f, r.y() + 1f, r.width() - 2f, 1f), 0f, topSpecular, topSpecular, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
-            }
-        }
-    }
 }

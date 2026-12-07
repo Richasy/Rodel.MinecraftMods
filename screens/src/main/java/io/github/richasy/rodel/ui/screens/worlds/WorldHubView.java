@@ -41,8 +41,10 @@ import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
+import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -1177,21 +1179,49 @@ public final class WorldHubView {
                     );
                 }
 
-                if (r.width() > 2f && r.height() > 2f) {
-                    int topGlint = ColorUtil.withAlpha(theme.bevelHighlight(), light ? 0.54f : 0.14f);
-                    canvas.surface(
-                        new Rect(r.x(), r.y(), r.width(), 1f),
-                        0f,
-                        topGlint,
-                        topGlint,
-                        0f,
-                        0,
-                        BevelStyle.FLAT,
-                        0,
-                        0,
-                        0
-                    );
+                boolean isHardcore = model.hardcore() || "hardcore".equalsIgnoreCase(model.gameModeId());
+                boolean isCreative = "creative".equalsIgnoreCase(model.gameModeId());
+                int auraPrimary;
+                int auraSecondary;
+                float auraStrength;
+                if (isHardcore) {
+                    auraPrimary = sem.critical();
+                    auraSecondary = sem.warning();
+                    auraStrength = 0.44f;
+                } else if (model.experimental()) {
+                    auraPrimary = sem.warning();
+                    auraSecondary = theme.primary();
+                    auraStrength = 0.38f;
+                } else if (isCreative) {
+                    auraPrimary = sem.info();
+                    auraSecondary = theme.primary();
+                    auraStrength = 0.36f;
+                } else {
+                    auraPrimary = sem.success();
+                    auraSecondary = theme.primary();
+                    auraStrength = 0.34f;
                 }
+                FrostedOrnamentSlab.paintOrnamentOverlay(
+                    canvas,
+                    theme,
+                    r,
+                    ContainerOrnamentPayload.MOTIF_STUDIO_DRAFTING,
+                    ContainerOrnamentPayload.ROLE_SUPPORT,
+                    auraPrimary,
+                    auraSecondary,
+                    auraStrength,
+                    0.34f
+                );
+                FrostedOrnamentSlab.paintAccentStripes(
+                    canvas,
+                    theme,
+                    r,
+                    auraPrimary,
+                    auraSecondary,
+                    true,
+                    2.0f,
+                    false
+                );
 
                 if (isWithinRevealRange(ctx, 74f)) {
                     int lightBase = light ? theme.primary() : sem.selectionIndicator();

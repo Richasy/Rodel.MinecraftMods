@@ -1,16 +1,10 @@
 package io.github.richasy.rodel.ui.screens.pause;
 
-import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.FlexAlign;
-import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.motion.MotionController;
-import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
-import io.github.richasy.rodel.ui.core.scene.Rect;
-import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
-import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.Box;
@@ -24,9 +18,11 @@ import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.ItemIconNode;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
+import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 
 import java.util.List;
 
@@ -219,7 +215,7 @@ public final class StatsView {
         );
     }
 
-    private static FrostedCard buildLoadingCard(String message) {
+    private static FrostedOrnamentSlab buildLoadingCard(String message) {
         Label lbl = Ui.label(message)
             .fontRole(FontRole.UI_SEMIBOLD)
             .fontSize(13.5f)
@@ -227,7 +223,10 @@ public final class StatsView {
         ProgressBar bar = Ui.indeterminateProgressBar()
             .widthPercent(1f)
             .barHeight(6f);
-        return new FrostedCard()
+        return FrostedOrnamentSlab.acrylic()
+            .elevatedShadow(false)
+            .surfaceOpacity(0.86f, 0.72f)
+            .borderAlpha(0.70f)
             .id("stats-loading-card")
             .column()
             .widthPercent(1f)
@@ -287,7 +286,7 @@ public final class StatsView {
         body.add(group);
     }
 
-    private static FrostedCard buildKpiCard(StatsState.KpiCard kpi) {
+    private static FrostedOrnamentSlab buildKpiCard(StatsState.KpiCard kpi) {
         Label lbl = Ui.label(kpi.label())
             .fontRole(FontRole.UI_SEMIBOLD)
             .fontSize(11.5f)
@@ -303,7 +302,15 @@ public final class StatsView {
             .fontRole(FontRole.UI_BOLD)
             .fontSize(22f)
             .widthPercent(1f);
-        return new FrostedCard()
+        return FrostedOrnamentSlab.acrylic()
+            .elevatedShadow(false)
+            .surfaceOpacity(0.86f, 0.72f)
+            .borderAlpha(0.70f)
+            .motif(ContainerOrnamentPayload.MOTIF_ADVANCEMENT_STAR, ContainerOrnamentPayload.ROLE_SUPPORT)
+            .accent(UiTheme::primary, t -> t.semantics().info())
+            .intensities(0.32f, 0.34f)
+            .topCrownBar(true)
+            .topCrownThickness(1.5f)
             .id("stats-kpi-" + kpi.id())
             .column()
             .grow(1f)
@@ -440,31 +447,4 @@ public final class StatsView {
         return sb.toString();
     }
 
-    private static final class FrostedCard extends UiNode<FrostedCard> {
-        @Override
-        protected void render(SceneCanvas canvas, UiContext ctx) {
-            UiTheme theme = ctx.theme();
-            Rect r = bounds();
-            if (r.isEmpty()) {
-                return;
-            }
-            float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
-            if (theme.isHighContrast()) {
-                canvas.surface(r, 0f, theme.surface(), theme.surface(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
-                return;
-            }
-            if (theme.acrylicBlurRadius() > 0f) {
-                int tint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.86f : 0.72f);
-                canvas.acrylic(r, radius, tint, theme.acrylicBlurRadius());
-                canvas.surface(r, radius, 0, 0, 1f, ColorUtil.withAlpha(theme.edge(), 0.70f), BevelStyle.FLAT, 0, 0, 0);
-            } else {
-                int bg = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.92f : 0.86f);
-                canvas.surface(r, radius, bg, bg, 1f, ColorUtil.withAlpha(theme.edge(), 0.70f), BevelStyle.FLAT, 0, 0, 0);
-            }
-            if (r.width() > 2f && r.height() > 2f) {
-                int topSpec = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.65f : 0.28f);
-                canvas.surface(new Rect(r.x() + 1f, r.y() + 1f, r.width() - 2f, 1f), 0f, topSpec, topSpec, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
-            }
-        }
-    }
 }

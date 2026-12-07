@@ -32,8 +32,10 @@ import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
+import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -155,7 +157,8 @@ public final class MultiplayerHubView {
             .minHeight(0f)
             .children(listWrapper);
 
-        AcrylicPane leftPane = new AcrylicPane()
+        FrostedOrnamentSlab leftPane = FrostedOrnamentSlab.acrylic()
+            .surfaceOpacity(0.78f, 0.72f)
             .id("mp-list-pane")
             .grow(compact ? 48f : 46f)
             .minWidth(0f)
@@ -392,7 +395,13 @@ public final class MultiplayerHubView {
             .minHeight(0f)
             .children(inspectorScrollInner);
 
-        AcrylicPane rightPane = new AcrylicPane()
+        FrostedOrnamentSlab rightPane = FrostedOrnamentSlab.acrylic()
+            .surfaceOpacity(0.78f, 0.72f)
+            .motif(ContainerOrnamentPayload.MOTIF_NETWORK_SIGNAL, ContainerOrnamentPayload.ROLE_SUPPORT)
+            .accent(UiTheme::primary, UiTheme::muted)
+            .intensities(0.26f, 0.30f)
+            .topCrownBar(false)
+            .topCrownThickness(2.0f)
             .id("mp-inspector-pane")
             .grow(compact ? 52f : 54f)
             .minWidth(compact ? 290f : 350f)
@@ -562,9 +571,15 @@ public final class MultiplayerHubView {
                 if (selectedModel == null) {
                     inspectorEmpty.visible(true);
                     inspectorContent.visible(false);
+                    rightPane
+                        .motif(ContainerOrnamentPayload.MOTIF_NETWORK_SIGNAL, ContainerOrnamentPayload.ROLE_SUPPORT)
+                        .accent(UiTheme::primary, UiTheme::muted)
+                        .intensities(0.24f, 0.28f)
+                        .topCrownBar(false);
                 } else {
                     inspectorEmpty.visible(false);
                     inspectorContent.visible(true);
+                    applyServerShowcaseAccent(rightPane, selectedModel);
 
                     inspectorIcon.texture(selectedModel.iconHandle())
                         .fallbackIcon(selectedModel.lan() ? IconId.WIFI : IconId.SERVER);
@@ -943,53 +958,34 @@ public final class MultiplayerHubView {
         return sb.toString();
     }
 
-    /**
-     * Single-surface floating Vulkan Acrylic glass pane with grounded outer drop shadow,
-     * crisp 1px structural edge, and subtle 1px top specular highlight.
-     */
-    private static final class AcrylicPane extends UiNode<AcrylicPane> {
-        private AcrylicPane() {
-            column();
-        }
-
-        @Override
-        protected void render(SceneCanvas canvas, UiContext ctx) {
-            UiTheme theme = ctx.theme();
-            Rect r = bounds();
-            if (r.isEmpty()) {
-                return;
-            }
-            if (theme.isHighContrast()) {
-                canvas.surface(r, 0f, theme.surface(), theme.surface(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
-                return;
-            }
-            float radius = theme.cornerRadius();
-            if (theme.acrylicBlurRadius() > 0f) {
-                canvas.shadow(r, radius, 14f, 0f, 0f, 5f, ColorUtil.withAlpha(theme.shadow(), 0.45f), false, false);
-                int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.78f : 0.72f);
-                canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
-                int border = ColorUtil.withAlpha(theme.edge(), 0.75f);
-                canvas.surface(r, radius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
-            } else {
-                int bg = ColorUtil.withAlpha(theme.surface(), 0.88f);
-                int border = ColorUtil.withAlpha(theme.edge(), 0.72f);
-                canvas.surface(r, radius, bg, bg, 1f, border, BevelStyle.FLAT, 0, 0, 0);
-            }
-            if (r.width() > 2f && r.height() > 2f) {
-                int topSpecular = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.70f : 0.32f);
-                canvas.surface(
-                    new Rect(r.x() + 1f, r.y() + 1f, r.width() - 2f, 1f),
-                    0f,
-                    topSpecular,
-                    topSpecular,
-                    0f,
-                    0,
-                    BevelStyle.FLAT,
-                    0,
-                    0,
-                    0
-                );
-            }
+    private static void applyServerShowcaseAccent(FrostedOrnamentSlab pane, ServerEntryModel model) {
+        Badge.Tone tone = resolveLatencyTone(model);
+        switch (tone) {
+            case SUCCESS -> pane
+                .motif(ContainerOrnamentPayload.MOTIF_NETWORK_SIGNAL, ContainerOrnamentPayload.ROLE_HERO)
+                .accent(t -> t.semantics().success(), UiTheme::primary)
+                .intensities(0.44f, 0.46f)
+                .topCrownBar(true);
+            case INFO -> pane
+                .motif(ContainerOrnamentPayload.MOTIF_NETWORK_SIGNAL, ContainerOrnamentPayload.ROLE_HERO)
+                .accent(t -> t.semantics().info(), UiTheme::primary)
+                .intensities(0.44f, 0.46f)
+                .topCrownBar(true);
+            case WARNING -> pane
+                .motif(ContainerOrnamentPayload.MOTIF_NETWORK_SIGNAL, ContainerOrnamentPayload.ROLE_HERO)
+                .accent(t -> t.semantics().warning(), UiTheme::primary)
+                .intensities(0.44f, 0.46f)
+                .topCrownBar(true);
+            case CRITICAL -> pane
+                .motif(ContainerOrnamentPayload.MOTIF_NETWORK_SIGNAL, ContainerOrnamentPayload.ROLE_HERO)
+                .accent(t -> t.semantics().critical(), t -> t.semantics().warning())
+                .intensities(0.42f, 0.42f)
+                .topCrownBar(true);
+            default -> pane
+                .motif(ContainerOrnamentPayload.MOTIF_NETWORK_SIGNAL, ContainerOrnamentPayload.ROLE_HERO)
+                .accent(UiTheme::primary, UiTheme::muted)
+                .intensities(0.36f, 0.40f)
+                .topCrownBar(true);
         }
     }
 

@@ -20,10 +20,10 @@ import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.screens.common.DialogChrome;
 import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
-import io.github.richasy.rodel.ui.screens.ingame.InGameOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.social.PlayerAvatarNode;
 import io.github.richasy.rodel.ui.screens.system.ConfirmDialogView;
 
@@ -153,7 +153,7 @@ public final class RealmsHubView {
             .minHeight(0f)
             .children(listContainer);
 
-        RealmsChrome.FrostedPane leftPane = new RealmsChrome.FrostedPane()
+        FrostedOrnamentSlab leftPane = RealmsChrome.frostedPane()
             .id("realms-hub-left-pane")
             .grow(compact ? 48f : 44f)
             .minWidth(280f)
@@ -175,7 +175,7 @@ public final class RealmsHubView {
             .minHeight(0f)
             .children(inspectorBody);
 
-        InGameOrnamentSlab rightPane = RealmsChrome.crownSlab(ContainerOrnamentPayload.ROLE_HERO)
+        FrostedOrnamentSlab rightPane = RealmsChrome.crownSlab(ContainerOrnamentPayload.ROLE_HERO)
             .id("realms-hub-inspector-pane")
             .grow(compact ? 52f : 56f)
             .minWidth(300f)

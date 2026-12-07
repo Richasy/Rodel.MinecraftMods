@@ -13,6 +13,7 @@ import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.screens.common.DialogChrome;
 import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 import io.github.richasy.rodel.ui.screens.social.PlayerAvatarNode;
@@ -65,7 +66,7 @@ public final class RealmsPendingInvitesView {
             .minHeight(0f)
             .children(listContainer);
 
-        RealmsChrome.FrostedPane card = new RealmsChrome.FrostedPane()
+        FrostedOrnamentSlab card = RealmsChrome.frostedPane()
             .id("realms-invites-pane")
             .width(contentWidth)
             .grow(1f)

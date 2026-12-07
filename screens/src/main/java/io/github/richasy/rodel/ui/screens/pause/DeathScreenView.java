@@ -16,7 +16,6 @@ import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
-import io.github.richasy.rodel.ui.core.theme.SemanticPalette;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
@@ -24,8 +23,11 @@ import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.EditorialButton;
 import io.github.richasy.rodel.ui.core.widget.EditorialButton.Variant;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.DialogChrome;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
+import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -194,12 +196,21 @@ public final class DeathScreenView {
             titleBtn.enabled(state.areActionsEnabled());
         });
 
-        DeathPanelCard panel = new DeathPanelCard()
+        FrostedOrnamentSlab panel = FrostedOrnamentSlab.acrylic()
+            .surfaceOpacity(0.90f, 0.84f)
+            .borderAlpha(0.84f)
+            .popoverHighContrast(true)
+            .criticalHighContrastBorder(true)
+            .motif(ContainerOrnamentPayload.MOTIF_DEATH_OBELISK, ContainerOrnamentPayload.ROLE_HERO)
+            .accent(t -> t.semantics().critical(), t -> t.semantics().warning())
+            .intensities(0.60f, 0.46f)
+            .topCrownBar(true)
+            .topCrownThickness(2.0f)
             .id("death-panel")
             .width(maxPanelW)
             .children(
                 heroBody,
-                hairline(),
+                DialogChrome.hairline(),
                 actions
             );
 
@@ -287,11 +298,13 @@ public final class DeathScreenView {
             .alignItems(FlexAlign.CENTER)
             .children(confirmExitBtn, respawnBtn);
 
-        ConfirmModalCard modal = new ConfirmModalCard()
+        FrostedOrnamentSlab modal = FrostedOrnamentSlab.acrylic()
+            .surfaceOpacity(0.88f, 0.82f)
+            .popoverHighContrast(true)
             .id("death-confirm-card")
             .minWidth(360f)
             .maxWidth(480f)
-            .children(header, hairline(), body, hairline(), footer);
+            .children(header, DialogChrome.hairline(), body, DialogChrome.hairline(), footer);
 
         uiRoot.overlays().showModal(
             QUIT_CONFIRM_OVERLAY_ID,
@@ -305,14 +318,6 @@ public final class DeathScreenView {
         boolean snap = instant || motion.isReducedMotion();
         ScreenMotion.playBackdropCurtain(root.findById("death-backdrop"), snap);
         ScreenMotion.playWorkbenchEntrance(motion, null, null, root.findById("death-panel"), snap);
-    }
-
-    private static Box hairline() {
-        return Ui.box()
-            .widthPercent(1f)
-            .height(1f)
-            .shrink(0f)
-            .background(t -> t.semantics().divider());
     }
 
     private static final class DeathAtmosphereVeil extends UiNode<DeathAtmosphereVeil> {
@@ -336,80 +341,6 @@ public final class DeathScreenView {
             int crimsonTop = ColorUtil.withAlpha(crimson, theme.isLight() ? 0.08f : 0.22f);
             int crimsonBot = ColorUtil.withAlpha(crimson, theme.isLight() ? 0.12f : 0.14f);
             canvas.shadeGradient(r, crimsonTop, crimsonBot, false);
-        }
-    }
-
-    private static final class DeathPanelCard extends UiNode<DeathPanelCard> {
-        private DeathPanelCard() {
-            column();
-        }
-
-        @Override
-        protected void render(SceneCanvas canvas, UiContext ctx) {
-            UiTheme theme = ctx.theme();
-            SemanticPalette sem = theme.semantics();
-            Rect r = bounds();
-            if (r.isEmpty()) {
-                return;
-            }
-            float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
-            if (theme.isHighContrast()) {
-                canvas.surface(r, 0f, sem.popoverSurface(), sem.popoverSurface(), 1.5f, sem.critical(), BevelStyle.FLAT, 0, 0, 0);
-                return;
-            }
-            canvas.shadow(r, radius, 24f, 0f, 0f, 10f, ColorUtil.withAlpha(theme.shadow(), 0.62f), false, false);
-            if (theme.acrylicBlurRadius() > 0f) {
-                int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.90f : 0.84f);
-                canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
-                canvas.surface(r, radius, 0, 0, 1f, ColorUtil.withAlpha(theme.edge(), 0.84f), BevelStyle.FLAT, 0, 0, 0);
-            } else {
-                int bg = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.94f : 0.90f);
-                canvas.surface(r, radius, bg, bg, 1f, ColorUtil.withAlpha(theme.edge(), 0.84f), BevelStyle.FLAT, 0, 0, 0);
-            }
-            if (r.width() > 2f && r.height() > 3f) {
-                int accentBar = sem.critical();
-                canvas.surface(
-                    new Rect(r.x() + 1f, r.y() + 1f, r.width() - 2f, 2f),
-                    0f,
-                    accentBar,
-                    accentBar,
-                    0f,
-                    0,
-                    BevelStyle.FLAT,
-                    0,
-                    0,
-                    0
-                );
-            }
-        }
-    }
-
-    private static final class ConfirmModalCard extends UiNode<ConfirmModalCard> {
-        private ConfirmModalCard() {
-            column();
-        }
-
-        @Override
-        protected void render(SceneCanvas canvas, UiContext ctx) {
-            UiTheme theme = ctx.theme();
-            SemanticPalette sem = theme.semantics();
-            Rect r = bounds();
-            if (r.isEmpty()) {
-                return;
-            }
-            float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
-            if (theme.isHighContrast()) {
-                canvas.surface(r, 0f, sem.popoverSurface(), sem.popoverSurface(), 1.5f, sem.popoverBorder(), BevelStyle.FLAT, 0, 0, 0);
-                return;
-            }
-            canvas.shadow(r, radius, 18f, 0f, 0f, 8f, theme.shadow(), false, false);
-            if (theme.acrylicBlurRadius() > 0f) {
-                int glassTint = ColorUtil.withAlpha(sem.popoverSurface(), theme.isLight() ? 0.88f : 0.82f);
-                canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
-                canvas.surface(r, radius, 0, 0, 1f, sem.popoverBorder(), BevelStyle.FLAT, 0, 0, 0);
-            } else {
-                canvas.surface(r, radius, sem.popoverSurface(), sem.popoverSurface(), 1f, sem.popoverBorder(), BevelStyle.FLAT, 0, 0, 0);
-            }
         }
     }
 

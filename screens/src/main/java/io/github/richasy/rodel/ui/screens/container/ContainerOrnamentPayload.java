@@ -45,4 +45,7 @@ public record ContainerOrnamentPayload(
     public static final int MOTIF_COMMAND_CONSOLE = 18;
     public static final int MOTIF_STRUCTURAL_WIREFRAME = 19;
     public static final int MOTIF_REALMS_CROWN = 20;
+    public static final int MOTIF_NETWORK_SIGNAL = 21;
+    public static final int MOTIF_ADVANCEMENT_STAR = 22;
+    public static final int MOTIF_DEATH_OBELISK = 23;
 }

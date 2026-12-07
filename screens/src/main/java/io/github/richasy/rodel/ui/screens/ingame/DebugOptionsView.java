@@ -20,6 +20,7 @@ import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 
 import java.util.ArrayList;
@@ -64,7 +65,7 @@ public final class DebugOptionsView {
             .padding(22f, 20f, 22f, 18f)
             .gap(14f);
 
-        InGameOrnamentSlab slab = new InGameOrnamentSlab()
+        FrostedOrnamentSlab slab = FrostedOrnamentSlab.localBlur()
             .absolute()
             .left(0f)
             .top(0f)

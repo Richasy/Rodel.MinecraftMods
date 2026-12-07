@@ -11,6 +11,7 @@ import io.github.richasy.rodel.ui.core.widget.InfoBar;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 
 import java.util.ArrayList;
@@ -22,7 +23,7 @@ import java.util.List;
 public final class TestBlockView {
     private final TestBlockState state;
     private final Box root;
-    private final InGameOrnamentSlab slab;
+    private final FrostedOrnamentSlab slab;
     private final Box messageSection;
     private final TextInput messageInput;
     private final Box descriptionHost;
@@ -50,7 +51,7 @@ public final class TestBlockView {
             .padding(24f, 22f, 24f, 22f)
             .gap(16f);
 
-        this.slab = new InGameOrnamentSlab()
+        this.slab = FrostedOrnamentSlab.localBlur()
             .absolute()
             .left(0f)
             .top(0f)
@@ -145,7 +146,7 @@ public final class TestBlockView {
                 .widthPercent(1f)
                 .closable(false)
         );
-        InGameOrnamentSlab.requestRepaint(slab);
+        FrostedOrnamentSlab.requestRepaint(slab);
     }
 
     static int accentForMode(UiTheme theme, TestBlockState.Mode mode) {

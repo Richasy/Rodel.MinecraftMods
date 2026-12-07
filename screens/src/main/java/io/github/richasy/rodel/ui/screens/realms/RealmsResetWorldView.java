@@ -10,6 +10,7 @@ import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 import io.github.richasy.rodel.ui.screens.system.ConfirmDialogView;
@@ -79,7 +80,7 @@ public final class RealmsResetWorldView {
         content.add(RealmsChrome.cardGrid("realms-reset-grid", ultraNarrow ? 1 : 2, 12f, cards));
 
         ScrollArea scroll = Ui.scrollArea().grow(1f).widthPercent(1f).minHeight(0f).children(content);
-        RealmsChrome.FrostedPane pane = new RealmsChrome.FrostedPane()
+        FrostedOrnamentSlab pane = RealmsChrome.frostedPane()
             .id("realms-reset-pane")
             .width(contentWidth)
             .grow(1f)

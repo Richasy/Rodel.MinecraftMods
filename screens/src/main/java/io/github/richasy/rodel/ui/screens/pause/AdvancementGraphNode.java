@@ -11,7 +11,9 @@ import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.ItemIconNode;
+import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -157,19 +159,20 @@ public final class AdvancementGraphNode extends UiNode<AdvancementGraphNode> {
             return;
         }
         UiTheme theme = ctx.theme();
-        float radius = theme.isHighContrast() ? 0f : theme.cornerRadius();
 
         // Frosted architectural canvas frame
-        if (theme.isHighContrast()) {
-            canvas.surface(r, 0f, theme.surface(), theme.surface(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
-        } else if (theme.acrylicBlurRadius() > 0f) {
-            int tint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.84f : 0.68f);
-            canvas.acrylic(r, radius, tint, theme.acrylicBlurRadius());
-            canvas.surface(r, radius, 0, 0, 1f, ColorUtil.withAlpha(theme.edge(), 0.72f), BevelStyle.FLAT, 0, 0, 0);
-        } else {
-            int bg = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.92f : 0.86f);
-            canvas.surface(r, radius, bg, bg, 1f, ColorUtil.withAlpha(theme.edge(), 0.72f), BevelStyle.FLAT, 0, 0, 0);
-        }
+        FrostedOrnamentSlab.paintAcrylicGlass(canvas, theme, r, false, 0.84f, 0.68f, 0.72f, false);
+        FrostedOrnamentSlab.paintOrnamentOverlay(
+            canvas,
+            theme,
+            r,
+            ContainerOrnamentPayload.MOTIF_ADVANCEMENT_STAR,
+            ContainerOrnamentPayload.ROLE_SUPPORT,
+            theme.primary(),
+            theme.semantics().info(),
+            0.22f,
+            0.26f
+        );
 
         AdvancementsState.TabEntry tab = state.activeTab();
         if (tab == null) {

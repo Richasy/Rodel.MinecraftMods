@@ -17,6 +17,7 @@ import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 
 /**
@@ -55,7 +56,7 @@ public final class SignEditView {
             .padding(24f, 20f, 24f, 20f)
             .gap(16f);
 
-        InGameOrnamentSlab slab = new InGameOrnamentSlab()
+        FrostedOrnamentSlab slab = FrostedOrnamentSlab.localBlur()
             .absolute()
             .left(0f)
             .top(0f)
@@ -110,7 +111,7 @@ public final class SignEditView {
                     if (!syncing) {
                         state.setActiveLine(lineIdx);
                         state.setLine(lineIdx, val);
-                        InGameOrnamentSlab.requestRepaint(root);
+                        FrostedOrnamentSlab.requestRepaint(root);
                     }
                 });
             lineInputs[i] = input;
@@ -163,12 +164,12 @@ public final class SignEditView {
         } finally {
             syncing = false;
         }
-        InGameOrnamentSlab.requestRepaint(previewNode);
+        FrostedOrnamentSlab.requestRepaint(previewNode);
     }
 
     public void notifyActiveLineChanged(int index) {
         state.setActiveLine(index);
-        InGameOrnamentSlab.requestRepaint(previewNode);
+        FrostedOrnamentSlab.requestRepaint(previewNode);
     }
 
     private static final class LineFillMeterNode extends UiNode<LineFillMeterNode> {

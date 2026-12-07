@@ -672,6 +672,10 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             RodelRealmsAndRoutesE2eSuite.runRealmsAndRoutesE2e(context, scaleX, scaleY, expectedBackend);
             return;
         }
+        if ("pregame_ornaments".equals(focus)) {
+            verifyPregameOrnamentsE2e(context, scaleX, scaleY, expectedBackend);
+            return;
+        }
         if ("hud_batch1".equals(focus)) {
             verifyHudBatch1E2e(context, scaleX, scaleY, expectedBackend);
             return;
@@ -2501,6 +2505,348 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitForScreen(RodelPauseScreen.class);
         context.waitTicks(6);
+    }
+
+    private static void verifyPregameOrnamentsE2e(
+        ClientGameTestContext context,
+        double scaleX,
+        double scaleY,
+        String expectedBackend
+    ) {
+        String tag = expectedBackend.toLowerCase(java.util.Locale.ROOT);
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setStylizedBackdrop(true);
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            if (mc.gui.screen() instanceof RodelTitleScreen ts) {
+                ts.setThemeMode(ThemeMode.DARK, true);
+                ts.setLayoutVariant(TitleLayoutVariant.SIDEBAR, true);
+            }
+        });
+        waitUntilSettled(context);
+
+        // 1. MultiplayerHub with populated servers (Dark, Light, High-Contrast) -> MOTIF_NETWORK_SIGNAL
+        context.runOnClient(mc -> mc.gui.setScreen(new JoinMultiplayerScreen(mc.gui.screen())));
+        context.waitForScreen(RodelMultiplayerScreen.class);
+        context.runOnClient(mc -> {
+            RodelMultiplayerScreen mp = (RodelMultiplayerScreen) mc.gui.screen();
+            mp.state().servers().set(List.of(
+                new io.github.richasy.rodel.ui.screens.multiplayer.ServerEntryModel(
+                    "srv-alpine",
+                    "Nordic Fjord SMP",
+                    "play.nordicfjord.invalid",
+                    "Architectural Survival · Season 4\nCustom copper & deepslate builds",
+                    "Online",
+                    "26.3",
+                    false,
+                    io.github.richasy.rodel.ui.screens.multiplayer.ServerEntryModel.PingState.SUCCESSFUL,
+                    24L,
+                    18,
+                    64,
+                    List.of("Richasy", "Alex", "Steve"),
+                    io.github.richasy.rodel.ui.screens.multiplayer.ServerEntryModel.PACK_POLICY_ENABLED,
+                    0,
+                    null,
+                    "nordic alpine"
+                ),
+                new io.github.richasy.rodel.ui.screens.multiplayer.ServerEntryModel(
+                    "srv-lan",
+                    "Studio Redstone Lab (LAN)",
+                    "192.168.1.42:54321",
+                    "Local testing realm",
+                    "LAN",
+                    "26.3",
+                    true,
+                    io.github.richasy.rodel.ui.screens.multiplayer.ServerEntryModel.PingState.SUCCESSFUL,
+                    4L,
+                    2,
+                    8,
+                    List.of("Mina"),
+                    io.github.richasy.rodel.ui.screens.multiplayer.ServerEntryModel.PACK_POLICY_PROMPT,
+                    -1,
+                    null,
+                    "lan studio"
+                ),
+                new io.github.richasy.rodel.ui.screens.multiplayer.ServerEntryModel(
+                    "srv-offline",
+                    "Legacy Archive",
+                    "archive.example.invalid",
+                    "Maintenance window",
+                    "Offline",
+                    "26.2",
+                    false,
+                    io.github.richasy.rodel.ui.screens.multiplayer.ServerEntryModel.PingState.UNREACHABLE,
+                    -1L,
+                    -1,
+                    -1,
+                    List.of(),
+                    io.github.richasy.rodel.ui.screens.multiplayer.ServerEntryModel.PACK_POLICY_DISABLED,
+                    1,
+                    null,
+                    "archive"
+                )
+            ));
+            mp.state().selectedServerId().set("srv-alpine");
+            mp.state().syncView();
+        });
+        context.getInput().setCursorPos(640, 20);
+        waitRodelScreenSettled(context, RodelMultiplayerScreen.class);
+        LOGGER.info("Captured: {}", context.takeScreenshot("orn_" + tag + "_01_multiplayer_dark"));
+
+        context.runOnClient(mc -> ((RodelMultiplayerScreen) mc.gui.screen()).setThemeMode(ThemeMode.LIGHT));
+        waitRodelScreenSettled(context, RodelMultiplayerScreen.class);
+        LOGGER.info("Captured: {}", context.takeScreenshot("orn_" + tag + "_02_multiplayer_light"));
+
+        context.runOnClient(mc -> {
+            mc.options.highContrast().set(true);
+            ((RodelMultiplayerScreen) mc.gui.screen()).setThemeMode(ThemeMode.HIGH_CONTRAST);
+        });
+        context.waitTicks(4);
+        context.waitFor(mc -> mc.gui.overlay() == null, 400);
+        context.runOnClient(mc -> {
+            if (mc.gui.screen() instanceof RodelMultiplayerScreen mp) {
+                mp.state().servers().set(List.of(
+                    new io.github.richasy.rodel.ui.screens.multiplayer.ServerEntryModel(
+                        "srv-alpine",
+                        "Nordic Fjord SMP",
+                        "play.nordicfjord.invalid",
+                        "Architectural Survival · Season 4",
+                        "Online",
+                        "26.3",
+                        false,
+                        io.github.richasy.rodel.ui.screens.multiplayer.ServerEntryModel.PingState.SUCCESSFUL,
+                        24L,
+                        18,
+                        64,
+                        List.of("Richasy", "Alex"),
+                        io.github.richasy.rodel.ui.screens.multiplayer.ServerEntryModel.PACK_POLICY_ENABLED,
+                        0,
+                        null,
+                        "nordic alpine"
+                    )
+                ));
+                mp.state().selectedServerId().set("srv-alpine");
+                mp.state().syncView();
+            }
+        });
+        waitRodelScreenSettled(context, RodelMultiplayerScreen.class);
+        LOGGER.info("Captured: {}", context.takeScreenshot("orn_" + tag + "_03_multiplayer_hc"));
+
+        context.runOnClient(mc -> {
+            mc.options.highContrast().set(false);
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+        });
+        context.waitTicks(4);
+        context.waitFor(mc -> mc.gui.overlay() == null, 400);
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(4);
+
+        // 2. WorldHub Continue Spotlight hero card (Hardcore crimson crown + subtle corner ticks)
+        context.runOnClient(mc -> mc.gui.setScreen(new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(mc.gui.screen())));
+        context.waitForScreen(RodelSelectWorldScreen.class);
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelSelectWorldScreen s && !s.state().loading().get());
+        context.runOnClient(mc -> {
+            RodelSelectWorldScreen ws = (RodelSelectWorldScreen) mc.gui.screen();
+            ws.state().worlds().set(List.of(
+                new io.github.richasy.rodel.ui.screens.worlds.WorldEntryModel(
+                    "fjord-hardcore",
+                    "Fjord Citadel · Hardcore",
+                    1_750_000_000_000L,
+                    "Just now",
+                    "26.3",
+                    "hardcore",
+                    "Hardcore",
+                    true,
+                    false,
+                    false,
+                    false,
+                    false,
+                    true,
+                    false,
+                    false,
+                    "Play Selected World",
+                    true,
+                    true,
+                    true,
+                    true,
+                    null,
+                    "fjord hardcore"
+                ),
+                new io.github.richasy.rodel.ui.screens.worlds.WorldEntryModel(
+                    "redstone-creative",
+                    "Redstone Sandbox",
+                    1_749_900_000_000L,
+                    "Yesterday",
+                    "26.3",
+                    "creative",
+                    "Creative",
+                    false,
+                    true,
+                    false,
+                    false,
+                    false,
+                    true,
+                    false,
+                    false,
+                    "Play Selected World",
+                    true,
+                    true,
+                    true,
+                    true,
+                    null,
+                    "redstone creative"
+                )
+            ));
+            ws.state().syncView();
+        });
+        waitRodelScreenSettled(context, RodelSelectWorldScreen.class);
+        LOGGER.info("Captured: {}", context.takeScreenshot("orn_" + tag + "_04_worldhub_hardcore_dark"));
+
+        context.runOnClient(mc -> ((RodelSelectWorldScreen) mc.gui.screen()).setThemeMode(ThemeMode.LIGHT));
+        waitRodelScreenSettled(context, RodelSelectWorldScreen.class);
+        LOGGER.info("Captured: {}", context.takeScreenshot("orn_" + tag + "_05_worldhub_hardcore_light"));
+
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+        });
+        context.waitFor(mc -> mc.gui.overlay() == null, 200);
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(4);
+
+        // 3. Create quick live world to capture DeathScreen (MOTIF_DEATH_OBELISK), Stats (KPI cards), & Advancements (MOTIF_ADVANCEMENT_STAR)
+        Rect spBounds = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("singleplayer").bounds());
+        context.getInput().setCursorPos(
+            (spBounds.x() + spBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (spBounds.y() + spBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelSelectWorldScreen.class);
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelSelectWorldScreen s && !s.state().loading().get());
+        context.waitTicks(6);
+        Rect createBtn = context.computeOnClient(mc -> ((RodelScreen) mc.gui.screen()).uiRoot().findById("world-hub-create").bounds());
+        context.getInput().setCursorPos(
+            (createBtn.x() + createBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (createBtn.y() + createBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelCreateWorldScreen.class);
+        context.waitTicks(10);
+        Rect submitBtn = context.computeOnClient(mc ->
+            ((RodelCreateWorldScreen) mc.gui.screen()).uiRoot().findById("create-world-submit").bounds()
+        );
+        context.getInput().setCursorPos(
+            (submitBtn.x() + submitBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (submitBtn.y() + submitBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level != null && mc.gui.screen() == null && mc.gui.overlay() == null, 2400);
+        context.waitTicks(16);
+
+        // Seed starter advancements so AdvancementsScreen renders populated graph + MOTIF_ADVANCEMENT_STAR inspector!
+        context.runOnClient(mc -> {
+            if (mc.getSingleplayerServer() != null && mc.player != null) {
+                mc.getSingleplayerServer().execute(() -> {
+                    var sp = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+                    if (sp == null) {
+                        return;
+                    }
+                    var advMgr = mc.getSingleplayerServer().getAdvancements();
+                    String[] grantIds = {
+                        "minecraft:story/root",
+                        "minecraft:story/mine_stone",
+                        "minecraft:story/upgrade_tools",
+                        "minecraft:story/smelt_iron",
+                        "minecraft:story/obtain_armor",
+                        "minecraft:story/iron_tools",
+                        "minecraft:story/cure_zombie_villager",
+                        "minecraft:adventure/root",
+                        "minecraft:husbandry/root"
+                    };
+                    for (String idStr : grantIds) {
+                        var holder = advMgr.get(Identifier.parse(idStr));
+                        if (holder != null) {
+                            var prog = sp.getAdvancements().getOrStartProgress(holder);
+                            for (String criterion : prog.getRemainingCriteria()) {
+                                sp.getAdvancements().award(holder, criterion);
+                            }
+                        }
+                    }
+                    sp.getAdvancements().flushDirty(sp, false);
+                });
+            }
+        });
+        context.waitTicks(12);
+
+        // 3a. DeathScreen (Dark + Light) -> MOTIF_DEATH_OBELISK
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.gui.setScreen(new DeathScreen(Component.literal("Player fell from a high place"), false, mc.player));
+        });
+        context.waitForScreen(RodelDeathScreen.class);
+        context.waitTicks(24);
+        LOGGER.info("Captured: {}", context.takeScreenshot("orn_" + tag + "_06_death_dark"));
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("orn_" + tag + "_07_death_light"));
+
+        // 3b. StatsScreen General KPI Cards (Dark) -> MOTIF_ADVANCEMENT_STAR (ROLE_SUPPORT)
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.gui.setScreen(new StatsScreen(new PauseScreen(true), mc.player.getStats()));
+        });
+        context.waitForScreen(RodelStatsScreen.class);
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelStatsScreen s && s.state() != null && !s.state().isLoading(), 200);
+        context.waitTicks(12);
+        LOGGER.info("Captured: {}", context.takeScreenshot("orn_" + tag + "_08_stats_dark"));
+
+        // 3c. AdvancementsScreen (Dark + Light) -> MOTIF_ADVANCEMENT_STAR
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.gui.setScreen(new AdvancementsScreen(mc.player.connection.getAdvancements(), new PauseScreen(true)));
+        });
+        context.waitForScreen(RodelAdvancementsScreen.class);
+        context.waitTicks(14);
+        context.runOnClient(mc -> {
+            RodelAdvancementsScreen s = (RodelAdvancementsScreen) mc.gui.screen();
+            if (s.state() != null && !s.state().tabs().isEmpty()) {
+                s.state().selectNode("minecraft:story/cure_zombie_villager");
+            }
+        });
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("orn_" + tag + "_09_advancements_dark"));
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(12);
+        LOGGER.info("Captured: {}", context.takeScreenshot("orn_" + tag + "_10_advancements_light"));
+
+        // Clean disconnect back to TitleScreen for 0 shutdown leaks
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.DARK));
+        context.waitTicks(4);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelPauseScreen.class);
+        context.waitTicks(6);
+        Rect discBtn = context.computeOnClient(mc ->
+            ((RodelPauseScreen) mc.gui.screen()).uiRoot().findById("pause-disconnect").bounds()
+        );
+        context.getInput().setCursorPos(
+            (discBtn.x() + discBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (discBtn.y() + discBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 600);
+        context.waitTicks(4);
+        context.runOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof RodelTitleScreen)) {
+                mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+            }
+        });
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(6);
+        LOGGER.info("Focused pregame_ornaments E2E passed cleanly on {}!", tag);
     }
 
     private static DialogConnectionAccess createStubDialogAccess() {

@@ -14,13 +14,12 @@ import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
-import io.github.richasy.rodel.ui.core.theme.HudPalette;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
-import io.github.richasy.rodel.ui.screens.ingame.InGameOrnamentSlab;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -35,12 +34,21 @@ public final class RealmsChrome {
     /**
      * Creates a frosted sovereign slab with {@link ContainerOrnamentPayload#MOTIF_REALMS_CROWN}.
      */
-    public static InGameOrnamentSlab crownSlab(int panelRole) {
-        return new InGameOrnamentSlab()
+    public static FrostedOrnamentSlab crownSlab(int panelRole) {
+        return FrostedOrnamentSlab.localBlur()
             .motif(ContainerOrnamentPayload.MOTIF_REALMS_CROWN, panelRole)
             .accent(UiTheme::primary, t -> t.semantics().warning())
             .intensities(0.56f, 0.54f)
             .topCrownBar(true)
+            .elevatedShadow(true)
+            .column();
+    }
+
+    /**
+     * Creates a clean 0px frosted local-blur glass pane without decorative motif engraving.
+     */
+    public static FrostedOrnamentSlab frostedPane() {
+        return FrostedOrnamentSlab.localBlur()
             .elevatedShadow(true)
             .column();
     }
@@ -133,63 +141,6 @@ public final class RealmsChrome {
             container.add(row);
         }
         return container;
-    }
-
-    /**
-     * Reusable 0px frosted glass pane matching MultiplayerHub and SettingsWorkbench surfaces.
-     */
-    public static final class FrostedPane extends UiNode<FrostedPane> {
-        private boolean elevatedShadow = true;
-
-        public FrostedPane() {
-            column();
-        }
-
-        public FrostedPane elevatedShadow(boolean elevatedShadow) {
-            this.elevatedShadow = elevatedShadow;
-            return this;
-        }
-
-        @Override
-        protected void render(SceneCanvas canvas, UiContext ctx) {
-            Rect b = bounds();
-            if (b.isEmpty()) {
-                return;
-            }
-            UiTheme theme = ctx.theme();
-            float radius = theme.cornerRadius();
-            if (theme.isHighContrast()) {
-                canvas.surface(b, 0f, theme.surface(), theme.surface(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
-                return;
-            }
-            if (elevatedShadow) {
-                int shadowCol = ColorUtil.withAlpha(theme.shadow(), theme.isLight() ? 0.24f : 0.56f);
-                canvas.emit(new DrawCommand.Shadow(b, radius, 14f, 0f, 0f, 5f, shadowCol, false, true));
-            }
-            Rect blurRect = new Rect(
-                b.x() + 2f,
-                b.y() + 2f,
-                Math.max(1f, b.width() - 4f),
-                Math.max(1f, b.height() - 4f)
-            );
-            HudPalette hud = theme.hud();
-            canvas.localBlur(blurRect, 1f, 0.90f, hud.blurTint(), theme.isLight() ? 0.84f : 0.72f, theme.isLight());
-            int fillTop = ColorUtil.withAlpha(theme.surfaceTopSheen(), theme.isLight() ? 0.86f : 0.78f);
-            int fillBot = ColorUtil.withAlpha(theme.surfaceBottomSheen(), theme.isLight() ? 0.90f : 0.84f);
-            int border = ColorUtil.withAlpha(theme.edge(), theme.isLight() ? 0.74f : 0.64f);
-            canvas.surface(
-                b,
-                radius,
-                fillTop,
-                fillBot,
-                1f,
-                border,
-                BevelStyle.RAISED,
-                ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.50f : 0.22f),
-                ColorUtil.withAlpha(theme.bevelShadow(), theme.isLight() ? 0.14f : 0.38f),
-                0
-            );
-        }
     }
 
     /**

@@ -18,6 +18,7 @@ import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 
 import java.util.List;
@@ -61,7 +62,7 @@ public final class StructureBlockView {
             .padding(24f, 20f, 24f, 20f)
             .gap(14f);
 
-        InGameOrnamentSlab slab = new InGameOrnamentSlab()
+        FrostedOrnamentSlab slab = FrostedOrnamentSlab.localBlur()
             .absolute()
             .left(0f)
             .top(0f)

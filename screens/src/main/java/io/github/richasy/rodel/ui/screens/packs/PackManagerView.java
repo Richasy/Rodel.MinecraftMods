@@ -27,6 +27,7 @@ import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 import org.jspecify.annotations.Nullable;
@@ -187,8 +188,12 @@ public final class PackManagerView {
             .minHeight(0f)
             .children(Ui.column().widthPercent(1f).shrink(0f).children(availableList, availableEmpty));
 
-        PaneFrame availablePane = new PaneFrame()
+        FrostedOrnamentSlab availablePane = FrostedOrnamentSlab.acrylic()
+            .surfaceOpacity(0.85f, 0.72f)
             .id("packs-available-pane")
+            .grow(1f)
+            .minWidth(0f)
+            .heightPercent(1f)
             .children(
                 Ui.row()
                     .widthPercent(1f)
@@ -226,8 +231,12 @@ public final class PackManagerView {
             .minHeight(0f)
             .children(Ui.column().widthPercent(1f).shrink(0f).children(selectedList, selectedEmpty));
 
-        PaneFrame selectedPane = new PaneFrame()
+        FrostedOrnamentSlab selectedPane = FrostedOrnamentSlab.acrylic()
+            .surfaceOpacity(0.85f, 0.72f)
             .id("packs-selected-pane")
+            .grow(1f)
+            .minWidth(0f)
+            .heightPercent(1f)
             .children(
                 Ui.row()
                     .widthPercent(1f)
@@ -401,59 +410,6 @@ public final class PackManagerView {
             }
         }
         return sb.toString();
-    }
-
-    /**
-     * Floating Vulkan Acrylic dual-pane glass container with grounded outer shadow,
-     * crisp 1px edge, and subtle 1px top specular highlight.
-     */
-    private static final class PaneFrame extends UiNode<PaneFrame> {
-        private PaneFrame() {
-            column();
-            grow(1f);
-            minWidth(0f);
-            heightPercent(1f);
-        }
-
-        @Override
-        protected void render(SceneCanvas canvas, UiContext ctx) {
-            UiTheme theme = ctx.theme();
-            Rect r = bounds();
-            if (r.isEmpty()) {
-                return;
-            }
-            if (theme.isHighContrast()) {
-                canvas.surface(r, 0f, theme.surface(), theme.surface(), 1.5f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
-                return;
-            }
-            float radius = theme.cornerRadius();
-            if (theme.acrylicBlurRadius() > 0f) {
-                canvas.shadow(r, radius, 14f, 0f, 0f, 5f, ColorUtil.withAlpha(theme.shadow(), 0.45f), false, false);
-                int glassTint = ColorUtil.withAlpha(theme.surface(), theme.isLight() ? 0.85f : 0.72f);
-                canvas.acrylic(r, radius, glassTint, theme.acrylicBlurRadius());
-                int border = ColorUtil.withAlpha(theme.edge(), 0.75f);
-                canvas.surface(r, radius, 0, 0, 1f, border, BevelStyle.FLAT, 0, 0, 0);
-            } else {
-                int bg = ColorUtil.withAlpha(theme.surface(), 0.88f);
-                int border = ColorUtil.withAlpha(theme.edge(), 0.72f);
-                canvas.surface(r, radius, bg, bg, 1f, border, BevelStyle.FLAT, 0, 0, 0);
-            }
-            if (r.width() > 2f && r.height() > 2f) {
-                int topSpecular = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.70f : 0.32f);
-                canvas.surface(
-                    new Rect(r.x() + 1f, r.y() + 1f, r.width() - 2f, 1f),
-                    0f,
-                    topSpecular,
-                    topSpecular,
-                    0f,
-                    0,
-                    BevelStyle.FLAT,
-                    0,
-                    0,
-                    0
-                );
-            }
-        }
     }
 
     /**

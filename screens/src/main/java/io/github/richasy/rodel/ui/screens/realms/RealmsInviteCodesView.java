@@ -13,6 +13,7 @@ import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.screens.common.DialogChrome;
 import io.github.richasy.rodel.ui.screens.common.EditorialHeader;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
 
@@ -60,7 +61,7 @@ public final class RealmsInviteCodesView {
             .gap(10f);
 
         ScrollArea scroll = Ui.scrollArea().grow(1f).widthPercent(1f).minHeight(0f).children(list);
-        RealmsChrome.FrostedPane pane = new RealmsChrome.FrostedPane()
+        FrostedOrnamentSlab pane = RealmsChrome.frostedPane()
             .id("realms-codes-pane")
             .width(contentWidth)
             .grow(1f)

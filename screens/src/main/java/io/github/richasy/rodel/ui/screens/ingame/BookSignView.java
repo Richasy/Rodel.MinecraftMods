@@ -10,6 +10,7 @@ import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.InfoBar;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 
 /**
@@ -42,7 +43,7 @@ public final class BookSignView {
             .padding(24f, 22f, 24f, 22f)
             .gap(16f);
 
-        InGameOrnamentSlab slab = new InGameOrnamentSlab()
+        FrostedOrnamentSlab slab = FrostedOrnamentSlab.localBlur()
             .absolute()
             .left(0f)
             .top(0f)

@@ -21,6 +21,7 @@ import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 
 import java.util.ArrayList;
@@ -64,7 +65,7 @@ public final class BookViewView {
             .padding(24f, 20f, 24f, 20f)
             .gap(14f);
 
-        InGameOrnamentSlab slab = new InGameOrnamentSlab()
+        FrostedOrnamentSlab slab = FrostedOrnamentSlab.localBlur()
             .absolute()
             .left(0f)
             .top(0f)
@@ -188,7 +189,7 @@ public final class BookViewView {
         prevBtn.enabled(state.hasPrevPage());
         nextBtn.enabled(state.hasNextPage());
         pageNode.onStateUpdated();
-        InGameOrnamentSlab.requestRepaint(root);
+        FrostedOrnamentSlab.requestRepaint(root);
     }
 
     private static final class FolioPageNode extends UiNode<FolioPageNode> {

@@ -8,6 +8,7 @@ import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.TextArea;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 
 /**
@@ -49,7 +50,7 @@ public final class BookEditView {
             .padding(24f, 20f, 24f, 20f)
             .gap(14f);
 
-        InGameOrnamentSlab slab = new InGameOrnamentSlab()
+        FrostedOrnamentSlab slab = FrostedOrnamentSlab.localBlur()
             .absolute()
             .left(0f)
             .top(0f)
@@ -173,7 +174,7 @@ public final class BookEditView {
             syncingText = false;
         }
         updateNavButtons();
-        InGameOrnamentSlab.requestRepaint(root);
+        FrostedOrnamentSlab.requestRepaint(root);
     }
 
     private void updateNavButtons() {

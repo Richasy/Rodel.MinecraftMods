@@ -20,6 +20,7 @@ import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
 import io.github.richasy.rodel.ui.core.widget.Ui;
+import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 import org.jspecify.annotations.Nullable;
 
@@ -33,7 +34,7 @@ import java.util.List;
 public final class CommandBlockView {
     private final CommandBlockState state;
     private final Box root;
-    private final InGameOrnamentSlab slab;
+    private final FrostedOrnamentSlab slab;
     private final TextInput commandInput;
     private final ToggleSwitch trackToggle;
     private final @Nullable SegmentedControl<CommandBlockState.BlockMode> modeSeg;
@@ -67,7 +68,7 @@ public final class CommandBlockView {
             .padding(24f, 20f, 24f, 20f)
             .gap(14f);
 
-        this.slab = new InGameOrnamentSlab()
+        this.slab = FrostedOrnamentSlab.localBlur()
             .absolute()
             .left(0f)
             .top(0f)
@@ -128,7 +129,7 @@ public final class CommandBlockView {
             .onChange(next -> {
                 if (!syncing) {
                     state.setTrackOutput(next, true);
-                    InGameOrnamentSlab.requestRepaint(root);
+                    FrostedOrnamentSlab.requestRepaint(root);
                 }
             });
 
@@ -167,7 +168,7 @@ public final class CommandBlockView {
                 .onChange(next -> {
                     if (!syncing) {
                         state.setMode(next, true);
-                        InGameOrnamentSlab.requestRepaint(slab);
+                        FrostedOrnamentSlab.requestRepaint(slab);
                     }
                 });
 
@@ -270,7 +271,7 @@ public final class CommandBlockView {
             syncing = false;
         }
         suggestionsTray.refreshLayout();
-        InGameOrnamentSlab.requestRepaint(root);
+        FrostedOrnamentSlab.requestRepaint(root);
     }
 
     private static Box controlRow(String label, UiNode<?> control) {
