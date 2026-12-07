@@ -315,6 +315,10 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             RodelExternalModsCompatE2eSuite.run(context, scaleX, scaleY);
             return;
         }
+        if ("cross_mod_sdk_v04".equals(focus)) {
+            RodelCrossModSdkE2eSuite.run(context, scaleX, scaleY);
+            return;
+        }
         if ("worlds".equals(focus)) {
             context.runOnClient(mc -> {
                 RodelUiConfig.get().setStylizedBackdrop(true);
