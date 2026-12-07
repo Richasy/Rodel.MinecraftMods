@@ -342,6 +342,9 @@ public final class RodelConfirmScreen extends RodelBackdropScreen {
         if (vanilla.delayTicker > 0) {
             screen.setDelay(vanilla.delayTicker);
         }
+        if (vanilla instanceof ConfirmScreenDelayBridge bridge) {
+            bridge.rodel$setDelayForwarder(screen::setDelay);
+        }
         return screen;
     }
 
@@ -384,6 +387,9 @@ public final class RodelConfirmScreen extends RodelBackdropScreen {
         );
         if (vanilla.delayTicker > 0) {
             screen.setDelay(vanilla.delayTicker);
+        }
+        if (vanilla instanceof ConfirmScreenDelayBridge bridge) {
+            bridge.rodel$setDelayForwarder(screen::setDelay);
         }
         return screen;
     }

@@ -39,6 +39,7 @@ import io.github.richasy.rodel.ui.mc.adapter.RodelCreateFlatWorldScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelCreateWorldScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelCreditsAndAttributionScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelDeathScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelDeathTitleConfirmScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelDialogWarningScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelEditWorldScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelExperimentsScreen;
@@ -53,6 +54,7 @@ import io.github.richasy.rodel.ui.mc.adapter.RodelMultiplayerScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelOnlineOptionsScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelPackSelectionScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelPauseScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelPopupScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelPresetFlatWorldScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelProgressScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelRecoverWorldDataScreen;
@@ -115,6 +117,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.SharedConstants;
+import net.minecraft.client.gui.components.PopupScreen;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.CreditsAndAttributionScreen;
@@ -674,6 +677,10 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         }
         if ("pregame_ornaments".equals(focus)) {
             verifyPregameOrnamentsE2e(context, scaleX, scaleY, expectedBackend);
+            return;
+        }
+        if ("popup_and_death_confirm".equals(focus)) {
+            verifyPopupAndDeathConfirmE2e(context, scaleX, scaleY, expectedBackend);
             return;
         }
         if ("hud_batch1".equals(focus)) {
@@ -2847,6 +2854,242 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.waitForScreen(RodelTitleScreen.class);
         context.waitTicks(6);
         LOGGER.info("Focused pregame_ornaments E2E passed cleanly on {}!", tag);
+    }
+
+    /**
+     * Dual-backend (Vulkan 1.4 &amp; OpenGL 3.3) E2E verification for the final 2 concrete MC 26.3
+     * screens achieving full 119 / 119 coverage: {@link RodelPopupScreen} (covering
+     * {@code RealmsPopups} warnings, {@code setImage} banner popups, multi-button layouts,
+     * {@code PopupScreen::onClose} return flow, and Esc dismissal) and
+     * {@link RodelDeathTitleConfirmScreen} (covering standalone {@code DeathScreen.TitleConfirmScreen},
+     * post-{@code setScreen} {@code setDelay(20)} forwarding without NPE, 20-tick lockout, crimson
+     * veil + {@code MOTIF_DEATH_OBELISK}, and live 3D world backing).
+     */
+    private static void verifyPopupAndDeathConfirmE2e(
+        ClientGameTestContext context,
+        double scaleX,
+        double scaleY,
+        String backendTag
+    ) {
+        String tag = backendTag.toLowerCase();
+        var warningContinueClicks = new java.util.concurrent.atomic.AtomicInteger();
+        var bannerCloseCalls = new java.util.concurrent.atomic.AtomicInteger();
+        var deathConfirmChoice = new java.util.concurrent.atomic.AtomicReference<Boolean>();
+
+        // 1. RealmsPopups.warningPopupScreen -> intercepted as RodelPopupScreen (instanceof PopupScreen)
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            Screen bg = mc.gui.screen();
+            mc.gui.setScreen(com.mojang.realmsclient.gui.screens.RealmsPopups.warningPopupScreen(
+                bg,
+                Component.literal("Closing this Realm temporarily disconnects all online players until you reopen it."),
+                popup -> {
+                    warningContinueClicks.incrementAndGet();
+                    popup.onClose();
+                }
+            ));
+        });
+        context.waitForScreen(RodelPopupScreen.class);
+        context.waitTicks(10);
+        context.runOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof PopupScreen)) {
+                throw new AssertionError("RodelPopupScreen must extend PopupScreen for caller compatibility");
+            }
+        });
+        LOGGER.info("Captured: {}", context.takeScreenshot("pdc_" + tag + "_01_popup_warning_dark"));
+
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("pdc_" + tag + "_02_popup_warning_light"));
+
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.options.highContrast().set(true);
+        });
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("pdc_" + tag + "_03_popup_warning_hc"));
+
+        context.runOnClient(mc -> mc.options.highContrast().set(false));
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(6);
+
+        // Click Cancel button (action = PopupScreen::onClose) via real SDL mouse click -> returns to RodelTitleScreen
+        Rect cancelBounds = context.computeOnClient(mc ->
+            ((RodelPopupScreen) mc.gui.screen()).uiRoot().findById("popup-action-1").bounds()
+        );
+        context.getInput().setCursorPos(
+            (cancelBounds.x() + cancelBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (cancelBounds.y() + cancelBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(6);
+        if (warningContinueClicks.get() != 0) {
+            throw new AssertionError("Cancel button must not invoke Continue callback");
+        }
+
+        // 2. PopupScreen.Builder with genuine 130x64 Realms texture (setImage), 2 messages, 3 buttons, & onClose
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            Screen bg = mc.gui.screen();
+            mc.gui.setScreen(new PopupScreen.Builder(bg, Component.literal("New Realms Season"))
+                .setImage(Identifier.withDefaultNamespace("textures/gui/realms/survival_spawn.png"))
+                .addMessage(Component.literal("Curated survival spawn templates are now available for every Realm slot."))
+                .addMessage(Component.literal("Switch worlds anytime from Configure Realm without losing your existing backups."))
+                .addButton(Component.literal("Explore"), PopupScreen::onClose)
+                .addButton(Component.literal("Later"), PopupScreen::onClose)
+                .addButton(CommonComponents.GUI_CANCEL, PopupScreen::onClose)
+                .onClose(bannerCloseCalls::incrementAndGet)
+                .build());
+        });
+        context.waitForScreen(RodelPopupScreen.class);
+        context.waitTicks(10);
+        LOGGER.info("Captured: {}", context.takeScreenshot("pdc_" + tag + "_04_popup_banner_dark"));
+
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("pdc_" + tag + "_05_popup_banner_light"));
+
+        // Esc dismisses cleanly, invokes onClose Runnable, and returns to RodelTitleScreen
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.DARK));
+        context.waitTicks(4);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(6);
+        if (bannerCloseCalls.get() != 1) {
+            throw new AssertionError("Expected PopupScreen onClose callback to fire once on Escape, got: " + bannerCloseCalls.get());
+        }
+
+        // 3. Create live world to verify standalone DeathScreen.TitleConfirmScreen + post-setScreen setDelay(20)
+        Rect spBounds = context.computeOnClient(mc -> requireScreen(context).uiRoot().findById("singleplayer").bounds());
+        context.getInput().setCursorPos(
+            (spBounds.x() + spBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (spBounds.y() + spBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelSelectWorldScreen.class);
+        context.waitFor(mc -> mc.gui.screen() instanceof RodelSelectWorldScreen s && !s.state().loading().get());
+        context.waitTicks(6);
+        Rect createBtn = context.computeOnClient(mc -> ((RodelScreen) mc.gui.screen()).uiRoot().findById("world-hub-create").bounds());
+        context.getInput().setCursorPos(
+            (createBtn.x() + createBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (createBtn.y() + createBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelCreateWorldScreen.class);
+        context.waitTicks(10);
+        Rect submitBtn = context.computeOnClient(mc ->
+            ((RodelCreateWorldScreen) mc.gui.screen()).uiRoot().findById("create-world-submit").bounds()
+        );
+        context.getInput().setCursorPos(
+            (submitBtn.x() + submitBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (submitBtn.y() + submitBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level != null && mc.gui.screen() == null && mc.gui.overlay() == null, 2400);
+        context.waitTicks(16);
+
+        // Open DeathScreen.TitleConfirmScreen and call vanilla.setDelay(20) AFTER setScreen() (exact vanilla DeathScreen order!)
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            DeathScreen.TitleConfirmScreen vanillaConfirm = new DeathScreen.TitleConfirmScreen(
+                accepted -> {
+                    deathConfirmChoice.set(accepted);
+                    mc.gui.setScreen(null);
+                },
+                Component.translatable("deathScreen.quit.confirm"),
+                CommonComponents.EMPTY,
+                Component.translatable("deathScreen.titleScreen"),
+                Component.translatable("deathScreen.respawn")
+            );
+            mc.gui.setScreen(vanillaConfirm);
+            vanillaConfirm.setDelay(20);
+        });
+        context.waitForScreen(RodelDeathTitleConfirmScreen.class);
+        context.runOnClient(mc -> {
+            Screen active = mc.gui.screen();
+            if (!(active instanceof DeathScreen.TitleConfirmScreen)) {
+                throw new AssertionError("RodelDeathTitleConfirmScreen must extend DeathScreen.TitleConfirmScreen");
+            }
+            RodelDeathTitleConfirmScreen scr = (RodelDeathTitleConfirmScreen) active;
+            if (scr.state() == null || scr.state().actionsEnabled().get() || scr.state().remainingDelayTicks().get() <= 0) {
+                throw new AssertionError("Expected post-setScreen vanilla.setDelay(20) to lock actions cleanly");
+            }
+        });
+        // Wait out 20-tick lockout so buttons illuminate cleanly for screenshots
+        context.waitTicks(24);
+        context.runOnClient(mc -> {
+            RodelDeathTitleConfirmScreen scr = (RodelDeathTitleConfirmScreen) mc.gui.screen();
+            if (scr.state() == null || !scr.state().actionsEnabled().get()) {
+                throw new AssertionError("Expected 20-tick lockout to finish cleanly");
+            }
+        });
+        LOGGER.info("Captured: {}", context.takeScreenshot("pdc_" + tag + "_06_death_confirm_dark"));
+
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("pdc_" + tag + "_07_death_confirm_light"));
+
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            mc.options.highContrast().set(true);
+        });
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("pdc_" + tag + "_08_death_confirm_hc"));
+
+        context.runOnClient(mc -> mc.options.highContrast().set(false));
+        context.waitTicks(6);
+        context.waitFor(mc -> mc.gui.overlay() == null, 600);
+        context.waitTicks(6);
+
+        // Click Cancel (Respawn) button via real SDL click -> callback(false) closes screen back into live world
+        Rect deathCancelBounds = context.computeOnClient(mc ->
+            ((RodelDeathTitleConfirmScreen) mc.gui.screen()).uiRoot().findById("death-title-confirm-cancel").bounds()
+        );
+        context.getInput().setCursorPos(
+            (deathCancelBounds.x() + deathCancelBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (deathCancelBounds.y() + deathCancelBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.gui.screen() == null, 200);
+        if (!Boolean.FALSE.equals(deathConfirmChoice.get())) {
+            throw new AssertionError("Expected Cancel click to pass false to BooleanConsumer, got: " + deathConfirmChoice.get());
+        }
+
+        // Clean disconnect back to TitleScreen for 0 shutdown leaks
+        context.waitTicks(4);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitForScreen(RodelPauseScreen.class);
+        context.waitTicks(6);
+        Rect discBtn = context.computeOnClient(mc ->
+            ((RodelPauseScreen) mc.gui.screen()).uiRoot().findById("pause-disconnect").bounds()
+        );
+        context.getInput().setCursorPos(
+            (discBtn.x() + discBtn.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (discBtn.y() + discBtn.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitFor(mc -> mc.level == null && !mc.hasSingleplayerServer(), 600);
+        context.waitTicks(4);
+        context.runOnClient(mc -> {
+            if (!(mc.gui.screen() instanceof RodelTitleScreen)) {
+                mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+            }
+        });
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(6);
+        LOGGER.info("Focused popup_and_death_confirm E2E passed cleanly on {}!", tag);
     }
 
     private static DialogConnectionAccess createStubDialogAccess() {

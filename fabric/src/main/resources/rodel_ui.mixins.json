@@ -8,6 +8,7 @@
     "ClientActivePlayersTooltipMixin",
     "ClientBundleTooltipMixin",
     "ClientTextTooltipMixin",
+    "ConfirmScreenMixin",
     "DebugScreenOverlayMixin",
     "GuiMixin",
     "HudAccessor",

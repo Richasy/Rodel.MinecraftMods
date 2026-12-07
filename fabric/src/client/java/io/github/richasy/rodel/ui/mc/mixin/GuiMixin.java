@@ -41,6 +41,7 @@ import io.github.richasy.rodel.ui.mc.adapter.RodelCreateFlatWorldScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelCreateWorldScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelCreditsAndAttributionScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelDeathScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelDeathTitleConfirmScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelDialogWarningScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelDirectJoinServerScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelDiscardReportScreen;
@@ -61,6 +62,7 @@ import io.github.richasy.rodel.ui.mc.adapter.RodelOnlineOptionsScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelOptimizeWorldScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelPackSelectionScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelPauseScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelPopupScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelPresetFlatWorldScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelProgressScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelRecoverWorldDataScreen;
@@ -147,6 +149,7 @@ import io.github.richasy.rodel.ui.screens.settings.SettingsCategory;
 import io.github.richasy.rodel.ui.screens.settings.SettingsWorkbenchState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.components.PopupScreen;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.gui.screens.BackupConfirmScreen;
@@ -385,8 +388,13 @@ public abstract class GuiMixin {
             }
         }
 
-        if (cls == DeathScreen.class && overhaul.deathScreenEnabled()) {
-            return RodelDeathScreen.fromVanilla((DeathScreen) screen);
+        if (overhaul.deathScreenEnabled()) {
+            if (cls == DeathScreen.class) {
+                return RodelDeathScreen.fromVanilla((DeathScreen) screen);
+            }
+            if (cls == DeathScreen.TitleConfirmScreen.class) {
+                return RodelDeathTitleConfirmScreen.fromVanilla((DeathScreen.TitleConfirmScreen) screen);
+            }
         }
 
         if (overhaul.socialScreensEnabled()) {
@@ -503,6 +511,9 @@ public abstract class GuiMixin {
             }
             if (cls == AlertScreen.class) {
                 return RodelConfirmScreen.fromAlert((AlertScreen) screen);
+            }
+            if (cls == PopupScreen.class) {
+                return RodelPopupScreen.fromVanilla((PopupScreen) screen, currentScreen);
             }
         }
 

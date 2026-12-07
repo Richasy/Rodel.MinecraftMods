@@ -10,6 +10,7 @@ import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.RecordingCanvas;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
+import io.github.richasy.rodel.ui.core.scene.TextureHandle;
 import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
@@ -36,6 +37,8 @@ import io.github.richasy.rodel.ui.screens.system.ExternalLinkDialogView;
 import io.github.richasy.rodel.ui.screens.system.LevelLoadingState;
 import io.github.richasy.rodel.ui.screens.system.LevelLoadingView;
 import io.github.richasy.rodel.ui.screens.system.LoadingDioramaNode;
+import io.github.richasy.rodel.ui.screens.system.PopupDialogState;
+import io.github.richasy.rodel.ui.screens.system.PopupDialogView;
 import io.github.richasy.rodel.ui.screens.system.StatusProgressState;
 import io.github.richasy.rodel.ui.screens.system.StatusProgressView;
 import io.github.richasy.rodel.ui.screens.title.ProgressiveAtmosphereNode;
@@ -682,6 +685,146 @@ final class PauseAndSystemScreensTest {
         clickCenter(ui, respawnBtn);
         assertEquals(1, respawns.get());
         assertFalse(respawnBtn.isEnabled());
+    }
+
+    @Test
+    void deathTitleConfirmViewHonorsLockoutOrnamentAndThemes() {
+        AtomicInteger accepts = new AtomicInteger();
+        AtomicInteger cancels = new AtomicInteger();
+
+        ConfirmDialogState state = new ConfirmDialogState(
+            IconId.WARNING,
+            "Leave World",
+            "Are you sure you want to quit?",
+            "Return to the Title Screen now, or respawn directly back into your world.",
+            ConfirmDialogState.NoticeTone.CRITICAL,
+            null,
+            null,
+            null,
+            false,
+            "Title Screen",
+            "Respawn",
+            true,
+            true,
+            2,
+            accepts::incrementAndGet,
+            cancels::incrementAndGet
+        );
+
+        for (UiTheme theme : List.of(RodelThemes.DARK, RodelThemes.LIGHT, RodelThemes.HIGH_CONTRAST)) {
+            Box root = DeathScreenView.composeTitleConfirm(state, 1280f, 720f);
+            UiRoot ui = new UiRoot(root);
+            ui.setTheme(theme);
+            DeathScreenView.playTitleConfirmEntrance(root, ui.motion(), true, true);
+            RecordingCanvas canvas = new RecordingCanvas();
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertNotNull(ui.findById("death-title-confirm-panel"));
+            if (theme.isHighContrast()) {
+                assertTrue(canvas.commands().stream().noneMatch(DrawCommand.Shadow.class::isInstance));
+            } else {
+                assertTrue(canvas.commands().stream().anyMatch(
+                    cmd -> cmd instanceof DrawCommand.Custom c
+                        && io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload.EFFECT_ID.equals(c.effectId())
+                ));
+            }
+        }
+
+        Box root = DeathScreenView.composeTitleConfirm(state, 1280f, 720f);
+        UiRoot ui = new UiRoot(root);
+        ui.setTheme(RodelThemes.DARK);
+        ConfirmDialogView.registerShortcuts(ui, state);
+        ui.render(new RecordingCanvas(), 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        AbstractButtonNode<?> acceptBtn = assertInstanceOf(AbstractButtonNode.class, ui.findById("death-title-confirm-accept"));
+        BevelButton cancelBtn = assertInstanceOf(BevelButton.class, ui.findById("death-title-confirm-cancel"));
+        assertFalse(acceptBtn.isEnabled());
+        assertFalse(cancelBtn.isEnabled());
+        ui.keyDown(KeyCode.ESCAPE, 0);
+        assertEquals(0, cancels.get(), "Esc must remain blocked during 20-tick anti-misclick lockout");
+
+        state.tickDelay();
+        state.tickDelay();
+        assertTrue(acceptBtn.isEnabled());
+        assertTrue(cancelBtn.isEnabled());
+        ui.keyDown(KeyCode.ESCAPE, 0);
+        assertEquals(1, cancels.get());
+        clickCenter(ui, acceptBtn);
+        assertEquals(1, accepts.get());
+    }
+
+    @Test
+    void popupDialogSupportsBannerTextureDynamicButtonsShortcutsAndThemes() {
+        AtomicInteger primaryClicks = new AtomicInteger();
+        AtomicInteger secondaryClicks = new AtomicInteger();
+        AtomicInteger dismisses = new AtomicInteger();
+
+        PopupDialogState bannerState = new PopupDialogState(
+            PopupDialogState.Tone.INFO,
+            IconId.INFO,
+            "Minecraft Realms",
+            "Realms Update Available",
+            new TextureHandle("test_popup_banner", 130, 64),
+            List.of("Explore newly curated templates.", "Your existing realms stay intact."),
+            List.of(
+                new PopupDialogState.ActionButton("0", "Learn More", PopupDialogState.ButtonStyle.PRIMARY, primaryClicks::incrementAndGet),
+                new PopupDialogState.ActionButton("1", "OK", PopupDialogState.ButtonStyle.SECONDARY, secondaryClicks::incrementAndGet)
+            ),
+            500f,
+            dismisses::incrementAndGet
+        );
+
+        for (UiTheme theme : List.of(RodelThemes.DARK, RodelThemes.LIGHT, RodelThemes.HIGH_CONTRAST)) {
+            Box root = PopupDialogView.compose(bannerState, 1280f, 720f);
+            UiRoot ui = new UiRoot(root);
+            ui.setTheme(theme);
+            PopupDialogView.playEntrance(root, ui.motion(), true, true);
+            RecordingCanvas canvas = new RecordingCanvas();
+            ui.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+            assertNotNull(ui.findById("popup-panel"));
+            assertNotNull(ui.findById("popup-banner-image"));
+            assertTrue(canvas.commands().stream().anyMatch(
+                cmd -> cmd instanceof DrawCommand.Texture t && "test_popup_banner".equals(t.handle().id())
+            ));
+        }
+
+        Box root = PopupDialogView.compose(bannerState, 1280f, 720f);
+        UiRoot ui = new UiRoot(root);
+        ui.setTheme(RodelThemes.DARK);
+        PopupDialogView.registerShortcuts(ui, bannerState);
+        ui.render(new RecordingCanvas(), 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        ui.keyDown(KeyCode.ENTER, 0);
+        assertEquals(1, primaryClicks.get());
+        clickCenter(ui, ui.findById("popup-action-1"));
+        assertEquals(1, secondaryClicks.get());
+        ui.keyDown(KeyCode.ESCAPE, 0);
+        assertEquals(1, dismisses.get());
+
+        // 4-action popup renders cleanly in a 2-column grid without collapsing widths.
+        PopupDialogState fourBtnState = new PopupDialogState(
+            PopupDialogState.Tone.WARNING,
+            IconId.WARNING,
+            "Warning",
+            "Choose Action",
+            null,
+            List.of("Pick one of four options."),
+            List.of(
+                new PopupDialogState.ActionButton("0", "Reset", PopupDialogState.ButtonStyle.CRITICAL, () -> {}),
+                new PopupDialogState.ActionButton("1", "Backup", PopupDialogState.ButtonStyle.SECONDARY, () -> {}),
+                new PopupDialogState.ActionButton("2", "Export", PopupDialogState.ButtonStyle.SECONDARY, () -> {}),
+                new PopupDialogState.ActionButton("3", "Cancel", PopupDialogState.ButtonStyle.SECONDARY, () -> {})
+            ),
+            480f,
+            () -> {}
+        );
+        Box gridRoot = PopupDialogView.compose(fourBtnState, 1280f, 720f);
+        UiRoot gridUi = new UiRoot(gridRoot);
+        gridUi.setTheme(RodelThemes.DARK);
+        gridUi.render(new RecordingCanvas(), 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        Rect r0 = gridUi.findById("popup-action-0").bounds();
+        Rect r2 = gridUi.findById("popup-action-2").bounds();
+        assertTrue(r2.y() > r0.bottom(), "4-button popup must wrap into two balanced rows");
+        assertEquals(r0.width(), r2.width(), 1.5f);
     }
 
     @Test

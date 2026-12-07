@@ -17,6 +17,7 @@ import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.core.widget.AbstractButtonNode;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
@@ -27,7 +28,10 @@ import io.github.richasy.rodel.ui.screens.common.DialogChrome;
 import io.github.richasy.rodel.ui.screens.common.FrostedOrnamentSlab;
 import io.github.richasy.rodel.ui.screens.common.LivingBackdropNode;
 import io.github.richasy.rodel.ui.screens.common.ScreenMotion;
+import io.github.richasy.rodel.ui.screens.common.WrappedParagraphNode;
 import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
+import io.github.richasy.rodel.ui.screens.system.ConfirmDialogState;
+import io.github.richasy.rodel.ui.screens.system.ConfirmDialogView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -312,6 +316,144 @@ public final class DeathScreenView {
             true,
             () -> state.setConfirmSyncCallback(null)
         );
+    }
+
+    /**
+     * Composes the standalone crimson-veiled exit confirmation screen replacing vanilla
+     * {@code DeathScreen.TitleConfirmScreen} when opened directly by vanilla or third-party mods,
+     * preserving the {@code MOTIF_DEATH_OBELISK} frosted slab and 20-tick anti-misclick lockout.
+     */
+    public static Box composeTitleConfirm(ConfirmDialogState state, float logicalWidth, float logicalHeight) {
+        boolean compact = logicalWidth < 640f;
+        float maxPanelW = compact ? Math.max(300f, logicalWidth - 32f) : 480f;
+
+        Box root = Ui.box()
+            .id("death-title-confirm-root")
+            .fillSize();
+
+        LivingBackdropNode backdrop = LivingBackdropNode.fullscreenExpand()
+            .id("death-title-confirm-backdrop");
+
+        DeathAtmosphereVeil veil = new DeathAtmosphereVeil()
+            .id("death-title-confirm-veil")
+            .fillSize()
+            .absolute()
+            .left(0f)
+            .right(0f)
+            .top(0f)
+            .bottom(0f);
+
+        Box stage = Ui.column()
+            .id("death-title-confirm-stage")
+            .fillSize()
+            .alignItems(FlexAlign.CENTER)
+            .justifyContent(Justify.CENTER)
+            .padding(compact ? 16f : 24f);
+
+        ConfirmDialogView.FramedIconNode iconBadge = new ConfirmDialogView.FramedIconNode(state.icon(), true);
+        Box titleStack = Ui.column()
+            .grow(1f)
+            .minWidth(0f)
+            .gap(2f);
+        String eyebrow = state.eyebrow();
+        if (eyebrow != null && !eyebrow.isBlank()) {
+            titleStack.add(
+                Ui.label(eyebrow.toUpperCase(Locale.ROOT))
+                    .id("death-title-confirm-eyebrow")
+                    .fontRole(FontRole.UI_SEMIBOLD)
+                    .fontSize(10.5f)
+                    .color(t -> t.semantics().critical())
+                    .widthPercent(1f)
+            );
+        }
+        titleStack.add(
+            new WrappedParagraphNode(state.title(), 17f, FontRole.UI_BOLD, UiTheme::ink)
+                .id("death-title-confirm-title")
+        );
+
+        Box header = Ui.row()
+            .id("death-title-confirm-header")
+            .widthPercent(1f)
+            .minHeight(eyebrow != null ? 62f : 56f)
+            .shrink(0f)
+            .padding(20f, 12f, 20f, 12f)
+            .gap(12f)
+            .alignItems(FlexAlign.CENTER)
+            .children(iconBadge, titleStack);
+
+        Box body = Ui.column()
+            .id("death-title-confirm-body")
+            .widthPercent(1f)
+            .shrink(0f)
+            .padding(20f, 16f, 20f, 16f)
+            .gap(12f)
+            .children(
+                new WrappedParagraphNode(state.message(), 13.5f)
+                    .id("death-title-confirm-message")
+            );
+
+        boolean initialEnabled = state.actionsEnabled().get();
+        AbstractButtonNode<?> acceptBtn = Ui.criticalButton(state.confirmLabel())
+            .id("death-title-confirm-accept")
+            .grow(1f)
+            .minWidth(0f)
+            .height(38f)
+            .fontSize(13.5f)
+            .horizontalPadding(14f)
+            .enabled(initialEnabled)
+            .onClick(state::invokeConfirm);
+
+        String cancelLabel = state.cancelLabel();
+        BevelButton cancelBtn = cancelLabel != null
+            ? Ui.button(cancelLabel)
+                .id("death-title-confirm-cancel")
+                .grow(1f)
+                .minWidth(0f)
+                .height(38f)
+                .fontSize(13.5f)
+                .horizontalPadding(14f)
+                .enabled(initialEnabled)
+                .onClick(state::invokeCancel)
+            : null;
+
+        state.setViewSyncCallback(() -> {
+            boolean enabled = state.actionsEnabled().get();
+            acceptBtn.enabled(enabled);
+            if (cancelBtn != null) {
+                cancelBtn.enabled(enabled);
+            }
+        });
+
+        List<UiNode<?>> footerButtons = cancelBtn != null ? List.of(acceptBtn, cancelBtn) : List.of(acceptBtn);
+        Box footer = DialogChrome.dialogFooter("death-title-confirm-footer", footerButtons);
+
+        FrostedOrnamentSlab panel = FrostedOrnamentSlab.acrylic()
+            .surfaceOpacity(0.90f, 0.84f)
+            .borderAlpha(0.84f)
+            .popoverHighContrast(true)
+            .criticalHighContrastBorder(true)
+            .motif(ContainerOrnamentPayload.MOTIF_DEATH_OBELISK, ContainerOrnamentPayload.ROLE_HERO)
+            .accent(t -> t.semantics().critical(), t -> t.semantics().warning())
+            .intensities(0.55f, 0.42f)
+            .topCrownBar(true)
+            .topCrownThickness(2.0f)
+            .id("death-title-confirm-panel")
+            .width(maxPanelW)
+            .children(header, DialogChrome.hairline(), body, DialogChrome.hairline(), footer);
+
+        stage.children(panel);
+        return root.children(backdrop, veil, stage);
+    }
+
+    public static void playTitleConfirmEntrance(
+        Box root,
+        MotionController motion,
+        boolean instant,
+        boolean preserveBackdropCurtain
+    ) {
+        boolean snap = instant || motion.isReducedMotion();
+        ScreenMotion.playBackdropCurtain(root.findById("death-title-confirm-backdrop"), snap || preserveBackdropCurtain);
+        ScreenMotion.playWorkbenchEntrance(motion, null, null, root.findById("death-title-confirm-panel"), snap);
     }
 
     public static void playEntrance(Box root, MotionController motion, boolean instant) {

@@ -542,3 +542,12 @@ accessible method com/mojang/realmsclient/gui/screens/RealmsResetWorldScreen run
 accessible method com/mojang/realmsclient/gui/screens/RealmsResetWorldScreen templateSelectionCallback (Lcom/mojang/realmsclient/dto/WorldTemplate;)V
 accessible method com/mojang/realmsclient/gui/screens/configuration/RealmsBackupScreen fetchRealmsBackups ()V
 accessible method com/mojang/realmsclient/gui/screens/RealmsBrokenWorldScreen downloadWorld (I)V
+
+accessible class net/minecraft/client/gui/components/PopupScreen$ButtonOption
+accessible field net/minecraft/client/gui/components/PopupScreen backgroundScreen Lnet/minecraft/client/gui/screens/Screen;
+accessible field net/minecraft/client/gui/components/PopupScreen image Lnet/minecraft/resources/Identifier;
+accessible field net/minecraft/client/gui/components/PopupScreen messages Ljava/util/List;
+accessible field net/minecraft/client/gui/components/PopupScreen buttons Ljava/util/List;
+accessible field net/minecraft/client/gui/components/PopupScreen onClose Ljava/lang/Runnable;
+accessible field net/minecraft/client/gui/components/PopupScreen contentWidth I
+accessible method net/minecraft/client/gui/components/PopupScreen <init> (Lnet/minecraft/client/gui/screens/Screen;ILnet/minecraft/resources/Identifier;Lnet/minecraft/network/chat/Component;Ljava/util/List;Ljava/util/List;Ljava/lang/Runnable;)V
