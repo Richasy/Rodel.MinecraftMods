@@ -8,6 +8,7 @@ import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
+import io.github.richasy.rodel.ui.core.theme.ContainerPalette;
 import io.github.richasy.rodel.ui.core.theme.EditorialCtaPalette;
 import io.github.richasy.rodel.ui.core.theme.HudPalette;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
@@ -96,7 +97,7 @@ public final class ContainerChromePainter {
             accentW + padX + iconSz + 10f * s + titleW + 14f * s + metaW + padX
         );
         Rect titlePlate = new Rect(header.x(), header.y(), Math.max(120f * s, plateW), header.height());
-        paintFrostedModule(canvas, theme, titlePlate, false);
+        paintStationModule(canvas, theme, titlePlate, false, state.kind(), ContainerOrnamentPayload.ROLE_HEADER);
 
         int accent = resolveStationAccent(theme, state.kind());
         emitFlat(
@@ -187,8 +188,9 @@ public final class ContainerChromePainter {
         UiTheme theme = ctx.theme();
         float s = layout.scale();
         float radius = theme.cornerRadius();
+        int stationAccent = resolveStationAccent(theme, state.kind());
 
-        paintFrostedModule(canvas, theme, wing, true);
+        paintStationModule(canvas, theme, wing, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
         paintLeftWingModeBar(canvas, ctx, state, strings, false, equipTabHovered, recipeTabHovered, false, reducedMotion);
 
         Rect stage = layout.characterStageRect();
@@ -202,7 +204,14 @@ public final class ContainerChromePainter {
                     : ColorUtil.withAlpha(theme.hud().textShadow(), 0.22f);
                 canvas.surface(stage, radius, stageTop, stageBot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             }
-            paintCornerDraftingBrackets(canvas, theme, stage, 10f * s, 1.25f);
+            paintCornerDraftingBrackets(
+                canvas,
+                theme,
+                stage,
+                10f * s,
+                1.25f,
+                theme.isHighContrast() ? 0 : ColorUtil.withAlpha(stationAccent, theme.isLight() ? 0.50f : 0.44f)
+            );
         }
 
         Rect ped = layout.characterPedestalRect();
@@ -256,7 +265,7 @@ public final class ContainerChromePainter {
         float radius = theme.cornerRadius();
         int stationAccent = resolveStationAccent(theme, state.kind());
 
-        paintFrostedModule(canvas, theme, wing, true);
+        paintStationModule(canvas, theme, wing, true, state.kind(), ContainerOrnamentPayload.ROLE_SUPPORT);
         paintLeftWingModeBar(canvas, ctx, state, strings, true, equipTabHovered, catalogTabHovered, closeHovered, reducedMotion);
 
         float px = state.pointerLogicalX();
@@ -457,7 +466,7 @@ public final class ContainerChromePainter {
         Rect mod1 = layout.workstationCardRect();
 
         if (inventory) {
-            paintFrostedModule(canvas, theme, mod1, true);
+            paintStationModule(canvas, theme, mod1, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             if (layout.hasStatusEffects()) {
                 Rect leftHalf = layout.quickWorkbenchLeftRect();
                 paintModuleMicroHeader(
@@ -501,8 +510,7 @@ public final class ContainerChromePainter {
             }
         } else {
             // Dedicated Carpenter's Workbench architectural identity for Crafting Table.
-            paintWorkbenchFrostedModule(canvas, theme, mod1, stationAccent);
-            paintWorkbenchRulerTicks(canvas, theme, mod1, stationAccent, s);
+            paintStationModule(canvas, theme, mod1, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             paintWorkbenchGridWatermark(canvas, theme, mod1, layout.craftResultInfoRect(), stationAccent, s);
 
             float matLeftX = layout.craftMatRect().isEmpty()
@@ -524,7 +532,7 @@ public final class ContainerChromePainter {
         }
 
         Rect mod2 = layout.backpackCardRect();
-        paintFrostedModule(canvas, theme, mod2, true);
+        paintStationModule(canvas, theme, mod2, true, state.kind(), ContainerOrnamentPayload.ROLE_SUPPORT);
         float bagPadX = layout.backpackSlotRects().isEmpty()
             ? 30f * s
             : (layout.backpackSlotRects().get(0).x() - mod2.x());
@@ -543,7 +551,7 @@ public final class ContainerChromePainter {
         paintCapacityGauge(canvas, theme, layout.backpackCapacityBarRect(), tel.backpackUsed(), Math.max(1, tel.backpackTotal()));
 
         Rect mod3 = layout.quickbarCardRect();
-        paintFrostedModule(canvas, theme, mod3, true);
+        paintStationModule(canvas, theme, mod3, true, state.kind(), ContainerOrnamentPayload.ROLE_SUPPORT);
         paintModuleMicroHeader(
             canvas,
             ctx,
@@ -990,7 +998,7 @@ public final class ContainerChromePainter {
         int accent = theme.isHighContrast() ? theme.focus() : stationAccent;
 
         // Unified frosted architectural pill across closed and open states.
-        paintFrostedModule(canvas, theme, rect, false);
+        paintStationModule(canvas, theme, rect, false, kind, ContainerOrnamentPayload.ROLE_HEADER);
 
         int fg;
         int iconFg;
@@ -1453,113 +1461,6 @@ public final class ContainerChromePainter {
         }
     }
 
-    private static void paintWorkbenchFrostedModule(
-        SceneCanvas canvas,
-        UiTheme theme,
-        Rect rect,
-        int stationAccent
-    ) {
-        if (rect.isEmpty()) {
-            return;
-        }
-        float radius = theme.cornerRadius();
-        if (theme.isHighContrast()) {
-            canvas.surface(rect, radius, theme.surface(), theme.surface(), 2.0f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
-            emitFlat(canvas, new Rect(rect.x() + 2f, rect.y() + 2f, Math.max(0f, rect.width() - 4f), 2.5f), radius, theme.focus());
-            return;
-        }
-
-        canvas.shadow(
-            rect,
-            radius,
-            14f,
-            0f,
-            0f,
-            5f,
-            ColorUtil.withAlpha(theme.shadow(), theme.isLight() ? 0.20f : 0.56f),
-            false,
-            true
-        );
-
-        Rect blurRect = insetRect(rect, 2.0f);
-        if (!blurRect.isEmpty()) {
-            canvas.localBlur(
-                blurRect,
-                1.0f,
-                0.92f,
-                theme.hud().blurTint(),
-                theme.isLight() ? 0.22f : 0.18f,
-                theme.isLight()
-            );
-        }
-
-        // Warm cedar-tinted dark glass / birch-linen light glass distinguishing the Crafting Table.
-        int inkContour = boldInkContour(theme, 1.0f);
-        int fillTop;
-        int fillBot;
-        if (theme.isLight()) {
-            int warmTop = ColorUtil.lerp(ColorUtil.lerp(theme.surface(), theme.bevelHighlight(), 0.22f), stationAccent, 0.08f);
-            int warmBot = ColorUtil.lerp(theme.surface(), stationAccent, 0.05f);
-            fillTop = ColorUtil.withAlpha(warmTop, 0.72f);
-            fillBot = ColorUtil.withAlpha(warmBot, 0.80f);
-        } else {
-            int warmTop = ColorUtil.lerp(ColorUtil.lerp(theme.surface(), theme.ink(), 0.07f), stationAccent, 0.10f);
-            int warmBot = ColorUtil.lerp(theme.surface(), stationAccent, 0.05f);
-            fillTop = ColorUtil.withAlpha(warmTop, 0.70f);
-            fillBot = ColorUtil.withAlpha(warmBot, 0.78f);
-        }
-        canvas.surface(rect, radius, fillTop, fillBot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
-
-        // Inlaid warm timber/brass top rail giving immediate physical Crafting Table identity.
-        emitFlat(
-            canvas,
-            new Rect(rect.x() + 1f, rect.y() + 1f, Math.max(0f, rect.width() - 2f), 2.5f),
-            radius,
-            ColorUtil.withAlpha(stationAccent, theme.isLight() ? 0.82f : 0.88f)
-        );
-
-        float bevel = 1.5f;
-        int sideBevel = theme.isLight()
-            ? ColorUtil.withAlpha(theme.bevelHighlight(), 0.72f)
-            : ColorUtil.withAlpha(theme.bevelHighlight(), 0.14f);
-        int botBevel = theme.isLight()
-            ? ColorUtil.withAlpha(theme.edge(), 0.64f)
-            : ColorUtil.withAlpha(inkContour, 0.52f);
-        emitFlat(canvas, new Rect(rect.x() + 1f, rect.bottom() - 1f - bevel, Math.max(0f, rect.width() - 2f), bevel), radius, botBevel);
-        emitFlat(canvas, new Rect(rect.x() + 1f, rect.y() + 3.5f, bevel, Math.max(0f, rect.height() - 4.5f - bevel)), radius, sideBevel);
-        emitFlat(canvas, new Rect(rect.right() - 1f - bevel, rect.y() + 3.5f, bevel, Math.max(0f, rect.height() - 4.5f - bevel)), radius, sideBevel);
-
-        int outerBorder = theme.isLight()
-            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.edge(), stationAccent, 0.28f), 0.76f)
-            : ColorUtil.withAlpha(inkContour, 0.88f);
-        emitHollowBorder(canvas, rect, 1.0f, radius, outerBorder);
-    }
-
-    private static void paintWorkbenchRulerTicks(
-        SceneCanvas canvas,
-        UiTheme theme,
-        Rect modRect,
-        int stationAccent,
-        float scale
-    ) {
-        if (theme.isHighContrast() || modRect.isEmpty()) {
-            return;
-        }
-        float r = theme.cornerRadius();
-        float step = Math.max(8f, Math.round(12f * scale));
-        float startX = modRect.x() + Math.round(16f * scale);
-        float endX = modRect.right() - Math.round(16f * scale);
-        float baseY = modRect.bottom() - 3f;
-        int majorColor = ColorUtil.withAlpha(stationAccent, theme.isLight() ? 0.30f : 0.28f);
-        int minorColor = ColorUtil.withAlpha(stationAccent, theme.isLight() ? 0.16f : 0.14f);
-        int idx = 0;
-        for (float x = startX; x <= endX; x += step, idx++) {
-            boolean major = (idx % 4 == 0);
-            float h = major ? Math.max(4f, 5.5f * scale) : Math.max(2f, 3.0f * scale);
-            emitFlat(canvas, new Rect(x, baseY - h, 1f, h), r, major ? majorColor : minorColor);
-        }
-    }
-
     private static void paintWorkbenchGridWatermark(
         SceneCanvas canvas,
         UiTheme theme,
@@ -1652,14 +1553,44 @@ public final class ContainerChromePainter {
      * symmetric 4-sided raised studio bevels, hollow perimeter frame, 0 blur in High Contrast).
      */
     public static void paintFrostedModule(SceneCanvas canvas, UiTheme theme, Rect rect, boolean elevatedShadow) {
+        paintStationModule(canvas, theme, rect, elevatedShadow, ContainerKind.SURVIVAL_INVENTORY, ContainerOrnamentPayload.ROLE_SUPPORT);
+    }
+
+    /**
+     * Paints a sealed architectural frosted glass slab enriched with the active workstation's
+     * curated dual-tone ambient aura, chromatic inlaid top rail, and bespoke GPU-etched geometric
+     * motif while preserving Rodel's unified sharp-0px architectural glass grammar.
+     */
+    public static void paintStationModule(
+        SceneCanvas canvas,
+        UiTheme theme,
+        Rect rect,
+        boolean elevatedShadow,
+        ContainerKind kind,
+        int panelRole
+    ) {
         if (rect.isEmpty()) {
             return;
         }
         float radius = theme.cornerRadius();
+        boolean hero = panelRole == ContainerOrnamentPayload.ROLE_HERO;
+        boolean header = panelRole == ContainerOrnamentPayload.ROLE_HEADER;
         if (theme.isHighContrast()) {
             canvas.surface(rect, radius, theme.surface(), theme.surface(), 2.0f, theme.edge(), BevelStyle.FLAT, 0, 0, 0);
+            if (hero) {
+                emitFlat(
+                    canvas,
+                    new Rect(rect.x() + 2f, rect.y() + 2f, Math.max(0f, rect.width() - 4f), 2.5f),
+                    radius,
+                    theme.focus()
+                );
+            }
             return;
         }
+
+        ContainerOrnamentPayload ornament = resolveStationOrnament(theme, kind, panelRole);
+        int primaryAura = ornament.auraPrimaryArgb();
+        int secondaryAura = ornament.auraSecondaryArgb();
 
         if (elevatedShadow) {
             canvas.shadow(
@@ -1690,34 +1621,54 @@ public final class ContainerChromePainter {
         int inkContour = boldInkContour(theme, 1.0f);
         int fillTop;
         int fillBot;
+        float topTintMix = hero ? (theme.isLight() ? 0.085f : 0.115f) : (header ? 0.055f : 0.025f);
+        float botTintMix = hero ? (theme.isLight() ? 0.045f : 0.060f) : 0.015f;
         if (theme.isLight()) {
-            fillTop = ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.bevelHighlight(), 0.24f), 0.70f);
-            fillBot = ColorUtil.withAlpha(theme.surface(), 0.78f);
+            int baseTop = ColorUtil.lerp(theme.surface(), theme.bevelHighlight(), 0.24f);
+            fillTop = ColorUtil.withAlpha(ColorUtil.lerp(baseTop, primaryAura, topTintMix), 0.72f);
+            fillBot = ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), secondaryAura, botTintMix), 0.79f);
         } else {
-            fillTop = ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), theme.ink(), 0.08f), 0.66f);
-            fillBot = ColorUtil.withAlpha(theme.surface(), 0.76f);
+            int baseTop = ColorUtil.lerp(theme.surface(), theme.ink(), 0.07f);
+            fillTop = ColorUtil.withAlpha(ColorUtil.lerp(baseTop, primaryAura, topTintMix), 0.68f);
+            fillBot = ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), secondaryAura, botTintMix), 0.77f);
         }
         canvas.surface(rect, radius, fillTop, fillBot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
 
+        // Procedural GPU workstation motif engraving + dual-zone ambient luminescence strictly inside the glass plate.
+        Rect ornamentBounds = insetRect(rect, 1.5f);
+        if (!ornamentBounds.isEmpty()) {
+            canvas.customEffect(ornamentBounds, ContainerOrnamentPayload.EFFECT_ID, ornament);
+        }
+
         float bevel = 1.5f;
-        int topBevel = theme.isLight()
-            ? ColorUtil.withAlpha(theme.bevelHighlight(), 0.92f)
-            : ColorUtil.withAlpha(theme.bevelHighlight(), 0.24f);
+        if (hero) {
+            // Inlaid luminous dual-tone chromatic crown rail giving instant workstation recognition.
+            float railH = 2.0f;
+            Rect topRail = new Rect(rect.x() + 1f, rect.y() + 1f, Math.max(0f, rect.width() - 2f), railH);
+            int railLeft = ColorUtil.withAlpha(primaryAura, theme.isLight() ? 0.78f : 0.86f);
+            int railRight = ColorUtil.withAlpha(secondaryAura, theme.isLight() ? 0.62f : 0.74f);
+            canvas.shadeGradient(topRail, railLeft, railRight, true);
+        } else {
+            int topBevel = theme.isLight()
+                ? ColorUtil.withAlpha(ColorUtil.lerp(theme.bevelHighlight(), primaryAura, 0.14f), 0.92f)
+                : ColorUtil.withAlpha(ColorUtil.lerp(theme.bevelHighlight(), primaryAura, 0.24f), 0.28f);
+            emitFlat(canvas, new Rect(rect.x() + 1f, rect.y() + 1f, Math.max(0f, rect.width() - 2f), bevel), radius, topBevel);
+        }
         int sideBevel = theme.isLight()
             ? ColorUtil.withAlpha(theme.bevelHighlight(), 0.72f)
-            : ColorUtil.withAlpha(theme.bevelHighlight(), 0.14f);
+            : ColorUtil.withAlpha(ColorUtil.lerp(theme.bevelHighlight(), primaryAura, hero ? 0.18f : 0.08f), 0.16f);
         int botBevel = theme.isLight()
             ? ColorUtil.withAlpha(theme.edge(), 0.64f)
             : ColorUtil.withAlpha(inkContour, 0.52f);
 
-        emitFlat(canvas, new Rect(rect.x() + 1f, rect.y() + 1f, Math.max(0f, rect.width() - 2f), bevel), radius, topBevel);
+        float topInset = hero ? 3.0f : (1f + bevel);
         emitFlat(canvas, new Rect(rect.x() + 1f, rect.bottom() - 1f - bevel, Math.max(0f, rect.width() - 2f), bevel), radius, botBevel);
-        emitFlat(canvas, new Rect(rect.x() + 1f, rect.y() + 1f + bevel, bevel, Math.max(0f, rect.height() - 2f - bevel * 2f)), radius, sideBevel);
-        emitFlat(canvas, new Rect(rect.right() - 1f - bevel, rect.y() + 1f + bevel, bevel, Math.max(0f, rect.height() - 2f - bevel * 2f)), radius, sideBevel);
+        emitFlat(canvas, new Rect(rect.x() + 1f, rect.y() + topInset, bevel, Math.max(0f, rect.height() - topInset - 1f - bevel)), radius, sideBevel);
+        emitFlat(canvas, new Rect(rect.right() - 1f - bevel, rect.y() + topInset, bevel, Math.max(0f, rect.height() - topInset - 1f - bevel)), radius, sideBevel);
 
         int outerBorder = theme.isLight()
-            ? ColorUtil.withAlpha(theme.edge(), 0.72f)
-            : ColorUtil.withAlpha(inkContour, 0.88f);
+            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.edge(), primaryAura, hero ? 0.30f : 0.12f), 0.76f)
+            : ColorUtil.withAlpha(ColorUtil.lerp(inkContour, primaryAura, hero ? 0.24f : 0.08f), 0.90f);
         emitHollowBorder(canvas, rect, 1.0f, radius, outerBorder);
     }
 
@@ -2052,8 +2003,9 @@ public final class ContainerChromePainter {
 
     static int resolveRevealLightBase(UiTheme theme, ContainerKind kind, int stationAccent, boolean warmWorkbench) {
         int neutral = theme.isLight() ? theme.primary() : theme.semantics().selectionIndicator();
-        if (warmWorkbench && kind == ContainerKind.CRAFTING_TABLE && !theme.isHighContrast()) {
-            return ColorUtil.lerp(neutral, stationAccent, 0.42f);
+        if (!theme.isHighContrast()) {
+            float tint = warmWorkbench ? 0.50f : 0.38f;
+            return ColorUtil.lerp(neutral, stationAccent, tint);
         }
         return neutral;
     }
@@ -2139,33 +2091,103 @@ public final class ContainerChromePainter {
         if (theme.isHighContrast()) {
             return theme.focus();
         }
-        if (kind == ContainerKind.CRAFTING_TABLE
-            || kind == ContainerKind.FURNACE
-            || kind == ContainerKind.BLAST_FURNACE
-            || kind == ContainerKind.SMOKER
-        ) {
-            int warmBase = ColorUtil.lerp(theme.hud().vitalFood(), theme.semantics().warning(), 0.42f);
-            return theme.isLight()
-                ? ColorUtil.lerp(warmBase, theme.ink(), 0.28f)
-                : ColorUtil.lerp(warmBase, theme.bevelHighlight(), 0.14f);
+        ContainerPalette p = theme.containers();
+        return switch (kind) {
+            case SURVIVAL_INVENTORY -> p.studioAzure();
+            case CRAFTING_TABLE, CHEST -> p.oakAmber();
+            case SHULKER_BOX -> p.purpurViolet();
+            case DISPENSER, HOPPER, CRAFTER -> p.redstoneCrimson();
+            case FURNACE, BLAST_FURNACE -> p.emberOrange();
+            case SMOKER -> p.copperWarm();
+            case BREWING_STAND -> p.alchemyMagenta();
+            case ANVIL, GRINDSTONE, STONECUTTER -> p.forgedSteel();
+            case SMITHING -> p.amethystTrim();
+            case ENCHANTING -> p.arcaneIndigo();
+            case LOOM -> ColorUtil.lerp(p.arcaneIndigo(), p.studioAzure(), 0.45f);
+            case CARTOGRAPHY, NAUTILUS -> p.cartographyTeal();
+            case BEACON -> p.beaconCyan();
+            case MERCHANT -> p.emeraldJade();
+            case HORSE -> ColorUtil.lerp(p.oakAmber(), p.copperWarm(), 0.35f);
+            case CREATIVE -> ColorUtil.lerp(p.studioAzure(), p.beaconCyan(), 0.35f);
+        };
+    }
+
+    /**
+     * Resolves the complementary secondary luminous color paired with each workstation's primary
+     * aura hue (for example burnished gold for Merchant/Smithing/Loom, forge gold for Furnaces,
+     * seafoam for Nautilus, and copper for Redstone mechanisms).
+     */
+    public static int resolveStationSecondaryAccent(UiTheme theme, ContainerKind kind) {
+        if (theme.isHighContrast()) {
+            return theme.focus();
         }
-        if (kind == ContainerKind.BREWING_STAND
-            || kind == ContainerKind.ENCHANTING
-            || kind == ContainerKind.BEACON
-            || kind == ContainerKind.NAUTILUS
-        ) {
-            int coolBase = theme.semantics().info();
-            return theme.isLight()
-                ? ColorUtil.lerp(coolBase, theme.ink(), 0.26f)
-                : ColorUtil.lerp(coolBase, theme.bevelHighlight(), 0.18f);
+        ContainerPalette p = theme.containers();
+        return switch (kind) {
+            case SURVIVAL_INVENTORY -> theme.isLight() ? p.forgedSteel() : theme.editorialCta().fillTop();
+            case CRAFTING_TABLE, CHEST, LOOM, SMITHING, MERCHANT, CREATIVE -> p.brassGold();
+            case SHULKER_BOX -> ColorUtil.lerp(p.purpurViolet(), theme.bevelHighlight(), theme.isLight() ? 0.18f : 0.36f);
+            case DISPENSER, HOPPER, CRAFTER -> p.copperWarm();
+            case FURNACE, BLAST_FURNACE, SMOKER, BREWING_STAND -> p.brassGold();
+            case ANVIL, GRINDSTONE, STONECUTTER -> ColorUtil.lerp(p.forgedSteel(), p.studioAzure(), 0.30f);
+            case ENCHANTING -> p.amethystTrim();
+            case CARTOGRAPHY -> p.brassGold();
+            case BEACON -> ColorUtil.lerp(p.beaconCyan(), theme.bevelHighlight(), theme.isLight() ? 0.15f : 0.45f);
+            case HORSE -> p.brassGold();
+            case NAUTILUS -> ColorUtil.lerp(p.beaconCyan(), p.emeraldJade(), 0.32f);
+        };
+    }
+
+    /**
+     * Builds the immutable GPU ornament payload mapping a container kind and panel role to its
+     * signature engraved architectural motif and calibrated dual-tone ambient aura.
+     */
+    public static ContainerOrnamentPayload resolveStationOrnament(UiTheme theme, ContainerKind kind, int panelRole) {
+        int motifId = switch (kind) {
+            case SURVIVAL_INVENTORY, CREATIVE -> ContainerOrnamentPayload.MOTIF_STUDIO_DRAFTING;
+            case CRAFTING_TABLE -> ContainerOrnamentPayload.MOTIF_BLUEPRINT_RULER;
+            case CHEST -> ContainerOrnamentPayload.MOTIF_COFFERED_BRASS;
+            case SHULKER_BOX -> ContainerOrnamentPayload.MOTIF_END_PURPUR_LATTICE;
+            case DISPENSER, HOPPER, CRAFTER -> ContainerOrnamentPayload.MOTIF_REDSTONE_CIRCUIT;
+            case FURNACE, BLAST_FURNACE, SMOKER -> ContainerOrnamentPayload.MOTIF_THERMAL_HEARTH;
+            case BREWING_STAND -> ContainerOrnamentPayload.MOTIF_ALCHEMY_SIGIL;
+            case ANVIL, GRINDSTONE, STONECUTTER -> ContainerOrnamentPayload.MOTIF_FORGED_GUILLOCHE;
+            case SMITHING -> ContainerOrnamentPayload.MOTIF_ARMOR_TRIM_FRET;
+            case ENCHANTING -> ContainerOrnamentPayload.MOTIF_ARCANE_ASTROLABE;
+            case BEACON -> ContainerOrnamentPayload.MOTIF_BEACON_PRISM;
+            case LOOM -> ContainerOrnamentPayload.MOTIF_TAPESTRY_TWILL;
+            case CARTOGRAPHY -> ContainerOrnamentPayload.MOTIF_NAUTICAL_CHART;
+            case MERCHANT -> ContainerOrnamentPayload.MOTIF_MERCANTILE_EMERALD;
+            case HORSE -> ContainerOrnamentPayload.MOTIF_EQUESTRIAN_QUILT;
+            case NAUTILUS -> ContainerOrnamentPayload.MOTIF_NAUTILUS_SPIRAL;
+        };
+        int primary = resolveStationAccent(theme, kind);
+        int secondary = resolveStationSecondaryAccent(theme, kind);
+        int motifColor = theme.isLight()
+            ? ColorUtil.lerp(primary, theme.ink(), 0.24f)
+            : ColorUtil.lerp(primary, theme.bevelHighlight(), 0.32f);
+
+        float auraIntensity;
+        float motifIntensity;
+        if (panelRole == ContainerOrnamentPayload.ROLE_HERO) {
+            auraIntensity = theme.isLight() ? 0.58f : 0.86f;
+            motifIntensity = theme.isLight() ? 0.72f : 0.84f;
+        } else if (panelRole == ContainerOrnamentPayload.ROLE_HEADER) {
+            auraIntensity = theme.isLight() ? 0.44f : 0.68f;
+            motifIntensity = theme.isLight() ? 0.52f : 0.62f;
+        } else {
+            auraIntensity = theme.isLight() ? 0.24f : 0.34f;
+            motifIntensity = theme.isLight() ? 0.32f : 0.38f;
         }
-        if (kind == ContainerKind.MERCHANT) {
-            int tradeBase = theme.semantics().success();
-            return theme.isLight()
-                ? ColorUtil.lerp(tradeBase, theme.ink(), 0.28f)
-                : ColorUtil.lerp(tradeBase, theme.bevelHighlight(), 0.14f);
-        }
-        return theme.isLight() ? theme.primary() : theme.editorialCta().fillTop();
+        return new ContainerOrnamentPayload(
+            motifId,
+            panelRole,
+            primary,
+            secondary,
+            motifColor,
+            auraIntensity,
+            motifIntensity,
+            theme.isLight()
+        );
     }
     static int resolveSocketIconColor(UiTheme theme, int accentColor) {
         if (theme.isHighContrast()) {

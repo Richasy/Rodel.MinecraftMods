@@ -692,7 +692,7 @@ final class RodelContainersE2eSuite {
 
         // 14. Enchanting Table (teleport near bookshelves so Lv.30 offers appear! Dark + Light + HC)
         runOnServer(context, sp -> {
-            sp.teleportTo(sp.level(), refs.enchantPos.getX() - 2.5, refs.deckY + 1.0, refs.enchantPos.getZ() + 0.5, Set.of(), -90f, 12f, true);
+            sp.teleportTo(sp.level(), refs.enchantPos.getX() - 1.5, refs.deckY + 1.0, refs.enchantPos.getZ() + 0.5, Set.of(), -90f, 12f, true);
             sp.openMenu(new SimpleMenuProvider(
                 (id, inv, p) -> new EnchantmentMenu(id, inv, ContainerLevelAccess.create(sp.level(), refs.enchantPos)),
                 Component.translatable("container.enchant")

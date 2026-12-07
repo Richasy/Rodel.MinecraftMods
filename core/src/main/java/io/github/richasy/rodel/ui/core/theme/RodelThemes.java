@@ -141,6 +141,22 @@ public final class RodelThemes {
             0xFFA66246, // pie6
             0xFF5A6B7D, // pie7
             0xFF141B22  // lightmapReticle
+        ),
+        new ContainerPalette(
+            0xFF2B6EA8, // studioAzure (crisp cobalt drafting blue)
+            0xFFA6641A, // oakAmber (burnished walnut oak)
+            0xFF9C721D, // brassGold (antique studio brass)
+            0xFF7B3BA8, // purpurViolet (End purpur plum)
+            0xFFB8322A, // redstoneCrimson (mineral redstone)
+            0xFFA85424, // copperWarm (forged copper)
+            0xFFC45514, // emberOrange (hearth terracotta ember)
+            0xFF9E2C7E, // alchemyMagenta (alchemical plum)
+            0xFF3B5A76, // forgedSteel (brushed slate iron)
+            0xFF6F3AA8, // amethystTrim (Netherite amethyst)
+            0xFF473BC2, // arcaneIndigo (enchanting lapis indigo)
+            0xFF0E8099, // beaconCyan (celestial cerulean prism)
+            0xFF1A7C76, // cartographyTeal (nautical seafoam teal)
+            0xFF1C874E  // emeraldJade (imperial merchant emerald)
         )
     );
 
@@ -279,6 +295,22 @@ public final class RodelThemes {
             0xFFD99672, // pie6
             0xFFAAB8C4, // pie7
             0xFFF4DE9B  // lightmapReticle
+        ),
+        new ContainerPalette(
+            0xFF68B6EE, // studioAzure (luminous studio sky blue)
+            0xFFE8A44E, // oakAmber (warm golden oak)
+            0xFFF2D078, // brassGold (burnished guild brass)
+            0xFFC878F5, // purpurViolet (End-city purpur lilac)
+            0xFFF25C52, // redstoneCrimson (active redstone ruby)
+            0xFFE88E54, // copperWarm (warm forge copper)
+            0xFFF89038, // emberOrange (molten furnace ember)
+            0xFFE664C0, // alchemyMagenta (elixir magenta-rose)
+            0xFF8CB4D8, // forgedSteel (tempered steel silver-blue)
+            0xFFB676F6, // amethystTrim (amethyst armor trim)
+            0xFF8278FF, // arcaneIndigo (royal arcane violet-indigo)
+            0xFF48E4F0, // beaconCyan (celestial diamond cyan)
+            0xFF46C8BE, // cartographyTeal (abyssal & nautical aqua)
+            0xFF44DC86  // emeraldJade (vivid merchant emerald)
         )
     );
 
@@ -393,6 +425,22 @@ public final class RodelThemes {
             0xFF88CCFF, // pie6
             0xFFFFFFFF, // pie7
             0xFFFFFF00  // lightmapReticle
+        ),
+        new ContainerPalette(
+            0xFFFFFF00, // studioAzure
+            0xFFFFFF00, // oakAmber
+            0xFFFFFF00, // brassGold
+            0xFFFF66FF, // purpurViolet
+            0xFFFF5555, // redstoneCrimson
+            0xFFFFAA00, // copperWarm
+            0xFFFFAA00, // emberOrange
+            0xFFFF66FF, // alchemyMagenta
+            0xFFFFFFFF, // forgedSteel
+            0xFFFF66FF, // amethystTrim
+            0xFF00FFFF, // arcaneIndigo
+            0xFF00FFFF, // beaconCyan
+            0xFF00FFFF, // cartographyTeal
+            0xFF00FF66  // emeraldJade
         )
     );
 

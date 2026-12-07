@@ -110,7 +110,7 @@ public final class ContainerStationPainter {
             ? theme.focus()
             : ColorUtil.lerp(theme.hud().vitalFood(), theme.semantics().warning(), 0.35f);
 
-        ContainerChromePainter.paintFrostedModule(canvas, theme, card, true);
+        ContainerChromePainter.paintStationModule(canvas, theme, card, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
 
         float padX = layout.backpackSlotRects().isEmpty()
             ? 32f * s
@@ -263,7 +263,7 @@ public final class ContainerStationPainter {
             ? theme.focus()
             : ColorUtil.lerp(theme.hud().vitalFood(), theme.semantics().warning(), 0.35f);
 
-        ContainerChromePainter.paintFrostedModule(canvas, theme, card, true);
+        ContainerChromePainter.paintStationModule(canvas, theme, card, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
 
         float padX = layout.backpackSlotRects().isEmpty()
             ? 32f * s
@@ -411,7 +411,7 @@ public final class ContainerStationPainter {
             ? 32f * s
             : (layout.backpackSlotRects().get(0).x() - card.x());
 
-        ContainerChromePainter.paintFrostedModule(canvas, theme, card, true);
+        ContainerChromePainter.paintStationModule(canvas, theme, card, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
         ContainerChromePainter.paintModuleMicroHeader(
             canvas,
             ctx,
@@ -513,7 +513,7 @@ public final class ContainerStationPainter {
         // Left Wing: 3D Armor Stand Showcase Studio
         Rect left = layout.leftWingRect();
         if (!left.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, left, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, left, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             ContainerChromePainter.paintModuleMicroHeader(
                 canvas,
                 ctx,
@@ -524,13 +524,13 @@ public final class ContainerStationPainter {
                 accent,
                 s
             );
-            paintShowcaseAlcove(canvas, theme, geom.previewStageRect(), geom.previewPedestalRect(), s);
+            paintShowcaseAlcove(canvas, theme, geom.previewStageRect(), geom.previewPedestalRect(), accent, s);
         }
 
         // Right Wing Module 1: Template + Base + Addition -> Result Pedestal
         Rect card = layout.workstationCardRect();
         if (!card.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, card, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, card, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             float padX = layout.backpackSlotRects().isEmpty()
                 ? 32f * s
                 : (layout.backpackSlotRects().get(0).x() - card.x());
@@ -603,7 +603,7 @@ public final class ContainerStationPainter {
         // Left Wing: 3D Floating Enchanting Book Lectern + Target & Lapis Sockets
         Rect left = layout.leftWingRect();
         if (!left.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, left, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, left, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             ContainerChromePainter.paintModuleMicroHeader(
                 canvas,
                 ctx,
@@ -614,7 +614,7 @@ public final class ContainerStationPainter {
                 arcaneAccent,
                 s
             );
-            paintShowcaseAlcove(canvas, theme, geom.previewStageRect(), geom.previewPedestalRect(), s);
+            paintShowcaseAlcove(canvas, theme, geom.previewStageRect(), geom.previewPedestalRect(), arcaneAccent, s);
 
             Rect leftInfo = geom.infoReadoutRect();
             if (!leftInfo.isEmpty()) {
@@ -645,7 +645,7 @@ public final class ContainerStationPainter {
         // Right Wing Module 1: 3-Tier Enchantment Offer Cards (clean flat surfaces, zero decorative sidebars)
         Rect card = layout.workstationCardRect();
         if (!card.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, card, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, card, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             float padX = layout.backpackSlotRects().isEmpty()
                 ? 32f * s
                 : (layout.backpackSlotRects().get(0).x() - card.x());
@@ -805,7 +805,7 @@ public final class ContainerStationPainter {
             ? 32f * s
             : (layout.backpackSlotRects().get(0).x() - card.x());
 
-        ContainerChromePainter.paintFrostedModule(canvas, theme, card, true);
+        ContainerChromePainter.paintStationModule(canvas, theme, card, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
         ContainerChromePainter.paintModuleMicroHeader(
             canvas,
             ctx,
@@ -855,19 +855,27 @@ public final class ContainerStationPainter {
         UiTheme theme,
         Rect stage,
         Rect pedestal,
+        int accent,
         float scale
     ) {
         if (!stage.isEmpty()) {
             if (!theme.isHighContrast()) {
                 int stageTop = theme.isLight()
-                    ? ColorUtil.withAlpha(theme.bevelHighlight(), 0.22f)
-                    : ColorUtil.withAlpha(theme.bevelHighlight(), 0.045f);
+                    ? ColorUtil.withAlpha(ColorUtil.lerp(theme.bevelHighlight(), accent, 0.14f), 0.24f)
+                    : ColorUtil.withAlpha(ColorUtil.lerp(theme.bevelHighlight(), accent, 0.36f), 0.075f);
                 int stageBot = theme.isLight()
                     ? ColorUtil.withAlpha(theme.ink(), 0.06f)
                     : ColorUtil.withAlpha(theme.hud().textShadow(), 0.22f);
                 canvas.surface(stage, theme.cornerRadius(), stageTop, stageBot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             }
-            ContainerChromePainter.paintCornerDraftingBrackets(canvas, theme, stage, 10f * scale, 1.25f);
+            ContainerChromePainter.paintCornerDraftingBrackets(
+                canvas,
+                theme,
+                stage,
+                10f * scale,
+                1.25f,
+                theme.isHighContrast() ? 0 : ColorUtil.withAlpha(accent, theme.isLight() ? 0.56f : 0.50f)
+            );
         }
         if (!pedestal.isEmpty()) {
             ContainerChromePainter.paintStudioPedestal(canvas, theme, pedestal);
@@ -928,7 +936,7 @@ public final class ContainerStationPainter {
         // Left Wing: Scrollable 4x5 Recipe Atelier
         Rect left = layout.leftWingRect();
         if (!left.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, left, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, left, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             String countTag = sc.totalRecipes() > 0 ? String.valueOf(sc.totalRecipes()) : "0";
             ContainerChromePainter.paintModuleMicroHeader(
                 canvas,
@@ -973,7 +981,7 @@ public final class ContainerStationPainter {
         // Right Wing Module 1: Input -> Arrow -> Output Pedestal
         Rect card = layout.workstationCardRect();
         if (!card.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, card, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, card, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             float padX = layout.backpackSlotRects().isEmpty()
                 ? 32f * s
                 : (layout.backpackSlotRects().get(0).x() - card.x());
@@ -1027,7 +1035,7 @@ public final class ContainerStationPainter {
         // Left Wing: Banner Showcase + Scrollable 4x3 Pattern Grid
         Rect left = layout.leftWingRect();
         if (!left.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, left, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, left, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             ContainerChromePainter.paintModuleMicroHeader(
                 canvas,
                 ctx,
@@ -1038,7 +1046,7 @@ public final class ContainerStationPainter {
                 accent,
                 s
             );
-            paintShowcaseAlcove(canvas, theme, geom.previewStageRect(), geom.previewPedestalRect(), s);
+            paintShowcaseAlcove(canvas, theme, geom.previewStageRect(), geom.previewPedestalRect(), accent, s);
 
             if (loom.hasMaxPatterns() && !geom.previewStageRect().isEmpty()) {
                 ContainerChromePainter.drawTextBox(
@@ -1096,7 +1104,7 @@ public final class ContainerStationPainter {
         // Right Wing Module 1: Banner + Dye + Pattern -> Result
         Rect card = layout.workstationCardRect();
         if (!card.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, card, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, card, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             float padX = layout.backpackSlotRects().isEmpty()
                 ? 32f * s
                 : (layout.backpackSlotRects().get(0).x() - card.x());
@@ -1144,7 +1152,7 @@ public final class ContainerStationPainter {
         // Left Wing: Cartographic Map Table
         Rect left = layout.leftWingRect();
         if (!left.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, left, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, left, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             ContainerChromePainter.paintModuleMicroHeader(
                 canvas,
                 ctx,
@@ -1214,7 +1222,7 @@ public final class ContainerStationPainter {
         // Right Wing Module 1: Map + Extra -> Arrow -> Result
         Rect card = layout.workstationCardRect();
         if (!card.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, card, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, card, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             float padX = layout.backpackSlotRects().isEmpty()
                 ? 32f * s
                 : (layout.backpackSlotRects().get(0).x() - card.x());
@@ -1275,7 +1283,7 @@ public final class ContainerStationPainter {
             ? 30f * s
             : (layout.backpackSlotRects().get(0).x() - card.x());
 
-        ContainerChromePainter.paintFrostedModule(canvas, theme, card, true);
+        ContainerChromePainter.paintStationModule(canvas, theme, card, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
         String tierText = String.format(java.util.Locale.ROOT, stationStrings.beaconTierFormat(), beacon.pyramidTier());
         ContainerChromePainter.paintModuleMicroHeader(
             canvas,
@@ -1593,7 +1601,7 @@ public final class ContainerStationPainter {
         float s = layout.scale();
         int accent = ContainerChromePainter.resolveStationAccent(theme, state.kind());
 
-        ContainerChromePainter.paintFrostedModule(canvas, theme, card, true);
+        ContainerChromePainter.paintStationModule(canvas, theme, card, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
 
         float padX = layout.backpackSlotRects().isEmpty()
             ? 30f * s
@@ -1668,7 +1676,7 @@ public final class ContainerStationPainter {
             ? (theme.isHighContrast() ? theme.focus() : theme.semantics().critical())
             : ContainerChromePainter.resolveStationAccent(theme, ContainerKind.CRAFTER);
 
-        ContainerChromePainter.paintFrostedModule(canvas, theme, card, true);
+        ContainerChromePainter.paintStationModule(canvas, theme, card, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
 
         float matLeftX = geom.primaryWidgetRect().isEmpty()
             ? 28f * s
@@ -1804,7 +1812,7 @@ public final class ContainerStationPainter {
         float s = layout.scale();
         Rect mod2 = layout.backpackCardRect();
         if (!mod2.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, mod2, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, mod2, true, state.kind(), ContainerOrnamentPayload.ROLE_SUPPORT);
             float bagPadX = layout.backpackSlotRects().isEmpty()
                 ? 30f * s
                 : (layout.backpackSlotRects().get(0).x() - mod2.x());
@@ -1831,7 +1839,7 @@ public final class ContainerStationPainter {
 
         Rect mod3 = layout.quickbarCardRect();
         if (!mod3.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, mod3, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, mod3, true, state.kind(), ContainerOrnamentPayload.ROLE_SUPPORT);
             float bagPadX = layout.hotbarSlotRects().isEmpty()
                 ? 30f * s
                 : (layout.hotbarSlotRects().get(0).x() - mod3.x());
@@ -1870,7 +1878,7 @@ public final class ContainerStationPainter {
         // Left Wing: Scrollable Trade Ledger
         Rect left = layout.leftWingRect();
         if (!left.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, left, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, left, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             float padX = 14f * s;
             ContainerChromePainter.paintModuleMicroHeader(
                 canvas,
@@ -2014,7 +2022,7 @@ public final class ContainerStationPainter {
         // Right Wing Module 1: Villager Progression + Trading Desk
         Rect card = layout.workstationCardRect();
         if (!card.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, card, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, card, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             float padX = layout.backpackSlotRects().isEmpty()
                 ? 32f * s
                 : (layout.backpackSlotRects().get(0).x() - card.x());
@@ -2144,7 +2152,7 @@ public final class ContainerStationPainter {
         // Left Wing: Live 3D Mount Showcase + Conditional Tack Sockets + Telemetry Strip
         Rect left = layout.leftWingRect();
         if (!left.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, left, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, left, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             float padX = 16f * s;
             ContainerChromePainter.paintModuleMicroHeader(
                 canvas,
@@ -2157,7 +2165,7 @@ public final class ContainerStationPainter {
                 s
             );
 
-            paintShowcaseAlcove(canvas, theme, geom.previewStageRect(), geom.previewPedestalRect(), s);
+            paintShowcaseAlcove(canvas, theme, geom.previewStageRect(), geom.previewPedestalRect(), accent, s);
 
             // Mount live telemetry strip (Health + Speed/Jump or Dash/Aquatic)
             Rect stats = geom.infoReadoutRect();
@@ -2221,7 +2229,7 @@ public final class ContainerStationPainter {
         // Right Wing Module 1: Saddlebags Cargo Grid (if chested) OR Equipment Status Readout
         Rect card = layout.workstationCardRect();
         if (!card.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, card, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, card, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             float padX = layout.backpackSlotRects().isEmpty()
                 ? 32f * s
                 : (layout.backpackSlotRects().get(0).x() - card.x());
@@ -2404,7 +2412,7 @@ public final class ContainerStationPainter {
         // Left Category Navigation Rail
         Rect rail = layout.leftWingRect();
         if (!rail.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, rail, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, rail, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             ContainerChromePainter.paintModuleMicroHeader(
                 canvas,
                 ctx,
@@ -2482,7 +2490,7 @@ public final class ContainerStationPainter {
         // Right Main Content Card
         Rect main = layout.workstationCardRect();
         if (!main.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, main, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, main, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
             float gridStartX = layout.hotbarSlotRects().isEmpty()
                 ? (main.x() + 42f * s)
                 : layout.hotbarSlotRects().get(0).x();
@@ -2499,7 +2507,7 @@ public final class ContainerStationPainter {
                     s
                 );
 
-                paintShowcaseAlcove(canvas, theme, geom.previewStageRect(), geom.previewPedestalRect(), s);
+                paintShowcaseAlcove(canvas, theme, geom.previewStageRect(), geom.previewPedestalRect(), accent, s);
 
                 // Destroy Item / Trash Well with crisp warning emphasis on hover
                 Rect trash = geom.destroySlotRect();
@@ -2649,7 +2657,7 @@ public final class ContainerStationPainter {
         // Separated 1x9 Floating Quickbar Dock (0.0px column-aligned with 9-column grids above)
         Rect quickbar = layout.quickbarCardRect();
         if (!quickbar.isEmpty()) {
-            ContainerChromePainter.paintFrostedModule(canvas, theme, quickbar, true);
+            ContainerChromePainter.paintStationModule(canvas, theme, quickbar, true, state.kind(), ContainerOrnamentPayload.ROLE_SUPPORT);
             float barPadX = layout.hotbarSlotRects().isEmpty()
                 ? 42f * s
                 : (layout.hotbarSlotRects().get(0).x() - quickbar.x());

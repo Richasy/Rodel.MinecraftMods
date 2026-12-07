@@ -1,6 +1,8 @@
 package io.github.richasy.rodel.ui.mc;
 
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
+import io.github.richasy.rodel.ui.mc.container.ContainerOrnamentCustomEffect;
+import io.github.richasy.rodel.ui.mc.container.ContainerOrnamentPipelines;
 import io.github.richasy.rodel.ui.mc.hud.RodelHudController;
 import io.github.richasy.rodel.ui.mc.hud.RodelHudRegistrar;
 import io.github.richasy.rodel.ui.mc.hud.vitals.HudVitalsCustomEffect;
@@ -40,7 +42,9 @@ public final class RodelUiClient implements ClientModInitializer {
         TitlePipelines.invalidate();
         DioramaPipelines.invalidate();
         HudVitalsPipelines.invalidate();
+        ContainerOrnamentPipelines.invalidate();
         HudVitalsCustomEffect.register();
+        ContainerOrnamentCustomEffect.register();
         RodelHudRegistrar.register();
         TextureRegistry.register(LanguageBadgeCatalog.ATLAS_TEXTURE_ID, LANGUAGE_EMBLEMS_ATLAS);
         TextureRegistry.register(BiomeIconCatalog.ATLAS_TEXTURE_ID, BIOME_ICONS_ATLAS);

@@ -8,8 +8,10 @@ import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.screens.container.ContainerChromePainter;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
+import io.github.richasy.rodel.ui.screens.container.ContainerOrnamentPayload;
 import io.github.richasy.rodel.ui.screens.container.ContainerScreenView;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
 import io.github.richasy.rodel.ui.screens.container.ContainerStationModel;
@@ -69,8 +71,52 @@ final class ContainerStationsTest {
             if (theme.isHighContrast()) {
                 assertEquals(0L, canvas.commands().stream().filter(DrawCommand.LocalBlur.class::isInstance).count());
                 assertEquals(0L, canvas.commands().stream().filter(DrawCommand.Reveal.class::isInstance).count());
+                assertEquals(
+                    0L,
+                    canvas.commands().stream()
+                        .filter(cmd -> cmd instanceof DrawCommand.Custom c
+                            && ContainerOrnamentPayload.EFFECT_ID.equals(c.effectId()))
+                        .count(),
+                    label + " must not emit GPU container ornaments in High-Contrast"
+                );
             } else {
                 assertTrue(canvas.commands().stream().filter(DrawCommand.LocalBlur.class::isInstance).count() >= 2L);
+                assertTrue(
+                    canvas.commands().stream()
+                        .filter(cmd -> cmd instanceof DrawCommand.Custom c
+                            && ContainerOrnamentPayload.EFFECT_ID.equals(c.effectId()))
+                        .count() >= 1L,
+                    label + " must emit workstation ornament custom effects in " + theme.mode()
+                );
+            }
+        }
+    }
+
+    @Test
+    void allContainerKindsResolveSignatureMotifAndDualToneAura() {
+        for (UiTheme theme : List.of(RodelThemes.DARK, RodelThemes.LIGHT, RodelThemes.HIGH_CONTRAST)) {
+            for (ContainerKind kind : ContainerKind.values()) {
+                ContainerOrnamentPayload hero = ContainerChromePainter.resolveStationOrnament(
+                    theme,
+                    kind,
+                    ContainerOrnamentPayload.ROLE_HERO
+                );
+                ContainerOrnamentPayload support = ContainerChromePainter.resolveStationOrnament(
+                    theme,
+                    kind,
+                    ContainerOrnamentPayload.ROLE_SUPPORT
+                );
+                assertTrue(
+                    hero.motifId() >= ContainerOrnamentPayload.MOTIF_STUDIO_DRAFTING
+                        && hero.motifId() <= ContainerOrnamentPayload.MOTIF_NAUTILUS_SPIRAL,
+                    "Motif id out of range for " + kind
+                );
+                assertEquals(hero.motifId(), support.motifId(), "Support role must share station motif for " + kind);
+                assertTrue(hero.auraIntensity() > support.auraIntensity(), "Hero aura must exceed support aura for " + kind);
+                assertTrue(hero.motifIntensity() > support.motifIntensity(), "Hero motif must exceed support motif for " + kind);
+                assertNotEquals(0, hero.auraPrimaryArgb(), "Primary aura color must be non-zero for " + kind);
+                assertNotEquals(0, hero.auraSecondaryArgb(), "Secondary aura color must be non-zero for " + kind);
+                assertNotEquals(0, hero.motifColorArgb(), "Motif color must be non-zero for " + kind);
             }
         }
     }
