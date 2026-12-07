@@ -5,11 +5,13 @@
   "client": [
     "AbstractContainerScreenMixin",
     "BossHealthOverlayAccessor",
+    "ClientBundleTooltipMixin",
     "ClientTextTooltipMixin",
     "DebugScreenOverlayMixin",
     "GuiMixin",
     "HudAccessor",
     "HudSavingIndicatorMixin",
+    "LoadingOverlayMixin",
     "NowPlayingToastMixin",
     "PanoramaMixin",
     "ToastManagerMixin",

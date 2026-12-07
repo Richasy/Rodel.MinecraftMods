@@ -40,6 +40,10 @@ public final class RodelOverhaulConfig {
     private boolean recoveryScreensEnabled = true;
     private boolean onboardingAndCreditsEnabled = true;
     private boolean containerScreensEnabled = true;
+    private boolean debugOverlaysEnabled = true;
+    private boolean booksAndSignsEnabled = true;
+    private boolean technicalBlocksEnabled = true;
+    private boolean edgePolishEnabled = true;
 
     public static RodelOverhaulConfig get() {
         if (current == null) {
@@ -198,6 +202,38 @@ public final class RodelOverhaulConfig {
 
     public void setContainerScreensEnabled(boolean enabled) {
         this.containerScreensEnabled = enabled;
+    }
+
+    public boolean debugOverlaysEnabled() {
+        return debugOverlaysEnabled;
+    }
+
+    public void setDebugOverlaysEnabled(boolean enabled) {
+        this.debugOverlaysEnabled = enabled;
+    }
+
+    public boolean booksAndSignsEnabled() {
+        return booksAndSignsEnabled;
+    }
+
+    public void setBooksAndSignsEnabled(boolean enabled) {
+        this.booksAndSignsEnabled = enabled;
+    }
+
+    public boolean technicalBlocksEnabled() {
+        return technicalBlocksEnabled;
+    }
+
+    public void setTechnicalBlocksEnabled(boolean enabled) {
+        this.technicalBlocksEnabled = enabled;
+    }
+
+    public boolean edgePolishEnabled() {
+        return edgePolishEnabled;
+    }
+
+    public void setEdgePolishEnabled(boolean enabled) {
+        this.edgePolishEnabled = enabled;
     }
 
     public static RodelOverhaulConfig load() {

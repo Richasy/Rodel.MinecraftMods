@@ -40,4 +40,8 @@ public record ContainerOrnamentPayload(
     public static final int MOTIF_MERCANTILE_EMERALD = 13;
     public static final int MOTIF_EQUESTRIAN_QUILT = 14;
     public static final int MOTIF_NAUTILUS_SPIRAL = 15;
+    public static final int MOTIF_FOLIO_BOOK = 16;
+    public static final int MOTIF_TIMBER_GRAIN = 17;
+    public static final int MOTIF_COMMAND_CONSOLE = 18;
+    public static final int MOTIF_STRUCTURAL_WIREFRAME = 19;
 }

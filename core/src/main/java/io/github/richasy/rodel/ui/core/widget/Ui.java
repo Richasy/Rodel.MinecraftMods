@@ -122,6 +122,14 @@ public final class Ui {
         return TextInput.searchBox().placeholder(placeholder);
     }
 
+    public static TextArea textArea() {
+        return new TextArea();
+    }
+
+    public static TextArea textArea(@Nullable String initial) {
+        return new TextArea(initial);
+    }
+
     public static <T> SegmentedControl<T> segmented(List<SegmentedControl.Item<T>> items, @Nullable T initial) {
         return new SegmentedControl<>(items, initial);
     }

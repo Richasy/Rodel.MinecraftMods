@@ -76,6 +76,20 @@ import io.github.richasy.rodel.ui.mc.container.RodelSmokerScreen;
 import io.github.richasy.rodel.ui.mc.container.RodelStonecutterScreen;
 import io.github.richasy.rodel.ui.mc.hud.RodelChatScreen;
 import io.github.richasy.rodel.ui.mc.hud.RodelInBedChatScreen;
+import io.github.richasy.rodel.ui.mc.ingame.RodelBookEditScreen;
+import io.github.richasy.rodel.ui.mc.ingame.RodelBookSignScreen;
+import io.github.richasy.rodel.ui.mc.ingame.RodelBookViewScreen;
+import io.github.richasy.rodel.ui.mc.ingame.RodelCommandBlockEditScreen;
+import io.github.richasy.rodel.ui.mc.ingame.RodelDebugOptionsScreen;
+import io.github.richasy.rodel.ui.mc.ingame.RodelGameModeSwitcherScreen;
+import io.github.richasy.rodel.ui.mc.ingame.RodelHangingSignEditScreen;
+import io.github.richasy.rodel.ui.mc.ingame.RodelJigsawBlockEditScreen;
+import io.github.richasy.rodel.ui.mc.ingame.RodelLecternScreen;
+import io.github.richasy.rodel.ui.mc.ingame.RodelMinecartCommandBlockEditScreen;
+import io.github.richasy.rodel.ui.mc.ingame.RodelSignEditScreen;
+import io.github.richasy.rodel.ui.mc.ingame.RodelStructureBlockEditScreen;
+import io.github.richasy.rodel.ui.mc.ingame.RodelTestBlockEditScreen;
+import io.github.richasy.rodel.ui.mc.ingame.RodelTestInstanceBlockEditScreen;
 import io.github.richasy.rodel.ui.screens.settings.SettingsCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -111,6 +125,8 @@ import net.minecraft.client.gui.screens.WinScreen;
 import net.minecraft.client.gui.screens.WorldOptionsScreen;
 import net.minecraft.client.gui.screens.achievement.StatsScreen;
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
+import net.minecraft.client.gui.screens.debug.DebugOptionsScreen;
+import net.minecraft.client.gui.screens.debug.GameModeSwitcherScreen;
 import net.minecraft.client.gui.screens.dialog.DialogListDialogScreen;
 import net.minecraft.client.gui.screens.dialog.DialogScreen;
 import net.minecraft.client.gui.screens.dialog.MultiButtonDialogScreen;
@@ -122,8 +138,12 @@ import net.minecraft.client.gui.screens.friends.FriendsOverlayScreen;
 import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.client.gui.screens.inventory.BeaconScreen;
 import net.minecraft.client.gui.screens.inventory.BlastFurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.client.gui.screens.inventory.BookSignScreen;
+import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
 import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
+import net.minecraft.client.gui.screens.inventory.CommandBlockEditScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CrafterScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
@@ -132,16 +152,24 @@ import net.minecraft.client.gui.screens.inventory.DispenserScreen;
 import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
 import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
 import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
+import net.minecraft.client.gui.screens.inventory.HangingSignEditScreen;
 import net.minecraft.client.gui.screens.inventory.HopperScreen;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.JigsawBlockEditScreen;
+import net.minecraft.client.gui.screens.inventory.LecternScreen;
 import net.minecraft.client.gui.screens.inventory.LoomScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
+import net.minecraft.client.gui.screens.inventory.MinecartCommandBlockEditScreen;
 import net.minecraft.client.gui.screens.inventory.NautilusInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
+import net.minecraft.client.gui.screens.inventory.SignEditScreen;
 import net.minecraft.client.gui.screens.inventory.SmithingScreen;
 import net.minecraft.client.gui.screens.inventory.SmokerScreen;
 import net.minecraft.client.gui.screens.inventory.StonecutterScreen;
+import net.minecraft.client.gui.screens.inventory.StructureBlockEditScreen;
+import net.minecraft.client.gui.screens.inventory.TestBlockEditScreen;
+import net.minecraft.client.gui.screens.inventory.TestInstanceBlockEditScreen;
 import net.minecraft.client.gui.screens.multiplayer.CodeOfConductScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.RestrictionsScreen;
@@ -533,6 +561,59 @@ public abstract class GuiMixin {
             if (cls == InBedChatScreen.class) {
                 InBedChatScreen vanilla = (InBedChatScreen) screen;
                 return new RodelInBedChatScreen(vanilla.initial, vanilla.isDraft);
+            }
+        }
+
+        if (overhaul.debugOverlaysEnabled()) {
+            if (cls == GameModeSwitcherScreen.class) {
+                return new RodelGameModeSwitcherScreen();
+            }
+            if (cls == DebugOptionsScreen.class) {
+                return new RodelDebugOptionsScreen();
+            }
+        }
+
+        if (overhaul.booksAndSignsEnabled()) {
+            if (cls == BookViewScreen.class) {
+                return RodelBookViewScreen.fromVanilla((BookViewScreen) screen);
+            }
+            if (cls == LecternScreen.class && minecraft != null && minecraft.player != null) {
+                return RodelLecternScreen.fromVanilla((LecternScreen) screen, minecraft.player.getInventory());
+            }
+            if (cls == BookEditScreen.class) {
+                return RodelBookEditScreen.fromVanilla((BookEditScreen) screen);
+            }
+            if (cls == BookSignScreen.class) {
+                return RodelBookSignScreen.fromVanilla((BookSignScreen) screen);
+            }
+            if (cls == SignEditScreen.class) {
+                boolean filtered = minecraft != null && minecraft.isTextFilteringEnabled();
+                return RodelSignEditScreen.fromVanilla((SignEditScreen) screen, filtered);
+            }
+            if (cls == HangingSignEditScreen.class) {
+                boolean filtered = minecraft != null && minecraft.isTextFilteringEnabled();
+                return RodelHangingSignEditScreen.fromVanilla((HangingSignEditScreen) screen, filtered);
+            }
+        }
+
+        if (overhaul.technicalBlocksEnabled()) {
+            if (cls == CommandBlockEditScreen.class) {
+                return RodelCommandBlockEditScreen.fromVanilla((CommandBlockEditScreen) screen);
+            }
+            if (cls == MinecartCommandBlockEditScreen.class) {
+                return RodelMinecartCommandBlockEditScreen.fromVanilla((MinecartCommandBlockEditScreen) screen);
+            }
+            if (cls == StructureBlockEditScreen.class) {
+                return RodelStructureBlockEditScreen.fromVanilla((StructureBlockEditScreen) screen);
+            }
+            if (cls == JigsawBlockEditScreen.class) {
+                return RodelJigsawBlockEditScreen.fromVanilla((JigsawBlockEditScreen) screen);
+            }
+            if (cls == TestBlockEditScreen.class) {
+                return RodelTestBlockEditScreen.fromVanilla((TestBlockEditScreen) screen, minecraft);
+            }
+            if (cls == TestInstanceBlockEditScreen.class) {
+                return RodelTestInstanceBlockEditScreen.fromVanilla((TestInstanceBlockEditScreen) screen);
             }
         }
 

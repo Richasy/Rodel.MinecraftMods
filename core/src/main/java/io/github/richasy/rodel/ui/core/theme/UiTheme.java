@@ -43,7 +43,8 @@ public record UiTheme(
     EditorialCtaPalette editorialCta,
     HudPalette hud,
     DebugPalette debug,
-    ContainerPalette containers
+    ContainerPalette containers,
+    InGamePalette inGame
 ) {
     public boolean isLight() {
         return mode == ThemeMode.LIGHT;
@@ -65,7 +66,7 @@ public record UiTheme(
             bevelHighlight, bevelShadow, insetShadow, glint, shadow,
             primary, primaryHover, primaryPressed, primaryInk, primaryBorder, primaryHighlight, primaryShadow,
             focus, shadeTop, shadeBottom, shadeLeft, shadeRight, radius, acrylicBlurRadius,
-            semantics, editorialCta, hud, debug, containers
+            semantics, editorialCta, hud, debug, containers, inGame
         );
     }
 
@@ -77,7 +78,7 @@ public record UiTheme(
             bevelHighlight, bevelShadow, insetShadow, glint, shadow,
             primary, primaryHover, primaryPressed, primaryInk, primaryBorder, primaryHighlight, primaryShadow,
             focus, shadeTop, shadeBottom, shadeLeft, shadeRight, cornerRadius, blur,
-            semantics, editorialCta, hud, debug, containers
+            semantics, editorialCta, hud, debug, containers, inGame
         );
     }
 
@@ -97,7 +98,7 @@ public record UiTheme(
             newPrimary, newPrimaryHover, newPrimaryPressed, newPrimaryInk,
             newPrimaryBorder, newPrimaryHighlight, primaryShadow,
             focus, shadeTop, shadeBottom, shadeLeft, shadeRight, cornerRadius, acrylicBlurRadius,
-            semantics, editorialCta, hud, debug, containers
+            semantics, editorialCta, hud, debug, containers, inGame
         );
     }
 
@@ -147,7 +148,8 @@ public record UiTheme(
             EditorialCtaPalette.lerp(a.editorialCta, b.editorialCta, c),
             HudPalette.lerp(a.hud, b.hud, c),
             DebugPalette.lerp(a.debug, b.debug, c),
-            ContainerPalette.lerp(a.containers, b.containers, c)
+            ContainerPalette.lerp(a.containers, b.containers, c),
+            InGamePalette.lerp(a.inGame, b.inGame, c)
         );
     }
 }

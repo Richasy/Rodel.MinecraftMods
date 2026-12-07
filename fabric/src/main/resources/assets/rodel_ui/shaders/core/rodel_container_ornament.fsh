@@ -148,6 +148,38 @@ vec4 computeAmbientAura(vec2 uv, vec2 c, float edgeDist, int motif, int role, fl
         p2 = vec2(0.70, 0.72);
         r2 = vec2(1.15, 1.05);
         w2 = 0.52;
+    } else if (motif == 16) {
+        // Folio Book / Lectern: warm lamp glow from upper-left reading margin + gentle bottom-right corner sheen.
+        p1 = vec2(-0.52, -0.74);
+        r1 = vec2(1.32, 1.18);
+        w1 = 0.80;
+        p2 = vec2(0.58, 0.68);
+        r2 = vec2(1.18, 1.12);
+        w2 = 0.44;
+    } else if (motif == 17) {
+        // Timber Grain (Signs / Hanging Signs): soft horizontal ambient wash echoing wood plank reflection.
+        p1 = vec2(-0.48, -0.68);
+        r1 = vec2(1.38, 1.05);
+        w1 = 0.78;
+        p2 = vec2(0.54, 0.70);
+        r2 = vec2(1.32, 1.05);
+        w2 = 0.48;
+    } else if (motif == 18) {
+        // Command Console: glowing terminal pulse from top-center + subtle circuit sheen in lower corners.
+        p1 = vec2(0.0, -0.78);
+        r1 = vec2(1.24, 1.08);
+        w1 = 0.92;
+        p2 = vec2(0.64, 0.72);
+        r2 = vec2(1.16, 1.08);
+        w2 = 0.50;
+    } else if (motif == 19) {
+        // Structural Wireframe (Structure / Jigsaw / Test Blocks): crisp technical diagonal studio light.
+        p1 = vec2(-0.58, -0.64);
+        r1 = vec2(1.25, 1.15);
+        w1 = 0.86;
+        p2 = vec2(0.62, 0.68);
+        r2 = vec2(1.22, 1.14);
+        w2 = 0.54;
     }
 
     float d1 = length((uv - p1) / r1);
@@ -432,7 +464,7 @@ float computeMotif(vec2 p, vec2 hs, vec2 c, float edgeDist, int motif, int role,
         float stud = fillSdf(length(c - vec2(12.0, 12.0)) - 1.8, aa);
         float br = cornerLBracket(c, 5.5, 14.0, 0.55, aa);
         m = max(max(quilt, stitchPip), max(frame, max(stud * 0.90, br * 0.85)));
-    } else {
+    } else if (motif == 15) {
         // NAUTILUS_SPIRAL (15 — Nautilus): true logarithmic chambered Nautilus spiral + subtle ocean wave contours.
         vec2 sc = vec2(0.0, -hs.y * 0.04);
         vec2 q = p - sc;
@@ -456,6 +488,46 @@ float computeMotif(vec2 p, vec2 hs, vec2 c, float edgeDist, int motif, int role,
         float wave2 = stroke(waveY - 7.5, 0.44, aa) * step(16.0, hs.x - abs(p.x)) * 0.65;
         float br = cornerLBracket(c, 6.0, 14.0, 0.55, aa);
         m = max(max(spiralLine, septa), max(max(wave1, wave2) * 0.72, br * 0.82));
+    } else if (motif == 16) {
+        // FOLIO_BOOK (16 — Book View/Edit/Sign & Lectern): double manuscript margin frame + foliate diamond corners + subtle ruled lines.
+        float outerRule = stroke(sdBox(p, hs - vec2(7.0)), 0.55, aa) * 0.68;
+        float innerRule = stroke(sdBox(p, hs - vec2(11.5)), 0.42, aa) * 0.42;
+        float ruled = stroke(abs(fract((p.y + 12.0) / 24.0) - 0.5) * 24.0, 0.36, aa) * perimMask * 0.28;
+        float dCorner = stroke(sdDiamond(c - vec2(13.5, 13.5), 5.8), 0.56, aa);
+        float dPip = fillSdf(sdDiamond(c - vec2(13.5, 13.5), 2.1), aa);
+        float br = cornerLBracket(c, 5.5, 15.0, 0.58, aa);
+        m = max(max(max(outerRule, innerRule), ruled), max(max(dCorner * 0.88, dPip), br * 0.86));
+    } else if (motif == 17) {
+        // TIMBER_GRAIN (17 — Sign & Hanging Sign): organic horizontal timber fibers + mitered corner joinery pegs.
+        float wave = sin(p.x * 0.032 + floor((p.y + hs.y) / 15.0) * 1.9) * 2.2;
+        float grain = abs(fract((p.y + wave) / 15.0) - 0.5) * 15.0;
+        float fibers = stroke(grain, 0.42, aa) * perimMask * 0.52;
+        float frame = stroke(sdBox(p, hs - vec2(7.0)), 0.52, aa) * 0.60;
+        float peg = fillSdf(sdBox(c - vec2(11.0, 11.0), vec2(1.6)), aa);
+        float br = cornerLBracket(c, 5.5, 14.0, 0.58, aa);
+        m = max(max(fibers, frame), max(peg * 0.90, br * 0.84));
+    } else if (motif == 18) {
+        // COMMAND_CONSOLE (18 — Command Block & Minecart): concentric command-block chamfered circuit bus + logic corner vias.
+        float outerBus = stroke(sdBox(p, hs - vec2(7.0)), 0.55, aa) * 0.60;
+        float ch1 = stroke(c.x + c.y - 24.0, 0.58, aa) * step(c.x, 19.0) * step(c.y, 19.0);
+        float busH = stroke(sdSegment(c, vec2(19.0, 11.0), vec2(54.0, 11.0)), 0.52, aa);
+        float busDiag = stroke(sdSegment(c, vec2(54.0, 11.0), vec2(62.0, 19.0)), 0.52, aa);
+        float via = stroke(sdBox(c - vec2(64.0, 19.0), vec2(2.4)), 0.55, aa);
+        vec2 grid = abs(fract((p + 16.0) / 32.0) - 0.5) * 32.0;
+        float lattice = stroke(min(grid.x, grid.y), 0.38, aa) * perimMask * 0.34;
+        float cornerDot = fillSdf(sdBox(c - vec2(9.0, 9.0), vec2(1.8)), aa);
+        m = max(max(outerBus, lattice), max(max(ch1 * 0.86, max(busH, busDiag) * 0.80), max(via, cornerDot)));
+    } else {
+        // STRUCTURAL_WIREFRAME (19 — Structure / Jigsaw / Test Blocks): technical XYZ bounding-box ticks + interlocking keyway corners.
+        vec2 g = abs(fract((p + 14.0) / 28.0) - 0.5) * 28.0;
+        float gridLine = stroke(min(g.x, g.y), 0.40, aa) * perimMask * 0.44;
+        float outerBox = stroke(sdBox(p, hs - vec2(7.0)), 0.52, aa) * 0.58;
+        // Interlocking square keyway notches at all 4 corners.
+        float sq1 = stroke(sdBox(c - vec2(13.0, 13.0), vec2(6.5)), 0.56, aa);
+        float tickH = stroke(sdSegment(c, vec2(19.5, 13.0), vec2(34.0, 13.0)), 0.52, aa);
+        float tickV = stroke(sdSegment(c, vec2(13.0, 19.5), vec2(13.0, 34.0)), 0.52, aa);
+        float br = cornerLBracket(c, 5.5, 16.0, 0.58, aa);
+        m = max(max(gridLine, outerBox), max(max(sq1 * 0.88, max(tickH, tickV) * 0.78), br * 0.86));
     }
 
     // Subtle soft fade right against outer 1.5px edge so engraving sits cleanly inside glass bevel.

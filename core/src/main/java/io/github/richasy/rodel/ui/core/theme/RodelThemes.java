@@ -157,6 +157,51 @@ public final class RodelThemes {
             0xFF0E8099, // beaconCyan (celestial cerulean prism)
             0xFF1A7C76, // cartographyTeal (nautical seafoam teal)
             0xFF1C874E  // emeraldJade (imperial merchant emerald)
+        ),
+        new InGamePalette(
+            0xFF9C721D, // modeCreative (burnished brass)
+            0xFF1C874E, // modeSurvival (emerald jade)
+            0xFFA85424, // modeAdventure (forged copper)
+            0xFF0E8099, // modeSpectator (cerulean prism)
+            0xFF8C6422, // folioAccent (warm bronze bookmark)
+            0x448A99AD, // folioRule (cool silver hairline)
+            0xFF1D6FA5, // folioLink (steel azure)
+            0xF6F9FBFD, // folioWellSurface (crisp porcelain paper well)
+            0x788A99AD, // folioWellBorder
+            0xFFB85B1E, // commandImpulse (terracotta)
+            0xFF1A7C76, // commandChain (nautical teal)
+            0xFF5D46B8, // commandRepeat (arcane indigo)
+            0xFF1D6FA5, // structureAccent (drafting blue)
+            0xFF7B3BA8, // jigsawAccent (purpur violet)
+            0xFF1D6FA5, // testStart
+            0xFF9C721D, // testLog
+            0xFFC42B1C, // testFail
+            0xFF1C874E, // testAccept
+            0xFFF4F7FC, // splashCanvas (neutral porcelain)
+            0xFF22303F, // splashLogoTint (deep architectural obsidian)
+            0x668A99AD, // splashTrack
+            0xFF22303F, // splashFill
+            0x998A99AD, // splashBorder
+            0x8816202B, // bundleSlotFill (sits inside dark obsidian smoked-glass tooltip)
+            0x669EB0C4, // bundleSlotBorder
+            0x44E6E0D4, // bundleSelectedFill
+            0xFFE6E0D4, // bundleSelectedBorder
+            0xAA101820, // bundleBarTrack
+            0xFF68B6EE, // bundleBarFill
+            0xFFE8A44E, // bundleBarFull
+            new InGamePalette.SignWoodTone(0xFFD6B98E, 0xFFC5A372, 0xFF9E6A26, 0xFF8C6635, 0xFF475569), // oak
+            new InGamePalette.SignWoodTone(0xFF9B7652, 0xFF84603E, 0xFF6B4828, 0xFF5C3E24, 0xFF3E4A59), // spruce
+            new InGamePalette.SignWoodTone(0xFFE4DCCB, 0xFFD5CCB8, 0xFF8A806E, 0xFF9E9480, 0xFF526070), // birch
+            new InGamePalette.SignWoodTone(0xFFC97848, 0xFFB36334, 0xFF8E461E, 0xFF7F4221, 0xFF4B5563), // acacia
+            new InGamePalette.SignWoodTone(0xFFE8C4CB, 0xFFD9B0B9, 0xFFA66072, 0xFF9A5C6B, 0xFF586575), // cherry
+            new InGamePalette.SignWoodTone(0xFFC6936B, 0xFFB27E56, 0xFF8C5B36, 0xFF7E5233, 0xFF4A5866), // jungle
+            new InGamePalette.SignWoodTone(0xFF6B4E38, 0xFF583E2B, 0xFF8F6A4A, 0xFF473121, 0xFF36414F), // darkOak
+            new InGamePalette.SignWoodTone(0xFFE2E0DC, 0xFFD3D0CA, 0xFF83807A, 0xFF97948D, 0xFF525E6D), // paleOak
+            new InGamePalette.SignWoodTone(0xFFD5D7C6, 0xFFC5C7B4, 0xFF787E62, 0xFF8C9274, 0xFF4E5B6B), // poplar
+            new InGamePalette.SignWoodTone(0xFF8E4661, 0xFF783750, 0xFFB85B7D, 0xFF652C43, 0xFF454E5C), // crimson
+            new InGamePalette.SignWoodTone(0xFF3C7E7B, 0xFF2F6967, 0xFF4BA8A3, 0xFF255452, 0xFF3F4C5A), // warped
+            new InGamePalette.SignWoodTone(0xFF8F4540, 0xFF7A3631, 0xFFB5564E, 0xFF662A26, 0xFF464F5C), // mangrove
+            new InGamePalette.SignWoodTone(0xFFDDC56A, 0xFFCBB153, 0xFF9E8328, 0xFF8F7726, 0xFF4C5968)  // bamboo
         )
     );
 
@@ -311,6 +356,51 @@ public final class RodelThemes {
             0xFF48E4F0, // beaconCyan (celestial diamond cyan)
             0xFF46C8BE, // cartographyTeal (abyssal & nautical aqua)
             0xFF44DC86  // emeraldJade (vivid merchant emerald)
+        ),
+        new InGamePalette(
+            0xFFF2D078, // modeCreative (guild brass)
+            0xFF44DC86, // modeSurvival (emerald jade)
+            0xFFE88E54, // modeAdventure (forged copper)
+            0xFF48E4F0, // modeSpectator (celestial cyan)
+            0xFFE6C88C, // folioAccent (illuminated warm gold)
+            0x3CE6E0D4, // folioRule
+            0xFF68B6EE, // folioLink
+            0xCC11191D, // folioWellSurface (deep calm reading slate)
+            0x5E6E827F, // folioWellBorder
+            0xFFF09648, // commandImpulse
+            0xFF46C8BE, // commandChain
+            0xFF9C88FF, // commandRepeat
+            0xFF68B6EE, // structureAccent
+            0xFFC878F5, // jigsawAccent
+            0xFF60B2F5, // testStart
+            0xFFF2D078, // testLog
+            0xFFFF6B6B, // testFail
+            0xFF6BCB77, // testAccept
+            0xFF0E1418, // splashCanvas (deep architectural obsidian)
+            0xFFE6E0D4, // splashLogoTint (warm alabaster ivory)
+            0x552E3C42, // splashTrack
+            0xFFE6E0D4, // splashFill
+            0x786E827F, // splashBorder
+            0x8810181F, // bundleSlotFill
+            0x52D8DFEA, // bundleSlotBorder
+            0x36E6E0D4, // bundleSelectedFill
+            0xFFE6E0D4, // bundleSelectedBorder
+            0x990A1118, // bundleBarTrack
+            0xFF68B6EE, // bundleBarFill
+            0xFFF2B857, // bundleBarFull
+            new InGamePalette.SignWoodTone(0xFF9B7448, 0xFF7D5A34, 0xFFE8A44E, 0xFFBA905E, 0xFF8C9AA8), // oak
+            new InGamePalette.SignWoodTone(0xFF664B32, 0xFF4F3824, 0xFFC29060, 0xFF856446, 0xFF82909E), // spruce
+            new InGamePalette.SignWoodTone(0xFFB5AA93, 0xFF9A8E76, 0xFFE6DEC8, 0xFFCFC4AC, 0xFF96A4B2), // birch
+            new InGamePalette.SignWoodTone(0xFF98522E, 0xFF7B3E20, 0xFFEB8A4E, 0xFFBA6D42, 0xFF8B99A7), // acacia
+            new InGamePalette.SignWoodTone(0xFFB48791, 0xFF966B75, 0xFFF0B4C2, 0xFFD0A2AC, 0xFF98A5B4), // cherry
+            new InGamePalette.SignWoodTone(0xFF8F6342, 0xFF744C30, 0xFFD99A6C, 0xFFAE7E59, 0xFF8997A5), // jungle
+            new InGamePalette.SignWoodTone(0xFF473324, 0xFF352418, 0xFFA67E5C, 0xFF6B4E38, 0xFF7D8B99), // darkOak
+            new InGamePalette.SignWoodTone(0xFFAEA9A2, 0xFF938E86, 0xFFE3DFD8, 0xFFC7C2BA, 0xFF95A3B1), // paleOak
+            new InGamePalette.SignWoodTone(0xFF9A9C88, 0xFF7F816D, 0xFFD4D7B8, 0xFFB3B69E, 0xFF8E9CA9), // poplar
+            new InGamePalette.SignWoodTone(0xFF6D3048, 0xFF542236, 0xFFE0729B, 0xFF944865, 0xFF8896A4), // crimson
+            new InGamePalette.SignWoodTone(0xFF275C5B, 0xFF1C4645, 0xFF48D4CE, 0xFF3B8583, 0xFF8493A1), // warped
+            new InGamePalette.SignWoodTone(0xFF6E2F2B, 0xFF55211E, 0xFFE36B62, 0xFF964640, 0xFF8896A4), // mangrove
+            new InGamePalette.SignWoodTone(0xFFA89242, 0xFF8B7730, 0xFFF2D468, 0xFFC7AF59, 0xFF919FAD)  // bamboo
         )
     );
 
@@ -441,6 +531,51 @@ public final class RodelThemes {
             0xFF00FFFF, // beaconCyan
             0xFF00FFFF, // cartographyTeal
             0xFF00FF66  // emeraldJade
+        ),
+        new InGamePalette(
+            0xFFFFFF00, // modeCreative
+            0xFF00FF66, // modeSurvival
+            0xFFFFFF00, // modeAdventure
+            0xFF00FFFF, // modeSpectator
+            0xFFFFFF00, // folioAccent
+            0xFFFFFFFF, // folioRule
+            0xFF00FFFF, // folioLink
+            0xFF000000, // folioWellSurface
+            0xFFFFFFFF, // folioWellBorder
+            0xFFFFFF00, // commandImpulse
+            0xFF00FF66, // commandChain
+            0xFF00FFFF, // commandRepeat
+            0xFF00FFFF, // structureAccent
+            0xFFFFFF00, // jigsawAccent
+            0xFF00FFFF, // testStart
+            0xFFFFFF00, // testLog
+            0xFFFF4444, // testFail
+            0xFF00FF66, // testAccept
+            0xFF000000, // splashCanvas
+            0xFFFFFFFF, // splashLogoTint
+            0xFF000000, // splashTrack
+            0xFFFFFF00, // splashFill
+            0xFFFFFFFF, // splashBorder
+            0xFF000000, // bundleSlotFill
+            0xFFFFFFFF, // bundleSlotBorder
+            0xFF202020, // bundleSelectedFill
+            0xFFFFFF00, // bundleSelectedBorder
+            0xFF000000, // bundleBarTrack
+            0xFFFFFF00, // bundleBarFill
+            0xFF00FF66, // bundleBarFull
+            new InGamePalette.SignWoodTone(0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF, 0xFFFFFFFF),
+            new InGamePalette.SignWoodTone(0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF, 0xFFFFFFFF),
+            new InGamePalette.SignWoodTone(0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF, 0xFFFFFFFF),
+            new InGamePalette.SignWoodTone(0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF, 0xFFFFFFFF),
+            new InGamePalette.SignWoodTone(0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF, 0xFFFFFFFF),
+            new InGamePalette.SignWoodTone(0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF, 0xFFFFFFFF),
+            new InGamePalette.SignWoodTone(0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF, 0xFFFFFFFF),
+            new InGamePalette.SignWoodTone(0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF, 0xFFFFFFFF),
+            new InGamePalette.SignWoodTone(0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF, 0xFFFFFFFF),
+            new InGamePalette.SignWoodTone(0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF, 0xFFFFFFFF),
+            new InGamePalette.SignWoodTone(0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF, 0xFFFFFFFF),
+            new InGamePalette.SignWoodTone(0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF, 0xFFFFFFFF),
+            new InGamePalette.SignWoodTone(0xFF000000, 0xFF000000, 0xFFFFFF00, 0xFFFFFFFF, 0xFFFFFFFF)
         )
     );
 
