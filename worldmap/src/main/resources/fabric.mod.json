@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "rodel_worldmap",
+  "version": "${version}",
+  "name": "Rodel WorldMap",
+  "icon": "assets/rodel_worldmap/icon.png",
+  "description": "Real-time 3D miniature world map, architectural cutaway atlas, and live HUD medallion powered by Rodel UI Runtime and RenderPearl.",
+  "authors": ["Richasy"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "io.github.richasy.rodel.worldmap.mc.RodelWorldMapClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}",
+    "fabric-api": "*",
+    "rodel_ui_runtime": ">=${version}"
+  },
+  "suggests": {
+    "rodel_ui": "*",
+    "seemore": "*",
+    "terravista": "*"
+  }
+}
