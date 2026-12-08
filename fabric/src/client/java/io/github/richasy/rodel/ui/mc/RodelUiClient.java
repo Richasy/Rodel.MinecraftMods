@@ -9,6 +9,7 @@ import io.github.richasy.rodel.ui.mc.hud.RodelHudController;
 import io.github.richasy.rodel.ui.mc.hud.RodelHudRegistrar;
 import io.github.richasy.rodel.ui.mc.hud.vitals.HudVitalsCustomEffect;
 import io.github.richasy.rodel.ui.mc.hud.vitals.HudVitalsPipelines;
+import io.github.richasy.rodel.ui.mc.immersive.ImmersiveCameraController;
 import io.github.richasy.rodel.ui.mc.realms.RodelRealmsScreenMarker;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.TextureRegistry;
@@ -57,6 +58,7 @@ public final class RodelUiClient implements ClientModInitializer {
         TextureRegistry.register(BiomeIconCatalog.ATLAS_TEXTURE_ID, BIOME_ICONS_ATLAS);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             WorldDioramaLiveCapture.captureCurrentWorld(client);
+            ImmersiveCameraController.get().onDisconnect();
             RodelHudController.get().onDisconnect();
             io.github.richasy.rodel.ui.mc.hud.RodelHudBatch1Controller.get().onDisconnect();
             io.github.richasy.rodel.ui.mc.hud.RodelHudBatch2Controller.get().onDisconnect();

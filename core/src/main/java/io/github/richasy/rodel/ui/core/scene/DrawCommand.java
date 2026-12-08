@@ -128,7 +128,18 @@ public sealed interface DrawCommand {
 
     record PopClip() implements DrawCommand {}
 
-    record PushTransform(float offsetX, float offsetY, float opacity) implements DrawCommand {}
+    record PushTransform(
+        float offsetX,
+        float offsetY,
+        float opacity,
+        float scale,
+        float pivotX,
+        float pivotY
+    ) implements DrawCommand {
+        public PushTransform(float offsetX, float offsetY, float opacity) {
+            this(offsetX, offsetY, opacity, 1f, 0f, 0f);
+        }
+    }
 
     record PopTransform() implements DrawCommand {}
 

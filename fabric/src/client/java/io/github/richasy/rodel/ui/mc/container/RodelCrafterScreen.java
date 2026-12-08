@@ -3,7 +3,10 @@ package io.github.richasy.rodel.ui.mc.container;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.mc.api.ImmersiveScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
@@ -38,7 +41,8 @@ import java.util.Map;
  * slot-lock toggle packets, sound feedback, {@code DISABLED_SLOT_TOOLTIP}, and live redstone
  * power telemetry.
  */
-public final class RodelCrafterScreen extends CrafterScreen implements RodelContainerScreenMarker {
+public final class RodelCrafterScreen extends CrafterScreen
+    implements RodelContainerScreenMarker, ImmersiveScreenMarker {
     private static final int GRID_SLOTS = 9;
     private static final int BAG_START = 9;
     private static final int HOTBAR_START = 36;
@@ -74,8 +78,13 @@ public final class RodelCrafterScreen extends CrafterScreen implements RodelCont
     }
 
     @Override
+    public ImmersiveSceneProfile immersiveSceneProfile() {
+        return ImmersiveSceneProfile.WORKSTATION;
+    }
+
+    @Override
     public @Nullable Slot hitTestSpatialSlot(double mouseXGui, double mouseYGui) {
-        return RodelContainerScreenSupport.hitTestSlots(activeSlotRectsGui, mouseXGui, mouseYGui);
+        return RodelContainerScreenSupport.hitTestSlots(containerHost, activeSlotRectsGui, mouseXGui, mouseYGui);
     }
 
     @Override
@@ -91,7 +100,7 @@ public final class RodelCrafterScreen extends CrafterScreen implements RodelCont
         StationLayoutGeometry geom = StationLayoutSolver.solveCrafter(
             this.width / RodelContainerHost.DESIGN_SCALE,
             this.height / RodelContainerHost.DESIGN_SCALE
-        );
+        ).withFraming(RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION));
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());
 
@@ -267,6 +276,9 @@ public final class RodelCrafterScreen extends CrafterScreen implements RodelCont
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (containerHost.mouseClicked(event)) {
             return true;
+        }
+        if (hitTestSpatialSlot(event.x(), event.y()) != null) {
+            RodelUiExtensions.pulseImmersiveInteraction();
         }
         return super.mouseClicked(event, doubleClick);
     }

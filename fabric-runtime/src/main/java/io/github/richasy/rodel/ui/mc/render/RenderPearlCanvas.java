@@ -206,6 +206,11 @@ public final class RenderPearlCanvas implements SceneCanvas {
         currentOpacity = Math.max(0f, Math.min(1f, currentOpacity * tr.opacity()));
         graphics.pose().pushMatrix();
         graphics.pose().translate(tr.offsetX(), tr.offsetY());
+        if (Math.abs(tr.scale() - 1f) >= 0.0005f) {
+            graphics.pose().translate(tr.pivotX(), tr.pivotY());
+            graphics.pose().scale(tr.scale(), tr.scale());
+            graphics.pose().translate(-tr.pivotX(), -tr.pivotY());
+        }
         openTransforms++;
     }
 

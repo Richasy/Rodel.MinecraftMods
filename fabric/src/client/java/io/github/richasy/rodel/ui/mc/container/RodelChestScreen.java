@@ -2,7 +2,10 @@ package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.mc.api.ImmersiveScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
@@ -33,7 +36,8 @@ import java.util.Map;
  * Rodel Spatial Field Studio adapter for generic chest-grid containers (Single Chest, Large Chest,
  * Barrel, Ender Chest, Chest Boat, Chest Minecart, and any 1–6 row {@link ChestMenu}).
  */
-public final class RodelChestScreen extends ContainerScreen implements RodelContainerScreenMarker {
+public final class RodelChestScreen extends ContainerScreen
+    implements RodelContainerScreenMarker, ImmersiveScreenMarker {
     private final RodelContainerHost containerHost = new RodelContainerHost();
     private StationLayoutGeometry activeGeometry = StationLayoutGeometry.EMPTY;
     private Map<Slot, Rect> activeSlotRectsGui = Map.of();
@@ -64,8 +68,13 @@ public final class RodelChestScreen extends ContainerScreen implements RodelCont
     }
 
     @Override
+    public ImmersiveSceneProfile immersiveSceneProfile() {
+        return ImmersiveSceneProfile.CONTAINER;
+    }
+
+    @Override
     public @Nullable Slot hitTestSpatialSlot(double mouseXGui, double mouseYGui) {
-        return RodelContainerScreenSupport.hitTestSlots(activeSlotRectsGui, mouseXGui, mouseYGui);
+        return RodelContainerScreenSupport.hitTestSlots(containerHost, activeSlotRectsGui, mouseXGui, mouseYGui);
     }
 
     @Override
@@ -84,7 +93,7 @@ public final class RodelChestScreen extends ContainerScreen implements RodelCont
             this.height / RodelContainerHost.DESIGN_SCALE,
             ContainerKind.CHEST,
             rows
-        );
+        ).withFraming(RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.CONTAINER));
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());
         this.activeSlotRectsGui = mapSlotsGui(geom, rows * 9);
@@ -219,6 +228,9 @@ public final class RodelChestScreen extends ContainerScreen implements RodelCont
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (containerHost.mouseClicked(event)) {
             return true;
+        }
+        if (hitTestSpatialSlot(event.x(), event.y()) != null) {
+            RodelUiExtensions.pulseImmersiveInteraction();
         }
         return super.mouseClicked(event, doubleClick);
     }

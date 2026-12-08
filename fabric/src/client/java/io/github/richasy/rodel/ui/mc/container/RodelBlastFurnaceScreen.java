@@ -1,7 +1,9 @@
 package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.mc.api.ImmersiveScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.StationLayoutGeometry;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,7 +21,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * Rodel Spatial Field Studio adapter extending vanilla {@link BlastFurnaceScreen}.
  */
-public final class RodelBlastFurnaceScreen extends BlastFurnaceScreen implements RodelContainerScreenMarker {
+public final class RodelBlastFurnaceScreen extends BlastFurnaceScreen
+    implements RodelContainerScreenMarker, ImmersiveScreenMarker {
     private final RodelSmeltingSupport<BlastFurnaceMenu> support;
 
     public RodelBlastFurnaceScreen(BlastFurnaceMenu menu, Inventory inventory, Component title) {
@@ -50,6 +53,11 @@ public final class RodelBlastFurnaceScreen extends BlastFurnaceScreen implements
     @Override
     public boolean usesSpatialSlotLayout() {
         return true;
+    }
+
+    @Override
+    public ImmersiveSceneProfile immersiveSceneProfile() {
+        return ImmersiveSceneProfile.WORKSTATION;
     }
 
     @Override

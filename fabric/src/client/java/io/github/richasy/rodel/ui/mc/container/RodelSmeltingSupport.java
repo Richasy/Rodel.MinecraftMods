@@ -2,7 +2,10 @@ package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
+import io.github.richasy.rodel.ui.screens.container.ContainerFramingMode;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
 import io.github.richasy.rodel.ui.screens.container.ContainerStationModel;
@@ -80,7 +83,7 @@ final class RodelSmeltingSupport<T extends AbstractFurnaceMenu> {
         if (catalogProvider != null && catalogProvider.hasOpenOverlay()) {
             return null;
         }
-        return RodelContainerScreenSupport.hitTestSlots(activeSlotRectsGui, mouseXGui, mouseYGui);
+        return RodelContainerScreenSupport.hitTestSlots(containerHost, activeSlotRectsGui, mouseXGui, mouseYGui);
     }
 
     void onInit(@Nullable Minecraft mc) {
@@ -143,13 +146,14 @@ final class RodelSmeltingSupport<T extends AbstractFurnaceMenu> {
     private StationLayoutGeometry refreshLayout() {
         boolean catalogOpen = catalogProvider != null && catalogProvider.isVisible();
         int visibleTabs = catalogProvider != null ? catalogProvider.visibleTabCount() : 1;
+        ContainerFramingMode framingMode = RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION);
         StationLayoutGeometry geom = StationLayoutSolver.solveSmelting(
             screen.width / RodelContainerHost.DESIGN_SCALE,
             screen.height / RodelContainerHost.DESIGN_SCALE,
             kind,
             catalogOpen,
             visibleTabs
-        );
+        ).withFraming(framingMode);
         this.activeGeometry = geom;
         screen.widthTooNarrow = geom.base().narrowCollapse();
         RodelContainerScreenSupport.syncScreenBounds(screen, geom.base());
@@ -318,9 +322,13 @@ final class RodelSmeltingSupport<T extends AbstractFurnaceMenu> {
         }
         if (mc != null
             && catalogProvider != null
-            && catalogProvider.handleMouseClicked(mc, activeGeometry.base(), event, doubleClick)
+            && catalogProvider.handleMouseClicked(mc, activeGeometry.base(), containerHost.toLayoutEvent(event), doubleClick)
         ) {
+            RodelUiExtensions.pulseImmersiveInteraction();
             return true;
+        }
+        if (hitTestSpatialSlot(event.x(), event.y()) != null) {
+            RodelUiExtensions.pulseImmersiveInteraction();
         }
         return activeGeometry.base().narrowCollapse() && catalogProvider != null && catalogProvider.isVisible();
     }
@@ -328,7 +336,14 @@ final class RodelSmeltingSupport<T extends AbstractFurnaceMenu> {
     boolean mouseScrolled(@Nullable Minecraft mc, double mouseX, double mouseY, double scrollX, double scrollY) {
         return mc != null
             && catalogProvider != null
-            && catalogProvider.handleMouseScrolled(mc, activeGeometry.base(), mouseX, mouseY, scrollX, scrollY);
+            && catalogProvider.handleMouseScrolled(
+                mc,
+                activeGeometry.base(),
+                containerHost.toLayoutGuiX(mouseX),
+                containerHost.toLayoutGuiY(mouseY),
+                scrollX,
+                scrollY
+            );
     }
 
     boolean mouseDragged(MouseButtonEvent event) {

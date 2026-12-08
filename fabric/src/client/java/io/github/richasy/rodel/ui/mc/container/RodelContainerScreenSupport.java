@@ -45,6 +45,15 @@ final class RodelContainerScreenSupport {
         return null;
     }
 
+    static @Nullable Slot hitTestSlots(
+        RodelContainerHost host,
+        Map<Slot, Rect> slotRectsGui,
+        double mouseXGui,
+        double mouseYGui
+    ) {
+        return hitTestSlots(slotRectsGui, host.toLayoutGuiX(mouseXGui), host.toLayoutGuiY(mouseYGui));
+    }
+
     static @Nullable Rect spatialSlotRectGui(
         AbstractContainerMenu menu,
         Map<Slot, Rect> slotRectsGui,

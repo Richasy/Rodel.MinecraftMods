@@ -130,7 +130,11 @@ public interface SceneCanvas {
     }
 
     default void pushTransform(float offsetX, float offsetY, float opacity) {
-        emit(new DrawCommand.PushTransform(offsetX, offsetY, opacity));
+        emit(new DrawCommand.PushTransform(offsetX, offsetY, opacity, 1f, 0f, 0f));
+    }
+
+    default void pushTransform(float offsetX, float offsetY, float opacity, float scale, float pivotX, float pivotY) {
+        emit(new DrawCommand.PushTransform(offsetX, offsetY, opacity, scale, pivotX, pivotY));
     }
 
     default void popTransform() {

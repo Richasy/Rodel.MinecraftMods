@@ -2,7 +2,10 @@ package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.mc.api.ImmersiveScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.mc.render.RodelItemSlotRenderer;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
@@ -42,7 +45,8 @@ import java.util.Map;
  * Rodel Spatial Field Studio adapter extending vanilla {@link StonecutterScreen}, presenting a
  * scrollable 4x5 masonry recipe grid with native 3D previews alongside the cutting pedestal.
  */
-public final class RodelStonecutterScreen extends StonecutterScreen implements RodelContainerScreenMarker {
+public final class RodelStonecutterScreen extends StonecutterScreen
+    implements RodelContainerScreenMarker, ImmersiveScreenMarker {
     private static final int COLS = 4;
     private static final int VISIBLE_ROWS = 5;
     private static final int VISIBLE_TILES = COLS * VISIBLE_ROWS;
@@ -82,8 +86,13 @@ public final class RodelStonecutterScreen extends StonecutterScreen implements R
     }
 
     @Override
+    public ImmersiveSceneProfile immersiveSceneProfile() {
+        return ImmersiveSceneProfile.WORKSTATION;
+    }
+
+    @Override
     public @Nullable Slot hitTestSpatialSlot(double mouseXGui, double mouseYGui) {
-        return RodelContainerScreenSupport.hitTestSlots(activeSlotRectsGui, mouseXGui, mouseYGui);
+        return RodelContainerScreenSupport.hitTestSlots(containerHost, activeSlotRectsGui, mouseXGui, mouseYGui);
     }
 
     @Override
@@ -174,7 +183,7 @@ public final class RodelStonecutterScreen extends StonecutterScreen implements R
             this.height / RodelContainerHost.DESIGN_SCALE,
             canScrollRecipes(),
             rodelScrollOffs
-        );
+        ).withFraming(RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION));
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());
 
@@ -232,10 +241,12 @@ public final class RodelStonecutterScreen extends StonecutterScreen implements R
 
         float pointerLogicalX = mouseX / RodelContainerHost.DESIGN_SCALE;
         float pointerLogicalY = mouseY / RodelContainerHost.DESIGN_SCALE;
+        float layoutPointerX = containerHost.toLayoutLogicalX(mouseX);
+        float layoutPointerY = containerHost.toLayoutLogicalY(mouseY);
         int totalRecipes = this.menu.hasInputItem() ? this.menu.getNumberOfVisibleRecipes() : 0;
         int hoveredTile = -1;
         for (int i = 0; i < geom.interactiveRects().size(); i++) {
-            if (rodelStartIndex + i < totalRecipes && geom.interactive(i).contains(pointerLogicalX, pointerLogicalY)) {
+            if (rodelStartIndex + i < totalRecipes && geom.interactive(i).contains(layoutPointerX, layoutPointerY)) {
                 hoveredTile = i;
                 break;
             }
@@ -341,13 +352,16 @@ public final class RodelStonecutterScreen extends StonecutterScreen implements R
         if (containerHost.mouseClicked(event)) {
             return true;
         }
+        if (hitTestSpatialSlot(event.x(), event.y()) != null) {
+            RodelUiExtensions.pulseImmersiveInteraction();
+        }
         return super.mouseClicked(event, doubleClick);
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (draggingScrollbar) {
-            updateScrollFromLogicalY((float) (event.y() / RodelContainerHost.DESIGN_SCALE));
+            updateScrollFromLogicalY(containerHost.toLayoutLogicalY(event.y()));
             return true;
         }
         return super.mouseDragged(event, dragX, dragY);
@@ -364,8 +378,8 @@ public final class RodelStonecutterScreen extends StonecutterScreen implements R
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        float lx = (float) (mouseX / RodelContainerHost.DESIGN_SCALE);
-        float ly = (float) (mouseY / RodelContainerHost.DESIGN_SCALE);
+        float lx = containerHost.toLayoutLogicalX(mouseX);
+        float ly = containerHost.toLayoutLogicalY(mouseY);
         if (canScrollRecipes() && activeGeometry.base().leftWingRect().contains(lx, ly)) {
             int off = Math.max(1, offscreenRows());
             rodelScrollOffs = Mth.clamp(rodelScrollOffs - (float) (scrollY / off), 0f, 1f);

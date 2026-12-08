@@ -5,8 +5,11 @@ import io.github.richasy.rodel.ui.core.theme.RodelThemes;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.TokenOverrides;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveUiFraming;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.config.TokenHotReloader;
+import io.github.richasy.rodel.ui.mc.immersive.ImmersiveCameraController;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.Holder;
@@ -18,6 +21,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
@@ -112,11 +116,17 @@ public final class RodelUiExtensions {
 
     private record TooltipStyleRule(String id, Predicate<Screen> predicate) {}
 
+    private record ImmersiveProfileRule(
+        String id,
+        Function<Screen, @Nullable ImmersiveSceneProfile> resolver
+    ) {}
+
     private static final CopyOnWriteArrayList<PauseMenuAction> PAUSE_ACTIONS = new CopyOnWriteArrayList<>();
     private static final CopyOnWriteArrayList<ChatKeepOpenRule> CHAT_KEEP_OPEN_RULES = new CopyOnWriteArrayList<>();
     private static final CopyOnWriteArrayList<HudReservation> HUD_RESERVATIONS = new CopyOnWriteArrayList<>();
     private static final CopyOnWriteArrayList<PresetCustomizerRule> PRESET_CUSTOMIZER_RULES = new CopyOnWriteArrayList<>();
     private static final CopyOnWriteArrayList<TooltipStyleRule> TOOLTIP_STYLE_RULES = new CopyOnWriteArrayList<>();
+    private static final CopyOnWriteArrayList<ImmersiveProfileRule> IMMERSIVE_PROFILE_RULES = new CopyOnWriteArrayList<>();
 
     private static volatile boolean rodelHudActive;
     private static volatile int activeBossBarHeightGuiPx;
@@ -346,6 +356,69 @@ public final class RodelUiExtensions {
             }
         }
         return false;
+    }
+
+    /**
+     * Registers or replaces an immersive camera &amp; pose profile resolver identified by {@code id},
+     * allowing external mods (such as custom workstations or field journals) to reuse Rodel's
+     * 3A camera orbit, collision fallback, and client-side character pose engine without mixins.
+     */
+    public static void registerImmersiveProfileResolver(
+        String id,
+        Function<Screen, @Nullable ImmersiveSceneProfile> resolver
+    ) {
+        Objects.requireNonNull(id, "id");
+        if (id.isBlank()) {
+            throw new IllegalArgumentException("Immersive profile resolver id must not be blank");
+        }
+        Objects.requireNonNull(resolver, "resolver");
+        IMMERSIVE_PROFILE_RULES.removeIf(existing -> existing.id().equals(id));
+        IMMERSIVE_PROFILE_RULES.add(new ImmersiveProfileRule(id, resolver));
+    }
+
+    /**
+     * Removes a previously registered immersive profile resolver.
+     */
+    public static void unregisterImmersiveProfileResolver(String id) {
+        if (id != null && !id.isBlank()) {
+            IMMERSIVE_PROFILE_RULES.removeIf(existing -> existing.id().equals(id));
+        }
+    }
+
+    /**
+     * Resolves the {@link ImmersiveSceneProfile} requested for {@code screen} by consulting
+     * registered extension resolvers first and falling back to {@link ImmersiveScreenMarker}.
+     */
+    public static ImmersiveSceneProfile resolveImmersiveProfile(@Nullable Screen screen) {
+        if (screen == null) {
+            return ImmersiveSceneProfile.NONE;
+        }
+        for (int i = IMMERSIVE_PROFILE_RULES.size() - 1; i >= 0; i--) {
+            ImmersiveSceneProfile resolved = IMMERSIVE_PROFILE_RULES.get(i).resolver().apply(screen);
+            if (resolved != null) {
+                return resolved;
+            }
+        }
+        if (screen instanceof ImmersiveScreenMarker marker) {
+            ImmersiveSceneProfile marked = marker.immersiveSceneProfile();
+            return marked != null ? marked : ImmersiveSceneProfile.NONE;
+        }
+        return ImmersiveSceneProfile.NONE;
+    }
+
+    /**
+     * Returns the live read-only UI framing snapshot emitted by Rodel's immersive camera engine.
+     */
+    public static ImmersiveUiFraming immersiveUiFraming() {
+        return ImmersiveCameraController.get().uiFraming();
+    }
+
+    /**
+     * Triggers a brief, purely visual hand-reach &amp; gaze micro-impulse on the local player avatar
+     * while an immersive container or workstation pose is active.
+     */
+    public static void pulseImmersiveInteraction() {
+        ImmersiveCameraController.get().pulseInteraction();
     }
 
     /**

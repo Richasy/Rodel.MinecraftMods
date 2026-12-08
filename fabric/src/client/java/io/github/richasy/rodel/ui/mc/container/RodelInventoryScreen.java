@@ -2,8 +2,12 @@ package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.mc.api.ImmersiveScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
+import io.github.richasy.rodel.ui.screens.container.ContainerFramingMode;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
 import io.github.richasy.rodel.ui.screens.container.ContainerStrings;
@@ -36,7 +40,8 @@ import java.util.Map;
  * sockets, 2x2 Quick Workbench + Status Effects bay, 3x9 Backpack with live occupancy bar,
  * HUD-twin 1x9 Quickbar dock, and zero-jump Recipe Book Atelier wing swap).
  */
-public final class RodelInventoryScreen extends InventoryScreen implements RodelContainerScreenMarker {
+public final class RodelInventoryScreen extends InventoryScreen
+    implements RodelContainerScreenMarker, ImmersiveScreenMarker {
     private final RodelContainerHost containerHost = new RodelContainerHost();
     private @Nullable ImageButton hiddenVanillaRecipeButton;
     private @Nullable ContainerCatalogProvider catalogProvider;
@@ -76,17 +81,16 @@ public final class RodelInventoryScreen extends InventoryScreen implements Rodel
     }
 
     @Override
+    public ImmersiveSceneProfile immersiveSceneProfile() {
+        return ImmersiveSceneProfile.INVENTORY;
+    }
+
+    @Override
     public @Nullable Slot hitTestSpatialSlot(double mouseXGui, double mouseYGui) {
         if (this.catalogProvider != null && this.catalogProvider.hasOpenOverlay()) {
             return null;
         }
-        for (Map.Entry<Slot, Rect> entry : activeSlotRectsGui.entrySet()) {
-            Slot slot = entry.getKey();
-            if (slot.isActive() && entry.getValue().contains((float) mouseXGui, (float) mouseYGui)) {
-                return slot;
-            }
-        }
-        return null;
+        return RodelContainerScreenSupport.hitTestSlots(containerHost, activeSlotRectsGui, mouseXGui, mouseYGui);
     }
 
     @Override
@@ -163,13 +167,15 @@ public final class RodelInventoryScreen extends InventoryScreen implements Rodel
     private SpatialContainerLayout refreshSpatialLayout(boolean hasStatusEffects) {
         boolean catalogOpen = this.catalogProvider != null && this.catalogProvider.isVisible();
         int visibleTabs = this.catalogProvider != null ? this.catalogProvider.visibleTabCount() : 1;
+        ContainerFramingMode framingMode = RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.INVENTORY);
         SpatialContainerLayout layout = SpatialContainerLayout.solve(
             this.width / RodelContainerHost.DESIGN_SCALE,
             this.height / RodelContainerHost.DESIGN_SCALE,
             ContainerKind.SURVIVAL_INVENTORY,
             catalogOpen,
             visibleTabs,
-            hasStatusEffects
+            hasStatusEffects,
+            framingMode
         );
         this.activeLayout = layout;
         this.widthTooNarrow = layout.narrowCollapse();
@@ -312,8 +318,8 @@ public final class RodelInventoryScreen extends InventoryScreen implements Rodel
             this.catalogProvider,
             () -> {
                 if (this.minecraft.player != null && !layout.characterStageRect().isEmpty()) {
-                    Rect stageGui = SpatialContainerLayout.toGuiRect(layout.characterStageRect());
-                    Rect pedGui = SpatialContainerLayout.toGuiRect(layout.characterPedestalRect());
+                    Rect stageGui = containerHost.toScreenSlotRectGui(SpatialContainerLayout.toGuiRect(layout.characterStageRect()));
+                    Rect pedGui = containerHost.toScreenSlotRectGui(SpatialContainerLayout.toGuiRect(layout.characterPedestalRect()));
                     int x0 = Math.round(stageGui.x());
                     int y0 = Math.round(stageGui.y() + 2f);
                     int x1 = Math.round(stageGui.right());
@@ -442,14 +448,18 @@ public final class RodelInventoryScreen extends InventoryScreen implements Rodel
             && this.catalogProvider.handleMouseClicked(
                 this.minecraft,
                 this.activeLayout,
-                event,
+                containerHost.toLayoutEvent(event),
                 doubleClick
             )
         ) {
+            RodelUiExtensions.pulseImmersiveInteraction();
             return true;
         }
         if (this.activeLayout.narrowCollapse() && this.catalogProvider != null && this.catalogProvider.isVisible()) {
             return true;
+        }
+        if (hitTestSpatialSlot(event.x(), event.y()) != null) {
+            RodelUiExtensions.pulseImmersiveInteraction();
         }
         return super.mouseClicked(event, doubleClick);
     }
@@ -461,8 +471,8 @@ public final class RodelInventoryScreen extends InventoryScreen implements Rodel
             && this.catalogProvider.handleMouseScrolled(
                 this.minecraft,
                 this.activeLayout,
-                mouseX,
-                mouseY,
+                containerHost.toLayoutGuiX(mouseX),
+                containerHost.toLayoutGuiY(mouseY),
                 scrollX,
                 scrollY
             )

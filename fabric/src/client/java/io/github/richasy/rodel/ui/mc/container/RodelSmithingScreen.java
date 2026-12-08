@@ -2,7 +2,10 @@ package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.mc.api.ImmersiveScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
@@ -36,7 +39,8 @@ import java.util.Optional;
  * Rodel Spatial Field Studio adapter extending vanilla {@link SmithingScreen}, featuring a live
  * 3D Armor Stand preview showcase wing beside the template/base/material forging station.
  */
-public final class RodelSmithingScreen extends SmithingScreen implements RodelContainerScreenMarker {
+public final class RodelSmithingScreen extends SmithingScreen
+    implements RodelContainerScreenMarker, ImmersiveScreenMarker {
     private static final int BAG_START = 4;
     private static final int HOTBAR_START = 31;
 
@@ -70,8 +74,13 @@ public final class RodelSmithingScreen extends SmithingScreen implements RodelCo
     }
 
     @Override
+    public ImmersiveSceneProfile immersiveSceneProfile() {
+        return ImmersiveSceneProfile.WORKSTATION;
+    }
+
+    @Override
     public @Nullable Slot hitTestSpatialSlot(double mouseXGui, double mouseYGui) {
-        return RodelContainerScreenSupport.hitTestSlots(activeSlotRectsGui, mouseXGui, mouseYGui);
+        return RodelContainerScreenSupport.hitTestSlots(containerHost, activeSlotRectsGui, mouseXGui, mouseYGui);
     }
 
     @Override
@@ -87,7 +96,7 @@ public final class RodelSmithingScreen extends SmithingScreen implements RodelCo
         StationLayoutGeometry geom = StationLayoutSolver.solveSmithing(
             this.width / RodelContainerHost.DESIGN_SCALE,
             this.height / RodelContainerHost.DESIGN_SCALE
-        );
+        ).withFraming(RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION));
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());
 
@@ -217,8 +226,8 @@ public final class RodelSmithingScreen extends SmithingScreen implements RodelCo
         if (geom.previewStageRect().isEmpty()) {
             return;
         }
-        Rect stageGui = SpatialContainerLayout.toGuiRect(geom.previewStageRect());
-        Rect pedGui = SpatialContainerLayout.toGuiRect(geom.previewPedestalRect());
+        Rect stageGui = containerHost.toScreenSlotRectGui(SpatialContainerLayout.toGuiRect(geom.previewStageRect()));
+        Rect pedGui = containerHost.toScreenSlotRectGui(SpatialContainerLayout.toGuiRect(geom.previewPedestalRect()));
         int x0 = Math.round(stageGui.x());
         int y0 = Math.round(stageGui.y() + 4f);
         int x1 = Math.round(stageGui.right());
@@ -264,6 +273,9 @@ public final class RodelSmithingScreen extends SmithingScreen implements RodelCo
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (containerHost.mouseClicked(event)) {
             return true;
+        }
+        if (hitTestSpatialSlot(event.x(), event.y()) != null) {
+            RodelUiExtensions.pulseImmersiveInteraction();
         }
         return super.mouseClicked(event, doubleClick);
     }

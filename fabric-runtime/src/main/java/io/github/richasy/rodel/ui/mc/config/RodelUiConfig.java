@@ -4,6 +4,10 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonSyntaxException;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveCameraStyle;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveCategory;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveFallbackStrategy;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveTransitionSpeed;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +34,15 @@ public final class RodelUiConfig {
     private boolean hudTelemetryEnabled = true;
     private boolean hudVitals3dEnabled = true;
     private boolean hudSaturationEnabled = true;
+    private boolean immersiveCameraEnabled = true;
+    private boolean immersivePlayerPoseEnabled = true;
+    private String immersiveCameraStyle = ImmersiveCameraStyle.HERO_SIDE.name();
+    private String immersiveTransitionSpeed = ImmersiveTransitionSpeed.STANDARD.name();
+    private String immersiveFallbackStrategy = ImmersiveFallbackStrategy.LIGHT_PUSH_IN.name();
+    private boolean immersiveInventoryEnabled = true;
+    private boolean immersiveWorkstationsEnabled = true;
+    private boolean immersiveContainersEnabled = true;
+    private boolean immersiveModdedScreensEnabled = true;
 
     public static RodelUiConfig get() {
         if (current == null) {
@@ -121,6 +134,100 @@ public final class RodelUiConfig {
 
     public void setHudSaturationEnabled(boolean enabled) {
         this.hudSaturationEnabled = enabled;
+    }
+
+    public boolean immersiveCameraEnabled() {
+        return immersiveCameraEnabled;
+    }
+
+    public void setImmersiveCameraEnabled(boolean enabled) {
+        this.immersiveCameraEnabled = enabled;
+    }
+
+    public boolean immersivePlayerPoseEnabled() {
+        return immersivePlayerPoseEnabled;
+    }
+
+    public void setImmersivePlayerPoseEnabled(boolean enabled) {
+        this.immersivePlayerPoseEnabled = enabled;
+    }
+
+    public ImmersiveCameraStyle immersiveCameraStyle() {
+        return ImmersiveCameraStyle.parseOrDefault(immersiveCameraStyle, ImmersiveCameraStyle.HERO_SIDE);
+    }
+
+    public void setImmersiveCameraStyle(ImmersiveCameraStyle style) {
+        if (style != null) {
+            this.immersiveCameraStyle = style.name();
+        }
+    }
+
+    public ImmersiveTransitionSpeed immersiveTransitionSpeed() {
+        return ImmersiveTransitionSpeed.parseOrDefault(immersiveTransitionSpeed, ImmersiveTransitionSpeed.STANDARD);
+    }
+
+    public void setImmersiveTransitionSpeed(ImmersiveTransitionSpeed speed) {
+        if (speed != null) {
+            this.immersiveTransitionSpeed = speed.name();
+        }
+    }
+
+    public ImmersiveFallbackStrategy immersiveFallbackStrategy() {
+        return ImmersiveFallbackStrategy.parseOrDefault(
+            immersiveFallbackStrategy,
+            ImmersiveFallbackStrategy.LIGHT_PUSH_IN
+        );
+    }
+
+    public void setImmersiveFallbackStrategy(ImmersiveFallbackStrategy strategy) {
+        if (strategy != null) {
+            this.immersiveFallbackStrategy = strategy.name();
+        }
+    }
+
+    public boolean immersiveInventoryEnabled() {
+        return immersiveInventoryEnabled;
+    }
+
+    public void setImmersiveInventoryEnabled(boolean enabled) {
+        this.immersiveInventoryEnabled = enabled;
+    }
+
+    public boolean immersiveWorkstationsEnabled() {
+        return immersiveWorkstationsEnabled;
+    }
+
+    public void setImmersiveWorkstationsEnabled(boolean enabled) {
+        this.immersiveWorkstationsEnabled = enabled;
+    }
+
+    public boolean immersiveContainersEnabled() {
+        return immersiveContainersEnabled;
+    }
+
+    public void setImmersiveContainersEnabled(boolean enabled) {
+        this.immersiveContainersEnabled = enabled;
+    }
+
+    public boolean immersiveModdedScreensEnabled() {
+        return immersiveModdedScreensEnabled;
+    }
+
+    public void setImmersiveModdedScreensEnabled(boolean enabled) {
+        this.immersiveModdedScreensEnabled = enabled;
+    }
+
+    public boolean isImmersiveCategoryEnabled(ImmersiveCategory category) {
+        if (!immersiveCameraEnabled || category == null) {
+            return false;
+        }
+        return switch (category) {
+            case NONE -> false;
+            case INVENTORY -> immersiveInventoryEnabled;
+            case WORKSTATION -> immersiveWorkstationsEnabled;
+            case CONTAINER -> immersiveContainersEnabled;
+            case MODDED -> immersiveModdedScreensEnabled;
+        };
     }
 
     public static RodelUiConfig load() {

@@ -14,6 +14,9 @@ import io.github.richasy.rodel.ui.core.widget.NavRail;
 import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.TabStrip;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveCameraStyle;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveFallbackStrategy;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveTransitionSpeed;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.screens.settings.KeybindEntryModel;
@@ -813,6 +816,7 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
 
     private void buildAppearanceItems(List<SettingItemModel> items, Options opts) {
         String rodelGroup = tr("rodel_ui.settings.group.rodel_appearance");
+        String immersiveGroup = tr("rodel_ui.settings.group.immersive_camera");
         String resourcesGroup = tr("rodel_ui.settings.group.resources_info");
         RodelUiConfig cfg = RodelUiConfig.get();
 
@@ -954,6 +958,210 @@ public final class RodelSettingsScreen extends RodelBackdropScreen {
             },
             Boolean.TRUE,
             "hud saturation food hunger preview appleskin nutrition"
+        ));
+
+        // Immersive 3A Camera Transitions & Character Pose
+        items.add(new SettingItemModel.ToggleItem(
+            "appearance_immersive_camera",
+            SettingsCategory.APPEARANCE,
+            immersiveGroup,
+            tr("rodel_ui.settings.appearance.immersive_camera"),
+            tr("rodel_ui.settings.appearance.immersive_camera.desc"),
+            null,
+            null,
+            true,
+            cfg::immersiveCameraEnabled,
+            val -> {
+                cfg.setImmersiveCameraEnabled(val);
+                saveConfigQuietly(cfg);
+            },
+            Boolean.TRUE,
+            "immersive camera transition third person orbit inventory workstation container"
+        ));
+
+        items.add(new SettingItemModel.ToggleItem(
+            "appearance_immersive_pose",
+            SettingsCategory.APPEARANCE,
+            immersiveGroup,
+            tr("rodel_ui.settings.appearance.immersive_pose"),
+            tr("rodel_ui.settings.appearance.immersive_pose.desc"),
+            null,
+            null,
+            true,
+            cfg::immersivePlayerPoseEnabled,
+            val -> {
+                cfg.setImmersivePlayerPoseEnabled(val);
+                saveConfigQuietly(cfg);
+            },
+            Boolean.TRUE,
+            "immersive player character pose crouch rummage craft animation"
+        ));
+
+        items.add(new SettingItemModel.SegmentedItem(
+            "appearance_immersive_style",
+            SettingsCategory.APPEARANCE,
+            immersiveGroup,
+            tr("rodel_ui.settings.appearance.immersive_style"),
+            tr("rodel_ui.settings.appearance.immersive_style.desc"),
+            null,
+            null,
+            true,
+            List.of(
+                OptionChoice.of(
+                    ImmersiveCameraStyle.HERO_SIDE.name(),
+                    tr("rodel_ui.settings.appearance.immersive_style.hero_side")
+                ),
+                OptionChoice.of(
+                    ImmersiveCameraStyle.OVER_SHOULDER.name(),
+                    tr("rodel_ui.settings.appearance.immersive_style.over_shoulder")
+                ),
+                OptionChoice.of(
+                    ImmersiveCameraStyle.SUBTLE_ZOOM.name(),
+                    tr("rodel_ui.settings.appearance.immersive_style.subtle_zoom")
+                )
+            ),
+            () -> cfg.immersiveCameraStyle().name(),
+            val -> {
+                cfg.setImmersiveCameraStyle(
+                    ImmersiveCameraStyle.parseOrDefault(val, ImmersiveCameraStyle.HERO_SIDE)
+                );
+                saveConfigQuietly(cfg);
+            },
+            "immersive camera style hero side over shoulder subtle zoom framing"
+        ));
+
+        items.add(new SettingItemModel.SegmentedItem(
+            "appearance_immersive_speed",
+            SettingsCategory.APPEARANCE,
+            immersiveGroup,
+            tr("rodel_ui.settings.appearance.immersive_speed"),
+            tr("rodel_ui.settings.appearance.immersive_speed.desc"),
+            null,
+            null,
+            true,
+            List.of(
+                OptionChoice.of(
+                    ImmersiveTransitionSpeed.RELAXED.name(),
+                    tr("rodel_ui.settings.appearance.immersive_speed.relaxed")
+                ),
+                OptionChoice.of(
+                    ImmersiveTransitionSpeed.STANDARD.name(),
+                    tr("rodel_ui.settings.appearance.immersive_speed.standard")
+                ),
+                OptionChoice.of(
+                    ImmersiveTransitionSpeed.SNAPPY.name(),
+                    tr("rodel_ui.settings.appearance.immersive_speed.snappy")
+                )
+            ),
+            () -> cfg.immersiveTransitionSpeed().name(),
+            val -> {
+                cfg.setImmersiveTransitionSpeed(
+                    ImmersiveTransitionSpeed.parseOrDefault(val, ImmersiveTransitionSpeed.STANDARD)
+                );
+                saveConfigQuietly(cfg);
+            },
+            "immersive camera speed cadence relaxed standard snappy transition"
+        ));
+
+        items.add(new SettingItemModel.SegmentedItem(
+            "appearance_immersive_fallback",
+            SettingsCategory.APPEARANCE,
+            immersiveGroup,
+            tr("rodel_ui.settings.appearance.immersive_fallback"),
+            tr("rodel_ui.settings.appearance.immersive_fallback.desc"),
+            null,
+            null,
+            true,
+            List.of(
+                OptionChoice.of(
+                    ImmersiveFallbackStrategy.LIGHT_PUSH_IN.name(),
+                    tr("rodel_ui.settings.appearance.immersive_fallback.light_push_in")
+                ),
+                OptionChoice.of(
+                    ImmersiveFallbackStrategy.KEEP_VIEW.name(),
+                    tr("rodel_ui.settings.appearance.immersive_fallback.keep_view")
+                )
+            ),
+            () -> cfg.immersiveFallbackStrategy().name(),
+            val -> {
+                cfg.setImmersiveFallbackStrategy(
+                    ImmersiveFallbackStrategy.parseOrDefault(val, ImmersiveFallbackStrategy.LIGHT_PUSH_IN)
+                );
+                saveConfigQuietly(cfg);
+            },
+            "immersive camera wall clipping fallback degraded push in keep view"
+        ));
+
+        items.add(new SettingItemModel.ToggleItem(
+            "appearance_immersive_inventory",
+            SettingsCategory.APPEARANCE,
+            immersiveGroup,
+            tr("rodel_ui.settings.appearance.immersive_inventory"),
+            tr("rodel_ui.settings.appearance.immersive_inventory.desc"),
+            null,
+            null,
+            true,
+            cfg::immersiveInventoryEnabled,
+            val -> {
+                cfg.setImmersiveInventoryEnabled(val);
+                saveConfigQuietly(cfg);
+            },
+            Boolean.TRUE,
+            "immersive survival inventory backpack equipment rail camera"
+        ));
+
+        items.add(new SettingItemModel.ToggleItem(
+            "appearance_immersive_workstations",
+            SettingsCategory.APPEARANCE,
+            immersiveGroup,
+            tr("rodel_ui.settings.appearance.immersive_workstations"),
+            tr("rodel_ui.settings.appearance.immersive_workstations.desc"),
+            null,
+            null,
+            true,
+            cfg::immersiveWorkstationsEnabled,
+            val -> {
+                cfg.setImmersiveWorkstationsEnabled(val);
+                saveConfigQuietly(cfg);
+            },
+            Boolean.TRUE,
+            "immersive crafting furnace anvil smithing enchanting workstation camera"
+        ));
+
+        items.add(new SettingItemModel.ToggleItem(
+            "appearance_immersive_containers",
+            SettingsCategory.APPEARANCE,
+            immersiveGroup,
+            tr("rodel_ui.settings.appearance.immersive_containers"),
+            tr("rodel_ui.settings.appearance.immersive_containers.desc"),
+            null,
+            null,
+            true,
+            cfg::immersiveContainersEnabled,
+            val -> {
+                cfg.setImmersiveContainersEnabled(val);
+                saveConfigQuietly(cfg);
+            },
+            Boolean.TRUE,
+            "immersive chest barrel shulker hopper dispenser storage container camera"
+        ));
+
+        items.add(new SettingItemModel.ToggleItem(
+            "appearance_immersive_modded",
+            SettingsCategory.APPEARANCE,
+            immersiveGroup,
+            tr("rodel_ui.settings.appearance.immersive_modded"),
+            tr("rodel_ui.settings.appearance.immersive_modded.desc"),
+            null,
+            null,
+            true,
+            cfg::immersiveModdedScreensEnabled,
+            val -> {
+                cfg.setImmersiveModdedScreensEnabled(val);
+                saveConfigQuietly(cfg);
+            },
+            Boolean.TRUE,
+            "immersive modded third party extension screens camera"
         ));
 
         // Resource Packs quick launch

@@ -2,7 +2,10 @@ package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.mc.api.ImmersiveScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
@@ -32,7 +35,8 @@ import java.util.Map;
 /**
  * Rodel Spatial Field Studio adapter extending vanilla {@link ShulkerBoxScreen}.
  */
-public final class RodelShulkerBoxScreen extends ShulkerBoxScreen implements RodelContainerScreenMarker {
+public final class RodelShulkerBoxScreen extends ShulkerBoxScreen
+    implements RodelContainerScreenMarker, ImmersiveScreenMarker {
     private static final int SHULKER_SLOTS = 27;
 
     private final RodelContainerHost containerHost = new RodelContainerHost();
@@ -65,8 +69,13 @@ public final class RodelShulkerBoxScreen extends ShulkerBoxScreen implements Rod
     }
 
     @Override
+    public ImmersiveSceneProfile immersiveSceneProfile() {
+        return ImmersiveSceneProfile.CONTAINER;
+    }
+
+    @Override
     public @Nullable Slot hitTestSpatialSlot(double mouseXGui, double mouseYGui) {
-        return RodelContainerScreenSupport.hitTestSlots(activeSlotRectsGui, mouseXGui, mouseYGui);
+        return RodelContainerScreenSupport.hitTestSlots(containerHost, activeSlotRectsGui, mouseXGui, mouseYGui);
     }
 
     @Override
@@ -84,7 +93,7 @@ public final class RodelShulkerBoxScreen extends ShulkerBoxScreen implements Rod
             this.height / RodelContainerHost.DESIGN_SCALE,
             ContainerKind.SHULKER_BOX,
             3
-        );
+        ).withFraming(RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.CONTAINER));
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());
         Map<Slot, Rect> map = new LinkedHashMap<>(this.menu.slots.size());
@@ -213,6 +222,9 @@ public final class RodelShulkerBoxScreen extends ShulkerBoxScreen implements Rod
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (containerHost.mouseClicked(event)) {
             return true;
+        }
+        if (hitTestSpatialSlot(event.x(), event.y()) != null) {
+            RodelUiExtensions.pulseImmersiveInteraction();
         }
         return super.mouseClicked(event, doubleClick);
     }

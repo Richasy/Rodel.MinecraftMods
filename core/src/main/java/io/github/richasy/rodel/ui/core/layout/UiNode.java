@@ -496,7 +496,18 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         }
         boolean transformed = !visual.isIdentity();
         if (transformed) {
-            canvas.pushTransform(visual.offsetX(), visual.offsetY(), visual.opacity());
+            if (visual.hasScale()) {
+                canvas.pushTransform(
+                    visual.offsetX(),
+                    visual.offsetY(),
+                    visual.opacity(),
+                    visual.scale(),
+                    visual.resolvePivotX(bounds),
+                    visual.resolvePivotY(bounds)
+                );
+            } else {
+                canvas.pushTransform(visual.offsetX(), visual.offsetY(), visual.opacity());
+            }
         }
         render(canvas, ctx);
         if (clipsChildren()) {
@@ -539,51 +550,80 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
     }
 
     /**
-     * Returns this node's layout bounds shifted by all ancestor visual transform offsets.
+     * Returns this node's layout bounds transformed through all ancestor visual transforms
+     * (translation and uniform scale around each ancestor's pivot).
      */
     public Rect transformedBounds() {
-        float dx = totalVisualOffsetX();
-        float dy = totalVisualOffsetY();
-        if (dx == 0f && dy == 0f) {
+        if (bounds.isEmpty()) {
             return bounds;
         }
-        return new Rect(bounds.x() + dx, bounds.y() + dy, bounds.width(), bounds.height());
-    }
-
-    private float totalVisualOffsetX() {
-        float dx = 0f;
+        float x0 = bounds.x();
+        float y0 = bounds.y();
+        float x1 = bounds.right();
+        float y1 = bounds.bottom();
+        boolean changed = false;
         UiNode<?> cur = this;
         while (cur != null) {
-            dx += cur.visual.offsetX();
+            float dx = cur.visual.offsetX();
+            float dy = cur.visual.offsetY();
+            if (cur.visual.hasScale()) {
+                float s = cur.visual.scale();
+                float px = cur.visual.resolvePivotX(cur.bounds);
+                float py = cur.visual.resolvePivotY(cur.bounds);
+                x0 = dx + px + (x0 - px) * s;
+                x1 = dx + px + (x1 - px) * s;
+                y0 = dy + py + (y0 - py) * s;
+                y1 = dy + py + (y1 - py) * s;
+                changed = true;
+            } else if (dx != 0f || dy != 0f) {
+                x0 += dx;
+                x1 += dx;
+                y0 += dy;
+                y1 += dy;
+                changed = true;
+            }
             cur = cur.parent;
         }
-        return dx;
+        return changed ? new Rect(x0, y0, Math.max(0f, x1 - x0), Math.max(0f, y1 - y0)) : bounds;
     }
 
-    private float totalVisualOffsetY() {
-        float dy = 0f;
+    private float toLocalCoord(float screenCoord, boolean horizontal) {
+        List<UiNode<?>> chain = new ArrayList<>();
         UiNode<?> cur = this;
         while (cur != null) {
-            dy += cur.visual.offsetY();
+            chain.add(cur);
             cur = cur.parent;
         }
-        return dy;
+        float local = screenCoord;
+        for (int i = chain.size() - 1; i >= 0; i--) {
+            UiNode<?> node = chain.get(i);
+            float offset = horizontal ? node.visual.offsetX() : node.visual.offsetY();
+            if (node.visual.hasScale()) {
+                float pivot = horizontal
+                    ? node.visual.resolvePivotX(node.bounds)
+                    : node.visual.resolvePivotY(node.bounds);
+                local = pivot + (local - offset - pivot) / node.visual.scale();
+            } else {
+                local -= offset;
+            }
+        }
+        return local;
     }
 
     /**
      * Converts the screen-space pointer X coordinate into this node's local render coordinate space
-     * (matching {@link #bounds()} across ancestor transform offsets).
+     * (matching {@link #bounds()} across ancestor visual translations and scales).
      */
     protected float toLocalPointerX(UiContext ctx) {
-        return ctx.pointerX() - totalVisualOffsetX();
+        return toLocalCoord(ctx.pointerX(), true);
     }
 
     /**
      * Converts the screen-space pointer Y coordinate into this node's local render coordinate space
-     * (matching {@link #bounds()} across ancestor transform offsets).
+     * (matching {@link #bounds()} across ancestor visual translations and scales).
      */
     protected float toLocalPointerY(UiContext ctx) {
-        return ctx.pointerY() - totalVisualOffsetY();
+        return toLocalCoord(ctx.pointerY(), false);
     }
 
     /**
@@ -721,8 +761,18 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
         if (!visible || visual.opacity() <= 0.001f) {
             return null;
         }
-        float localX = x - visual.offsetX();
-        float localY = y - visual.offsetY();
+        float localX;
+        float localY;
+        if (visual.hasScale()) {
+            float s = visual.scale();
+            float px = visual.resolvePivotX(bounds);
+            float py = visual.resolvePivotY(bounds);
+            localX = px + (x - visual.offsetX() - px) / s;
+            localY = py + (y - visual.offsetY() - py) / s;
+        } else {
+            localX = x - visual.offsetX();
+            localY = y - visual.offsetY();
+        }
         if (!bounds.contains(localX, localY)) {
             return null;
         }
@@ -753,8 +803,16 @@ public abstract class UiNode<SELF extends UiNode<SELF>> {
             if (!node.visible || node.visual.opacity() <= 0.001f) {
                 return false;
             }
-            lx -= node.visual.offsetX();
-            ly -= node.visual.offsetY();
+            if (node.visual.hasScale()) {
+                float s = node.visual.scale();
+                float px = node.visual.resolvePivotX(node.bounds);
+                float py = node.visual.resolvePivotY(node.bounds);
+                lx = px + (lx - node.visual.offsetX() - px) / s;
+                ly = py + (ly - node.visual.offsetY() - py) / s;
+            } else {
+                lx -= node.visual.offsetX();
+                ly -= node.visual.offsetY();
+            }
             if ((i == 0 || node.clipsChildren()) && !node.bounds.contains(lx, ly)) {
                 return false;
             }

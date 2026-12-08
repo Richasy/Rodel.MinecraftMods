@@ -2,8 +2,12 @@ package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.mc.api.ImmersiveScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
+import io.github.richasy.rodel.ui.screens.container.ContainerFramingMode;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
 import io.github.richasy.rodel.ui.screens.container.ContainerStrings;
@@ -36,7 +40,8 @@ import java.util.Map;
  * 68x68 Output Pedestal with live crafted item readout, 3x9 Backpack with capacity gauge, HUD-twin
  * 1x9 Quickbar dock, and optional Left Wing Recipe Book Atelier.
  */
-public final class RodelCraftingScreen extends CraftingScreen implements RodelContainerScreenMarker {
+public final class RodelCraftingScreen extends CraftingScreen
+    implements RodelContainerScreenMarker, ImmersiveScreenMarker {
     private static final int CRAFT_SLOT_START = 1;
     private static final int CRAFT_SLOT_END = 10;
     private static final int BAG_SLOT_START = 10;
@@ -83,17 +88,16 @@ public final class RodelCraftingScreen extends CraftingScreen implements RodelCo
     }
 
     @Override
+    public ImmersiveSceneProfile immersiveSceneProfile() {
+        return ImmersiveSceneProfile.WORKSTATION;
+    }
+
+    @Override
     public @Nullable Slot hitTestSpatialSlot(double mouseXGui, double mouseYGui) {
         if (this.catalogProvider != null && this.catalogProvider.hasOpenOverlay()) {
             return null;
         }
-        for (Map.Entry<Slot, Rect> entry : activeSlotRectsGui.entrySet()) {
-            Slot slot = entry.getKey();
-            if (slot.isActive() && entry.getValue().contains((float) mouseXGui, (float) mouseYGui)) {
-                return slot;
-            }
-        }
-        return null;
+        return RodelContainerScreenSupport.hitTestSlots(containerHost, activeSlotRectsGui, mouseXGui, mouseYGui);
     }
 
     @Override
@@ -165,13 +169,15 @@ public final class RodelCraftingScreen extends CraftingScreen implements RodelCo
     private SpatialContainerLayout refreshSpatialLayout() {
         boolean catalogOpen = this.catalogProvider != null && this.catalogProvider.isVisible();
         int visibleTabs = this.catalogProvider != null ? this.catalogProvider.visibleTabCount() : 1;
+        ContainerFramingMode framingMode = RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION);
         SpatialContainerLayout layout = SpatialContainerLayout.solve(
             this.width / RodelContainerHost.DESIGN_SCALE,
             this.height / RodelContainerHost.DESIGN_SCALE,
             ContainerKind.CRAFTING_TABLE,
             catalogOpen,
             visibleTabs,
-            false
+            false,
+            framingMode
         );
         this.activeLayout = layout;
         this.widthTooNarrow = layout.narrowCollapse();
@@ -370,14 +376,18 @@ public final class RodelCraftingScreen extends CraftingScreen implements RodelCo
             && this.catalogProvider.handleMouseClicked(
                 this.minecraft,
                 this.activeLayout,
-                event,
+                containerHost.toLayoutEvent(event),
                 doubleClick
             )
         ) {
+            RodelUiExtensions.pulseImmersiveInteraction();
             return true;
         }
         if (this.activeLayout.narrowCollapse() && this.catalogProvider != null && this.catalogProvider.isVisible()) {
             return true;
+        }
+        if (hitTestSpatialSlot(event.x(), event.y()) != null) {
+            RodelUiExtensions.pulseImmersiveInteraction();
         }
         return super.mouseClicked(event, doubleClick);
     }
@@ -389,8 +399,8 @@ public final class RodelCraftingScreen extends CraftingScreen implements RodelCo
             && this.catalogProvider.handleMouseScrolled(
                 this.minecraft,
                 this.activeLayout,
-                mouseX,
-                mouseY,
+                containerHost.toLayoutGuiX(mouseX),
+                containerHost.toLayoutGuiY(mouseY),
                 scrollX,
                 scrollY
             )

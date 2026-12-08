@@ -2,6 +2,10 @@ package io.github.richasy.rodel.ui.mc;
 
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveCategory;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersivePoseSpec;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveUiFraming;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
@@ -23,6 +27,7 @@ final class RodelUiExtensionsTest {
         RodelUiExtensions.unregisterHudReservation("test-banner-b");
         RodelUiExtensions.unregisterPresetCustomizerPredicate("test-preset-rule");
         RodelUiExtensions.unregisterTooltipStylePredicate("test-tooltip-rule");
+        RodelUiExtensions.unregisterImmersiveProfileResolver("test-immersive-rule");
         RodelUiExtensions.publishRodelHudState(false, 0);
     }
 
@@ -121,5 +126,37 @@ final class RodelUiExtensionsTest {
         assertFalse(RodelUiExtensions.shouldStyleTooltipsFor(null));
         RodelUiExtensions.registerTooltipStylePredicate("test-tooltip-rule", screen -> true);
         RodelUiExtensions.unregisterTooltipStylePredicate("test-tooltip-rule");
+    }
+
+    @Test
+    void immersiveProfileResolversHonorMarkerOptInAndUnregisterCleanly() {
+        assertEquals(ImmersiveSceneProfile.NONE, RodelUiExtensions.resolveImmersiveProfile(null));
+        assertEquals(ImmersiveUiFraming.IDLE, RodelUiExtensions.immersiveUiFraming());
+
+        ImmersiveSceneProfile custom = ImmersiveSceneProfile.custom(
+            "mod_cooking_pot",
+            -32f,
+            2.1f,
+            14f,
+            0.40f,
+            -4.5f,
+            true,
+            ImmersivePoseSpec.WORKSTATION_CRAFT
+        );
+        assertTrue(custom.isEnabledProfile());
+        assertEquals(ImmersiveCategory.MODDED, custom.category());
+        assertEquals(ImmersivePoseSpec.WORKSTATION_CRAFT, custom.poseSpec());
+
+        RodelUiExtensions.registerImmersiveProfileResolver(
+            "test-immersive-rule",
+            screen -> custom
+        );
+        // Re-registering same id replaces idempotently and unregisters cleanly.
+        RodelUiExtensions.registerImmersiveProfileResolver(
+            "test-immersive-rule",
+            screen -> ImmersiveSceneProfile.WORKSTATION
+        );
+        RodelUiExtensions.unregisterImmersiveProfileResolver("test-immersive-rule");
+        assertEquals(ImmersiveSceneProfile.NONE, RodelUiExtensions.resolveImmersiveProfile(null));
     }
 }

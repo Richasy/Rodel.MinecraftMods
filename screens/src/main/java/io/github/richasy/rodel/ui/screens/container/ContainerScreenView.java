@@ -3,6 +3,7 @@ package io.github.richasy.rodel.ui.screens.container;
 import io.github.richasy.rodel.ui.core.input.CursorShape;
 import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
+import io.github.richasy.rodel.ui.core.motion.UiPopTransform;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.widget.Box;
@@ -21,6 +22,8 @@ import java.util.function.Consumer;
  */
 public final class ContainerScreenView {
     private final Box root;
+    private final VeilCanvasNode veilNode;
+    private final Box studioLayer;
     private final ContainerCanvasNode canvasNode;
     private final TextInput catalogSearchInput;
     private final TextInput stationTextInput;
@@ -45,6 +48,8 @@ public final class ContainerScreenView {
     private Rect lastStationInputRect = Rect.ZERO;
     private boolean lastStationInputVisible;
     private int lastStationInputMaxLen = 50;
+    private UiPopTransform popTransform = UiPopTransform.IDENTITY;
+    private float veilAlphaScale = 1f;
 
     @FunctionalInterface
     public interface StationClickHandler {
@@ -63,6 +68,8 @@ public final class ContainerScreenView {
 
     public ContainerScreenView() {
         this.root = Ui.box().id("container-root").fillSize();
+        this.veilNode = new VeilCanvasNode().id("container-veil");
+        this.studioLayer = Ui.box().id("container-studio-layer").absolute().left(0f).top(0f).fillSize();
         this.canvasNode = new ContainerCanvasNode().id("container-canvas");
 
         this.catalogSearchInput = TextInput.searchBox()
@@ -101,11 +108,48 @@ public final class ContainerScreenView {
                 }
             });
 
-        this.root.children(canvasNode, catalogSearchInput, stationTextInput);
+        this.studioLayer.children(canvasNode, catalogSearchInput, stationTextInput);
+        this.root.children(veilNode, studioLayer);
     }
 
     public Box root() {
         return root;
+    }
+
+    /**
+     * Applies a compositor-only 2D pop-in transform (slide, uniform scale around pivot, opacity)
+     * onto the container studio layer without triggering Taffy layout recomputation, while keeping
+     * the full-viewport atmospheric veil locked to the screen edges.
+     */
+    public void setPopTransform(@Nullable UiPopTransform transform, float nextVeilAlphaScale) {
+        UiPopTransform resolved = transform != null ? transform : UiPopTransform.IDENTITY;
+        float clampedVeil = Math.max(0f, Math.min(1f, nextVeilAlphaScale));
+        boolean changed = !resolved.equals(this.popTransform) || Math.abs(clampedVeil - this.veilAlphaScale) > 0.002f;
+        this.popTransform = resolved;
+        this.veilAlphaScale = clampedVeil;
+        if (resolved.isIdentity()) {
+            studioLayer.visual()
+                .offsetX(0f)
+                .offsetY(0f)
+                .scale(1f)
+                .clearPivot()
+                .opacity(1f);
+        } else {
+            studioLayer.visual()
+                .offsetX(resolved.offsetX())
+                .offsetY(resolved.offsetY())
+                .scale(resolved.scale())
+                .pivot(resolved.pivotX(), resolved.pivotY())
+                .opacity(resolved.opacity());
+        }
+        if (changed) {
+            veilNode.invalidateVisual();
+            canvasNode.invalidateVisual();
+        }
+    }
+
+    public UiPopTransform popTransform() {
+        return popTransform;
     }
 
     public ContainerChromeState state() {
@@ -278,6 +322,7 @@ public final class ContainerScreenView {
         }
 
         if (visualChanged) {
+            veilNode.invalidateVisual();
             canvasNode.invalidateVisual();
         }
     }
@@ -441,6 +486,30 @@ public final class ContainerScreenView {
             && Math.abs(a.height() - b.height()) < 0.25f;
     }
 
+    private final class VeilCanvasNode extends UiNode<VeilCanvasNode> {
+        VeilCanvasNode() {
+            absolute().left(0f).top(0f).fillSize();
+        }
+
+        void invalidateVisual() {
+            markVisualDirty();
+        }
+
+        @Override
+        protected void render(SceneCanvas canvas, UiContext ctx) {
+            if (bounds().isEmpty()) {
+                return;
+            }
+            ContainerChromePainter.paintWorldFocusVeil(
+                canvas,
+                ctx.theme(),
+                bounds(),
+                state.layout().framingMode(),
+                veilAlphaScale
+            );
+        }
+    }
+
     private final class ContainerCanvasNode extends UiNode<ContainerCanvasNode> {
         ContainerCanvasNode() {
             absolute().left(0f).top(0f).fillSize();
@@ -464,8 +533,6 @@ public final class ContainerScreenView {
             }
             boolean reducedMotion = root() != null && root().motion().isReducedMotion();
             boolean overlayOpen = cat.visible() && cat.overlay() != null;
-
-            ContainerChromePainter.paintWorldFocusVeil(canvas, ctx.theme(), bounds());
 
             boolean headerToggleHov = !overlayOpen
                 && state.hasCatalogToggle()

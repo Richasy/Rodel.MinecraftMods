@@ -319,6 +319,15 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             RodelCrossModSdkE2eSuite.run(context, scaleX, scaleY);
             return;
         }
+        if ("immersive_camera".equals(focus)) {
+            String backendTag = System.getProperty("rodel.gametest.backend", "vulkan");
+            RodelImmersiveCameraE2eSuite.run(context, scaleX, scaleY, backendTag);
+            return;
+        }
+        if ("immersive_record".equals(focus)) {
+            RodelImmersiveCameraE2eSuite.recordVideoClips(context, scaleX, scaleY);
+            return;
+        }
         if ("worlds".equals(focus)) {
             context.runOnClient(mc -> {
                 RodelUiConfig.get().setStylizedBackdrop(true);

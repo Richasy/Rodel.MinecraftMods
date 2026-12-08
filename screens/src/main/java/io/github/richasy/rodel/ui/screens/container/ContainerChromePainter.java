@@ -38,20 +38,51 @@ public final class ContainerChromePainter {
      * around and between the floating studio modules.
      */
     public static void paintWorldFocusVeil(SceneCanvas canvas, UiTheme theme, Rect viewport) {
-        if (viewport.isEmpty()) {
+        paintWorldFocusVeil(canvas, theme, viewport, ContainerFramingMode.CENTERED, 1f);
+    }
+
+    /**
+     * Paints a subtle atmospheric focus veil over the live 3D world. In
+     * {@link ContainerFramingMode#IMMERSIVE_RIGHT} mode the veil uses a horizontal directional
+     * gradient so the left-third 3D character showcase stays bright and unobstructed while the
+     * right-side frosted studio keeps crisp legibility.
+     */
+    public static void paintWorldFocusVeil(
+        SceneCanvas canvas,
+        UiTheme theme,
+        Rect viewport,
+        ContainerFramingMode framingMode,
+        float alphaScale
+    ) {
+        float safeAlpha = Math.max(0f, Math.min(1f, alphaScale));
+        if (viewport.isEmpty() || safeAlpha <= 0.002f) {
             return;
         }
         float radius = theme.cornerRadius();
         if (theme.isHighContrast()) {
-            emitFlat(canvas, viewport, radius, ColorUtil.withAlpha(theme.surface(), 0.72f));
+            emitFlat(canvas, viewport, radius, ColorUtil.withAlpha(theme.surface(), 0.72f * safeAlpha));
+            return;
+        }
+        if (framingMode == ContainerFramingMode.IMMERSIVE_RIGHT) {
+            int leftClear = theme.isLight()
+                ? ColorUtil.withAlpha(theme.surface(), 0.02f * safeAlpha)
+                : ColorUtil.withAlpha(theme.shadeTop(), 0.04f * safeAlpha);
+            int rightShade = theme.isLight()
+                ? ColorUtil.withAlpha(theme.surface(), 0.22f * safeAlpha)
+                : ColorUtil.withAlpha(theme.shadeBottom(), 0.50f * safeAlpha);
+            canvas.shadeGradient(viewport, leftClear, rightShade, true);
+            int floorTint = theme.isLight()
+                ? ColorUtil.withAlpha(theme.ink(), 0.05f * safeAlpha)
+                : ColorUtil.withAlpha(theme.shadeBottom(), 0.16f * safeAlpha);
+            canvas.surface(viewport, radius, 0, floorTint, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             return;
         }
         int veilTop = theme.isLight()
-            ? ColorUtil.withAlpha(theme.surface(), 0.14f)
-            : ColorUtil.withAlpha(theme.shadeTop(), 0.28f);
+            ? ColorUtil.withAlpha(theme.surface(), 0.14f * safeAlpha)
+            : ColorUtil.withAlpha(theme.shadeTop(), 0.28f * safeAlpha);
         int veilBot = theme.isLight()
-            ? ColorUtil.withAlpha(theme.ink(), 0.10f)
-            : ColorUtil.withAlpha(theme.shadeBottom(), 0.46f);
+            ? ColorUtil.withAlpha(theme.ink(), 0.10f * safeAlpha)
+            : ColorUtil.withAlpha(theme.shadeBottom(), 0.46f * safeAlpha);
         canvas.surface(viewport, radius, veilTop, veilBot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
     }
 
@@ -185,6 +216,10 @@ public final class ContainerChromePainter {
         if (wing.isEmpty()) {
             return;
         }
+        if (layout.compactEquipmentRail()) {
+            paintCompactEquipmentRail(canvas, ctx, state);
+            return;
+        }
         UiTheme theme = ctx.theme();
         float s = layout.scale();
         float radius = theme.cornerRadius();
@@ -234,6 +269,122 @@ public final class ContainerChromePainter {
         }
 
         paintVitalsTelemetryStrip(canvas, ctx, layout.vitalsStripRect(), state.telemetry(), strings, s);
+    }
+
+    /**
+     * Paints the streamlined right-docked Equipment Rail used when the live 3D third-person
+     * character occupies the left showcase stage, displaying armor sockets, offhand socket, and
+     * compact HP/Armor telemetry with zero duplicate paper doll.
+     */
+    private static void paintCompactEquipmentRail(
+        SceneCanvas canvas,
+        UiContext ctx,
+        ContainerChromeState state
+    ) {
+        SpatialContainerLayout layout = state.layout();
+        Rect rail = layout.leftWingRect();
+        if (rail.isEmpty()) {
+            return;
+        }
+        UiTheme theme = ctx.theme();
+        float s = layout.scale();
+        float r = theme.cornerRadius();
+        int accent = resolveStationAccent(theme, state.kind());
+
+        paintStationModule(canvas, theme, rail, true, state.kind(), ContainerOrnamentPayload.ROLE_HERO);
+
+        float headerIconSz = 14f * s;
+        drawIcon(
+            canvas,
+            IconId.SHIELD,
+            rail.x() + rail.width() * 0.5f - headerIconSz * 0.5f,
+            rail.y() + 11f * s,
+            headerIconSz,
+            accent
+        );
+        emitFlat(
+            canvas,
+            new Rect(rail.x() + 14f * s, rail.y() + 30f * s, rail.width() - 28f * s, 1f),
+            r,
+            dividerColor(theme)
+        );
+
+        List<Rect> armor = layout.armorSlotRects();
+        Rect offhand = layout.offhandSlotRect();
+        if (armor.size() >= 4 && !offhand.isEmpty()) {
+            float divY = (armor.get(3).bottom() + offhand.y()) * 0.5f;
+            emitFlat(
+                canvas,
+                new Rect(rail.x() + 16f * s, divY, rail.width() - 32f * s, 1f),
+                r,
+                dividerColor(theme)
+            );
+        }
+
+        Rect strip = layout.vitalsStripRect();
+        if (!strip.isEmpty()) {
+            HudPalette hud = theme.hud();
+            int trayBg = theme.isHighContrast()
+                ? hud.slotFill()
+                : ColorUtil.withAlpha(hud.slotFill(), theme.isLight() ? 0.68f : 0.72f);
+            canvas.surface(strip, r, trayBg, trayBg, 1.0f, dividerColor(theme), BevelStyle.FLAT, 0, 0, 0);
+
+            ContainerChromeState.PlayerTelemetry tel = state.telemetry();
+            float rowH = strip.height() * 0.5f;
+            paintCompactVitalRow(
+                canvas,
+                ctx,
+                new Rect(strip.x(), strip.y(), strip.width(), rowH),
+                IconId.HEART,
+                hud.vitalHeart(),
+                tel.health() + "/" + Math.max(1, tel.maxHealth()),
+                s
+            );
+            emitFlat(
+                canvas,
+                new Rect(strip.x() + 8f * s, strip.y() + rowH, strip.width() - 16f * s, 1f),
+                r,
+                dividerColor(theme)
+            );
+            paintCompactVitalRow(
+                canvas,
+                ctx,
+                new Rect(strip.x(), strip.y() + rowH, strip.width(), rowH),
+                IconId.SHIELD,
+                theme.semantics().info(),
+                Integer.toString(tel.armor()),
+                s
+            );
+        }
+    }
+
+    private static void paintCompactVitalRow(
+        SceneCanvas canvas,
+        UiContext ctx,
+        Rect row,
+        IconId icon,
+        int iconColor,
+        String value,
+        float scale
+    ) {
+        UiTheme theme = ctx.theme();
+        float iconSz = 11f * scale;
+        float textSize = 11f * scale;
+        float gap = 5f * scale;
+        float textW = ctx.textMeasurer().measureWidth(value, FontRole.UI_SEMIBOLD, textSize);
+        float totalW = iconSz + gap + textW;
+        float startX = row.x() + Math.max(4f * scale, (row.width() - totalW) * 0.5f);
+        drawIcon(canvas, icon, startX, row.y() + row.height() * 0.5f - iconSz * 0.5f, iconSz, iconColor);
+        drawTextBox(
+            canvas,
+            ctx,
+            value,
+            new Rect(startX + iconSz + gap, row.y(), Math.max(16f, row.right() - (startX + iconSz + gap) - 2f), row.height()),
+            FontRole.UI_SEMIBOLD,
+            textSize,
+            theme.ink(),
+            DrawCommand.TextAlign.LEFT
+        );
     }
 
     /**

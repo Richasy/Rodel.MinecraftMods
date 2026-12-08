@@ -2,7 +2,10 @@ package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.mc.api.ImmersiveScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
@@ -44,7 +47,8 @@ import java.util.Map;
  * heraldic banner preview and scrollable 4x3 pattern grid using native {@code bannerPattern}
  * rendering.
  */
-public final class RodelLoomScreen extends LoomScreen implements RodelContainerScreenMarker {
+public final class RodelLoomScreen extends LoomScreen
+    implements RodelContainerScreenMarker, ImmersiveScreenMarker {
     private static final int COLS = 4;
     private static final int VISIBLE_ROWS = 3;
     private static final int BAG_START = 4;
@@ -83,8 +87,13 @@ public final class RodelLoomScreen extends LoomScreen implements RodelContainerS
     }
 
     @Override
+    public ImmersiveSceneProfile immersiveSceneProfile() {
+        return ImmersiveSceneProfile.WORKSTATION;
+    }
+
+    @Override
     public @Nullable Slot hitTestSpatialSlot(double mouseXGui, double mouseYGui) {
-        return RodelContainerScreenSupport.hitTestSlots(activeSlotRectsGui, mouseXGui, mouseYGui);
+        return RodelContainerScreenSupport.hitTestSlots(containerHost, activeSlotRectsGui, mouseXGui, mouseYGui);
     }
 
     @Override
@@ -182,7 +191,7 @@ public final class RodelLoomScreen extends LoomScreen implements RodelContainerS
             this.height / RodelContainerHost.DESIGN_SCALE,
             canScrollPatterns(),
             rodelScrollOffs
-        );
+        ).withFraming(RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION));
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());
 
@@ -242,12 +251,14 @@ public final class RodelLoomScreen extends LoomScreen implements RodelContainerS
 
         float pointerLogicalX = mouseX / RodelContainerHost.DESIGN_SCALE;
         float pointerLogicalY = mouseY / RodelContainerHost.DESIGN_SCALE;
+        float layoutPointerX = containerHost.toLayoutLogicalX(mouseX);
+        float layoutPointerY = containerHost.toLayoutLogicalY(mouseY);
         List<Holder<BannerPattern>> patterns = this.menu.getSelectablePatterns();
         int baseIdx = rodelStartRow * COLS;
         int hoveredTile = -1;
         if (this.displayPatterns) {
             for (int i = 0; i < geom.interactiveRects().size(); i++) {
-                if (baseIdx + i < patterns.size() && geom.interactive(i).contains(pointerLogicalX, pointerLogicalY)) {
+                if (baseIdx + i < patterns.size() && geom.interactive(i).contains(layoutPointerX, layoutPointerY)) {
                     hoveredTile = i;
                     break;
                 }
@@ -339,8 +350,8 @@ public final class RodelLoomScreen extends LoomScreen implements RodelContainerS
         if (!(bannerStack.getItem() instanceof BannerItem bannerItem)) {
             return;
         }
-        Rect stageGui = SpatialContainerLayout.toGuiRect(geom.previewStageRect());
-        Rect pedGui = SpatialContainerLayout.toGuiRect(geom.previewPedestalRect());
+        Rect stageGui = containerHost.toScreenSlotRectGui(SpatialContainerLayout.toGuiRect(geom.previewStageRect()));
+        Rect pedGui = containerHost.toScreenSlotRectGui(SpatialContainerLayout.toGuiRect(geom.previewPedestalRect()));
         // Vanilla GuiBannerResultRenderState uses fixed scale 16f (40 GUI px tall) anchored near y1.
         int y1 = Math.round((pedGui.isEmpty() ? stageGui.bottom() : pedGui.y()) - 4f);
         int flagH = Math.min(44, Math.max(36, y1 - Math.round(stageGui.y() + 2f)));
@@ -374,7 +385,7 @@ public final class RodelLoomScreen extends LoomScreen implements RodelContainerS
             if (patIdx >= patterns.size()) {
                 break;
             }
-            Rect tileGui = SpatialContainerLayout.toGuiRect(geom.interactive(i));
+            Rect tileGui = containerHost.toScreenSlotRectGui(SpatialContainerLayout.toGuiRect(geom.interactive(i)));
             int pad = 3;
             int innerH = Math.max(12, Math.round(tileGui.height()) - pad * 2);
             int innerW = Math.max(6, Math.round(innerH * 0.50f));
@@ -400,13 +411,16 @@ public final class RodelLoomScreen extends LoomScreen implements RodelContainerS
         if (containerHost.mouseClicked(event)) {
             return true;
         }
+        if (hitTestSpatialSlot(event.x(), event.y()) != null) {
+            RodelUiExtensions.pulseImmersiveInteraction();
+        }
         return super.mouseClicked(event, doubleClick);
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (draggingScrollbar) {
-            updateScrollFromLogicalY((float) (event.y() / RodelContainerHost.DESIGN_SCALE));
+            updateScrollFromLogicalY(containerHost.toLayoutLogicalY(event.y()));
             return true;
         }
         return super.mouseDragged(event, dragX, dragY);
@@ -423,8 +437,8 @@ public final class RodelLoomScreen extends LoomScreen implements RodelContainerS
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        float lx = (float) (mouseX / RodelContainerHost.DESIGN_SCALE);
-        float ly = (float) (mouseY / RodelContainerHost.DESIGN_SCALE);
+        float lx = containerHost.toLayoutLogicalX(mouseX);
+        float ly = containerHost.toLayoutLogicalY(mouseY);
         if (canScrollPatterns() && activeGeometry.base().leftWingRect().contains(lx, ly)) {
             int off = Math.max(1, offscreenRows());
             rodelScrollOffs = Mth.clamp(rodelScrollOffs - (float) (scrollY / off), 0f, 1f);

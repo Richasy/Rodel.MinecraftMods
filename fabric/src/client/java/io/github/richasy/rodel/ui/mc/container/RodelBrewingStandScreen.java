@@ -2,7 +2,10 @@ package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.mc.api.ImmersiveScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
@@ -32,7 +35,8 @@ import java.util.Map;
 /**
  * Rodel Spatial Field Studio adapter extending vanilla {@link BrewingStandScreen}.
  */
-public final class RodelBrewingStandScreen extends BrewingStandScreen implements RodelContainerScreenMarker {
+public final class RodelBrewingStandScreen extends BrewingStandScreen
+    implements RodelContainerScreenMarker, ImmersiveScreenMarker {
     private static final int BREWING_SLOTS = 5;
     private static final int BAG_START = 5;
     private static final int HOTBAR_START = 32;
@@ -67,8 +71,13 @@ public final class RodelBrewingStandScreen extends BrewingStandScreen implements
     }
 
     @Override
+    public ImmersiveSceneProfile immersiveSceneProfile() {
+        return ImmersiveSceneProfile.WORKSTATION;
+    }
+
+    @Override
     public @Nullable Slot hitTestSpatialSlot(double mouseXGui, double mouseYGui) {
-        return RodelContainerScreenSupport.hitTestSlots(activeSlotRectsGui, mouseXGui, mouseYGui);
+        return RodelContainerScreenSupport.hitTestSlots(containerHost, activeSlotRectsGui, mouseXGui, mouseYGui);
     }
 
     @Override
@@ -84,7 +93,7 @@ public final class RodelBrewingStandScreen extends BrewingStandScreen implements
         StationLayoutGeometry geom = StationLayoutSolver.solveBrewing(
             this.width / RodelContainerHost.DESIGN_SCALE,
             this.height / RodelContainerHost.DESIGN_SCALE
-        );
+        ).withFraming(RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION));
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());
 
@@ -225,6 +234,9 @@ public final class RodelBrewingStandScreen extends BrewingStandScreen implements
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (containerHost.mouseClicked(event)) {
             return true;
+        }
+        if (hitTestSpatialSlot(event.x(), event.y()) != null) {
+            RodelUiExtensions.pulseImmersiveInteraction();
         }
         return super.mouseClicked(event, doubleClick);
     }

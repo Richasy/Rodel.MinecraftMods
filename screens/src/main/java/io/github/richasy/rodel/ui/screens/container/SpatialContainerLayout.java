@@ -31,6 +31,8 @@ public final class SpatialContainerLayout {
     private static final float BASE_HEADER_H = 42f;
     private static final float BASE_HEADER_GAP = 14f;
     private static final float BASE_LEFT_W = 396f;
+    private static final float BASE_COMPACT_RAIL_W = 88f;
+    private static final float BASE_COMPACT_RAIL_GAP = 16f;
     private static final float BASE_WING_GAP = 28f;
     private static final float BASE_RIGHT_W = 508f;
     private static final float BASE_WING_H = 524f;
@@ -51,6 +53,8 @@ public final class SpatialContainerLayout {
     private final boolean narrowCollapse;
     private final boolean showLeftWing;
     private final boolean showRightWing;
+    private final ContainerFramingMode framingMode;
+    private final boolean compactEquipmentRail;
 
     private final Rect studioBounds;
     private final Rect headerRect;
@@ -101,6 +105,8 @@ public final class SpatialContainerLayout {
         boolean narrowCollapse,
         boolean showLeftWing,
         boolean showRightWing,
+        ContainerFramingMode framingMode,
+        boolean compactEquipmentRail,
         Rect studioBounds,
         Rect headerRect,
         Rect headerCatalogToggleRect,
@@ -143,6 +149,8 @@ public final class SpatialContainerLayout {
         this.narrowCollapse = narrowCollapse;
         this.showLeftWing = showLeftWing;
         this.showRightWing = showRightWing;
+        this.framingMode = framingMode != null ? framingMode : ContainerFramingMode.CENTERED;
+        this.compactEquipmentRail = compactEquipmentRail;
         this.studioBounds = studioBounds;
         this.headerRect = headerRect;
         this.headerCatalogToggleRect = headerCatalogToggleRect;
@@ -195,6 +203,26 @@ public final class SpatialContainerLayout {
         int visibleCatalogTabCount,
         boolean hasStatusEffects
     ) {
+        return solve(
+            viewportW,
+            viewportH,
+            kind,
+            catalogOpen,
+            visibleCatalogTabCount,
+            hasStatusEffects,
+            ContainerFramingMode.CENTERED
+        );
+    }
+
+    public static SpatialContainerLayout solve(
+        float viewportW,
+        float viewportH,
+        ContainerKind kind,
+        boolean catalogOpen,
+        int visibleCatalogTabCount,
+        boolean hasStatusEffects,
+        ContainerFramingMode requestedFraming
+    ) {
         float safeW = Math.max(320f, viewportW);
         float safeH = Math.max(240f, viewportH);
         int tabCount = Math.max(1, Math.min(6, visibleCatalogTabCount));
@@ -207,9 +235,19 @@ public final class SpatialContainerLayout {
         boolean showLeftWing = dualWingRequested && (!narrowCollapse || catalogOpen);
         boolean showRightWing = !narrowCollapse;
 
+        ContainerFramingMode framing = (requestedFraming == ContainerFramingMode.IMMERSIVE_RIGHT
+            && safeW >= 820f
+            && !narrowCollapse)
+            ? ContainerFramingMode.IMMERSIVE_RIGHT
+            : ContainerFramingMode.CENTERED;
+        boolean compactRail = inventory && framing == ContainerFramingMode.IMMERSIVE_RIGHT && !catalogOpen;
+
+        float baseLeftWidth = compactRail ? BASE_COMPACT_RAIL_W : BASE_LEFT_W;
+        float baseGap = compactRail ? BASE_COMPACT_RAIL_GAP : BASE_WING_GAP;
+
         float baseTotalW = (showLeftWing && showRightWing)
-            ? (BASE_LEFT_W + BASE_WING_GAP + BASE_RIGHT_W)
-            : (showLeftWing ? BASE_LEFT_W : BASE_RIGHT_W);
+            ? (baseLeftWidth + baseGap + BASE_RIGHT_W)
+            : (showLeftWing ? baseLeftWidth : BASE_RIGHT_W);
         float baseTotalH = BASE_HEADER_H + BASE_HEADER_GAP + BASE_WING_H;
 
         float marginX = Math.max(18f, Math.min(48f, safeW * 0.04f));
@@ -217,13 +255,19 @@ public final class SpatialContainerLayout {
         float availW = Math.max(280f, safeW - marginX * 2f);
         float availH = Math.max(200f, safeH - marginY * 2f);
 
-        float s = Math.min(1.0f, Math.min(availW / baseTotalW, availH / baseTotalH));
+        // Keep the same vertical scale factor whether the compact equipment rail or Recipe Book
+        // drawer is active so toggling Recipe Book in immersive framing never scales or jumps the
+        // right-hand Backpack / Quickbar column.
+        float scaleRefW = (framing == ContainerFramingMode.IMMERSIVE_RIGHT && catalogOpen)
+            ? Math.max(baseTotalW, BASE_LEFT_W + BASE_WING_GAP + BASE_RIGHT_W)
+            : baseTotalW;
+        float s = Math.min(1.0f, Math.min(availW / scaleRefW, availH / baseTotalH));
         s = Math.max(0.58f, s);
 
         float headerH = snap(BASE_HEADER_H * s);
         float headerGap = snap(BASE_HEADER_GAP * s);
-        float leftW = snap(BASE_LEFT_W * s);
-        float wingGap = snap(BASE_WING_GAP * s);
+        float leftW = snap(baseLeftWidth * s);
+        float wingGap = snap(baseGap * s);
         float rightW = snap(BASE_RIGHT_W * s);
         float wingH = snap(BASE_WING_H * s);
 
@@ -232,7 +276,13 @@ public final class SpatialContainerLayout {
             : (showLeftWing ? leftW : rightW);
         float totalH = headerH + headerGap + wingH;
 
-        float originX = snap((safeW - totalW) * 0.5f);
+        float originX;
+        if (framing == ContainerFramingMode.IMMERSIVE_RIGHT) {
+            float marginRight = Math.max(22f, Math.min(44f, safeW * 0.036f));
+            originX = snap(Math.max(marginX, safeW - marginRight - totalW));
+        } else {
+            originX = snap((safeW - totalW) * 0.5f);
+        }
         float originY = snap((safeH - totalH) * 0.5f);
 
         Rect studioBounds = new Rect(originX, originY, totalW, totalH);
@@ -262,11 +312,11 @@ public final class SpatialContainerLayout {
         Rect leftModeCatalogTabRect = Rect.ZERO;
         Rect leftCloseCatalogRect = Rect.ZERO;
         if (showLeftWing) {
-            if (inventory) {
+            if (inventory && !compactRail) {
                 float halfW = snap(leftW * 0.5f);
                 leftModeEquipTabRect = new Rect(leftWingRect.x(), leftWingRect.y(), halfW, modeBarH);
                 leftModeCatalogTabRect = new Rect(leftWingRect.x() + halfW, leftWingRect.y(), leftW - halfW, modeBarH);
-            } else {
+            } else if (!compactRail) {
                 float closeSz = snap(28f * s);
                 leftCloseCatalogRect = new Rect(
                     leftWingRect.right() - snap(10f * s) - closeSz,
@@ -284,45 +334,76 @@ public final class SpatialContainerLayout {
         List<Rect> armorSlotRects = new ArrayList<>(4);
         Rect offhandSlotRect = Rect.ZERO;
         if (showLeftWing && inventory) {
-            float stageTop = leftWingRect.y() + modeBarH + snap(10f * s);
-            float vitalsH = snap(86f * s);
-            float vitalsPadX = snap(14f * s);
-            float vitalsBottomPad = snap(14f * s);
-            vitalsStripRect = new Rect(
-                leftWingRect.x() + vitalsPadX,
-                leftWingRect.bottom() - vitalsBottomPad - vitalsH,
-                leftW - vitalsPadX * 2f,
-                vitalsH
-            );
+            if (compactRail) {
+                // Streamlined right-docked Equipment Rail: 4 Armor sockets + divider + Offhand
+                // socket + compact vitals badge, omitting the duplicate 2D paper doll because the
+                // live 3D crouched player occupies the open left showcase stage.
+                float topPad = snap(34f * s);
+                float vitalsH = snap(74f * s);
+                float vitalsPadX = snap(8f * s);
+                float vitalsBottomPad = snap(10f * s);
+                vitalsStripRect = new Rect(
+                    leftWingRect.x() + vitalsPadX,
+                    leftWingRect.bottom() - vitalsBottomPad - vitalsH,
+                    leftW - vitalsPadX * 2f,
+                    vitalsH
+                );
 
-            float stageAvailH = Math.max(80f, vitalsStripRect.y() - snap(12f * s) - stageTop);
-            float armorSize = snap(BASE_ARMOR_SLOT * s);
-            float armorGap = snap(14f * s);
-            float armorX = leftWingRect.x() + snap(18f * s);
-            float armorTotalH = armorSize * 4f + armorGap * 3f;
-            float armorStartY = stageTop + snap((stageAvailH - armorTotalH) * 0.5f);
-            for (int i = 0; i < 4; i++) {
-                armorSlotRects.add(new Rect(armorX, armorStartY + i * (armorSize + armorGap), armorSize, armorSize));
+                float armorSize = snap(BASE_ARMOR_SLOT * s);
+                float armorGap = snap(12f * s);
+                float offhandSize = snap(BASE_OFFHAND_SLOT * s);
+                float dividerGap = snap(24f * s);
+                float stackTotalH = armorSize * 4f + armorGap * 3f + dividerGap + offhandSize;
+                float availRailH = Math.max(stackTotalH, vitalsStripRect.y() - snap(10f * s) - (leftWingRect.y() + topPad));
+                float startY = leftWingRect.y() + topPad + snap((availRailH - stackTotalH) * 0.5f);
+                float armorX = leftWingRect.x() + snap((leftW - armorSize) * 0.5f);
+                for (int i = 0; i < 4; i++) {
+                    armorSlotRects.add(new Rect(armorX, startY + i * (armorSize + armorGap), armorSize, armorSize));
+                }
+                float offhandX = leftWingRect.x() + snap((leftW - offhandSize) * 0.5f);
+                float offhandY = startY + armorSize * 4f + armorGap * 3f + dividerGap;
+                offhandSlotRect = new Rect(offhandX, offhandY, offhandSize, offhandSize);
+            } else {
+                float stageTop = leftWingRect.y() + modeBarH + snap(10f * s);
+                float vitalsH = snap(86f * s);
+                float vitalsPadX = snap(14f * s);
+                float vitalsBottomPad = snap(14f * s);
+                vitalsStripRect = new Rect(
+                    leftWingRect.x() + vitalsPadX,
+                    leftWingRect.bottom() - vitalsBottomPad - vitalsH,
+                    leftW - vitalsPadX * 2f,
+                    vitalsH
+                );
+
+                float stageAvailH = Math.max(80f, vitalsStripRect.y() - snap(12f * s) - stageTop);
+                float armorSize = snap(BASE_ARMOR_SLOT * s);
+                float armorGap = snap(14f * s);
+                float armorX = leftWingRect.x() + snap(18f * s);
+                float armorTotalH = armorSize * 4f + armorGap * 3f;
+                float armorStartY = stageTop + snap((stageAvailH - armorTotalH) * 0.5f);
+                for (int i = 0; i < 4; i++) {
+                    armorSlotRects.add(new Rect(armorX, armorStartY + i * (armorSize + armorGap), armorSize, armorSize));
+                }
+
+                float offhandSize = snap(BASE_OFFHAND_SLOT * s);
+                float offhandX = leftWingRect.right() - snap(18f * s) - offhandSize;
+                float offhandY = stageTop + stageAvailH - offhandSize - snap(32f * s);
+                offhandSlotRect = new Rect(offhandX, offhandY, offhandSize, offhandSize);
+
+                float charX = armorX + armorSize + snap(14f * s);
+                float charW = Math.max(60f, offhandX - snap(12f * s) - charX);
+                float charH = stageAvailH - snap(8f * s);
+                characterStageRect = new Rect(charX, stageTop, charW, charH);
+
+                float pedW = Math.min(charW - snap(12f * s), snap(184f * s));
+                float pedH = snap(14f * s);
+                characterPedestalRect = new Rect(
+                    charX + snap((charW - pedW) * 0.5f),
+                    characterStageRect.bottom() - pedH,
+                    pedW,
+                    pedH
+                );
             }
-
-            float offhandSize = snap(BASE_OFFHAND_SLOT * s);
-            float offhandX = leftWingRect.right() - snap(18f * s) - offhandSize;
-            float offhandY = stageTop + stageAvailH - offhandSize - snap(32f * s);
-            offhandSlotRect = new Rect(offhandX, offhandY, offhandSize, offhandSize);
-
-            float charX = armorX + armorSize + snap(14f * s);
-            float charW = Math.max(60f, offhandX - snap(12f * s) - charX);
-            float charH = stageAvailH - snap(8f * s);
-            characterStageRect = new Rect(charX, stageTop, charW, charH);
-
-            float pedW = Math.min(charW - snap(12f * s), snap(184f * s));
-            float pedH = snap(14f * s);
-            characterPedestalRect = new Rect(
-                charX + snap((charW - pedW) * 0.5f),
-                characterStageRect.bottom() - pedH,
-                pedW,
-                pedH
-            );
         } else {
             for (int i = 0; i < 4; i++) {
                 armorSlotRects.add(Rect.ZERO);
@@ -633,6 +714,8 @@ public final class SpatialContainerLayout {
             narrowCollapse,
             showLeftWing,
             showRightWing,
+            framing,
+            compactRail,
             studioBounds,
             headerRect,
             headerCatalogToggleRect,
@@ -907,6 +990,8 @@ public final class SpatialContainerLayout {
             narrowCollapse,
             showLeftWing,
             showRightWing,
+            ContainerFramingMode.CENTERED,
+            false,
             studioBounds,
             headerRect,
             headerCatalogToggleRect,
@@ -1046,6 +1131,8 @@ public final class SpatialContainerLayout {
             false,
             hasLeft,
             true,
+            ContainerFramingMode.CENTERED,
+            false,
             studioBounds,
             headerRect,
             Rect.ZERO,
@@ -1097,6 +1184,99 @@ public final class SpatialContainerLayout {
         return Math.round(value);
     }
 
+    /**
+     * Returns a framing-adjusted copy of this station layout anchored cleanly to the
+     * right side when {@code requestedMode} is {@link ContainerFramingMode#IMMERSIVE_RIGHT} and
+     * viewport width provides generous open space for the 3D character.
+     */
+    public SpatialContainerLayout withFraming(ContainerFramingMode requestedMode) {
+        if (requestedMode != ContainerFramingMode.IMMERSIVE_RIGHT
+            || framingMode == ContainerFramingMode.IMMERSIVE_RIGHT
+            || viewportW < 820f
+            || narrowCollapse
+            || studioBounds.isEmpty()
+        ) {
+            return this;
+        }
+        float marginX = Math.max(18f, Math.min(48f, viewportW * 0.04f));
+        float marginRight = Math.max(22f, Math.min(44f, viewportW * 0.036f));
+        if (viewportW - marginRight - studioBounds.width() < marginX) {
+            return this;
+        }
+        float targetOriginX = snap(Math.max(marginX, viewportW - marginRight - studioBounds.width()));
+        float dx = targetOriginX - studioBounds.x();
+        return translatedX(dx, ContainerFramingMode.IMMERSIVE_RIGHT);
+    }
+
+    SpatialContainerLayout translatedX(float dx, ContainerFramingMode nextFramingMode) {
+        if (Math.abs(dx) < 0.25f && framingMode == nextFramingMode) {
+            return this;
+        }
+        return new SpatialContainerLayout(
+            kind,
+            viewportW,
+            viewportH,
+            scale,
+            catalogOpen,
+            hasStatusEffects,
+            narrowCollapse,
+            showLeftWing,
+            showRightWing,
+            nextFramingMode,
+            compactEquipmentRail,
+            shiftRectX(studioBounds, dx),
+            shiftRectX(headerRect, dx),
+            shiftRectX(headerCatalogToggleRect, dx),
+            shiftRectX(leftWingRect, dx),
+            shiftRectX(leftModeEquipTabRect, dx),
+            shiftRectX(leftModeCatalogTabRect, dx),
+            shiftRectX(leftCloseCatalogRect, dx),
+            shiftRectX(characterStageRect, dx),
+            shiftRectX(characterPedestalRect, dx),
+            shiftRectX(vitalsStripRect, dx),
+            shiftRectsX(armorSlotRects, dx),
+            shiftRectX(offhandSlotRect, dx),
+            shiftRectX(workstationCardRect, dx),
+            shiftRectX(quickWorkbenchLeftRect, dx),
+            shiftRectX(statusEffectsBayRect, dx),
+            shiftRectX(craftMatRect, dx),
+            shiftRectsX(craftInputRects, dx),
+            shiftRectX(craftArrowRect, dx),
+            shiftRectX(craftResultRect, dx),
+            shiftRectX(craftResultInfoRect, dx),
+            shiftRectX(backpackCardRect, dx),
+            shiftRectX(backpackCapacityBarRect, dx),
+            shiftRectsX(backpackSlotRects, dx),
+            shiftRectX(quickbarCardRect, dx),
+            shiftRectsX(hotbarSlotRects, dx),
+            shiftRectsX(catalogTabRects, dx),
+            shiftRectX(catalogSearchRect, dx),
+            shiftRectX(catalogFilterRect, dx),
+            shiftRectsX(catalogTileRects, dx),
+            shiftRectX(catalogPrevRect, dx),
+            shiftRectX(catalogNextRect, dx),
+            shiftRectX(catalogFooterRect, dx)
+        );
+    }
+
+    static Rect shiftRectX(Rect r, float dx) {
+        if (r.isEmpty() || Math.abs(dx) < 0.001f) {
+            return r;
+        }
+        return new Rect(r.x() + dx, r.y(), r.width(), r.height());
+    }
+
+    static List<Rect> shiftRectsX(List<Rect> list, float dx) {
+        if (list.isEmpty() || Math.abs(dx) < 0.001f) {
+            return list;
+        }
+        List<Rect> shifted = new ArrayList<>(list.size());
+        for (Rect r : list) {
+            shifted.add(shiftRectX(r, dx));
+        }
+        return shifted;
+    }
+
     public ContainerKind kind() {
         return kind;
     }
@@ -1131,6 +1311,14 @@ public final class SpatialContainerLayout {
 
     public boolean showRightWing() {
         return showRightWing;
+    }
+
+    public ContainerFramingMode framingMode() {
+        return framingMode;
+    }
+
+    public boolean compactEquipmentRail() {
+        return compactEquipmentRail;
     }
 
     public Rect studioBounds() {

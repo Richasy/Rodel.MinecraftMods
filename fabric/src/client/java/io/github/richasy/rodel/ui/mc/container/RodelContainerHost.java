@@ -2,15 +2,20 @@ package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
+import io.github.richasy.rodel.ui.core.motion.UiPopTransform;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
 import io.github.richasy.rodel.ui.mc.adapter.InputMapper;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveUiFraming;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.RodelItemSlotRenderer;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
+import io.github.richasy.rodel.ui.screens.container.ContainerFramingMode;
 import io.github.richasy.rodel.ui.screens.container.ContainerScreenView;
 import io.github.richasy.rodel.ui.screens.container.ContainerStationStrings;
 import io.github.richasy.rodel.ui.screens.container.ContainerStrings;
@@ -52,6 +57,63 @@ public final class RodelContainerHost {
     private final RodelScreenHost screenHost = new RodelScreenHost();
     private final ContainerScreenView view = new ContainerScreenView();
     private boolean attached;
+    private UiPopTransform activePopLogical = UiPopTransform.IDENTITY;
+    private UiPopTransform activePopGui = UiPopTransform.IDENTITY;
+
+    /**
+     * Resolves whether the given container screen should use right-anchored immersive composition
+     * for the current live camera framing state.
+     */
+    public static ContainerFramingMode activeFramingMode(ImmersiveSceneProfile profile) {
+        if (profile == null || !profile.isEnabledProfile()) {
+            return ContainerFramingMode.CENTERED;
+        }
+        ImmersiveUiFraming framing = RodelUiExtensions.immersiveUiFraming();
+        if (framing.thirdPersonActive() && framing.activeProfile().id().equals(profile.id())) {
+            return ContainerFramingMode.IMMERSIVE_RIGHT;
+        }
+        return ContainerFramingMode.CENTERED;
+    }
+
+    public double toLayoutGuiX(double screenMouseXGui) {
+        return activePopGui.isIdentity() ? screenMouseXGui : activePopGui.toLayoutX((float) screenMouseXGui);
+    }
+
+    public double toLayoutGuiY(double screenMouseYGui) {
+        return activePopGui.isIdentity() ? screenMouseYGui : activePopGui.toLayoutY((float) screenMouseYGui);
+    }
+
+    public float toLayoutLogicalX(double screenMouseXGui) {
+        float raw = (float) (screenMouseXGui / DESIGN_SCALE);
+        return activePopLogical.isIdentity() ? raw : activePopLogical.toLayoutX(raw);
+    }
+
+    public float toLayoutLogicalY(double screenMouseYGui) {
+        float raw = (float) (screenMouseYGui / DESIGN_SCALE);
+        return activePopLogical.isIdentity() ? raw : activePopLogical.toLayoutY(raw);
+    }
+
+    public MouseButtonEvent toLayoutEvent(MouseButtonEvent event) {
+        if (activePopGui.isIdentity()) {
+            return event;
+        }
+        return new MouseButtonEvent(
+            toLayoutGuiX(event.x()),
+            toLayoutGuiY(event.y()),
+            event.buttonInfo()
+        );
+    }
+
+    /**
+     * Returns {@code layoutSlotGui} mapped into live screen GUI coordinates through the current
+     * 2D pop-in transform (exact identity once settled).
+     */
+    public Rect toScreenSlotRectGui(Rect layoutSlotGui) {
+        if (layoutSlotGui == null || layoutSlotGui.isEmpty() || activePopGui.isIdentity()) {
+            return layoutSlotGui != null ? layoutSlotGui : Rect.ZERO;
+        }
+        return activePopGui.toScreenRect(layoutSlotGui);
+    }
 
     public RodelScreenHost screenHost() {
         return screenHost;
@@ -135,14 +197,20 @@ public final class RodelContainerHost {
     }
 
     public boolean mouseClicked(MouseButtonEvent event) {
-        float logicalX = (float) (event.x() / DESIGN_SCALE);
-        float logicalY = (float) (event.y() / DESIGN_SCALE);
+        float screenLogicalX = (float) (event.x() / DESIGN_SCALE);
+        float screenLogicalY = (float) (event.y() / DESIGN_SCALE);
+        float layoutLogicalX = activePopLogical.isIdentity()
+            ? screenLogicalX
+            : activePopLogical.toLayoutX(screenLogicalX);
+        float layoutLogicalY = activePopLogical.isIdentity()
+            ? screenLogicalY
+            : activePopLogical.toLayoutY(screenLogicalY);
         int coreBtn = InputMapper.toCoreMouseButton(event.button());
 
         // 1. Give Rodel TextInput (Side Catalog search box) priority when clicked inside it.
         if (view.catalogSearchInput().isVisible()
-            && (view.catalogSearchInput().transformedBounds().contains(logicalX, logicalY)
-                || view.state().layout().catalogSearchRect().contains(logicalX, logicalY))
+            && (view.catalogSearchInput().transformedBounds().contains(screenLogicalX, screenLogicalY)
+                || view.state().layout().catalogSearchRect().contains(layoutLogicalX, layoutLogicalY))
         ) {
             if (!view.catalogSearchInput().isFocused()) {
                 screenHost.uiRoot().focus(view.catalogSearchInput());
@@ -156,8 +224,8 @@ public final class RodelContainerHost {
             : Rect.ZERO;
         if (view.stationTextInput().isVisible()
             && view.stationTextInput().isEnabled()
-            && (view.stationTextInput().transformedBounds().contains(logicalX, logicalY)
-                || stationInputBox.contains(logicalX, logicalY))
+            && (view.stationTextInput().transformedBounds().contains(screenLogicalX, screenLogicalY)
+                || stationInputBox.contains(layoutLogicalX, layoutLogicalY))
         ) {
             if (!view.stationTextInput().isFocused()) {
                 screenHost.uiRoot().focus(view.stationTextInput());
@@ -171,7 +239,11 @@ public final class RodelContainerHost {
         }
 
         // 2. Check Rodel header & Recipe Book architectural chrome controls.
-        return view.handleChromeClick(logicalX, logicalY, coreBtn);
+        boolean handled = view.handleChromeClick(layoutLogicalX, layoutLogicalY, coreBtn);
+        if (handled) {
+            RodelUiExtensions.pulseImmersiveInteraction();
+        }
+        return handled;
     }
 
     public boolean mouseDragged(MouseButtonEvent event) {
@@ -189,7 +261,7 @@ public final class RodelContainerHost {
     }
 
     public boolean containsAnyChrome(double mouseXGui, double mouseYGui) {
-        return view.containsAnyChrome((float) (mouseXGui / DESIGN_SCALE), (float) (mouseYGui / DESIGN_SCALE));
+        return view.containsAnyChrome(toLayoutLogicalX(mouseXGui), toLayoutLogicalY(mouseYGui));
     }
 
     /**
@@ -261,7 +333,37 @@ public final class RodelContainerHost {
             return;
         }
         ThemeMode preferredMode = RodelUiConfig.get().preferredThemeMode();
-        view.update(state, strings, stationStrings);
+        boolean reducedMotion = screenHost.uiRoot().motion().isReducedMotion()
+            || RodelScreenHost.isHighContrast(mc);
+        ImmersiveUiFraming framing = RodelUiExtensions.immersiveUiFraming();
+        boolean popEnabled = framing.activeProfile().isEnabledProfile();
+        UiPopTransform popLogical = popEnabled
+            ? framing.evaluatePopTransform(state.layout().studioBounds(), reducedMotion)
+            : UiPopTransform.IDENTITY;
+        this.activePopLogical = popLogical;
+        this.activePopGui = popLogical.scaledCoordinates(DESIGN_SCALE);
+        float veilAlpha = popEnabled ? framing.veilAlpha() : 1f;
+        view.setPopTransform(popLogical, veilAlpha);
+
+        ContainerChromeState resolvedState = popLogical.isIdentity()
+            ? state
+            : new ContainerChromeState(
+                state.kind(),
+                state.title(),
+                state.headerIcon(),
+                state.layout(),
+                state.hasCatalogToggle(),
+                state.catalogOpen(),
+                state.craftResultReady(),
+                state.telemetry(),
+                state.slots(),
+                state.catalog(),
+                state.statusEffects(),
+                popLogical.toLayoutX(state.pointerLogicalX()),
+                popLogical.toLayoutY(state.pointerLogicalY()),
+                state.station()
+            );
+        view.update(resolvedState, strings, stationStrings);
 
         // Stratum 0 + 1: Full Rodel declarative container chrome + Side Catalog search input.
         screenHost.render(
@@ -281,39 +383,58 @@ public final class RodelContainerHost {
             activeTheme = screenHost.resolveTheme(mc, preferredMode);
         }
 
-        // Render any third-party mod widgets injected via mixins (excluding vanilla's hidden recipe button).
-        if (modWidgetsRenderer != null) {
-            modWidgetsRenderer.run();
+        boolean pushedPopPose = !activePopGui.isIdentity();
+        if (pushedPopPose) {
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(activePopGui.offsetX(), activePopGui.offsetY());
+            if (activePopGui.hasScale()) {
+                graphics.pose().translate(activePopGui.pivotX(), activePopGui.pivotY());
+                graphics.pose().scale(activePopGui.scale(), activePopGui.scale());
+                graphics.pose().translate(-activePopGui.pivotX(), -activePopGui.pivotY());
+            }
         }
+        try {
+            // Render any third-party mod widgets injected via mixins (excluding vanilla's hidden recipe button).
+            boolean panelReadyForNativePass = activePopLogical.opacity() >= 0.42f;
+            if (panelReadyForNativePass) {
+                if (modWidgetsRenderer != null) {
+                    modWidgetsRenderer.run();
+                }
 
-        // Stratum 2: Live 3D entities inside showcase alcoves + empty slot placeholder icons + ghost tints.
-        graphics.nextStratum();
-        if (str2EntityRenderer != null
-            && (state.layout().showLeftWing() || state.station().isActive())
-            && !state.catalogOpen()
-        ) {
-            str2EntityRenderer.run();
-        }
-        renderSpatialSlotPass(mc, screen, graphics, activeTheme, spatialSlotRectsGui, catalogProvider);
-
-        // Stratum 3 (station-specific native items, icons, or overlays such as Stonecutter/Merchant/Creative/Beacon).
-        if (str3StationItemsRenderer != null) {
-            graphics.nextStratum();
-            str3StationItemsRenderer.run();
-        }
-
-        // Stratum 3 (continued): Side Catalog 3D category tab icons and 5x4 grid icons.
-        if (catalogProvider != null && catalogProvider.isVisible()) {
-            graphics.nextStratum();
-            catalogProvider.renderCatalogItems(graphics, state.layout());
-            if (state.catalog().overlay() != null) {
+                // Stratum 2: Live 3D entities inside showcase alcoves + empty slot placeholder icons + ghost tints.
                 graphics.nextStratum();
-                catalogProvider.renderOverlay(
-                    mc,
-                    graphics,
-                    activeTheme,
-                    state.catalog().overlay()
-                );
+                if (str2EntityRenderer != null
+                    && (state.layout().showLeftWing() || state.station().isActive())
+                    && !state.catalogOpen()
+                ) {
+                    str2EntityRenderer.run();
+                }
+                renderSpatialSlotPass(mc, screen, graphics, activeTheme, spatialSlotRectsGui, catalogProvider);
+
+                // Stratum 3 (station-specific native items, icons, or overlays such as Stonecutter/Merchant/Creative/Beacon).
+                if (str3StationItemsRenderer != null) {
+                    graphics.nextStratum();
+                    str3StationItemsRenderer.run();
+                }
+
+                // Stratum 3 (continued): Side Catalog 3D category tab icons and 5x4 grid icons.
+                if (catalogProvider != null && catalogProvider.isVisible()) {
+                    graphics.nextStratum();
+                    catalogProvider.renderCatalogItems(graphics, state.layout());
+                    if (state.catalog().overlay() != null) {
+                        graphics.nextStratum();
+                        catalogProvider.renderOverlay(
+                            mc,
+                            graphics,
+                            activeTheme,
+                            state.catalog().overlay()
+                        );
+                    }
+                }
+            }
+        } finally {
+            if (pushedPopPose) {
+                graphics.pose().popMatrix();
             }
         }
 
@@ -324,7 +445,7 @@ public final class RodelContainerHost {
         if (tooltipRenderer != null) {
             tooltipRenderer.run();
         }
-        String chromeTip = view.hoverChromeTooltip(mouseX / DESIGN_SCALE, mouseY / DESIGN_SCALE);
+        String chromeTip = view.hoverChromeTooltip(toLayoutLogicalX(mouseX), toLayoutLogicalY(mouseY));
         if (chromeTip != null && !chromeTip.isBlank() && screen.getMenu().getCarried().isEmpty()) {
             graphics.setTooltipForNextFrame(mc.font, Component.literal(chromeTip), mouseX, mouseY);
         }

@@ -5,10 +5,17 @@
   "client": [
     "AbstractContainerScreenAccessor",
     "AbstractContainerScreenMixin",
+    "AvatarRendererMixin",
+    "AvatarRenderStateMixin",
+    "CameraMixin",
     "ClientTextTooltipMixin",
+    "ElytraModelMixin",
     "FontAtlasSamplingMixin",
+    "GameRendererMixin",
     "GlyphStitcherMixin",
     "GuiRendererMixin",
+    "HumanoidModelMixin",
+    "LevelExtractorMixin",
     "SystemFontMixin",
     "TooltipRenderUtilMixin"
   ],

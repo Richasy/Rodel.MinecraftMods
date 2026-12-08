@@ -2,7 +2,10 @@ package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.mc.api.ImmersiveScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
@@ -43,7 +46,8 @@ import java.util.Optional;
  * animated 3D Enchanting Book lectern with 3 interactive tier offer cards and authentic Minecraft
  * clue + lapis + level requirement tooltips.
  */
-public final class RodelEnchantmentScreen extends EnchantmentScreen implements RodelContainerScreenMarker {
+public final class RodelEnchantmentScreen extends EnchantmentScreen
+    implements RodelContainerScreenMarker, ImmersiveScreenMarker {
     private static final int BAG_START = 2;
     private static final int HOTBAR_START = 29;
 
@@ -77,8 +81,13 @@ public final class RodelEnchantmentScreen extends EnchantmentScreen implements R
     }
 
     @Override
+    public ImmersiveSceneProfile immersiveSceneProfile() {
+        return ImmersiveSceneProfile.WORKSTATION;
+    }
+
+    @Override
     public @Nullable Slot hitTestSpatialSlot(double mouseXGui, double mouseYGui) {
-        return RodelContainerScreenSupport.hitTestSlots(activeSlotRectsGui, mouseXGui, mouseYGui);
+        return RodelContainerScreenSupport.hitTestSlots(containerHost, activeSlotRectsGui, mouseXGui, mouseYGui);
     }
 
     @Override
@@ -132,7 +141,7 @@ public final class RodelEnchantmentScreen extends EnchantmentScreen implements R
         StationLayoutGeometry geom = StationLayoutSolver.solveEnchanting(
             this.width / RodelContainerHost.DESIGN_SCALE,
             this.height / RodelContainerHost.DESIGN_SCALE
-        );
+        ).withFraming(RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION));
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());
 
@@ -190,6 +199,8 @@ public final class RodelEnchantmentScreen extends EnchantmentScreen implements R
 
         float pointerLogicalX = mouseX / RodelContainerHost.DESIGN_SCALE;
         float pointerLogicalY = mouseY / RodelContainerHost.DESIGN_SCALE;
+        float layoutPointerX = containerHost.toLayoutLogicalX(mouseX);
+        float layoutPointerY = containerHost.toLayoutLogicalY(mouseY);
         int lapis = this.menu.getGoldCount();
         boolean infinite = this.minecraft.player != null && this.minecraft.player.hasInfiniteMaterials();
         int playerLevel = this.minecraft.player != null ? this.minecraft.player.experienceLevel : 0;
@@ -202,7 +213,7 @@ public final class RodelEnchantmentScreen extends EnchantmentScreen implements R
             boolean present = cost > 0;
             boolean avail = present && (infinite || (lapis >= i + 1 && playerLevel >= cost));
             boolean hov = i < geom.interactiveRects().size()
-                && geom.interactive(i).contains(pointerLogicalX, pointerLogicalY);
+                && geom.interactive(i).contains(layoutPointerX, layoutPointerY);
             if (hov && present) {
                 hoveredTier = i;
             }
@@ -290,8 +301,8 @@ public final class RodelEnchantmentScreen extends EnchantmentScreen implements R
         float delta = this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         float openAmt = Mth.lerp(delta, this.oOpen, this.open);
         float flipAmt = Mth.lerp(delta, this.oFlip, this.flip);
-        Rect stageGui = SpatialContainerLayout.toGuiRect(geom.previewStageRect());
-        Rect pedGui = SpatialContainerLayout.toGuiRect(geom.previewPedestalRect());
+        Rect stageGui = containerHost.toScreenSlotRectGui(SpatialContainerLayout.toGuiRect(geom.previewStageRect()));
+        Rect pedGui = containerHost.toScreenSlotRectGui(SpatialContainerLayout.toGuiRect(geom.previewPedestalRect()));
         float availTop = stageGui.y() + 4f;
         float availBottom = pedGui.isEmpty() ? (stageGui.bottom() - 4f) : (pedGui.y() - 4f);
         float availW = Math.max(38f, stageGui.width() - 8f);
@@ -374,6 +385,9 @@ public final class RodelEnchantmentScreen extends EnchantmentScreen implements R
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (containerHost.mouseClicked(event)) {
             return true;
+        }
+        if (hitTestSpatialSlot(event.x(), event.y()) != null) {
+            RodelUiExtensions.pulseImmersiveInteraction();
         }
         return super.mouseClicked(event, doubleClick);
     }

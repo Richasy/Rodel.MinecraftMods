@@ -5,6 +5,7 @@ import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
+import io.github.richasy.rodel.ui.core.motion.UiPopTransform;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
@@ -19,6 +20,8 @@ import io.github.richasy.rodel.ui.core.widget.SlotWellNode;
 import io.github.richasy.rodel.ui.core.widget.SurfacePanel;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.mc.adapter.InputMapper;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveUiFraming;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.font.MinecraftTextMeasurer;
 import io.github.richasy.rodel.ui.mc.mixin.AbstractContainerScreenAccessor;
@@ -57,7 +60,7 @@ import java.util.function.Function;
  */
 public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMenu>
     extends AbstractContainerScreen<T>
-    implements RodelContainerScreenMarker {
+    implements RodelContainerScreenMarker, ImmersiveScreenMarker {
     public static final float DESIGN_SCALE = RodelScreenHost.DESIGN_SCALE;
 
     /**
@@ -90,6 +93,19 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
 
     public final UiRoot uiRoot() {
         return host.uiRoot();
+    }
+
+    /**
+     * Returns the live immersive camera &amp; composition framing snapshot for this screen so
+     * subclasses opting into {@link #immersiveSceneProfile()} can reserve left showcase space.
+     */
+    protected final ImmersiveUiFraming immersiveFraming() {
+        return RodelUiExtensions.immersiveUiFraming();
+    }
+
+    @Override
+    public ImmersiveSceneProfile immersiveSceneProfile() {
+        return ImmersiveSceneProfile.NONE;
     }
 
     protected ThemeMode themeMode() {
@@ -448,6 +464,7 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
             graphics.fill(0, 0, this.width, this.height, RodelThemes.HIGH_CONTRAST.surface());
         }
 
+        applyImmersivePopTransform();
         refreshActiveSlotRectsGui();
 
         AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) this;
@@ -588,10 +605,63 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
             host.clearFocus();
         }
         Slot clickedSlot = hitTestSpatialSlot(event.x(), event.y());
+        if (clickedSlot != null) {
+            RodelUiExtensions.pulseImmersiveInteraction();
+        }
         if (clickedSlot != null && handleCustomSlotClick(clickedSlot, event)) {
             return true;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    private void applyImmersivePopTransform() {
+        UiNode<?> root = host.uiRoot().rootNode();
+        if (root == null) {
+            return;
+        }
+        ImmersiveUiFraming framing = immersiveFraming();
+        if (!framing.activeProfile().isEnabledProfile()) {
+            root.visual().offsetX(0f).offsetY(0f).scale(1f).clearPivot().opacity(1f);
+            return;
+        }
+        boolean reduced = host.uiRoot().motion().isReducedMotion()
+            || RodelScreenHost.isHighContrast(this.minecraft);
+        Rect pivotBounds = computeChromeUnionBounds();
+        if (pivotBounds.isEmpty()) {
+            pivotBounds = new Rect(0f, 0f, this.width / DESIGN_SCALE, this.height / DESIGN_SCALE);
+        }
+        UiPopTransform pop = framing.evaluatePopTransform(pivotBounds, reduced);
+        if (pop.isIdentity()) {
+            root.visual().offsetX(0f).offsetY(0f).scale(1f).clearPivot().opacity(1f);
+        } else {
+            root.visual()
+                .offsetX(pop.offsetX())
+                .offsetY(pop.offsetY())
+                .scale(pop.scale())
+                .pivot(pop.pivotX(), pop.pivotY())
+                .opacity(pop.opacity());
+        }
+    }
+
+    private Rect computeChromeUnionBounds() {
+        float minX = Float.POSITIVE_INFINITY;
+        float minY = Float.POSITIVE_INFINITY;
+        float maxX = Float.NEGATIVE_INFINITY;
+        float maxY = Float.NEGATIVE_INFINITY;
+        for (UiNode<?> panel : chromePanels) {
+            if (!isNodeEffectivelyVisible(panel) || panel.bounds().isEmpty()) {
+                continue;
+            }
+            Rect b = panel.bounds();
+            if (b.x() < minX) minX = b.x();
+            if (b.y() < minY) minY = b.y();
+            if (b.right() > maxX) maxX = b.right();
+            if (b.bottom() > maxY) maxY = b.bottom();
+        }
+        if (!Float.isFinite(minX) || maxX <= minX || maxY <= minY) {
+            return Rect.ZERO;
+        }
+        return new Rect(minX, minY, maxX - minX, maxY - minY);
     }
 
     @Override

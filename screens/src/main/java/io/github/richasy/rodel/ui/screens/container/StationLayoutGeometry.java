@@ -86,4 +86,36 @@ public record StationLayoutGeometry(
             ? secondaryInteractiveRects.get(index)
             : Rect.ZERO;
     }
+
+    /**
+     * Shifts this entire station geometry horizontally when adapting a single-column workstation
+     * or storage container for right-anchored immersive camera composition.
+     */
+    public StationLayoutGeometry withFraming(ContainerFramingMode mode) {
+        SpatialContainerLayout shiftedBase = base.withFraming(mode);
+        if (shiftedBase == base) {
+            return this;
+        }
+        float dx = shiftedBase.studioBounds().x() - base.studioBounds().x();
+        return new StationLayoutGeometry(
+            shiftedBase,
+            SpatialContainerLayout.shiftRectsX(stationSlotRects, dx),
+            SpatialContainerLayout.shiftRectX(primaryWidgetRect, dx),
+            SpatialContainerLayout.shiftRectX(secondaryWidgetRect, dx),
+            SpatialContainerLayout.shiftRectX(previewStageRect, dx),
+            SpatialContainerLayout.shiftRectX(previewPedestalRect, dx),
+            SpatialContainerLayout.shiftRectX(progressPrimaryRect, dx),
+            SpatialContainerLayout.shiftRectX(progressSecondaryRect, dx),
+            SpatialContainerLayout.shiftRectX(arrowRect, dx),
+            SpatialContainerLayout.shiftRectX(infoReadoutRect, dx),
+            SpatialContainerLayout.shiftRectX(capacityBarRect, dx),
+            SpatialContainerLayout.shiftRectX(scrollbarTrackRect, dx),
+            SpatialContainerLayout.shiftRectX(scrollbarThumbRect, dx),
+            SpatialContainerLayout.shiftRectX(confirmButtonRect, dx),
+            SpatialContainerLayout.shiftRectX(cancelButtonRect, dx),
+            SpatialContainerLayout.shiftRectX(destroySlotRect, dx),
+            SpatialContainerLayout.shiftRectsX(interactiveRects, dx),
+            SpatialContainerLayout.shiftRectsX(secondaryInteractiveRects, dx)
+        );
+    }
 }
