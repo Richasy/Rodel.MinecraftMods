@@ -492,7 +492,7 @@ final class RodelCrossModSdkE2eSuite {
         BlockPos potPos = center.offset(2, 1, -2);
         BlockPos kegPos = center.offset(2, 1, 0);
         BlockPos kettlePos = center.offset(2, 1, 2);
-        BlockPos pondPos = center.offset(0, 1, 2);
+        BlockPos pondPos = center.offset(0, 0, 2);
         BlockPos tacklePos = center.offset(-2, 1, 2);
         BlockPos trapPos = center.offset(-2, 1, 0);
         BlockPos cagePos = center.offset(-2, 1, -2);

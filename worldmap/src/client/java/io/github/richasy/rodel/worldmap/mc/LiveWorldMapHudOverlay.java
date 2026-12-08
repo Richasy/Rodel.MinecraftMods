@@ -29,11 +29,12 @@ import java.util.Locale;
  */
 public final class LiveWorldMapHudOverlay {
     private static final float MEDALLION_LOGICAL_SIZE = 152f;
-    // The foreshortened 3D circular platter leaves ~30 logical px of transparent headspace inside
-    // the 152x152 render target, so shifting top slightly upward aligns its visible rim cleanly
-    // with Rodel's top-left telemetry plate (~14 logical px from the top viewport edge).
-    private static final float MEDALLION_TOP_LOGICAL = -16f;
-    private static final float CAPTION_TOP_LOGICAL = 114f;
+    // In the 152x152 offscreen target (pitch 35 deg, FOV 26.5 deg), raised forest canopies can reach
+    // local Y~28 while the plinth bottom ink outline ends at local Y=139. Placing the quad at -20
+    // keeps tall hilltop trees cleanly inside the top margin and leaves a 7 logical px gap above
+    // the coordinate plate at Y=126.
+    private static final float MEDALLION_TOP_LOGICAL = -20f;
+    private static final float CAPTION_TOP_LOGICAL = 126f;
     private static final float CAPTION_LOGICAL_HEIGHT = 30f;
     private static final float MARGIN_LOGICAL = 14f;
 
