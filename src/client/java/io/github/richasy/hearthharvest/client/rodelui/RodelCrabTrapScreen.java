@@ -10,7 +10,6 @@ import io.github.richasy.rodel.ui.core.scene.SurfaceOrnamentPayload;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.Box;
-import io.github.richasy.rodel.ui.core.widget.ProgressBar;
 import io.github.richasy.rodel.ui.core.widget.SlotWellNode;
 import io.github.richasy.rodel.ui.core.widget.SurfacePanel;
 import io.github.richasy.rodel.ui.core.widget.Ui;
@@ -31,7 +30,7 @@ import java.util.List;
 public final class RodelCrabTrapScreen extends RodelSpatialContainerScreen<CrabTrapMenu> {
     private @Nullable Badge statusBadge;
     private @Nullable Badge oceanBadge;
-    private @Nullable ProgressBar catchBar;
+    private RodelHearthUi.@Nullable FlowArrowNode catchArrow;
 
     public RodelCrabTrapScreen(CrabTrapMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -84,16 +83,23 @@ public final class RodelCrabTrapScreen extends RodelSpatialContainerScreen<CrabT
             CrabTrapBlockEntity.BAIT_SLOT,
             Ui.slotWell(CrabTrapBlockEntity.BAIT_SLOT, SlotWellNode.Variant.AUXILIARY)
                 .id("hh-trap-bait")
+                .accentColor(RodelHearthUi.AQUATIC_SECONDARY)
                 .emptyPlaceholderIcon(IconId.TARGET)
                 .size(slotSize, slotSize)
         );
 
-        ProgressBar progBar = Ui.progressBar(menu.getProgressScaled() / 24.0)
+        RodelHearthUi.FlowArrowNode progArrow = new RodelHearthUi.FlowArrowNode(RodelHearthUi.AQUATIC_PRIMARY)
             .id("hh-trap-progress")
+            .size(compact ? 78f : 96f, 20f);
+        progArrow.update(menu.getProgressScaled() / 24.0f, eligible || menu.getProgressScaled() > 0);
+        this.catchArrow = progArrow;
+
+        Box flowCol = Ui.column()
             .grow(1f)
-            .minWidth(84f)
-            .barHeight(6f);
-        this.catchBar = progBar;
+            .minWidth(88f)
+            .alignItems(FlexAlign.CENTER)
+            .justifyContent(Justify.CENTER)
+            .children(progArrow);
 
         Box outputRow = Ui.row().gap(slotGap);
         for (int i = 0; i < CrabTrapBlockEntity.OUTPUT_SLOTS; i++) {
@@ -102,6 +108,7 @@ public final class RodelCrabTrapScreen extends RodelSpatialContainerScreen<CrabT
                 idx,
                 Ui.slotWell(idx, SlotWellNode.Variant.OUTPUT_STANDARD)
                     .id("hh-trap-out-" + i)
+                    .accentColor(RodelHearthUi.AQUATIC_PRIMARY)
                     .size(slotSize, slotSize)
             );
             outputRow.children(well);
@@ -112,7 +119,7 @@ public final class RodelCrabTrapScreen extends RodelSpatialContainerScreen<CrabT
             .alignItems(FlexAlign.CENTER)
             .gap(14f)
             .padding(4f, 6f, 4f, 6f)
-            .children(baitWell, progBar, outputRow);
+            .children(baitWell, flowCol, outputRow);
 
         SurfacePanel heroCard = registerChromePanel(
             Ui.panel()
@@ -121,7 +128,7 @@ public final class RodelCrabTrapScreen extends RodelSpatialContainerScreen<CrabT
                 .elevatedShadow(true)
                 .topCrownBar(true)
                 .ornament(SurfaceOrnamentPayload.MOTIF_NAUTILUS_SPIRAL, SurfaceOrnamentPayload.ROLE_HERO)
-                .ornamentIntensities(0.34f, 0.24f)
+                .ornamentColors(RodelHearthUi.AQUATIC_PRIMARY, RodelHearthUi.AQUATIC_SECONDARY)
                 .column()
                 .width(wingWidth)
                 .padding(14f, 12f, 14f, 14f)
@@ -133,7 +140,9 @@ public final class RodelCrabTrapScreen extends RodelSpatialContainerScreen<CrabT
             menu.slots.size() - 36,
             slotSize,
             slotGap,
-            SurfaceOrnamentPayload.MOTIF_NAUTILUS_SPIRAL
+            SurfaceOrnamentPayload.MOTIF_NAUTILUS_SPIRAL,
+            RodelHearthUi.AQUATIC_PRIMARY,
+            RodelHearthUi.AQUATIC_SECONDARY
         );
 
         return Ui.box()
@@ -156,8 +165,8 @@ public final class RodelCrabTrapScreen extends RodelSpatialContainerScreen<CrabT
         if (oceanBadge != null) {
             oceanBadge.visible(menu.hasOceanBonus());
         }
-        if (catchBar != null) {
-            catchBar.progress(menu.getProgressScaled() / 24.0);
+        if (catchArrow != null) {
+            catchArrow.update(menu.getProgressScaled() / 24.0f, eligible || menu.getProgressScaled() > 0);
         }
     }
 

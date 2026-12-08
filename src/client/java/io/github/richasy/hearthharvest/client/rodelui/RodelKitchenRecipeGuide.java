@@ -47,6 +47,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Reusable Rodel UI expandable Kitchen Recipe Book drawer shared across Cooking Pot, Fermentation
@@ -61,6 +62,8 @@ final class RodelKitchenRecipeGuide {
     private final int containerId;
     private final Inventory playerInventory;
     private final int motifId;
+    private final Function<UiTheme, Integer> auraPrimary;
+    private final Function<UiTheme, Integer> auraSecondary;
 
     private WorkstationRecipeStation activeStation;
     private boolean open;
@@ -93,13 +96,17 @@ final class RodelKitchenRecipeGuide {
         WorkstationRecipeStation homeStation,
         int containerId,
         Inventory playerInventory,
-        int motifId
+        int motifId,
+        Function<UiTheme, Integer> auraPrimary,
+        Function<UiTheme, Integer> auraSecondary
     ) {
         this.homeStation = homeStation;
         this.activeStation = homeStation;
         this.containerId = containerId;
         this.playerInventory = playerInventory;
         this.motifId = motifId;
+        this.auraPrimary = auraPrimary;
+        this.auraSecondary = auraSecondary;
     }
 
     boolean isOpen() {
@@ -360,8 +367,9 @@ final class RodelKitchenRecipeGuide {
             .id("hh-recipe-guide-drawer")
             .localBlur(true)
             .elevatedShadow(true)
-            .ornament(motifId, SurfaceOrnamentPayload.ROLE_SUPPORT)
-            .ornamentIntensities(0.30f, 0.20f)
+            .topCrownBar(true)
+            .ornament(motifId, SurfaceOrnamentPayload.ROLE_HERO)
+            .ornamentColors(auraPrimary, auraSecondary)
             .column()
             .width(drawerW)
             .padding(12f, 12f, 12f, 12f)
@@ -749,23 +757,20 @@ final class RodelKitchenRecipeGuide {
             UiTheme theme = ctx.theme();
             KitchenRecipeEntry e = entry();
             if (e == null) {
-                int emptyBg = ColorUtil.withAlpha(theme.semantics().inputSurface(), 0.35f);
-                int emptyEdge = ColorUtil.withAlpha(theme.edge(), 0.25f);
-                canvas.surface(r, 0f, emptyBg, emptyBg, 1f, emptyEdge, BevelStyle.FLAT, 0, 0, 0);
+                RodelHearthUi.paintCarvedCell(canvas, theme, r, false, false, false, 0);
                 return;
             }
             boolean selected = selectedEntry != null && selectedEntry.recipeId().equals(e.recipeId());
             boolean craftable = isCraftable(e);
-            int bg = selected
-                ? ColorUtil.withAlpha(theme.selectionSurface(), theme.isLight() ? 0.85f : 0.78f)
-                : (isHovered() ? theme.surfaceHover() : theme.semantics().inputSurface());
-            int border = selected
-                ? theme.primary()
-                : (isHovered() ? theme.edge() : ColorUtil.withAlpha(theme.edge(), 0.56f));
-            canvas.surface(r, 0f, bg, bg, selected ? 1.5f : 1f, border, BevelStyle.INSET, theme.bevelHighlight(), theme.bevelShadow(), 0);
+            int accent = auraPrimary.apply(theme);
+            RodelHearthUi.paintCarvedCell(canvas, theme, r, true, selected, isHovered(), accent);
             if (craftable) {
                 int dot = theme.semantics().success();
-                canvas.surface(new Rect(r.right() - 6f, r.y() + 3f, 3f, 3f), 0f, dot, dot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                Rect pip = new Rect(r.right() - 7f, r.y() + 3f, 4f, 4f);
+                if (!theme.isHighContrast()) {
+                    canvas.shadow(pip, 0f, 4f, 0f, 0f, 0f, ColorUtil.withAlpha(dot, 0.55f), false, true);
+                }
+                canvas.surface(pip, 0f, dot, dot, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
             }
         }
     }
@@ -791,13 +796,12 @@ final class RodelKitchenRecipeGuide {
                 case EXTRA -> selectedEntry != null && !selectedEntry.extraSlot().isEmpty();
                 case CONTAINER -> selectedEntry != null && !selectedEntry.container().isEmpty();
             };
-            int border = switch (role) {
-                case INGREDIENT -> hasContent ? theme.edge() : ColorUtil.withAlpha(theme.edge(), 0.25f);
-                case EXTRA -> theme.semantics().info();
-                case CONTAINER -> theme.semantics().warning();
+            int accent = switch (role) {
+                case INGREDIENT -> auraPrimary.apply(theme);
+                case EXTRA -> theme.containers().beaconCyan();
+                case CONTAINER -> theme.containers().brassGold();
             };
-            int bg = hasContent ? theme.semantics().inputSurface() : ColorUtil.withAlpha(theme.semantics().inputSurface(), 0.30f);
-            canvas.surface(r, 0f, bg, bg, 1f, border, BevelStyle.INSET, theme.bevelHighlight(), theme.bevelShadow(), 0);
+            RodelHearthUi.paintCarvedCell(canvas, theme, r, hasContent, role != DetailRole.INGREDIENT && hasContent, false, accent);
         }
     }
 }

@@ -8,12 +8,13 @@ import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
+import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SurfaceOrnamentPayload;
+import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.DynamicLabel;
-import io.github.richasy.rodel.ui.core.widget.ProgressBar;
 import io.github.richasy.rodel.ui.core.widget.SlotWellNode;
 import io.github.richasy.rodel.ui.core.widget.SurfacePanel;
 import io.github.richasy.rodel.ui.core.widget.Ui;
@@ -37,7 +38,7 @@ public final class RodelPondCoreScreen extends RodelSpatialContainerScreen<PondC
     private @Nullable Badge giftBadge;
     private @Nullable Badge thermalBadge;
     private @Nullable DynamicLabel basinLabel;
-    private @Nullable ProgressBar cycleBar;
+    private RodelHearthUi.@Nullable FlowArrowNode cycleArrow;
     private @Nullable SurfacePanel ecologyCard;
 
     public RodelPondCoreScreen(PondCoreMenu menu, Inventory playerInventory, Component title) {
@@ -90,6 +91,7 @@ public final class RodelPondCoreScreen extends RodelSpatialContainerScreen<PondC
             PondCoreBlockEntity.FEED_SLOT,
             Ui.slotWell(PondCoreBlockEntity.FEED_SLOT, SlotWellNode.Variant.AUXILIARY)
                 .id("hh-pond-feed")
+                .accentColor(RodelHearthUi.POND_SECONDARY)
                 .emptyPlaceholderIcon(IconId.SPARKLE)
                 .size(slotSize, slotSize)
         );
@@ -112,21 +114,32 @@ public final class RodelPondCoreScreen extends RodelSpatialContainerScreen<PondC
             .color(UiTheme::muted);
         this.basinLabel = bLabel;
 
-        ProgressBar cBar = Ui.progressBar(menu.getProgress() / (double) Math.max(1, menu.getTotal()))
+        RodelHearthUi.FlowArrowNode cArrow = new RodelHearthUi.FlowArrowNode(RodelHearthUi.POND_PRIMARY)
             .id("hh-pond-progress")
-            .widthPercent(1f)
-            .barHeight(6f);
-        this.cycleBar = cBar;
+            .size(compact ? 76f : 92f, 16f);
+        cArrow.update(menu.getProgress() / (float) Math.max(1, menu.getTotal()), menu.getProgress() > 0 || menu.getPopulation() > 0);
+        this.cycleArrow = cArrow;
 
         SurfacePanel ecoPanel = Ui.panel()
             .id("hh-pond-ecology-card")
             .elevatedShadow(false)
+            .auraOnly(SurfaceOrnamentPayload.ROLE_SUPPORT)
+            .ornamentColors(RodelHearthUi.POND_PRIMARY, RodelHearthUi.POND_SECONDARY)
+            .leftAccentBar(true)
+            .customOrnament((canvas, theme, bounds) -> RodelHearthUi.paintDraftingBrackets(
+                canvas,
+                theme,
+                new Rect(bounds.x() + 4f, bounds.y() + 4f, Math.max(8f, bounds.width() - 8f), Math.max(8f, bounds.height() - 8f)),
+                ColorUtil.withAlpha(theme.containers().cartographyTeal(), theme.isLight() ? 0.42f : 0.52f),
+                6f
+            ))
             .column()
+            .alignItems(FlexAlign.CENTER)
             .grow(1f)
             .minWidth(136f)
             .padding(10f, 9f, 10f, 9f)
             .gap(7f)
-            .children(tBadge, bLabel, cBar);
+            .children(tBadge, bLabel, cArrow);
         this.ecologyCard = ecoPanel;
 
         Box outputGrid = Ui.column().gap(slotGap);
@@ -138,6 +151,7 @@ public final class RodelPondCoreScreen extends RodelSpatialContainerScreen<PondC
                     idx,
                     Ui.slotWell(idx, SlotWellNode.Variant.OUTPUT_STANDARD)
                         .id("hh-pond-out-" + idx)
+                        .accentColor(RodelHearthUi.POND_PRIMARY)
                         .size(slotSize, slotSize)
                 );
                 r.children(well);
@@ -158,7 +172,7 @@ public final class RodelPondCoreScreen extends RodelSpatialContainerScreen<PondC
                 .elevatedShadow(true)
                 .topCrownBar(true)
                 .ornament(SurfaceOrnamentPayload.MOTIF_NAUTILUS_SPIRAL, SurfaceOrnamentPayload.ROLE_HERO)
-                .ornamentIntensities(0.36f, 0.24f)
+                .ornamentColors(RodelHearthUi.POND_PRIMARY, RodelHearthUi.POND_SECONDARY)
                 .column()
                 .width(wingWidth)
                 .padding(14f, 12f, 14f, 14f)
@@ -170,7 +184,9 @@ public final class RodelPondCoreScreen extends RodelSpatialContainerScreen<PondC
             menu.slots.size() - 36,
             slotSize,
             slotGap,
-            SurfaceOrnamentPayload.MOTIF_NAUTILUS_SPIRAL
+            SurfaceOrnamentPayload.MOTIF_NAUTILUS_SPIRAL,
+            RodelHearthUi.POND_PRIMARY,
+            RodelHearthUi.POND_SECONDARY
         );
 
         return Ui.box()
@@ -212,8 +228,8 @@ public final class RodelPondCoreScreen extends RodelSpatialContainerScreen<PondC
                 RodelHearthUi.tr("hearthharvest.container.pond_core.environment", menu.getVolume(), menu.getMatchedSubstrate())
             );
         }
-        if (cycleBar != null) {
-            cycleBar.progress(menu.getProgress() / (double) Math.max(1, menu.getTotal()));
+        if (cycleArrow != null) {
+            cycleArrow.update(menu.getProgress() / (float) Math.max(1, menu.getTotal()), menu.getProgress() > 0 || menu.getPopulation() > 0);
         }
     }
 

@@ -9,13 +9,11 @@ import io.github.richasy.rodel.ui.core.input.UiContext;
 import io.github.richasy.rodel.ui.core.layout.FlexAlign;
 import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.layout.UiNode;
-import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.SceneCanvas;
 import io.github.richasy.rodel.ui.core.scene.SurfaceOrnamentPayload;
-import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.Box;
@@ -159,6 +157,12 @@ public final class RodelTasteJournalScreen extends RodelScreen {
                 int count = categoryCounts.getOrDefault(cat, 0);
                 SurfacePanel catCard = Ui.panel()
                     .elevatedShadow(false)
+                    .leftAccentBar(count > 0)
+                    .auraOnly(SurfaceOrnamentPayload.ROLE_SUPPORT)
+                    .ornamentColors(
+                        count > 0 ? (t -> t.containers().emeraldJade()) : RodelHearthUi.FOLIO_PRIMARY,
+                        RodelHearthUi.FOLIO_SECONDARY
+                    )
                     .row()
                     .grow(1f)
                     .minWidth(0f)
@@ -222,7 +226,7 @@ public final class RodelTasteJournalScreen extends RodelScreen {
             .elevatedShadow(true)
             .topCrownBar(true)
             .ornament(SurfaceOrnamentPayload.MOTIF_FOLIO_BOOK, SurfaceOrnamentPayload.ROLE_HERO)
-            .ornamentIntensities(0.34f, 0.24f)
+            .ornamentColors(RodelHearthUi.FOLIO_PRIMARY, RodelHearthUi.FOLIO_SECONDARY)
             .column()
             .width(panelW)
             .padding(pad, pad, pad, 14f)
@@ -294,13 +298,15 @@ public final class RodelTasteJournalScreen extends RodelScreen {
                 return;
             }
             UiTheme theme = ctx.theme();
-            int bg = populated
-                ? (isHovered() ? theme.surfaceHover() : theme.semantics().inputSurface())
-                : ColorUtil.withAlpha(theme.semantics().inputSurface(), 0.34f);
-            int border = populated
-                ? (isHovered() ? theme.primary() : theme.edge())
-                : ColorUtil.withAlpha(theme.edge(), 0.28f);
-            canvas.surface(r, 0f, bg, bg, 1f, border, BevelStyle.INSET, theme.bevelHighlight(), theme.bevelShadow(), 0);
+            RodelHearthUi.paintCarvedCell(
+                canvas,
+                theme,
+                r,
+                populated,
+                false,
+                isHovered(),
+                theme.containers().copperWarm()
+            );
         }
     }
 }

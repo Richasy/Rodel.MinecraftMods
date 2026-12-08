@@ -14,9 +14,6 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
-import io.github.richasy.rodel.ui.core.widget.DynamicLabel;
-import io.github.richasy.rodel.ui.core.widget.Label;
-import io.github.richasy.rodel.ui.core.widget.ProgressBar;
 import io.github.richasy.rodel.ui.core.widget.SlotWellNode;
 import io.github.richasy.rodel.ui.core.widget.SurfacePanel;
 import io.github.richasy.rodel.ui.core.widget.Ui;
@@ -42,8 +39,7 @@ public final class RodelCookingPotScreen extends RodelSpatialContainerScreen<Coo
     private boolean lockEditMode;
 
     private @Nullable Badge thermalBadge;
-    private @Nullable ProgressBar cookProgressBar;
-    private @Nullable DynamicLabel heatStatusLabel;
+    private RodelHearthUi.@Nullable HearthThermalCoreNode thermalCore;
     private @Nullable BevelButton lockToggleBtn;
     private @Nullable BevelButton unlockAllBtn;
     private @Nullable BevelButton guideToggleBtn;
@@ -54,7 +50,9 @@ public final class RodelCookingPotScreen extends RodelSpatialContainerScreen<Coo
             WorkstationRecipeStation.COOKING_POT,
             menu.containerId,
             playerInventory,
-            SurfaceOrnamentPayload.MOTIF_THERMAL_HEARTH
+            SurfaceOrnamentPayload.MOTIF_THERMAL_HEARTH,
+            RodelHearthUi.HEARTH_PRIMARY,
+            RodelHearthUi.HEARTH_SECONDARY
         );
     }
 
@@ -151,6 +149,7 @@ public final class RodelCookingPotScreen extends RodelSpatialContainerScreen<Coo
                 int idx = row * 3 + col;
                 SlotWellNode well = Ui.slotWell(idx, SlotWellNode.Variant.STANDARD)
                     .id("hh-pot-in-" + idx)
+                    .accentColor(RodelHearthUi.HEARTH_PRIMARY)
                     .size(slotSize, slotSize);
                 inputWells[idx] = bindSlot(idx, well);
                 r.children(well);
@@ -158,40 +157,37 @@ public final class RodelCookingPotScreen extends RodelSpatialContainerScreen<Coo
             inputGrid.children(r);
         }
 
-        // Center: Cook progression & heat readout
-        ProgressBar progBar = Ui.progressBar(menu.getCookProgressionScaled() / 24.0)
-            .id("hh-pot-progress")
-            .width(compact ? 74f : 96f)
-            .barHeight(6f);
-        this.cookProgressBar = progBar;
-
-        DynamicLabel heatLbl = Ui.dynamicLabel(
+        // Center: Architectural thermal hearth studio core (flow arrow + glowing flame + status)
+        RodelHearthUi.HearthThermalCoreNode core = new RodelHearthUi.HearthThermalCoreNode(RodelHearthUi.HEARTH_PRIMARY)
+            .id("hh-pot-thermal-core")
+            .size(compact ? 94f : 112f, 78f);
+        core.update(
+            menu.getCookProgressionScaled() / 24.0f,
+            tier,
             RodelHearthUi.tr(menu.isHeated() ? "hearthharvest.container.cooking_pot.heated" : "hearthharvest.container.cooking_pot.not_heated")
-        )
-            .id("hh-pot-heat-status")
-            .fontRole(FontRole.UI_SEMIBOLD)
-            .fontSize(10.5f)
-            .color(UiTheme::muted);
-        this.heatStatusLabel = heatLbl;
+        );
+        this.thermalCore = core;
 
         Box centerCol = Ui.column()
             .alignItems(FlexAlign.CENTER)
             .justifyContent(Justify.CENTER)
-            .gap(6f)
             .grow(1f)
-            .children(progBar, heatLbl);
+            .minWidth(compact ? 94f : 112f)
+            .children(core);
 
         // Right: Meal preview (6) over Container (7) + Served Output (8)
         SlotWellNode mealWell = bindSlot(
             CookingPotBlockEntity.MEAL_SLOT,
             Ui.slotWell(CookingPotBlockEntity.MEAL_SLOT, SlotWellNode.Variant.OUTPUT_LARGE)
                 .id("hh-pot-meal")
+                .accentColor(RodelHearthUi.HEARTH_PRIMARY)
                 .size(slotSize + 4f, slotSize + 4f)
         );
         SlotWellNode containerWell = bindSlot(
             CookingPotBlockEntity.CONTAINER_SLOT,
             Ui.slotWell(CookingPotBlockEntity.CONTAINER_SLOT, SlotWellNode.Variant.AUXILIARY)
                 .id("hh-pot-container")
+                .accentColor(RodelHearthUi.HEARTH_SECONDARY)
                 .emptyPlaceholderIcon(IconId.BOX)
                 .size(slotSize, slotSize)
         );
@@ -199,6 +195,7 @@ public final class RodelCookingPotScreen extends RodelSpatialContainerScreen<Coo
             CookingPotBlockEntity.OUTPUT_SLOT,
             Ui.slotWell(CookingPotBlockEntity.OUTPUT_SLOT, SlotWellNode.Variant.OUTPUT_STANDARD)
                 .id("hh-pot-output")
+                .accentColor(RodelHearthUi.HEARTH_PRIMARY)
                 .size(slotSize, slotSize)
         );
 
@@ -223,7 +220,7 @@ public final class RodelCookingPotScreen extends RodelSpatialContainerScreen<Coo
                 .elevatedShadow(true)
                 .topCrownBar(true)
                 .ornament(SurfaceOrnamentPayload.MOTIF_THERMAL_HEARTH, SurfaceOrnamentPayload.ROLE_HERO)
-                .ornamentIntensities(0.36f, 0.24f)
+                .ornamentColors(RodelHearthUi.HEARTH_PRIMARY, RodelHearthUi.HEARTH_SECONDARY)
                 .column()
                 .width(wingWidth)
                 .padding(14f, 12f, 14f, 14f)
@@ -235,7 +232,9 @@ public final class RodelCookingPotScreen extends RodelSpatialContainerScreen<Coo
             menu.slots.size() - 36,
             slotSize,
             slotGap,
-            SurfaceOrnamentPayload.MOTIF_THERMAL_HEARTH
+            SurfaceOrnamentPayload.MOTIF_THERMAL_HEARTH,
+            RodelHearthUi.HEARTH_PRIMARY,
+            RodelHearthUi.HEARTH_SECONDARY
         );
 
         Box mainStack = Ui.column()
@@ -269,19 +268,18 @@ public final class RodelCookingPotScreen extends RodelSpatialContainerScreen<Coo
                 inputWells[i].locked(menu.isSlotLocked(i));
             }
         }
-        if (cookProgressBar != null) {
-            cookProgressBar.progress(menu.getCookProgressionScaled() / 24.0);
-        }
         ThermalTier tier = menu.getThermalTier();
+        if (thermalCore != null) {
+            thermalCore.update(
+                menu.getCookProgressionScaled() / 24.0f,
+                tier,
+                RodelHearthUi.tr(menu.isHeated() ? "hearthharvest.container.cooking_pot.heated" : "hearthharvest.container.cooking_pot.not_heated")
+            );
+        }
         if (thermalBadge != null) {
             thermalBadge.text(RodelHearthUi.tr(tier.translationKey()))
                 .tone(RodelHearthUi.thermalBadgeTone(tier))
                 .icon(RodelHearthUi.thermalIcon(tier));
-        }
-        if (heatStatusLabel != null) {
-            heatStatusLabel.setDynamicText(
-                RodelHearthUi.tr(menu.isHeated() ? "hearthharvest.container.cooking_pot.heated" : "hearthharvest.container.cooking_pot.not_heated")
-            );
         }
         syncLockButtons();
         recipeGuide.syncFrame();

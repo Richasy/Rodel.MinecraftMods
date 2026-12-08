@@ -68,6 +68,7 @@ public final class RodelTackleBoxScreen extends RodelSpatialContainerScreen<Tack
             TackleBoxBlockEntity.ROD_SLOT,
             Ui.slotWell(TackleBoxBlockEntity.ROD_SLOT, SlotWellNode.Variant.OUTPUT_LARGE)
                 .id("hh-tackle-rod")
+                .accentColor(RodelHearthUi.TACKLE_PRIMARY)
                 .emptyPlaceholderIcon(IconId.TOOLBOX)
                 .size(slotSize + 6f, slotSize + 6f)
         );
@@ -75,6 +76,7 @@ public final class RodelTackleBoxScreen extends RodelSpatialContainerScreen<Tack
             TackleBoxBlockEntity.HOOK_SLOT,
             Ui.slotWell(TackleBoxBlockEntity.HOOK_SLOT, SlotWellNode.Variant.AUXILIARY)
                 .id("hh-tackle-hook")
+                .accentColor(RodelHearthUi.TACKLE_SECONDARY)
                 .emptyPlaceholderIcon(IconId.LINK)
                 .size(slotSize, slotSize)
         );
@@ -82,6 +84,7 @@ public final class RodelTackleBoxScreen extends RodelSpatialContainerScreen<Tack
             TackleBoxBlockEntity.BOBBER_SLOT,
             Ui.slotWell(TackleBoxBlockEntity.BOBBER_SLOT, SlotWellNode.Variant.AUXILIARY)
                 .id("hh-tackle-bobber")
+                .accentColor(RodelHearthUi.TACKLE_SECONDARY)
                 .emptyPlaceholderIcon(IconId.TARGET)
                 .size(slotSize, slotSize)
         );
@@ -89,6 +92,7 @@ public final class RodelTackleBoxScreen extends RodelSpatialContainerScreen<Tack
             TackleBoxBlockEntity.BAIT_SLOT,
             Ui.slotWell(TackleBoxBlockEntity.BAIT_SLOT, SlotWellNode.Variant.AUXILIARY)
                 .id("hh-tackle-bait")
+                .accentColor(RodelHearthUi.TACKLE_SECONDARY)
                 .emptyPlaceholderIcon(IconId.SPARKLE)
                 .size(slotSize, slotSize)
         );
@@ -97,10 +101,14 @@ public final class RodelTackleBoxScreen extends RodelSpatialContainerScreen<Tack
             .gap(slotGap)
             .children(hookWell, bobberWell, baitWell);
 
+        RodelHearthUi.RigConnectorNode rigConnector = new RodelHearthUi.RigConnectorNode()
+            .id("hh-tackle-rig-connector")
+            .size(20f, 3f * slotSize + 2f * slotGap);
+
         Box rigGroup = Ui.row()
             .alignItems(FlexAlign.CENTER)
-            .gap(12f)
-            .children(rodWell, attachCol);
+            .gap(2f)
+            .children(rodWell, rigConnector, attachCol);
 
         // Right: 3x3 tackle storage grid (slots 4..12)
         Box storageGrid = Ui.column().gap(slotGap);
@@ -112,6 +120,7 @@ public final class RodelTackleBoxScreen extends RodelSpatialContainerScreen<Tack
                     idx,
                     Ui.slotWell(idx, SlotWellNode.Variant.STANDARD)
                         .id("hh-tackle-store-" + idx)
+                        .accentColor(RodelHearthUi.TACKLE_PRIMARY)
                         .size(slotSize, slotSize)
                 );
                 r.children(well);
@@ -134,7 +143,7 @@ public final class RodelTackleBoxScreen extends RodelSpatialContainerScreen<Tack
                 .elevatedShadow(true)
                 .topCrownBar(true)
                 .ornament(SurfaceOrnamentPayload.MOTIF_COFFERED_BRASS, SurfaceOrnamentPayload.ROLE_HERO)
-                .ornamentIntensities(0.34f, 0.24f)
+                .ornamentColors(RodelHearthUi.TACKLE_PRIMARY, RodelHearthUi.TACKLE_SECONDARY)
                 .column()
                 .width(wingWidth)
                 .padding(14f, 12f, 14f, 14f)
@@ -146,7 +155,9 @@ public final class RodelTackleBoxScreen extends RodelSpatialContainerScreen<Tack
             menu.slots.size() - 36,
             slotSize,
             slotGap,
-            SurfaceOrnamentPayload.MOTIF_COFFERED_BRASS
+            SurfaceOrnamentPayload.MOTIF_COFFERED_BRASS,
+            RodelHearthUi.TACKLE_PRIMARY,
+            RodelHearthUi.TACKLE_SECONDARY
         );
 
         return Ui.box()

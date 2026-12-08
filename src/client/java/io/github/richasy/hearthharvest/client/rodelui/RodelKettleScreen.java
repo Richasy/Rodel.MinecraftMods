@@ -16,8 +16,6 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
-import io.github.richasy.rodel.ui.core.widget.DynamicLabel;
-import io.github.richasy.rodel.ui.core.widget.ProgressBar;
 import io.github.richasy.rodel.ui.core.widget.SlotWellNode;
 import io.github.richasy.rodel.ui.core.widget.SurfacePanel;
 import io.github.richasy.rodel.ui.core.widget.Ui;
@@ -45,8 +43,7 @@ public final class RodelKettleScreen extends RodelSpatialContainerScreen<KettleM
     private @Nullable Badge thermalBadge;
     private @Nullable Badge waterBadge;
     private RodelHearthUi.@Nullable WaterGaugeNode waterGauge;
-    private @Nullable ProgressBar steepBar;
-    private @Nullable DynamicLabel heatStatusLabel;
+    private RodelHearthUi.@Nullable HearthThermalCoreNode thermalCore;
     private @Nullable BevelButton lockToggleBtn;
     private @Nullable BevelButton unlockAllBtn;
     private @Nullable BevelButton guideToggleBtn;
@@ -57,7 +54,9 @@ public final class RodelKettleScreen extends RodelSpatialContainerScreen<KettleM
             WorkstationRecipeStation.COPPER_KETTLE,
             menu.containerId,
             playerInventory,
-            SurfaceOrnamentPayload.MOTIF_THERMAL_HEARTH
+            SurfaceOrnamentPayload.MOTIF_THERMAL_HEARTH,
+            RodelHearthUi.KETTLE_PRIMARY,
+            RodelHearthUi.KETTLE_SECONDARY
         );
     }
 
@@ -165,6 +164,7 @@ public final class RodelKettleScreen extends RodelSpatialContainerScreen<KettleM
         for (int i = 0; i < KettleBlockEntity.INPUT_SLOTS; i++) {
             SlotWellNode well = Ui.slotWell(i, SlotWellNode.Variant.STANDARD)
                 .id("hh-kettle-in-" + i)
+                .accentColor(RodelHearthUi.KETTLE_PRIMARY)
                 .size(slotSize, slotSize);
             inputWells[i] = bindSlot(i, well);
             inputRow.children(well);
@@ -175,40 +175,37 @@ public final class RodelKettleScreen extends RodelSpatialContainerScreen<KettleM
             .gap(10f)
             .children(wGauge, inputRow);
 
-        // Center: Steeping progress bar + heat status
-        ProgressBar sBar = Ui.progressBar(menu.getProgressScaled() / 24.0)
-            .id("hh-kettle-progress")
-            .width(compact ? 78f : 104f)
-            .barHeight(6f);
-        this.steepBar = sBar;
-
-        DynamicLabel heatLbl = Ui.dynamicLabel(
+        // Center: Architectural thermal steeping studio core
+        RodelHearthUi.HearthThermalCoreNode core = new RodelHearthUi.HearthThermalCoreNode(RodelHearthUi.KETTLE_PRIMARY)
+            .id("hh-kettle-thermal-core")
+            .size(compact ? 94f : 112f, 78f);
+        core.update(
+            menu.getProgressScaled() / 24.0f,
+            tier,
             RodelHearthUi.tr(menu.isHeated() ? "hearthharvest.container.cooking_pot.heated" : "hearthharvest.container.cooking_pot.not_heated")
-        )
-            .id("hh-kettle-heat-status")
-            .fontRole(FontRole.UI_SEMIBOLD)
-            .fontSize(10.5f)
-            .color(UiTheme::muted);
-        this.heatStatusLabel = heatLbl;
+        );
+        this.thermalCore = core;
 
         Box centerCol = Ui.column()
             .alignItems(FlexAlign.CENTER)
             .justifyContent(Justify.CENTER)
-            .gap(6f)
             .grow(1f)
-            .children(sBar, heatLbl);
+            .minWidth(compact ? 94f : 112f)
+            .children(core);
 
         // Right: Brew preview (2) over Vessel (3) + Output (4)
         SlotWellNode brewWell = bindSlot(
             KettleBlockEntity.BREW_SLOT,
             Ui.slotWell(KettleBlockEntity.BREW_SLOT, SlotWellNode.Variant.OUTPUT_LARGE)
                 .id("hh-kettle-brew")
+                .accentColor(RodelHearthUi.KETTLE_PRIMARY)
                 .size(slotSize + 4f, slotSize + 4f)
         );
         SlotWellNode vesselWell = bindSlot(
             KettleBlockEntity.CONTAINER_SLOT,
             Ui.slotWell(KettleBlockEntity.CONTAINER_SLOT, SlotWellNode.Variant.AUXILIARY)
                 .id("hh-kettle-vessel")
+                .accentColor(RodelHearthUi.KETTLE_SECONDARY)
                 .emptyPlaceholderIcon(IconId.BOX)
                 .size(slotSize, slotSize)
         );
@@ -216,6 +213,7 @@ public final class RodelKettleScreen extends RodelSpatialContainerScreen<KettleM
             KettleBlockEntity.OUTPUT_SLOT,
             Ui.slotWell(KettleBlockEntity.OUTPUT_SLOT, SlotWellNode.Variant.OUTPUT_STANDARD)
                 .id("hh-kettle-output")
+                .accentColor(RodelHearthUi.KETTLE_PRIMARY)
                 .size(slotSize, slotSize)
         );
 
@@ -240,7 +238,7 @@ public final class RodelKettleScreen extends RodelSpatialContainerScreen<KettleM
                 .elevatedShadow(true)
                 .topCrownBar(true)
                 .ornament(SurfaceOrnamentPayload.MOTIF_THERMAL_HEARTH, SurfaceOrnamentPayload.ROLE_HERO)
-                .ornamentIntensities(0.36f, 0.24f)
+                .ornamentColors(RodelHearthUi.KETTLE_PRIMARY, RodelHearthUi.KETTLE_SECONDARY)
                 .column()
                 .width(wingWidth)
                 .padding(14f, 12f, 14f, 14f)
@@ -252,7 +250,9 @@ public final class RodelKettleScreen extends RodelSpatialContainerScreen<KettleM
             menu.slots.size() - 36,
             slotSize,
             slotGap,
-            SurfaceOrnamentPayload.MOTIF_THERMAL_HEARTH
+            SurfaceOrnamentPayload.MOTIF_THERMAL_HEARTH,
+            RodelHearthUi.KETTLE_PRIMARY,
+            RodelHearthUi.KETTLE_SECONDARY
         );
 
         Box mainStack = Ui.column()
@@ -286,9 +286,6 @@ public final class RodelKettleScreen extends RodelSpatialContainerScreen<KettleM
                 inputWells[i].locked(menu.isSlotLocked(i));
             }
         }
-        if (steepBar != null) {
-            steepBar.progress(menu.getProgressScaled() / 24.0);
-        }
         int water = menu.getWaterLevel();
         if (waterGauge != null) {
             waterGauge.update(water, TeaBushCalculator.MAX_KETTLE_WATER_LEVEL);
@@ -298,15 +295,17 @@ public final class RodelKettleScreen extends RodelSpatialContainerScreen<KettleM
                 .tone(water > 0 ? Badge.Tone.INFO : Badge.Tone.NEUTRAL);
         }
         ThermalTier tier = menu.getThermalTier();
+        if (thermalCore != null) {
+            thermalCore.update(
+                menu.getProgressScaled() / 24.0f,
+                tier,
+                RodelHearthUi.tr(menu.isHeated() ? "hearthharvest.container.cooking_pot.heated" : "hearthharvest.container.cooking_pot.not_heated")
+            );
+        }
         if (thermalBadge != null) {
             thermalBadge.text(RodelHearthUi.tr(tier.translationKey()))
                 .tone(RodelHearthUi.thermalBadgeTone(tier))
                 .icon(RodelHearthUi.thermalIcon(tier));
-        }
-        if (heatStatusLabel != null) {
-            heatStatusLabel.setDynamicText(
-                RodelHearthUi.tr(menu.isHeated() ? "hearthharvest.container.cooking_pot.heated" : "hearthharvest.container.cooking_pot.not_heated")
-            );
         }
         syncLockButtons();
         recipeGuide.syncFrame();

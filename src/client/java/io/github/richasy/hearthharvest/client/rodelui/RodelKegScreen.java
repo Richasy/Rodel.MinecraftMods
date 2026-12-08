@@ -44,7 +44,7 @@ public final class RodelKegScreen extends RodelSpatialContainerScreen<KegMenu> {
 
     private @Nullable Badge thermalBadge;
     private @Nullable Badge vintageBadge;
-    private @Nullable ProgressBar fermentBar;
+    private RodelHearthUi.@Nullable FlowArrowNode fermentArrow;
     private @Nullable ProgressBar agingBar;
     private RodelHearthUi.@Nullable ThermalStripNode thermoStrip;
     private @Nullable BevelButton lockToggleBtn;
@@ -57,7 +57,9 @@ public final class RodelKegScreen extends RodelSpatialContainerScreen<KegMenu> {
             WorkstationRecipeStation.FERMENTING_KEG,
             menu.containerId,
             playerInventory,
-            SurfaceOrnamentPayload.MOTIF_COFFERED_BRASS
+            SurfaceOrnamentPayload.MOTIF_COFFERED_BRASS,
+            RodelHearthUi.KEG_PRIMARY,
+            RodelHearthUi.KEG_SECONDARY
         );
     }
 
@@ -161,6 +163,7 @@ public final class RodelKegScreen extends RodelSpatialContainerScreen<KegMenu> {
                 int idx = row * 2 + col;
                 SlotWellNode well = Ui.slotWell(idx, SlotWellNode.Variant.STANDARD)
                     .id("hh-keg-in-" + idx)
+                    .accentColor(RodelHearthUi.KEG_PRIMARY)
                     .size(slotSize, slotSize);
                 inputWells[idx] = bindSlot(idx, well);
                 r.children(well);
@@ -171,6 +174,7 @@ public final class RodelKegScreen extends RodelSpatialContainerScreen<KegMenu> {
             KegBlockEntity.FLUID_SLOT,
             Ui.slotWell(KegBlockEntity.FLUID_SLOT, SlotWellNode.Variant.AUXILIARY)
                 .id("hh-keg-fluid")
+                .accentColor(RodelHearthUi.AQUATIC_SECONDARY)
                 .emptyPlaceholderIcon(IconId.WATER_DROP)
                 .size(slotSize, slotSize)
         );
@@ -179,12 +183,12 @@ public final class RodelKegScreen extends RodelSpatialContainerScreen<KegMenu> {
             .gap(slotGap + 2f)
             .children(inputGrid, fluidWell);
 
-        // Center: Progress bar + 5-tier thermometer + cellar aging bar
-        ProgressBar fBar = Ui.progressBar(menu.getProgressScaled() / 24.0)
+        // Center: Architectural flow arrow + 5-tier thermometer + cellar aging bar
+        RodelHearthUi.FlowArrowNode fArrow = new RodelHearthUi.FlowArrowNode(RodelHearthUi.KEG_PRIMARY)
             .id("hh-keg-progress")
-            .widthPercent(1f)
-            .barHeight(6f);
-        this.fermentBar = fBar;
+            .size(compact ? 68f : 82f, 18f);
+        fArrow.update(menu.getProgressScaled() / 24.0f, menu.getProgressScaled() > 0);
+        this.fermentArrow = fArrow;
 
         RodelHearthUi.ThermalStripNode strip = new RodelHearthUi.ThermalStripNode()
             .id("hh-keg-thermo")
@@ -203,20 +207,22 @@ public final class RodelKegScreen extends RodelSpatialContainerScreen<KegMenu> {
             .justifyContent(Justify.CENTER)
             .gap(8f)
             .grow(1f)
-            .minWidth(100f)
-            .children(fBar, strip, aBar);
+            .minWidth(112f)
+            .children(fArrow, strip, aBar);
 
         // Right: Brew preview (5) over Vessel (6) + Output (7)
         SlotWellNode brewWell = bindSlot(
             KegBlockEntity.BREW_SLOT,
             Ui.slotWell(KegBlockEntity.BREW_SLOT, SlotWellNode.Variant.OUTPUT_LARGE)
                 .id("hh-keg-brew")
+                .accentColor(RodelHearthUi.KEG_PRIMARY)
                 .size(slotSize + 4f, slotSize + 4f)
         );
         SlotWellNode vesselWell = bindSlot(
             KegBlockEntity.CONTAINER_SLOT,
             Ui.slotWell(KegBlockEntity.CONTAINER_SLOT, SlotWellNode.Variant.AUXILIARY)
                 .id("hh-keg-vessel")
+                .accentColor(RodelHearthUi.KEG_SECONDARY)
                 .emptyPlaceholderIcon(IconId.BOX)
                 .size(slotSize, slotSize)
         );
@@ -224,6 +230,7 @@ public final class RodelKegScreen extends RodelSpatialContainerScreen<KegMenu> {
             KegBlockEntity.OUTPUT_SLOT,
             Ui.slotWell(KegBlockEntity.OUTPUT_SLOT, SlotWellNode.Variant.OUTPUT_STANDARD)
                 .id("hh-keg-output")
+                .accentColor(RodelHearthUi.KEG_PRIMARY)
                 .size(slotSize, slotSize)
         );
 
@@ -248,7 +255,7 @@ public final class RodelKegScreen extends RodelSpatialContainerScreen<KegMenu> {
                 .elevatedShadow(true)
                 .topCrownBar(true)
                 .ornament(SurfaceOrnamentPayload.MOTIF_COFFERED_BRASS, SurfaceOrnamentPayload.ROLE_HERO)
-                .ornamentIntensities(0.34f, 0.24f)
+                .ornamentColors(RodelHearthUi.KEG_PRIMARY, RodelHearthUi.KEG_SECONDARY)
                 .column()
                 .width(wingWidth)
                 .padding(14f, 12f, 14f, 14f)
@@ -260,7 +267,9 @@ public final class RodelKegScreen extends RodelSpatialContainerScreen<KegMenu> {
             menu.slots.size() - 36,
             slotSize,
             slotGap,
-            SurfaceOrnamentPayload.MOTIF_COFFERED_BRASS
+            SurfaceOrnamentPayload.MOTIF_COFFERED_BRASS,
+            RodelHearthUi.KEG_PRIMARY,
+            RodelHearthUi.KEG_SECONDARY
         );
 
         Box mainStack = Ui.column()
@@ -294,8 +303,8 @@ public final class RodelKegScreen extends RodelSpatialContainerScreen<KegMenu> {
                 inputWells[i].locked(menu.isSlotLocked(i));
             }
         }
-        if (fermentBar != null) {
-            fermentBar.progress(menu.getProgressScaled() / 24.0);
+        if (fermentArrow != null) {
+            fermentArrow.update(menu.getProgressScaled() / 24.0f, menu.getProgressScaled() > 0);
         }
         ThermalTier tier = menu.getThermalTier();
         if (thermalBadge != null) {

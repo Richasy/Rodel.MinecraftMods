@@ -10,7 +10,6 @@ import io.github.richasy.rodel.ui.core.scene.SurfaceOrnamentPayload;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.core.widget.Badge;
 import io.github.richasy.rodel.ui.core.widget.Box;
-import io.github.richasy.rodel.ui.core.widget.ProgressBar;
 import io.github.richasy.rodel.ui.core.widget.SlotWellNode;
 import io.github.richasy.rodel.ui.core.widget.SurfacePanel;
 import io.github.richasy.rodel.ui.core.widget.Ui;
@@ -29,7 +28,7 @@ import java.util.List;
  */
 public final class RodelAquacultureCageScreen extends RodelSpatialContainerScreen<AquacultureCageMenu> {
     private @Nullable Badge statusBadge;
-    private @Nullable ProgressBar cycleBar;
+    private RodelHearthUi.@Nullable FlowArrowNode cycleArrow;
 
     public RodelAquacultureCageScreen(AquacultureCageMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -72,6 +71,7 @@ public final class RodelAquacultureCageScreen extends RodelSpatialContainerScree
             AquacultureCageBlockEntity.BROODSTOCK_SLOT,
             Ui.slotWell(AquacultureCageBlockEntity.BROODSTOCK_SLOT, SlotWellNode.Variant.AUXILIARY)
                 .id("hh-cage-brood")
+                .accentColor(RodelHearthUi.CAGE_SECONDARY)
                 .emptyPlaceholderIcon(IconId.WATER_DROP)
                 .size(slotSize, slotSize)
         );
@@ -79,17 +79,24 @@ public final class RodelAquacultureCageScreen extends RodelSpatialContainerScree
             AquacultureCageBlockEntity.FEED_SLOT,
             Ui.slotWell(AquacultureCageBlockEntity.FEED_SLOT, SlotWellNode.Variant.AUXILIARY)
                 .id("hh-cage-feed")
+                .accentColor(RodelHearthUi.CAGE_SECONDARY)
                 .emptyPlaceholderIcon(IconId.SPARKLE)
                 .size(slotSize, slotSize)
         );
         Box inputCol = Ui.column().gap(slotGap).children(broodWell, feedWell);
 
-        ProgressBar cBar = Ui.progressBar(menu.getProgress() / (double) Math.max(1, menu.getTotal()))
+        RodelHearthUi.FlowArrowNode cArrow = new RodelHearthUi.FlowArrowNode(RodelHearthUi.CAGE_PRIMARY)
             .id("hh-cage-progress")
+            .size(compact ? 78f : 96f, 20f);
+        cArrow.update(menu.getProgress() / (float) Math.max(1, menu.getTotal()), eligible || menu.getProgress() > 0);
+        this.cycleArrow = cArrow;
+
+        Box flowCol = Ui.column()
             .grow(1f)
-            .minWidth(84f)
-            .barHeight(6f);
-        this.cycleBar = cBar;
+            .minWidth(88f)
+            .alignItems(FlexAlign.CENTER)
+            .justifyContent(Justify.CENTER)
+            .children(cArrow);
 
         Box outputRow = Ui.row().gap(slotGap);
         for (int i = 0; i < AquacultureCageBlockEntity.OUTPUT_SLOTS; i++) {
@@ -98,6 +105,7 @@ public final class RodelAquacultureCageScreen extends RodelSpatialContainerScree
                 idx,
                 Ui.slotWell(idx, SlotWellNode.Variant.OUTPUT_STANDARD)
                     .id("hh-cage-out-" + i)
+                    .accentColor(RodelHearthUi.CAGE_PRIMARY)
                     .size(slotSize, slotSize)
             );
             outputRow.children(well);
@@ -108,7 +116,7 @@ public final class RodelAquacultureCageScreen extends RodelSpatialContainerScree
             .alignItems(FlexAlign.CENTER)
             .gap(14f)
             .padding(4f, 4f, 4f, 4f)
-            .children(inputCol, cBar, outputRow);
+            .children(inputCol, flowCol, outputRow);
 
         SurfacePanel heroCard = registerChromePanel(
             Ui.panel()
@@ -117,7 +125,7 @@ public final class RodelAquacultureCageScreen extends RodelSpatialContainerScree
                 .elevatedShadow(true)
                 .topCrownBar(true)
                 .ornament(SurfaceOrnamentPayload.MOTIF_NAUTILUS_SPIRAL, SurfaceOrnamentPayload.ROLE_HERO)
-                .ornamentIntensities(0.34f, 0.24f)
+                .ornamentColors(RodelHearthUi.CAGE_PRIMARY, RodelHearthUi.CAGE_SECONDARY)
                 .column()
                 .width(wingWidth)
                 .padding(14f, 12f, 14f, 14f)
@@ -129,7 +137,9 @@ public final class RodelAquacultureCageScreen extends RodelSpatialContainerScree
             menu.slots.size() - 36,
             slotSize,
             slotGap,
-            SurfaceOrnamentPayload.MOTIF_NAUTILUS_SPIRAL
+            SurfaceOrnamentPayload.MOTIF_NAUTILUS_SPIRAL,
+            RodelHearthUi.CAGE_PRIMARY,
+            RodelHearthUi.CAGE_SECONDARY
         );
 
         return Ui.box()
@@ -149,8 +159,8 @@ public final class RodelAquacultureCageScreen extends RodelSpatialContainerScree
             statusBadge.text(RodelHearthUi.tr(eligible ? "hearthharvest.container.aquaculture_cage.active" : "hearthharvest.container.aquaculture_cage.needs_water"))
                 .tone(eligible ? Badge.Tone.INFO : Badge.Tone.CRITICAL);
         }
-        if (cycleBar != null) {
-            cycleBar.progress(menu.getProgress() / (double) Math.max(1, menu.getTotal()));
+        if (cycleArrow != null) {
+            cycleArrow.update(menu.getProgress() / (float) Math.max(1, menu.getTotal()), eligible || menu.getProgress() > 0);
         }
     }
 

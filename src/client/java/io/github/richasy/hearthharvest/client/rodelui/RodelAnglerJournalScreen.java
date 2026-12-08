@@ -213,7 +213,7 @@ public final class RodelAnglerJournalScreen extends RodelScreen {
             .elevatedShadow(true)
             .topCrownBar(true)
             .ornament(SurfaceOrnamentPayload.MOTIF_NAUTILUS_SPIRAL, SurfaceOrnamentPayload.ROLE_HERO)
-            .ornamentIntensities(0.36f, 0.24f)
+            .ornamentColors(RodelHearthUi.ANGLER_PRIMARY, RodelHearthUi.ANGLER_SECONDARY)
             .column()
             .width(panelW)
             .padding(pad, pad, pad, 14f)
@@ -437,15 +437,30 @@ public final class RodelAnglerJournalScreen extends RodelScreen {
             boolean caught = progress.caught();
             boolean perfected = caught && progress.bestLengthCm() > 0 && progress.rareVariantUnlocked() && progress.homeBred();
 
-            int bg = caught
-                ? (isHovered() ? theme.surfaceHover() : sem.inputSurface())
-                : (clue
-                    ? ColorUtil.withAlpha(sem.warning(), isHovered() ? 0.24f : 0.16f)
-                    : ColorUtil.withAlpha(sem.inputSurface(), isHovered() ? 0.65f : 0.44f));
-            int border = isHovered()
-                ? theme.primary()
-                : (perfected ? sem.warning() : (clue && !caught ? sem.warning() : theme.edge()));
-            canvas.surface(r, 0f, bg, bg, perfected ? 1.5f : 1f, border, BevelStyle.INSET, theme.bevelHighlight(), theme.bevelShadow(), 0);
+            int goldAccent = theme.containers().brassGold();
+            int tealAccent = theme.containers().cartographyTeal();
+            if (!theme.isHighContrast()) {
+                if (perfected) {
+                    canvas.shadow(r.outset(1f), theme.cornerRadius(), 9f, 0f, 0f, 1f, ColorUtil.withAlpha(goldAccent, theme.isLight() ? 0.26f : 0.36f), false, true);
+                } else if (clue && !caught) {
+                    canvas.shadow(r.outset(0.5f), theme.cornerRadius(), 6f, 0f, 0f, 0f, ColorUtil.withAlpha(sem.warning(), theme.isLight() ? 0.18f : 0.26f), false, true);
+                }
+            }
+
+            RodelHearthUi.paintCarvedCell(
+                canvas,
+                theme,
+                r,
+                caught || clue,
+                perfected,
+                isHovered(),
+                perfected ? goldAccent : (clue && !caught ? sem.warning() : tealAccent)
+            );
+
+            if (clue && !caught && !theme.isHighContrast()) {
+                int amberWash = ColorUtil.withAlpha(sem.warning(), isHovered() ? 0.20f : 0.12f);
+                canvas.surface(r, theme.cornerRadius(), amberWash, amberWash, 1.25f, ColorUtil.withAlpha(sem.warning(), 0.72f), BevelStyle.FLAT, 0, 0, 0);
+            }
 
             if (caught) {
                 boolean[] stamps = new boolean[] {
@@ -464,10 +479,12 @@ public final class RodelAnglerJournalScreen extends RodelScreen {
                     int col = stamps[s]
                         ? stampColor(theme, s)
                         : ColorUtil.withAlpha(theme.edge(), 0.35f);
-                    canvas.surface(
-                        new Rect(startX + s * (pipW + pipGap), pipY, pipW, pipH),
-                        0f, col, col, 0f, 0, BevelStyle.FLAT, 0, 0, 0
-                    );
+                    Rect pip = new Rect(startX + s * (pipW + pipGap), pipY, pipW, pipH);
+                    canvas.surface(pip, 0f, col, col, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                    if (stamps[s] && !theme.isHighContrast()) {
+                        int hl = ColorUtil.lerp(col, theme.bevelHighlight(), 0.48f);
+                        canvas.surface(new Rect(pip.x(), pip.y(), pip.width(), 1f), 0f, hl, hl, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                    }
                 }
             } else {
                 String glyph = clue ? "!" : "?";
@@ -507,11 +524,19 @@ public final class RodelAnglerJournalScreen extends RodelScreen {
                 return;
             }
             UiTheme theme = ctx.theme();
-            int bg = owned
-                ? (isHovered() ? theme.surfaceHover() : theme.semantics().inputSurface())
-                : ColorUtil.withAlpha(theme.semantics().inputSurface(), 0.42f);
-            int border = isHovered() ? theme.primary() : (owned ? theme.semantics().warning() : theme.edge());
-            canvas.surface(r, 0f, bg, bg, 1f, border, BevelStyle.INSET, theme.bevelHighlight(), theme.bevelShadow(), 0);
+            int goldAccent = theme.containers().brassGold();
+            if (owned && !theme.isHighContrast()) {
+                canvas.shadow(r.outset(1f), theme.cornerRadius(), 9f, 0f, 0f, 1f, ColorUtil.withAlpha(goldAccent, theme.isLight() ? 0.24f : 0.34f), false, true);
+            }
+            RodelHearthUi.paintCarvedCell(
+                canvas,
+                theme,
+                r,
+                owned,
+                owned,
+                isHovered(),
+                goldAccent
+            );
             if (!owned) {
                 float lineH = ctx.textMeasurer().lineHeight(FontRole.UI_BOLD, 16f);
                 canvas.text(
