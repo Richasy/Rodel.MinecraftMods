@@ -530,6 +530,12 @@ final class RodelCrossModSdkE2eSuite {
             c.setItem(2, new ItemStack(hhItem("green_tea"), 2));
             c.setItem(3, new ItemStack(Items.GLASS_BOTTLE, 4));
         }
+        if (kettleBe != null) {
+            try {
+                kettleBe.getClass().getMethod("tryAddWater", int.class).invoke(kettleBe, 2);
+            } catch (Exception ignored) {
+            }
+        }
 
         // 4. Ecology Pond Core
         level.setBlock(pondPos.below(), Blocks.STONE_BRICKS.defaultBlockState(), Block.UPDATE_ALL);

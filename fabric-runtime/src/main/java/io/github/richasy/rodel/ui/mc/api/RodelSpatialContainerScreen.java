@@ -43,6 +43,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Reusable declarative Spatial Field Studio base class for third-party Minecraft 26.3 Fabric mods
@@ -207,6 +208,21 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
         float slotGap,
         int ornamentMotifId
     ) {
+        return buildStandardPlayerInventoryWing(backpackStartSlotIndex, slotSize, slotGap, ornamentMotifId, null, null);
+    }
+
+    /**
+     * Builds Rodel's standard 9x3 Backpack + 9x1 Quickbar architectural twin-slab inventory wing
+     * tinted with the workstation's dual-tone chromatic aura tokens.
+     */
+    protected final PlayerInventoryWing buildStandardPlayerInventoryWing(
+        int backpackStartSlotIndex,
+        float slotSize,
+        float slotGap,
+        int ornamentMotifId,
+        @Nullable Function<UiTheme, Integer> auraPrimary,
+        @Nullable Function<UiTheme, Integer> auraSecondary
+    ) {
         String invTitle = this.playerInventoryTitle != null
             ? this.playerInventoryTitle.getString()
             : Component.translatable("container.inventory").getString();
@@ -247,6 +263,7 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
                 int slotIdx = backpackStartSlotIndex + row * 9 + col;
                 SlotWellNode well = Ui.slotWell(slotIdx, SlotWellNode.Variant.STANDARD)
                     .id("slot-" + slotIdx)
+                    .accentColor(auraPrimary)
                     .size(slotSize, slotSize);
                 bindSlot(slotIdx, well);
                 rowBox.children(well);
@@ -259,7 +276,7 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
                 .id("inv-backpack-card")
                 .localBlur(true)
                 .ornament(ornamentMotifId, SurfaceOrnamentPayload.ROLE_SUPPORT)
-                .ornamentIntensities(0.32f, 0.22f)
+                .ornamentColors(auraPrimary, auraSecondary)
                 .column()
                 .padding(14f, 10f, 14f, 12f)
                 .gap(8f)
@@ -272,6 +289,7 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
             int slotIdx = hotbarStart + col;
             SlotWellNode well = Ui.slotWell(slotIdx, SlotWellNode.Variant.HOTBAR)
                 .id("slot-" + slotIdx)
+                .accentColor(auraPrimary)
                 .microBadge(Integer.toString(col + 1))
                 .size(slotSize, slotSize);
             bindSlot(slotIdx, well, col);
@@ -283,7 +301,7 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
                 .id("inv-quickbar-card")
                 .localBlur(true)
                 .ornament(ornamentMotifId, SurfaceOrnamentPayload.ROLE_SUPPORT)
-                .ornamentIntensities(0.28f, 0.18f)
+                .ornamentColors(auraPrimary, auraSecondary)
                 .column()
                 .padding(14f, 9f, 14f, 10f)
                 .children(hotbarRow)

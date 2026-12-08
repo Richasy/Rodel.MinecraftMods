@@ -29,6 +29,11 @@ import java.util.Locale;
  */
 public final class LiveWorldMapHudOverlay {
     private static final float MEDALLION_LOGICAL_SIZE = 152f;
+    // The foreshortened 3D circular platter leaves ~30 logical px of transparent headspace inside
+    // the 152x152 render target, so shifting top slightly upward aligns its visible rim cleanly
+    // with Rodel's top-left telemetry plate (~14 logical px from the top viewport edge).
+    private static final float MEDALLION_TOP_LOGICAL = -16f;
+    private static final float CAPTION_TOP_LOGICAL = 114f;
     private static final float CAPTION_LOGICAL_HEIGHT = 30f;
     private static final float MARGIN_LOGICAL = 14f;
 
@@ -61,7 +66,7 @@ public final class LiveWorldMapHudOverlay {
         if (!isVisibleNow(mc)) {
             return 0;
         }
-        float totalLogical = MARGIN_LOGICAL + MEDALLION_LOGICAL_SIZE + CAPTION_LOGICAL_HEIGHT + 12f;
+        float totalLogical = CAPTION_TOP_LOGICAL + CAPTION_LOGICAL_HEIGHT + 12f;
         return Math.round(totalLogical * RodelScreenHost.DESIGN_SCALE);
     }
 
@@ -90,13 +95,13 @@ public final class LiveWorldMapHudOverlay {
             .localBlur(true)
             .elevatedShadow(false)
             .ornament(SurfaceOrnamentPayload.MOTIF_NAUTICAL_CHART, SurfaceOrnamentPayload.ROLE_SUPPORT)
-            .ornamentIntensities(0.32f, 0.22f)
+            .ornamentColors(t -> t.containers().cartographyTeal(), t -> t.containers().brassGold())
             .column()
             .alignItems(FlexAlign.CENTER)
             .justifyContent(Justify.CENTER)
             .absolute()
             .right(MARGIN_LOGICAL + 4f)
-            .top(MARGIN_LOGICAL + MEDALLION_LOGICAL_SIZE - 4f)
+            .top(CAPTION_TOP_LOGICAL)
             .width(MEDALLION_LOGICAL_SIZE - 8f)
             .height(CAPTION_LOGICAL_HEIGHT)
             .padding(6f, 2f, 6f, 2f)
@@ -166,7 +171,7 @@ public final class LiveWorldMapHudOverlay {
         float scale = RodelScreenHost.DESIGN_SCALE;
         float logicalW = mc.getWindow().getGuiScaledWidth() / scale;
         float x = logicalW - MEDALLION_LOGICAL_SIZE - MARGIN_LOGICAL;
-        float y = MARGIN_LOGICAL;
+        float y = MEDALLION_TOP_LOGICAL;
         Rect dioramaRect = new Rect(x, y, MEDALLION_LOGICAL_SIZE, MEDALLION_LOGICAL_SIZE);
         if (view != null && !view.isClosed()) {
             graphics.pose().pushMatrix();
