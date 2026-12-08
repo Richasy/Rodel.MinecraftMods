@@ -3,6 +3,7 @@
   "id": "rodel_ui",
   "version": "${version}",
   "name": "Rodel UI",
+  "icon": "assets/rodel_ui/icon.png",
   "description": "Vulkan-first declarative Minecraft UI framework and RMCL-aligned interface overhaul.",
   "authors": ["Richasy"],
   "license": "MIT",

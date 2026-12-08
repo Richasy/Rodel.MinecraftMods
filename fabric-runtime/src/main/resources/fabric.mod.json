@@ -3,6 +3,7 @@
   "id": "rodel_ui_runtime",
   "version": "${version}",
   "name": "Rodel UI Runtime",
+  "icon": "assets/rodel_ui_runtime/icon.png",
   "description": "Reusable RenderPearl Vulkan/OpenGL declarative UI runtime SDK for Minecraft 26.3+ Fabric mods.",
   "authors": ["Richasy"],
   "license": "MIT",
