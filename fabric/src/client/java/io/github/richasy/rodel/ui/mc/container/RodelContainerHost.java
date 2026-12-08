@@ -12,6 +12,7 @@ import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
 import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveUiFraming;
+import io.github.richasy.rodel.ui.mc.compat.jei.RodelJeiBridge;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.render.RodelItemSlotRenderer;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
@@ -19,6 +20,7 @@ import io.github.richasy.rodel.ui.screens.container.ContainerFramingMode;
 import io.github.richasy.rodel.ui.screens.container.ContainerScreenView;
 import io.github.richasy.rodel.ui.screens.container.ContainerStationStrings;
 import io.github.richasy.rodel.ui.screens.container.ContainerStrings;
+import io.github.richasy.rodel.ui.screens.container.StationLayoutGeometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -73,6 +75,28 @@ public final class RodelContainerHost {
             return ContainerFramingMode.IMMERSIVE_RIGHT;
         }
         return ContainerFramingMode.CENTERED;
+    }
+
+    /**
+     * Returns any right-edge dock margin (in logical pixels) reserved for active companion
+     * overlays such as JEI's Ingredient List, or {@code 0f} when none is visible.
+     */
+    public static float activeRightDockReserveLogical(float viewportLogicalWidth) {
+        return RodelJeiBridge.reservedRightDockLogicalPx(viewportLogicalWidth);
+    }
+
+    /**
+     * Applies both immersive right-docking and active companion sidebar reserves consistently
+     * across every workstation and storage container screen.
+     */
+    public static StationLayoutGeometry applyContainerFraming(
+        StationLayoutGeometry geometry,
+        ImmersiveSceneProfile profile
+    ) {
+        return geometry.withFraming(
+            activeFramingMode(profile),
+            activeRightDockReserveLogical(geometry.base().viewportW())
+        );
     }
 
     public double toLayoutGuiX(double screenMouseXGui) {
@@ -161,15 +185,21 @@ public final class RodelContainerHost {
     }
 
     public boolean capturesTextInput() {
-        return screenHost.capturesTextInput();
+        return screenHost.capturesTextInput() || RodelJeiBridge.isDockTextInputCaptured();
     }
 
     public boolean preeditUpdated(PreeditEvent event) {
+        if (RodelJeiBridge.onDockPreedit(event)) {
+            return true;
+        }
         return screenHost.preeditUpdated(event);
     }
 
     public boolean charTyped(CharacterEvent event) {
-        return capturesTextInput() && screenHost.charTyped(event);
+        if (RodelJeiBridge.onDockCharTyped(event)) {
+            return true;
+        }
+        return screenHost.capturesTextInput() && screenHost.charTyped(event);
     }
 
     public boolean keyPressed(KeyEvent event) {
@@ -178,7 +208,7 @@ public final class RodelContainerHost {
             screenHost.uiRoot().inspector().toggle();
             return true;
         }
-        if (capturesTextInput()) {
+        if (screenHost.capturesTextInput()) {
             TextInput activeInput = view.activeTextInput();
             if (event.isEscape() && (activeInput == null || !activeInput.isComposingText())) {
                 if (activeInput == view.catalogSearchInput() && !activeInput.text().isEmpty()) {
@@ -193,7 +223,10 @@ public final class RodelContainerHost {
     }
 
     public boolean keyReleased(KeyEvent event) {
-        return capturesTextInput() && screenHost.keyReleased(event);
+        if (RodelJeiBridge.onDockKeyReleased(event)) {
+            return true;
+        }
+        return screenHost.capturesTextInput() && screenHost.keyReleased(event);
     }
 
     public boolean mouseClicked(MouseButtonEvent event) {
@@ -212,6 +245,7 @@ public final class RodelContainerHost {
             && (view.catalogSearchInput().transformedBounds().contains(screenLogicalX, screenLogicalY)
                 || view.state().layout().catalogSearchRect().contains(layoutLogicalX, layoutLogicalY))
         ) {
+            RodelJeiBridge.clearDockFocus();
             if (!view.catalogSearchInput().isFocused()) {
                 screenHost.uiRoot().focus(view.catalogSearchInput());
             }
@@ -227,6 +261,7 @@ public final class RodelContainerHost {
             && (view.stationTextInput().transformedBounds().contains(screenLogicalX, screenLogicalY)
                 || stationInputBox.contains(layoutLogicalX, layoutLogicalY))
         ) {
+            RodelJeiBridge.clearDockFocus();
             if (!view.stationTextInput().isFocused()) {
                 screenHost.uiRoot().focus(view.stationTextInput());
             }
@@ -234,7 +269,7 @@ public final class RodelContainerHost {
         }
 
         // Clicking outside the search box releases text input focus so hotkeys (E, 1-9, Q, F) resume.
-        if (capturesTextInput()) {
+        if (screenHost.capturesTextInput()) {
             clearFocus();
         }
 
@@ -384,6 +419,7 @@ public final class RodelContainerHost {
         }
 
         boolean pushedPopPose = !activePopGui.isIdentity();
+        boolean panelReadyForNativePass = activePopLogical.opacity() >= 0.42f;
         if (pushedPopPose) {
             graphics.pose().pushMatrix();
             graphics.pose().translate(activePopGui.offsetX(), activePopGui.offsetY());
@@ -395,7 +431,6 @@ public final class RodelContainerHost {
         }
         try {
             // Render any third-party mod widgets injected via mixins (excluding vanilla's hidden recipe button).
-            boolean panelReadyForNativePass = activePopLogical.opacity() >= 0.42f;
             if (panelReadyForNativePass) {
                 if (modWidgetsRenderer != null) {
                     modWidgetsRenderer.run();
@@ -436,6 +471,12 @@ public final class RodelContainerHost {
             if (pushedPopPose) {
                 graphics.pose().popMatrix();
             }
+        }
+
+        // Companion overlays (such as JEI) render cleanly at identity pose right above container
+        // chrome and strictly beneath the cursor's carried ItemStack and tooltips.
+        if (panelReadyForNativePass) {
+            RodelJeiBridge.renderContainerOverlayForeground(screen, graphics, mouseX, mouseY);
         }
 
         // Stratum 5: Carried floating ItemStack under the pointer.

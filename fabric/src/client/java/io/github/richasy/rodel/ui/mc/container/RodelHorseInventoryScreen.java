@@ -3,6 +3,7 @@ package io.github.richasy.rodel.ui.mc.container;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
@@ -108,13 +109,16 @@ public final class RodelHorseInventoryScreen extends HorseInventoryScreen implem
         boolean showSaddle = this.shouldRenderSaddleSlot();
         boolean showArmor = this.shouldRenderArmorSlot();
         int cols = Math.max(0, this.inventoryColumns);
-        StationLayoutGeometry geom = StationLayoutSolver.solveMount(
+        StationLayoutGeometry geom = RodelContainerHost.applyContainerFraming(
+            StationLayoutSolver.solveMount(
             this.width / RodelContainerHost.DESIGN_SCALE,
             this.height / RodelContainerHost.DESIGN_SCALE,
             ContainerKind.HORSE,
             showSaddle,
             showArmor,
             cols
+            ),
+            ImmersiveSceneProfile.NONE
         );
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());

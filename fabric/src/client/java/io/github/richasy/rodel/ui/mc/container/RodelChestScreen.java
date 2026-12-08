@@ -93,7 +93,10 @@ public final class RodelChestScreen extends ContainerScreen
             this.height / RodelContainerHost.DESIGN_SCALE,
             ContainerKind.CHEST,
             rows
-        ).withFraming(RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.CONTAINER));
+        ).withFraming(
+            RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.CONTAINER),
+            RodelContainerHost.activeRightDockReserveLogical(this.width / RodelContainerHost.DESIGN_SCALE)
+        );
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());
         this.activeSlotRectsGui = mapSlotsGui(geom, rows * 9);

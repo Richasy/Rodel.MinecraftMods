@@ -92,7 +92,11 @@ public record StationLayoutGeometry(
      * or storage container for right-anchored immersive camera composition.
      */
     public StationLayoutGeometry withFraming(ContainerFramingMode mode) {
-        SpatialContainerLayout shiftedBase = base.withFraming(mode);
+        return withFraming(mode, 0f);
+    }
+
+    public StationLayoutGeometry withFraming(ContainerFramingMode mode, float extraRightMarginLogical) {
+        SpatialContainerLayout shiftedBase = base.withFraming(mode, extraRightMarginLogical);
         if (shiftedBase == base) {
             return this;
         }

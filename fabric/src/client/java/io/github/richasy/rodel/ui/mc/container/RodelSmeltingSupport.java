@@ -5,7 +5,6 @@ import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
 import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
-import io.github.richasy.rodel.ui.screens.container.ContainerFramingMode;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
 import io.github.richasy.rodel.ui.screens.container.ContainerStationModel;
@@ -146,14 +145,16 @@ final class RodelSmeltingSupport<T extends AbstractFurnaceMenu> {
     private StationLayoutGeometry refreshLayout() {
         boolean catalogOpen = catalogProvider != null && catalogProvider.isVisible();
         int visibleTabs = catalogProvider != null ? catalogProvider.visibleTabCount() : 1;
-        ContainerFramingMode framingMode = RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION);
-        StationLayoutGeometry geom = StationLayoutSolver.solveSmelting(
+        StationLayoutGeometry geom = RodelContainerHost.applyContainerFraming(
+            StationLayoutSolver.solveSmelting(
             screen.width / RodelContainerHost.DESIGN_SCALE,
             screen.height / RodelContainerHost.DESIGN_SCALE,
             kind,
             catalogOpen,
             visibleTabs
-        ).withFraming(framingMode);
+            ),
+            ImmersiveSceneProfile.WORKSTATION
+        );
         this.activeGeometry = geom;
         screen.widthTooNarrow = geom.base().narrowCollapse();
         RodelContainerScreenSupport.syncScreenBounds(screen, geom.base());

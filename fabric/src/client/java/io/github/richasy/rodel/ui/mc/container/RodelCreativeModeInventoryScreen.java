@@ -3,6 +3,7 @@ package io.github.richasy.rodel.ui.mc.container;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.mc.render.RodelItemSlotRenderer;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
@@ -279,7 +280,8 @@ public final class RodelCreativeModeInventoryScreen extends CreativeModeInventor
         CreativeModeTab active = selectedTab != null ? selectedTab : CreativeModeTabs.getDefaultTab();
         boolean invMode = active.getType() == CreativeModeTab.Type.INVENTORY;
         boolean searchMode = active.getType() == CreativeModeTab.Type.SEARCH;
-        StationLayoutGeometry geom = StationLayoutSolver.solveCreative(
+        StationLayoutGeometry geom = RodelContainerHost.applyContainerFraming(
+            StationLayoutSolver.solveCreative(
             this.width / RodelContainerHost.DESIGN_SCALE,
             this.height / RodelContainerHost.DESIGN_SCALE,
             Math.max(1, orderedTabs.size()),
@@ -288,6 +290,8 @@ public final class RodelCreativeModeInventoryScreen extends CreativeModeInventor
             searchMode,
             !invMode && this.canScroll(),
             Mth.clamp(this.scrollOffs, 0f, 1f)
+            ),
+            ImmersiveSceneProfile.NONE
         );
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());

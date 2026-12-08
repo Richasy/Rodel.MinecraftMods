@@ -1,6 +1,7 @@
 package io.github.richasy.rodel.ui.mc;
 
 import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.compat.jei.RodelJeiBridge;
 import io.github.richasy.rodel.ui.mc.config.RodelOverhaulConfig;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.container.ContainerOrnamentCustomEffect;
@@ -54,6 +55,7 @@ public final class RodelUiClient implements ClientModInitializer {
             "rodel_realms",
             screen -> screen instanceof RodelRealmsScreenMarker && RodelOverhaulConfig.get().realmsScreensEnabled()
         );
+        RodelJeiBridge.registerTooltips();
         TextureRegistry.register(LanguageBadgeCatalog.ATLAS_TEXTURE_ID, LANGUAGE_EMBLEMS_ATLAS);
         TextureRegistry.register(BiomeIconCatalog.ATLAS_TEXTURE_ID, BIOME_ICONS_ATLAS);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {

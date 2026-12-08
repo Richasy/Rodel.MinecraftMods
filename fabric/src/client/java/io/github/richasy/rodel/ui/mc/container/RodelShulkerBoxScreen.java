@@ -93,7 +93,10 @@ public final class RodelShulkerBoxScreen extends ShulkerBoxScreen
             this.height / RodelContainerHost.DESIGN_SCALE,
             ContainerKind.SHULKER_BOX,
             3
-        ).withFraming(RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.CONTAINER));
+        ).withFraming(
+            RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.CONTAINER),
+            RodelContainerHost.activeRightDockReserveLogical(this.width / RodelContainerHost.DESIGN_SCALE)
+        );
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());
         Map<Slot, Rect> map = new LinkedHashMap<>(this.menu.slots.size());

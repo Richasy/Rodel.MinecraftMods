@@ -10,10 +10,14 @@
   "entrypoints": {
     "client": [
       "io.github.richasy.rodel.ui.mc.RodelUiClient"
+    ],
+    "jei_mod_plugin": [
+      "io.github.richasy.rodel.ui.mc.compat.jei.RodelJeiPlugin"
     ]
   },
   "mixins": [
-    "rodel_ui.mixins.json"
+    "rodel_ui.mixins.json",
+    "rodel_ui_jei.mixins.json"
   ],
   "accessWidener": "rodel_ui.accesswidener",
   "depends": {

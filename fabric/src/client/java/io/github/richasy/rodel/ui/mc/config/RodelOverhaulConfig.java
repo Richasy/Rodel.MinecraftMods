@@ -45,6 +45,7 @@ public final class RodelOverhaulConfig {
     private boolean technicalBlocksEnabled = true;
     private boolean edgePolishEnabled = true;
     private boolean realmsScreensEnabled = true;
+    private boolean jeiOverhaulEnabled = true;
 
     public static RodelOverhaulConfig get() {
         if (current == null) {
@@ -243,6 +244,14 @@ public final class RodelOverhaulConfig {
 
     public void setRealmsScreensEnabled(boolean enabled) {
         this.realmsScreensEnabled = enabled;
+    }
+
+    public boolean jeiOverhaulEnabled() {
+        return jeiOverhaulEnabled;
+    }
+
+    public void setJeiOverhaulEnabled(boolean enabled) {
+        this.jeiOverhaulEnabled = enabled;
     }
 
     public static RodelOverhaulConfig load() {

@@ -191,7 +191,10 @@ public final class RodelLoomScreen extends LoomScreen
             this.height / RodelContainerHost.DESIGN_SCALE,
             canScrollPatterns(),
             rodelScrollOffs
-        ).withFraming(RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION));
+        ).withFraming(
+            RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION),
+            RodelContainerHost.activeRightDockReserveLogical(this.width / RodelContainerHost.DESIGN_SCALE)
+        );
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());
 

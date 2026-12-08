@@ -169,15 +169,18 @@ public final class RodelCraftingScreen extends CraftingScreen
     private SpatialContainerLayout refreshSpatialLayout() {
         boolean catalogOpen = this.catalogProvider != null && this.catalogProvider.isVisible();
         int visibleTabs = this.catalogProvider != null ? this.catalogProvider.visibleTabCount() : 1;
+        float logicalW = this.width / RodelContainerHost.DESIGN_SCALE;
+        float logicalH = this.height / RodelContainerHost.DESIGN_SCALE;
         ContainerFramingMode framingMode = RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION);
         SpatialContainerLayout layout = SpatialContainerLayout.solve(
-            this.width / RodelContainerHost.DESIGN_SCALE,
-            this.height / RodelContainerHost.DESIGN_SCALE,
+            logicalW,
+            logicalH,
             ContainerKind.CRAFTING_TABLE,
             catalogOpen,
             visibleTabs,
             false,
-            framingMode
+            framingMode,
+            RodelContainerHost.activeRightDockReserveLogical(logicalW)
         );
         this.activeLayout = layout;
         this.widthTooNarrow = layout.narrowCollapse();

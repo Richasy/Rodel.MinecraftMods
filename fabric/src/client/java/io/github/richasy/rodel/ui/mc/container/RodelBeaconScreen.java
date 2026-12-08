@@ -242,7 +242,10 @@ public final class RodelBeaconScreen extends BeaconScreen
         StationLayoutGeometry geom = StationLayoutSolver.solveBeacon(
             this.width / RodelContainerHost.DESIGN_SCALE,
             this.height / RodelContainerHost.DESIGN_SCALE
-        ).withFraming(RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION));
+        ).withFraming(
+            RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION),
+            RodelContainerHost.activeRightDockReserveLogical(this.width / RodelContainerHost.DESIGN_SCALE)
+        );
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());
 

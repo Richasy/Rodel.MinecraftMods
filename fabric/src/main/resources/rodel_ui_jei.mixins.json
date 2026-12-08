@@ -1,0 +1,18 @@
+{
+  "required": false,
+  "package": "io.github.richasy.rodel.ui.mc.compat.jei.mixin",
+  "plugin": "io.github.richasy.rodel.ui.mc.compat.jei.RodelJeiMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "JeiClientInputHandlerMixin",
+    "JeiDrawableSpriteMixin",
+    "JeiGuiColorsMixin",
+    "JeiGuiEventHandlerMixin",
+    "JeiRecipesGuiMixin",
+    "JeiScalableDrawableMixin",
+    "JeiTextWidgetMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

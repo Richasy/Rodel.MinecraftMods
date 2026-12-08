@@ -93,7 +93,10 @@ public final class RodelGrindstoneScreen extends GrindstoneScreen
         StationLayoutGeometry geom = StationLayoutSolver.solveGrindstone(
             this.width / RodelContainerHost.DESIGN_SCALE,
             this.height / RodelContainerHost.DESIGN_SCALE
-        ).withFraming(RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION));
+        ).withFraming(
+            RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.WORKSTATION),
+            RodelContainerHost.activeRightDockReserveLogical(this.width / RodelContainerHost.DESIGN_SCALE)
+        );
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());
 

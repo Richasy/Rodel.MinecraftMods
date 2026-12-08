@@ -315,6 +315,11 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
             RodelExternalModsCompatE2eSuite.run(context, scaleX, scaleY);
             return;
         }
+        if ("jei_overhaul".equals(focus)) {
+            String backendTag = System.getProperty("rodel.gametest.backend", "vulkan");
+            RodelJeiOverhaulE2eSuite.run(context, scaleX, scaleY, backendTag);
+            return;
+        }
         if ("cross_mod_sdk_v04".equals(focus)) {
             RodelCrossModSdkE2eSuite.run(context, scaleX, scaleY);
             return;

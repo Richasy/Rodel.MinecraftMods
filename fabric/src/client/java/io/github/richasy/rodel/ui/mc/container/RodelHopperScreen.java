@@ -91,7 +91,10 @@ public final class RodelHopperScreen extends HopperScreen
         StationLayoutGeometry geom = StationLayoutSolver.solveHopper(
             this.width / RodelContainerHost.DESIGN_SCALE,
             this.height / RodelContainerHost.DESIGN_SCALE
-        ).withFraming(RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.CONTAINER));
+        ).withFraming(
+            RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.CONTAINER),
+            RodelContainerHost.activeRightDockReserveLogical(this.width / RodelContainerHost.DESIGN_SCALE)
+        );
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());
         Map<Slot, Rect> map = new LinkedHashMap<>(this.menu.slots.size());

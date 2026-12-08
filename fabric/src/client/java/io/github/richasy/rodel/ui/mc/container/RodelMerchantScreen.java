@@ -4,6 +4,7 @@ import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.mc.render.RodelItemSlotRenderer;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
@@ -174,11 +175,14 @@ public final class RodelMerchantScreen extends MerchantScreen implements RodelCo
 
     private StationLayoutGeometry refreshLayout() {
         clampScrollState();
-        StationLayoutGeometry geom = StationLayoutSolver.solveMerchant(
+        StationLayoutGeometry geom = RodelContainerHost.applyContainerFraming(
+            StationLayoutSolver.solveMerchant(
             this.width / RodelContainerHost.DESIGN_SCALE,
             this.height / RodelContainerHost.DESIGN_SCALE,
             canScrollOffers(),
             scrollFraction()
+            ),
+            ImmersiveSceneProfile.NONE
         );
         this.activeGeometry = geom;
         RodelContainerScreenSupport.syncScreenBounds(this, geom.base());

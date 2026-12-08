@@ -223,8 +223,31 @@ public final class SpatialContainerLayout {
         boolean hasStatusEffects,
         ContainerFramingMode requestedFraming
     ) {
+        return solve(
+            viewportW,
+            viewportH,
+            kind,
+            catalogOpen,
+            visibleCatalogTabCount,
+            hasStatusEffects,
+            requestedFraming,
+            0f
+        );
+    }
+
+    public static SpatialContainerLayout solve(
+        float viewportW,
+        float viewportH,
+        ContainerKind kind,
+        boolean catalogOpen,
+        int visibleCatalogTabCount,
+        boolean hasStatusEffects,
+        ContainerFramingMode requestedFraming,
+        float extraRightMarginLogical
+    ) {
         float safeW = Math.max(320f, viewportW);
         float safeH = Math.max(240f, viewportH);
+        float rightReserve = Math.max(0f, extraRightMarginLogical);
         int tabCount = Math.max(1, Math.min(6, visibleCatalogTabCount));
 
         boolean inventory = kind == ContainerKind.SURVIVAL_INVENTORY;
@@ -278,10 +301,18 @@ public final class SpatialContainerLayout {
 
         float originX;
         if (framing == ContainerFramingMode.IMMERSIVE_RIGHT) {
-            float marginRight = Math.max(22f, Math.min(44f, safeW * 0.036f));
+            float defaultMarginRight = Math.max(22f, Math.min(44f, safeW * 0.036f));
+            float marginRight = rightReserve > 0f
+                ? Math.max(defaultMarginRight, rightReserve)
+                : defaultMarginRight;
             originX = snap(Math.max(marginX, safeW - marginRight - totalW));
         } else {
-            originX = snap((safeW - totalW) * 0.5f);
+            float centeredX = snap((safeW - totalW) * 0.5f);
+            if (rightReserve > 0f && centeredX + totalW > safeW - rightReserve) {
+                originX = snap(Math.max(marginX, safeW - rightReserve - totalW));
+            } else {
+                originX = centeredX;
+            }
         }
         float originY = snap((safeH - totalH) * 0.5f);
 
@@ -1190,17 +1221,42 @@ public final class SpatialContainerLayout {
      * viewport width provides generous open space for the 3D character.
      */
     public SpatialContainerLayout withFraming(ContainerFramingMode requestedMode) {
-        if (requestedMode != ContainerFramingMode.IMMERSIVE_RIGHT
-            || framingMode == ContainerFramingMode.IMMERSIVE_RIGHT
-            || viewportW < 820f
-            || narrowCollapse
-            || studioBounds.isEmpty()
-        ) {
+        return withFraming(requestedMode, 0f);
+    }
+
+    /**
+     * Returns a framing-adjusted copy of this layout honoring both immersive right-docking and any
+     * optional right-edge dock reservation (such as a recipe/ingredient sidebar overlay).
+     */
+    public SpatialContainerLayout withFraming(
+        ContainerFramingMode requestedMode,
+        float extraRightMarginLogical
+    ) {
+        float rightReserve = Math.max(0f, extraRightMarginLogical);
+        if (studioBounds.isEmpty()) {
             return this;
         }
         float marginX = Math.max(18f, Math.min(48f, viewportW * 0.04f));
-        float marginRight = Math.max(22f, Math.min(44f, viewportW * 0.036f));
+        if (requestedMode != ContainerFramingMode.IMMERSIVE_RIGHT
+            || viewportW < 820f
+            || narrowCollapse
+        ) {
+            if (rightReserve > 0f && studioBounds.right() > viewportW - rightReserve) {
+                float targetOriginX = snap(Math.max(marginX, viewportW - rightReserve - studioBounds.width()));
+                float dx = targetOriginX - studioBounds.x();
+                return translatedX(dx, framingMode);
+            }
+            return this;
+        }
+        float defaultMarginRight = Math.max(22f, Math.min(44f, viewportW * 0.036f));
+        float marginRight = rightReserve > 0f
+            ? Math.max(defaultMarginRight, rightReserve)
+            : defaultMarginRight;
         if (viewportW - marginRight - studioBounds.width() < marginX) {
+            if (rightReserve > 0f) {
+                float dx = marginX - studioBounds.x();
+                return translatedX(dx, ContainerFramingMode.IMMERSIVE_RIGHT);
+            }
             return this;
         }
         float targetOriginX = snap(Math.max(marginX, viewportW - marginRight - studioBounds.width()));

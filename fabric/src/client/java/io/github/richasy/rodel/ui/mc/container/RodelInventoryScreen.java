@@ -167,15 +167,18 @@ public final class RodelInventoryScreen extends InventoryScreen
     private SpatialContainerLayout refreshSpatialLayout(boolean hasStatusEffects) {
         boolean catalogOpen = this.catalogProvider != null && this.catalogProvider.isVisible();
         int visibleTabs = this.catalogProvider != null ? this.catalogProvider.visibleTabCount() : 1;
+        float logicalW = this.width / RodelContainerHost.DESIGN_SCALE;
+        float logicalH = this.height / RodelContainerHost.DESIGN_SCALE;
         ContainerFramingMode framingMode = RodelContainerHost.activeFramingMode(ImmersiveSceneProfile.INVENTORY);
         SpatialContainerLayout layout = SpatialContainerLayout.solve(
-            this.width / RodelContainerHost.DESIGN_SCALE,
-            this.height / RodelContainerHost.DESIGN_SCALE,
+            logicalW,
+            logicalH,
             ContainerKind.SURVIVAL_INVENTORY,
             catalogOpen,
             visibleTabs,
             hasStatusEffects,
-            framingMode
+            framingMode,
+            RodelContainerHost.activeRightDockReserveLogical(logicalW)
         );
         this.activeLayout = layout;
         this.widthTooNarrow = layout.narrowCollapse();
