@@ -161,7 +161,7 @@ public final class WorldMapChunkSampler {
                         continue;
                     }
                     scanColumnDown(
-                        chunk, pos, wx, wz, openY, Math.max(minWorldY, openY - 64), minWorldY,
+                        chunk, pos, wx, wz, openY, Math.max(minWorldY, openY - 128), minWorldY,
                         biomeId, biomeGrassRgb, biomeFoliageRgb, biomeWaterRgb, idx,
                         groundY, groundRgb, groundShape, groundMat,
                         waterY, waterRgb,
@@ -169,8 +169,12 @@ public final class WorldMapChunkSampler {
                         accentY, accentRgb, accentShape, accentMat
                     );
                 } else {
+                    // Fast-skip empty open sky when the cut plane sits above the terrain surface
+                    // (e.g. toggling Cutaway while flying high in Creative mode).
+                    int surfaceHint = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, lx, lz) + 1;
+                    int startY = Math.min(clampedSlice, Math.max(minWorldY, surfaceHint));
                     scanColumnDown(
-                        chunk, pos, wx, wz, clampedSlice, Math.max(minWorldY, clampedSlice - 64), minWorldY,
+                        chunk, pos, wx, wz, startY, Math.max(minWorldY, startY - 128), minWorldY,
                         biomeId, biomeGrassRgb, biomeFoliageRgb, biomeWaterRgb, idx,
                         groundY, groundRgb, groundShape, groundMat,
                         waterY, waterRgb,
@@ -232,9 +236,8 @@ public final class WorldMapChunkSampler {
                 if (topY < minWorldY) {
                     continue;
                 }
-                int bottomY = Math.max(minWorldY, topY - 64);
                 scanColumnDown(
-                    chunk, pos, wx, wz, topY, bottomY, minWorldY,
+                    chunk, pos, wx, wz, topY, minWorldY, minWorldY,
                     biomeGrid.ids[bi], biomeGrid.grassRgb[bi], biomeGrid.foliageRgb[bi], biomeGrid.waterRgb[bi], idx,
                     groundY, groundRgb, groundShape, groundMat,
                     waterY, waterRgb,

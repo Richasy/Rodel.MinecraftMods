@@ -17,12 +17,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Standalone Minecraft 26.3 Vulkan 1.4 E2E verification for {@code rodel_worldmap} running
@@ -398,6 +400,88 @@ public final class RodelWorldMapVulkanGameTest implements FabricClientGameTest {
                 }
             });
             context.waitTicks(6);
+            context.getInput().pressKey(InputConstants.KEY_M);
+            context.waitFor(mc -> mc.gui.screen() == null, 60);
+            context.waitTicks(6);
+
+            // Verify Creative-mode high-altitude flight keeps BOTH the top-right 3D minimap
+            // medallion and the fullscreen 3D World Map solidly anchored to the terrain below.
+            int flightGroundY = context.computeOnClient(mc -> {
+                var server = mc.getSingleplayerServer();
+                if (server == null || mc.player == null || mc.level == null) {
+                    return 64;
+                }
+                int px = mc.player.getBlockX();
+                int pz = mc.player.getBlockZ();
+                int surfY = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz);
+                double flyY = surfY + 55.0;
+                server.execute(() -> {
+                    var players = server.getPlayerList().getPlayers();
+                    if (!players.isEmpty()) {
+                        var serverPlayer = players.getFirst();
+                        serverPlayer.setGameMode(GameType.CREATIVE);
+                        serverPlayer.getAbilities().mayfly = true;
+                        serverPlayer.getAbilities().flying = true;
+                        serverPlayer.onUpdateAbilities();
+                        serverPlayer.teleportTo(
+                            serverPlayer.level(),
+                            px + 0.5,
+                            flyY,
+                            pz + 0.5,
+                            Set.of(),
+                            serverPlayer.getYRot(),
+                            25f,
+                            true
+                        );
+                    }
+                });
+                return surfY;
+            });
+            context.waitFor(mc -> mc.player != null && mc.player.getY() >= flightGroundY + 40.0, 120);
+            context.waitTicks(20);
+            double minimapAnchor = context.computeOnClient(mc -> WorldMapRenderer.get().lastMinimapAnchorY());
+            double flightPlayerY = context.computeOnClient(mc -> mc.player != null ? mc.player.getY() : 0.0);
+            LOGGER.info(
+                "Creative flight minimap check: playerY={}, groundY={}, minimapAnchorY={}",
+                flightPlayerY,
+                flightGroundY,
+                minimapAnchor
+            );
+            if (Math.abs(minimapAnchor - flightGroundY) > 16.0) {
+                throw new AssertionError(
+                    "Minimap medallion drifted off ground during Creative flight: playerY="
+                        + flightPlayerY + ", groundY=" + flightGroundY + ", anchorY=" + minimapAnchor
+                );
+            }
+            LOGGER.info("Captured: {}", context.takeScreenshot("wm_11_creative_flight_hud_minimap"));
+
+            context.getInput().pressKey(InputConstants.KEY_M);
+            context.waitForScreen(RodelWorldMapScreen.class);
+            context.waitTicks(24);
+            double fsFocusY = context.computeOnClient(mc -> WorldMapRenderer.get().lastFullscreenFocusY());
+            LOGGER.info(
+                "Creative flight fullscreen map check: playerY={}, groundY={}, fullscreenFocusY={}",
+                flightPlayerY,
+                flightGroundY,
+                fsFocusY
+            );
+            if (Math.abs(fsFocusY - flightGroundY) > 16.0) {
+                throw new AssertionError(
+                    "Fullscreen WorldMap focus drifted into sky during Creative flight: playerY="
+                        + flightPlayerY + ", groundY=" + flightGroundY + ", focusY=" + fsFocusY
+                );
+            }
+            LOGGER.info("Captured: {}", context.takeScreenshot("wm_12_creative_flight_worldmap_diorama"));
+
+            // Also verify toggling Cutaway while flying high still renders terrain below cleanly.
+            context.runOnClient(mc -> {
+                if (mc.gui.screen() instanceof RodelWorldMapScreen wm && wm.state() != null) {
+                    wm.state().setLayerMode(WorldMapState.LayerMode.CUTAWAY);
+                }
+            });
+            context.waitTicks(20);
+            LOGGER.info("Captured: {}", context.takeScreenshot("wm_13_creative_flight_worldmap_cutaway"));
+
             context.getInput().pressKey(InputConstants.KEY_M);
             context.waitFor(mc -> mc.gui.screen() == null, 60);
             context.waitTicks(6);

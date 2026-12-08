@@ -3,6 +3,7 @@ package io.github.richasy.rodel.worldmap.mc;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
+import io.github.richasy.rodel.worldmap.ui.WorldMapElevationMath;
 import io.github.richasy.rodel.worldmap.ui.WorldMapState;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -57,6 +58,25 @@ public final class WorldMapService {
     private static final Type WAYPOINT_LIST_TYPE = new TypeToken<List<StoredWaypoint>>() {}.getType();
 
     private record StoredWaypoint(String id, String name, int x, int y, int z, int colorRgb, boolean visible) {}
+
+    /**
+     * Aggregated terrain elevation snapshot around the player's horizontal position for vertical
+     * medallion framing and airborne player-tether placement.
+     */
+    public record MedallionElevationSample(
+        double targetAnchorY,
+        double playerGroundTopY,
+        double playerVisualTopY,
+        boolean hasPlayerGround,
+        int sampledColumns
+    ) {}
+
+    /**
+     * Local terrain elevation beneath a world-space column.
+     */
+    public record ColumnElevation(double surfaceTopY, double visualTopY, boolean valid) {
+        public static final ColumnElevation MISSING = new ColumnElevation(0.0, 0.0, false);
+    }
 
     private static volatile WorldMapService instance;
 
@@ -243,6 +263,201 @@ public final class WorldMapService {
         }
         int h = snap.highestVisualY(wx & 15, wz & 15);
         return h != WorldMapChunkSnapshot.NO_HEIGHT ? h + 1 : fallbackY;
+    }
+
+    /**
+     * Samples terrain surface elevations across the circular minimap medallion footprint around
+     * {@code (centerX, centerZ)} so the 3D miniature island stays anchored to actual ground
+     * regardless of how high the player flies in Creative mode.
+     */
+    public MedallionElevationSample sampleMedallionElevation(
+        double centerX,
+        double centerZ,
+        double radiusBlocks,
+        boolean cutaway,
+        int sliceY,
+        double playerY
+    ) {
+        int cx = (int) Math.floor(centerX);
+        int cz = (int) Math.floor(centerZ);
+        int r = Math.max(4, (int) Math.ceil(radiusBlocks));
+        int rSq = r * r;
+        int step = 2;
+
+        int[] openFloorYs = new int[256];
+        int openCount = 0;
+        int[] allYs = new int[256];
+        int allCount = 0;
+
+        for (int dz = -r; dz <= r; dz += step) {
+            for (int dx = -r; dx <= r; dx += step) {
+                if (dx * dx + dz * dz > rSq) {
+                    continue;
+                }
+                int wx = cx + dx;
+                int wz = cz + dz;
+                WorldMapChunkSnapshot snap = lookupSnapshot(wx >> 4, wz >> 4, cutaway);
+                if (snap == null) {
+                    continue;
+                }
+                int lx = wx & 15;
+                int lz = wz & 15;
+                int surfaceTop = columnSurfaceTopY(snap, lx, lz);
+                if (surfaceTop == WorldMapChunkSnapshot.NO_HEIGHT) {
+                    continue;
+                }
+                if (allCount < allYs.length) {
+                    allYs[allCount++] = surfaceTop;
+                }
+                if (!cutaway || snap.groundMat(lx, lz) != WorldMapChunkSnapshot.MAT_CUTAWAY_CAP) {
+                    if (openCount < openFloorYs.length) {
+                        openFloorYs[openCount++] = surfaceTop;
+                    }
+                }
+            }
+        }
+
+        ColumnElevation playerCol = sampleColumnElevation(centerX, centerZ, cutaway);
+        int[] chosen = openCount > 0 ? openFloorYs : allYs;
+        int chosenCount = openCount > 0 ? openCount : allCount;
+        double targetAnchorY = WorldMapElevationMath.computeMedallionAnchorY(
+            chosen,
+            chosenCount,
+            playerCol.surfaceTopY(),
+            playerCol.valid(),
+            cutaway,
+            sliceY,
+            playerY
+        );
+        return new MedallionElevationSample(
+            targetAnchorY,
+            playerCol.surfaceTopY(),
+            playerCol.visualTopY(),
+            playerCol.valid(),
+            chosenCount
+        );
+    }
+
+    /**
+     * Samples terrain elevation around the fullscreen 3D map horizontal focus point so flying high
+     * or panning between oceans and mountain peaks keeps the terrain centered in the camera view.
+     */
+    public double estimateFocusTerrainY(
+        double focusX,
+        double focusZ,
+        boolean cutaway,
+        int sliceY,
+        double fallbackY
+    ) {
+        int cx = (int) Math.floor(focusX);
+        int cz = (int) Math.floor(focusZ);
+        int[] openFloorYs = new int[121];
+        int openCount = 0;
+        int[] allYs = new int[121];
+        int allCount = 0;
+
+        for (int dz = -10; dz <= 10; dz += 2) {
+            for (int dx = -10; dx <= 10; dx += 2) {
+                int wx = cx + dx;
+                int wz = cz + dz;
+                WorldMapChunkSnapshot snap = lookupSnapshot(wx >> 4, wz >> 4, cutaway);
+                if (snap == null) {
+                    continue;
+                }
+                int lx = wx & 15;
+                int lz = wz & 15;
+                int surfaceTop = columnSurfaceTopY(snap, lx, lz);
+                if (surfaceTop == WorldMapChunkSnapshot.NO_HEIGHT) {
+                    continue;
+                }
+                if (allCount < allYs.length) {
+                    allYs[allCount++] = surfaceTop;
+                }
+                if (!cutaway || snap.groundMat(lx, lz) != WorldMapChunkSnapshot.MAT_CUTAWAY_CAP) {
+                    if (openCount < openFloorYs.length) {
+                        openFloorYs[openCount++] = surfaceTop;
+                    }
+                }
+            }
+        }
+
+        ColumnElevation center = sampleColumnElevation(focusX, focusZ, cutaway);
+        int[] chosen = openCount > 0 ? openFloorYs : allYs;
+        int chosenCount = openCount > 0 ? openCount : allCount;
+        return WorldMapElevationMath.computeFullscreenFocusY(
+            chosen,
+            chosenCount,
+            center.surfaceTopY(),
+            center.valid(),
+            cutaway,
+            sliceY,
+            fallbackY
+        );
+    }
+
+    /**
+     * Samples the terrain surface and visual canopy top directly beneath {@code (worldX, worldZ)},
+     * probing the immediate 3x3 column ring if the exact block column is empty or a cutaway cap.
+     */
+    public ColumnElevation sampleColumnElevation(double worldX, double worldZ, boolean cutaway) {
+        int bx = (int) Math.floor(worldX);
+        int bz = (int) Math.floor(worldZ);
+        ColumnElevation exact = readColumn(bx, bz, cutaway, true);
+        if (exact.valid()) {
+            return exact;
+        }
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (dx == 0 && dz == 0) {
+                    continue;
+                }
+                ColumnElevation near = readColumn(bx + dx, bz + dz, cutaway, true);
+                if (near.valid()) {
+                    return near;
+                }
+            }
+        }
+        return cutaway ? readColumn(bx, bz, true, false) : ColumnElevation.MISSING;
+    }
+
+    private ColumnElevation readColumn(int wx, int wz, boolean cutaway, boolean skipCutawayCap) {
+        WorldMapChunkSnapshot snap = lookupSnapshot(wx >> 4, wz >> 4, cutaway);
+        if (snap == null) {
+            return ColumnElevation.MISSING;
+        }
+        int lx = wx & 15;
+        int lz = wz & 15;
+        if (cutaway && skipCutawayCap && snap.groundMat(lx, lz) == WorldMapChunkSnapshot.MAT_CUTAWAY_CAP) {
+            return ColumnElevation.MISSING;
+        }
+        int surfaceTop = columnSurfaceTopY(snap, lx, lz);
+        if (surfaceTop == WorldMapChunkSnapshot.NO_HEIGHT) {
+            return ColumnElevation.MISSING;
+        }
+        int visual = snap.highestVisualY(lx, lz);
+        int visualTop = visual != WorldMapChunkSnapshot.NO_HEIGHT ? (visual + 1) : surfaceTop;
+        return new ColumnElevation(surfaceTop, Math.max(surfaceTop, visualTop), true);
+    }
+
+    private @Nullable WorldMapChunkSnapshot lookupSnapshot(int cx, int cz, boolean cutaway) {
+        long key = WorldMapChunkSnapshot.chunkKey(cx, cz);
+        if (cutaway) {
+            WorldMapChunkSnapshot cut = cutawayChunks.get(key);
+            if (cut != null) {
+                return cut;
+            }
+        }
+        return surfaceChunks.get(key);
+    }
+
+    private static int columnSurfaceTopY(WorldMapChunkSnapshot snap, int lx, int lz) {
+        int gy = snap.groundY(lx, lz);
+        int wy = snap.waterY(lx, lz);
+        int best = gy;
+        if (wy != WorldMapChunkSnapshot.NO_HEIGHT && (best == WorldMapChunkSnapshot.NO_HEIGHT || wy > best)) {
+            best = wy;
+        }
+        return best != WorldMapChunkSnapshot.NO_HEIGHT ? (best + 1) : WorldMapChunkSnapshot.NO_HEIGHT;
     }
 
     /**

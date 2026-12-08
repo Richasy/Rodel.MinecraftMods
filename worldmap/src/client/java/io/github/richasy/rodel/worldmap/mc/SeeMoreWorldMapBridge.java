@@ -244,7 +244,7 @@ public final class SeeMoreWorldMapBridge {
         int sz = Math.floorDiv(baseZ, 32);
         int offX = Math.floorMod(baseX, 32);
         int offZ = Math.floorMod(baseZ, 32);
-        int minSy = Math.floorDiv(Math.max(minWorldY, sliceY - 64), 32);
+        int minSy = Math.floorDiv(Math.max(minWorldY, sliceY - 128), 32);
         int maxSy = Math.floorDiv(sliceY, 32);
         Object[] sections = fetchVerticalSections(h.lodWorld, 0, sx, sz, minSy, maxSy);
         if (sections == null) {
@@ -275,7 +275,7 @@ public final class SeeMoreWorldMapBridge {
             ? NETHER_CUTAWAY_CAP_RGB
             : (dimKind == WorldMapMaterials.DIM_END ? END_CUTAWAY_CAP_RGB : OVERWORLD_CUTAWAY_CAP_RGB);
 
-        int scanMinY = Math.max(minWorldY, sliceY - 64);
+        int scanMinY = Math.max(minWorldY, sliceY - 128);
         for (int lz = 0; lz < 16; lz++) {
             for (int lx = 0; lx < 16; lx++) {
                 int idx = WorldMapChunkSnapshot.colIndex(lx, lz);

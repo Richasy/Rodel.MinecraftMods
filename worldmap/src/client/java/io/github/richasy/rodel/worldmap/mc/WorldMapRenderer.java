@@ -11,6 +11,7 @@ import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.richasy.rodel.ui.mc.render.GpuResourceRegistry;
+import io.github.richasy.rodel.worldmap.ui.WorldMapElevationMath;
 import io.github.richasy.rodel.worldmap.ui.WorldMapState;
 import net.minecraft.util.Util;
 import org.joml.Matrix4f;
@@ -148,6 +149,17 @@ public final class WorldMapRenderer {
     private GpuTextureView miniDepthView;
     private boolean miniRenderedOnce;
 
+    // Smoothed terrain-anchored vertical focus so flying high in Creative mode never drops
+    // terrain below the medallion plinth or out of the fullscreen 3D camera frustum.
+    private double smoothedMinimapAnchorY;
+    private boolean minimapAnchorInitialized;
+    private boolean lastMinimapCutaway;
+    private float lastMinimapTimeSeconds;
+    private double smoothedFullscreenFocusY;
+    private boolean fullscreenFocusInitialized;
+    private boolean lastFullscreenCutaway;
+    private float lastFullscreenTimeSeconds;
+
     private @Nullable FullscreenRequest pendingFullscreen;
     private @Nullable MinimapRequest pendingMinimap;
     private boolean registeredInGpuRegistry;
@@ -181,6 +193,14 @@ public final class WorldMapRenderer {
         return lastProjectedPins;
     }
 
+    public double lastMinimapAnchorY() {
+        return smoothedMinimapAnchorY;
+    }
+
+    public double lastFullscreenFocusY() {
+        return smoothedFullscreenFocusY;
+    }
+
     public void invalidateAllChunks() {
         readyMeshes.clear();
         inFlightMeshes.clear();
@@ -188,6 +208,8 @@ public final class WorldMapRenderer {
             mesh.retireInto(pendingRetireBuffers);
         }
         gpuChunks.clear();
+        minimapAnchorInitialized = false;
+        fullscreenFocusInitialized = false;
     }
 
     public @Nullable GpuTextureView requestFullscreenFrame(
@@ -334,6 +356,25 @@ public final class WorldMapRenderer {
         int visibleRadiusChunks = Math.max(3, Math.min(18, (int) Math.ceil((req.zoomBlocks() * Math.max(1.1f, aspect)) / 16.0) + 2));
 
         WorldMapService service = WorldMapService.get();
+        double targetFocusY = service.estimateFocusTerrainY(
+            req.focusX(), req.focusZ(), req.cutaway(), req.sliceY(), req.focusY()
+        );
+        float fsDt = fullscreenFocusInitialized
+            ? Math.max(0f, req.timeSeconds() - lastFullscreenTimeSeconds)
+            : 0f;
+        boolean fsSnap = req.highContrast() || (fullscreenFocusInitialized && lastFullscreenCutaway != req.cutaway());
+        double effectiveFocusY = WorldMapElevationMath.smoothAnchorY(
+            smoothedFullscreenFocusY,
+            targetFocusY,
+            fsDt,
+            fullscreenFocusInitialized,
+            fsSnap
+        );
+        smoothedFullscreenFocusY = effectiveFocusY;
+        fullscreenFocusInitialized = true;
+        lastFullscreenCutaway = req.cutaway();
+        lastFullscreenTimeSeconds = req.timeSeconds();
+
         List<ChunkDrawItem> drawList = new ArrayList<>();
         boolean usedLod0 = false;
         boolean usedLod1 = false;
@@ -358,7 +399,7 @@ public final class WorldMapRenderer {
                 GpuChunkMesh gpu = requestOrGetChunkMesh(snap, lod);
                 if (gpu != null && (gpu.opaqueCount > 0 || gpu.translucentCount > 0)) {
                     float offX = (float) ((cx << 4) - req.focusX());
-                    float offY = (float) (-req.focusY());
+                    float offY = (float) (-effectiveFocusY);
                     float offZ = (float) ((cz << 4) - req.focusZ());
                     float lodStep = lod == 2 ? 4f : (lod == 1 ? 2f : 1f);
                     drawList.add(new ChunkDrawItem(gpu, offX, offY, offZ, lodStep));
@@ -369,13 +410,36 @@ public final class WorldMapRenderer {
 
         // Build dynamic overlay batch (live player figurine + 3D waypoint beacons) in focus-relative space.
         WorldMapChunkMesher.VertexWriter dynWriter = new WorldMapChunkMesher.VertexWriter(512);
+        WorldMapService.ColumnElevation fsPlayerCol = service.sampleColumnElevation(
+            req.playerX(), req.playerZ(), req.cutaway()
+        );
+        WorldMapElevationMath.PlayerVerticalPose fsPlayerPose = WorldMapElevationMath.computeFullscreenPlayerDisplay(
+            req.playerY(),
+            fsPlayerCol.surfaceTopY(),
+            fsPlayerCol.valid(),
+            effectiveFocusY,
+            req.zoomBlocks()
+        );
+        float fsPlayerRelX = (float) (req.playerX() - req.focusX());
+        float fsPlayerRelZ = (float) (req.playerZ() - req.focusZ());
+        float fsPlayerScale = Math.max(1.35f, Math.min(3.2f, req.zoomBlocks() / 42f));
+        if (fsPlayerPose.showTether()) {
+            emitAltitudeTether(
+                dynWriter,
+                fsPlayerRelX,
+                fsPlayerPose.groundRelY(),
+                fsPlayerPose.figureRelY(),
+                fsPlayerRelZ,
+                Math.max(1.0f, fsPlayerScale * 0.8f)
+            );
+        }
         emitPlayerMinifigure(
             dynWriter,
-            (float) (req.playerX() - req.focusX()),
-            (float) (req.playerY() - req.focusY()),
-            (float) (req.playerZ() - req.focusZ()),
+            fsPlayerRelX,
+            fsPlayerPose.figureRelY(),
+            fsPlayerRelZ,
             req.playerYawDeg(),
-            Math.max(1.35f, Math.min(3.2f, req.zoomBlocks() / 42f))
+            fsPlayerScale
         );
 
         List<WorldMapState.ProjectedPin> projected = new ArrayList<>(req.waypoints().size() + 1);
@@ -387,7 +451,7 @@ public final class WorldMapRenderer {
             int surfaceY = service.estimateTerrainHeight(wp.x(), wp.z(), wp.y());
             int pinY = req.cutaway() ? Math.min(req.sliceY(), wp.y()) : Math.max(wp.y(), surfaceY);
             float rx = (float) (wp.x() + 0.5 - req.focusX());
-            float ry = (float) (pinY - req.focusY());
+            float ry = (float) (pinY - effectiveFocusY);
             float rz = (float) (wp.z() + 0.5 - req.focusZ());
             emitWaypointBeacon(dynWriter, rx, ry, rz, wp.colorRgb(), beaconScale);
 
@@ -495,6 +559,30 @@ public final class WorldMapRenderer {
         int centerCx = ((int) Math.floor(req.playerX())) >> 4;
         int centerCz = ((int) Math.floor(req.playerZ())) >> 4;
         WorldMapService service = WorldMapService.get();
+        WorldMapService.MedallionElevationSample elev = service.sampleMedallionElevation(
+            req.playerX(),
+            req.playerZ(),
+            MINIMAP_CLIP_RADIUS - 1.0,
+            req.cutaway(),
+            req.sliceY(),
+            req.playerY()
+        );
+        float miniDt = minimapAnchorInitialized
+            ? Math.max(0f, req.timeSeconds() - lastMinimapTimeSeconds)
+            : 0f;
+        boolean miniSnap = req.highContrast() || (minimapAnchorInitialized && lastMinimapCutaway != req.cutaway());
+        double anchorY = WorldMapElevationMath.smoothAnchorY(
+            smoothedMinimapAnchorY,
+            elev.targetAnchorY(),
+            miniDt,
+            minimapAnchorInitialized,
+            miniSnap
+        );
+        smoothedMinimapAnchorY = anchorY;
+        minimapAnchorInitialized = true;
+        lastMinimapCutaway = req.cutaway();
+        lastMinimapTimeSeconds = req.timeSeconds();
+
         List<ChunkDrawItem> drawList = new ArrayList<>(25);
 
         for (int dz = -2; dz <= 2; dz++) {
@@ -510,16 +598,26 @@ public final class WorldMapRenderer {
                 GpuChunkMesh gpu = requestOrGetChunkMesh(snap, 0);
                 if (gpu != null && (gpu.opaqueCount > 0 || gpu.translucentCount > 0)) {
                     float offX = (float) ((cx << 4) - req.playerX());
-                    float offY = (float) (-req.playerY());
+                    float offY = (float) (-anchorY);
                     float offZ = (float) ((cz << 4) - req.playerZ());
                     drawList.add(new ChunkDrawItem(gpu, offX, offY, offZ, 1f));
                 }
             }
         }
 
-        WorldMapChunkMesher.VertexWriter dynWriter = new WorldMapChunkMesher.VertexWriter(640);
+        WorldMapChunkMesher.VertexWriter dynWriter = new WorldMapChunkMesher.VertexWriter(768);
         emitMedallionPlinth(dynWriter, MINIMAP_CLIP_RADIUS + 0.65f, -5.5f, req.dimensionKind());
-        emitPlayerMinifigure(dynWriter, 0f, 0f, 0f, req.playerYawDeg(), 1.55f);
+        WorldMapElevationMath.PlayerVerticalPose miniPose = WorldMapElevationMath.computeMinimapPlayerDisplay(
+            req.playerY(),
+            elev.playerGroundTopY(),
+            elev.playerVisualTopY(),
+            elev.hasPlayerGround(),
+            anchorY
+        );
+        if (miniPose.showTether()) {
+            emitAltitudeTether(dynWriter, 0f, miniPose.groundRelY(), miniPose.figureRelY(), 0f, 1.15f);
+        }
+        emitPlayerMinifigure(dynWriter, 0f, miniPose.figureRelY(), 0f, req.playerYawDeg(), 1.55f);
 
         GpuBufferSlice dynSlice = encoder.transientMemory().uploadStaging(dynWriter.toDirectByteBuffer(), 16L, GpuBuffer.USAGE_VERTEX);
         GpuBufferSlice frameUbo = uploadFrameUniforms(
@@ -738,6 +836,33 @@ public final class WorldMapRenderer {
         emitRotatedBox(w, cx, cy + 0.14f, cz, cos, sin, -0.30f * scale, 1.94f * scale, -0.30f * scale, 0.30f * scale, 2.12f * scale, 0.30f * scale, 0x4E3622, 1.0f, WorldMapMaterials.MAT_PLAYER);
     }
 
+    private static void emitAltitudeTether(
+        WorldMapChunkMesher.VertexWriter w,
+        float cx,
+        float groundY,
+        float figureY,
+        float cz,
+        float scale
+    ) {
+        if (figureY <= groundY + 0.6f) {
+            return;
+        }
+        // Ground footprint anchor plate directly beneath the airborne player.
+        float padR = 0.56f * scale;
+        w.box(
+            cx - padR, groundY + 0.04f, cz - padR,
+            cx + padR, groundY + 0.16f * scale, cz + padR,
+            0xE6E0D4, 0.96f, 1.0f, WorldMapMaterials.MAT_METAL, 0.12f, 1f
+        );
+        // Slim vertical architectural plumb-line linking the hovering avatar to the ground below.
+        float mastR = 0.10f * scale;
+        w.box(
+            cx - mastR, groundY + 0.14f * scale, cz - mastR,
+            cx + mastR, figureY + 0.08f, cz + mastR,
+            0xE6E0D4, 0.96f, 1.0f, WorldMapMaterials.MAT_METAL, 0.22f, 1f
+        );
+    }
+
     private static void emitWaypointBeacon(
         WorldMapChunkMesher.VertexWriter w,
         float cx,
@@ -952,6 +1077,8 @@ public final class WorldMapRenderer {
         pendingMinimap = null;
         fsRenderedOnce = false;
         miniRenderedOnce = false;
+        minimapAnchorInitialized = false;
+        fullscreenFocusInitialized = false;
         readyMeshes.clear();
         inFlightMeshes.clear();
         for (GpuChunkMesh mesh : gpuChunks.values()) {
