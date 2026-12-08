@@ -12,8 +12,8 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 import java.util.Optional;
 
 /**
- * Data-driven culinary exploration structure supporting three vanilla-style overworld variants:
- * Farmstead Kitchen Cottage, Garden Waystation, and Coastal Crab Shack.
+ * Data-driven culinary exploration structure supporting four vanilla-style overworld variants:
+ * Farmstead Kitchen Cottage, Garden Waystation, Coastal Crab Shack, and Angler Wharf.
  */
 public final class HearthStructure extends Structure {
     /** Culinary worldgen structure archetype. */

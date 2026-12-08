@@ -124,6 +124,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -141,9 +142,16 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.WallHangingSignBlock;
 import net.minecraft.world.level.block.entity.BellBlockEntity;
@@ -154,6 +162,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BellAttachType;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
@@ -1014,7 +1024,8 @@ public final class HearthHarvestClientGameTest implements FabricClientGameTest {
                 BlockPos structBase = origin.offset(34, 0, 0);
                 HearthStructurePiece piece = new HearthStructurePiece(level.getRandom(), structBase.getX(), structBase.getZ(), HearthStructure.Variant.FARMSTEAD_KITCHEN);
                 BoundingBox sBox = piece.getBoundingBox();
-                piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), sBox, new ChunkPos(structBase.getX() >> 4, structBase.getZ() >> 4), structBase);
+                BoundingBox fullSBox = new BoundingBox(sBox.minX(), level.getMinY(), sBox.minZ(), sBox.maxX(), level.getMaxY(), sBox.maxZ());
+                piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), fullSBox, new ChunkPos(structBase.getX() >> 4, structBase.getZ() >> 4), structBase);
 
                 player.setGameMode(GameType.CREATIVE);
                 player.getInventory().clearContent();
@@ -1797,9 +1808,629 @@ public final class HearthHarvestClientGameTest implements FabricClientGameTest {
             });
             context.waitTicks(16);
             context.takeScreenshot("hearthharvest-v06-banquet-cellar");
+
+            // =========================================================================
+            // Phase 6: Worldgen Structures 4-Variant x 4-Orientation Full Audit & QA
+            // =========================================================================
+            final int structSurfaceY = 110;
+            final int structOriginX = 160;
+            final int structOriginZ = 0;
+            final int structStride = 24;
+            final Direction[] orientations = new Direction[] { Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST };
+            final HearthStructure.Variant[] variants = HearthStructure.Variant.values();
+            final HearthStructurePiece[][] generatedPieces = new HearthStructurePiece[variants.length][orientations.length];
+
+            world.getServer().runOnServer(server -> {
+                ServerLevel level = server.overworld();
+
+                for (int vIdx = 0; vIdx < variants.length; vIdx++) {
+                    HearthStructure.Variant variant = variants[vIdx];
+                    for (int oIdx = 0; oIdx < orientations.length; oIdx++) {
+                        Direction orientation = orientations[oIdx];
+                        int baseX = structOriginX + vIdx * structStride;
+                        int baseZ = structOriginZ + oIdx * structStride;
+
+                        prepareStructureTestPad(level, baseX, structSurfaceY, baseZ, variant, orientation);
+
+                        HearthStructurePiece piece = new HearthStructurePiece(baseX, baseZ, variant, orientation);
+                        BoundingBox bb = piece.getBoundingBox();
+                        BoundingBox chunkBox = new BoundingBox(bb.minX(), level.getMinY(), bb.minZ(), bb.maxX(), level.getMaxY(), bb.maxZ());
+                        piece.postProcess(
+                            level,
+                            level.structureManager(),
+                            level.getChunkSource().getGenerator(),
+                            level.getRandom(),
+                            chunkBox,
+                            new ChunkPos(baseX >> 4, baseZ >> 4),
+                            new BlockPos(baseX, structSurfaceY, baseZ)
+                        );
+                        generatedPieces[vIdx][oIdx] = piece;
+                    }
+                }
+
+                // Verify dry-sand fallback for Coastal Crab Shack crab traps (WATERLOGGED == false, non-floating)
+                int dryBaseX = structOriginX + 2 * structStride;
+                int dryBaseZ = structOriginZ + 4 * structStride;
+                prepareFlatPad(level, dryBaseX, structSurfaceY, dryBaseZ, Blocks.SAND.defaultBlockState(), Blocks.SANDSTONE.defaultBlockState());
+                HearthStructurePiece dryCrab = new HearthStructurePiece(dryBaseX, dryBaseZ, HearthStructure.Variant.COASTAL_CRAB_SHACK, Direction.NORTH);
+                BoundingBox dryBb = dryCrab.getBoundingBox();
+                BoundingBox dryBox = new BoundingBox(dryBb.minX(), level.getMinY(), dryBb.minZ(), dryBb.maxX(), level.getMaxY(), dryBb.maxZ());
+                dryCrab.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), dryBox, new ChunkPos(dryBaseX >> 4, dryBaseZ >> 4), new BlockPos(dryBaseX, structSurfaceY, dryBaseZ));
+                BlockState dryTrapL = level.getBlockState(dryCrab.worldPosOf(2, 0, 8));
+                BlockState dryTrapR = level.getBlockState(dryCrab.worldPosOf(6, 0, 8));
+                check(dryTrapL.is(HearthBlocks.CRAB_TRAP) && !dryTrapL.getValue(CrabTrapBlock.WATERLOGGED), "Dry beach crab trap (left) must not be waterlogged");
+                check(dryTrapR.is(HearthBlocks.CRAB_TRAP) && !dryTrapR.getValue(CrabTrapBlock.WATERLOGGED), "Dry beach crab trap (right) must not be waterlogged");
+                check(!level.getBlockState(dryCrab.worldPosOf(2, -1, 8)).isAir(), "Dry beach crab trap (left) must not float");
+                check(!level.getBlockState(dryCrab.worldPosOf(6, -1, 8)).isAir(), "Dry beach crab trap (right) must not float");
+            });
+
+            // Let resident Chef villagers tick live with AI active so profession + POI binding is genuinely verified
+            context.waitTicks(65);
+
+            world.getServer().runOnServer(server -> {
+                ServerLevel level = server.overworld();
+                for (int vIdx = 0; vIdx < variants.length; vIdx++) {
+                    for (int oIdx = 0; oIdx < orientations.length; oIdx++) {
+                        HearthStructurePiece piece = generatedPieces[vIdx][oIdx];
+                        switch (variants[vIdx]) {
+                            case FARMSTEAD_KITCHEN -> verifyFarmsteadKitchen(level, piece, structSurfaceY);
+                            case GARDEN_WAYSTATION -> verifyGardenWaystation(level, piece, structSurfaceY);
+                            case COASTAL_CRAB_SHACK -> verifyCoastalCrabShack(level, piece, structSurfaceY);
+                            case ANGLER_WHARF -> verifyAnglerWharf(level, piece, structSurfaceY);
+                        }
+                    }
+                }
+
+                final float[] camAngles = new float[2];
+                // Frame Screenshot 1: Farmstead Kitchen (NORTH) 3/4 front exterior
+                ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+                HearthStructurePiece farmNorth = generatedPieces[0][0];
+                player.removeAllEffects();
+                player.setGameMode(GameType.CREATIVE);
+                player.getInventory().clearContent();
+                player.getAbilities().mayfly = true;
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                positionCamera(player, farmNorth, 10.8, 3.6, 13.8, 4.0, 3.4, 4.0, camAngles);
+                storeAngles(camAngles);
+            });
+            context.waitTicks(10);
+            context.runOnClient(m -> applyStoredAngles(m));
+            context.waitTicks(12);
+            context.takeScreenshot("hearthharvest-struct-farmstead-north-ext");
+
+            // Frame Screenshot 2: Farmstead Kitchen (NORTH) back-side view showing integrated brick chimney
+            world.getServer().runOnServer(server -> {
+                ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+                HearthStructurePiece farmNorth = generatedPieces[0][0];
+                float[] camAngles = new float[2];
+                positionCamera(player, farmNorth, -3.2, 3.8, -5.0, 4.0, 3.6, 4.0, camAngles);
+                storeAngles(camAngles);
+            });
+            context.waitTicks(8);
+            context.runOnClient(m -> applyStoredAngles(m));
+            context.waitTicks(10);
+            context.takeScreenshot("hearthharvest-struct-farmstead-back");
+
+            // Frame Screenshot 3: Farmstead Kitchen (NORTH) interior view showing open headroom, Chef & workstations
+            world.getServer().runOnServer(server -> {
+                ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+                HearthStructurePiece farmNorth = generatedPieces[0][0];
+                float[] camAngles = new float[2];
+                positionCamera(player, farmNorth, 2.5, 1.1, 5.95, 4.2, 2.55, 2.2, camAngles);
+                storeAngles(camAngles);
+            });
+            context.waitTicks(8);
+            context.runOnClient(m -> applyStoredAngles(m));
+            context.waitTicks(10);
+            context.takeScreenshot("hearthharvest-struct-farmstead-int");
+
+            // Frame Screenshot 4: Garden Waystation (SOUTH) 3/4 exterior
+            world.getServer().runOnServer(server -> {
+                ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+                HearthStructurePiece gardenSouth = generatedPieces[1][1];
+                float[] camAngles = new float[2];
+                positionCamera(player, gardenSouth, 11.2, 3.2, 13.0, 4.5, 2.3, 4.5, camAngles);
+                storeAngles(camAngles);
+            });
+            context.waitTicks(8);
+            context.runOnClient(m -> applyStoredAngles(m));
+            context.waitTicks(10);
+            context.takeScreenshot("hearthharvest-struct-garden");
+
+            // Frame Screenshot 5: Coastal Crab Shack (SOUTH) 3/4 exterior over beach + water shoreline
+            world.getServer().runOnServer(server -> {
+                ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+                HearthStructurePiece crabSouth = generatedPieces[2][1];
+                float[] camAngles = new float[2];
+                positionCamera(player, crabSouth, 11.2, 3.6, 13.2, 4.5, 3.1, 4.0, camAngles);
+                storeAngles(camAngles);
+            });
+            context.waitTicks(8);
+            context.runOnClient(m -> applyStoredAngles(m));
+            context.waitTicks(10);
+            context.takeScreenshot("hearthharvest-struct-crab-shack");
+
+            // Frame Screenshot 6: Angler Wharf (SOUTH) 3/4 exterior over river water
+            world.getServer().runOnServer(server -> {
+                ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+                HearthStructurePiece wharfSouth = generatedPieces[3][1];
+                float[] camAngles = new float[2];
+                positionCamera(player, wharfSouth, 11.2, 3.6, 13.2, 4.5, 3.3, 3.8, camAngles);
+                storeAngles(camAngles);
+            });
+            context.waitTicks(8);
+            context.runOnClient(m -> applyStoredAngles(m));
+            context.waitTicks(10);
+            context.takeScreenshot("hearthharvest-struct-angler-wharf");
         } finally {
             HearthConfigLoader.overrideForTest(HearthConfig.DEFAULTS);
             world.close();
+        }
+    }
+
+    private static void prepareStructureTestPad(
+        ServerLevel level,
+        int baseX,
+        int surfaceY,
+        int baseZ,
+        HearthStructure.Variant variant,
+        Direction orientation
+    ) {
+        switch (variant) {
+            case FARMSTEAD_KITCHEN, GARDEN_WAYSTATION ->
+                prepareFlatPad(level, baseX, surfaceY, baseZ, Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.DIRT.defaultBlockState());
+            case COASTAL_CRAB_SHACK -> {
+                // Shoreline pad: sand under the shack (local z <= 5) transitioning into shallow water (local z >= 6)
+                prepareFlatPad(level, baseX, surfaceY, baseZ, Blocks.SAND.defaultBlockState(), Blocks.SANDSTONE.defaultBlockState());
+                HearthStructurePiece probe = new HearthStructurePiece(baseX, baseZ, variant, orientation);
+                for (int lx = -3; lx <= 11; lx++) {
+                    for (int lz = 6; lz <= 11; lz++) {
+                        BlockPos surfacePos = probe.worldPosOf(lx, 0, lz);
+                        int wx = surfacePos.getX();
+                        int wz = surfacePos.getZ();
+                        level.setBlock(new BlockPos(wx, surfaceY - 3, wz), Blocks.SANDSTONE.defaultBlockState(), Block.UPDATE_ALL);
+                        for (int y = surfaceY - 2; y <= surfaceY; y++) {
+                            level.setBlock(new BlockPos(wx, y, wz), Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+                        }
+                    }
+                }
+            }
+            case ANGLER_WHARF -> {
+                // River basin: gravel bed at surfaceY - 3, 3 blocks of river water up to surfaceY
+                for (int dx = -4; dx <= 12; dx++) {
+                    for (int dz = -4; dz <= 12; dz++) {
+                        int wx = baseX + dx;
+                        int wz = baseZ + dz;
+                        boolean bank = dx <= -3 || dx >= 11 || dz <= -3 || dz >= 11;
+                        level.setBlock(new BlockPos(wx, surfaceY - 3, wz), Blocks.GRAVEL.defaultBlockState(), Block.UPDATE_ALL);
+                        for (int y = surfaceY - 2; y <= surfaceY; y++) {
+                            BlockState fill = bank
+                                ? (y == surfaceY ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.DIRT.defaultBlockState())
+                                : Blocks.WATER.defaultBlockState();
+                            level.setBlock(new BlockPos(wx, y, wz), fill, Block.UPDATE_ALL);
+                        }
+                        for (int y = surfaceY + 1; y <= surfaceY + 18; y++) {
+                            level.setBlock(new BlockPos(wx, y, wz), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static void prepareFlatPad(ServerLevel level, int baseX, int surfaceY, int baseZ, BlockState top, BlockState sub) {
+        for (int dx = -4; dx <= 12; dx++) {
+            for (int dz = -4; dz <= 12; dz++) {
+                int wx = baseX + dx;
+                int wz = baseZ + dz;
+                for (int y = surfaceY - 3; y < surfaceY; y++) {
+                    level.setBlock(new BlockPos(wx, y, wz), sub, Block.UPDATE_ALL);
+                }
+                level.setBlock(new BlockPos(wx, surfaceY, wz), top, Block.UPDATE_ALL);
+                for (int y = surfaceY + 1; y <= surfaceY + 18; y++) {
+                    level.setBlock(new BlockPos(wx, y, wz), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                }
+            }
+        }
+    }
+
+    private static void verifyFarmsteadKitchen(ServerLevel level, HearthStructurePiece piece, int surfaceY) {
+        String tag = "FARMSTEAD_KITCHEN[" + piece.getOrientation() + "]";
+        Direction plusZ = piece.worldDirectionOf(HearthStructurePiece.LOCAL_PLUS_Z);
+        Direction minusZ = piece.worldDirectionOf(HearthStructurePiece.LOCAL_MINUS_Z);
+        Direction plusX = piece.worldDirectionOf(HearthStructurePiece.LOCAL_PLUS_X);
+        Direction minusX = piece.worldDirectionOf(HearthStructurePiece.LOCAL_MINUS_X);
+
+        // Foundation sits cleanly on top of ground surfaceY (y = 0 at surfaceY + 1)
+        check(piece.worldPosOf(4, 0, 4).getY() == surfaceY + 1, tag + " foundation Y mismatch");
+
+        // Bordered floor: cobble rim + oak planks interior
+        for (int x = 1; x <= 7; x++) {
+            for (int z = 1; z <= 7; z++) {
+                BlockState floor = level.getBlockState(piece.worldPosOf(x, 0, z));
+                if (x == 3 && z == 1) {
+                    check(floor.is(Blocks.BRICKS), tag + " chimney base at (3,0,1) must be bricks");
+                } else if (x == 1 || x == 7 || z == 1 || z == 7) {
+                    check(floor.is(Blocks.COBBLESTONE), tag + " perimeter plinth must be cobblestone at (" + x + ",0," + z + ")");
+                } else {
+                    check(floor.is(Blocks.OAK_PLANKS), tag + " interior floor must be oak planks at (" + x + ",0," + z + ")");
+                }
+            }
+        }
+
+        // Corner timber posts survive all the way up to y = 4
+        for (int[] corner : new int[][] { { 1, 1 }, { 7, 1 }, { 1, 7 }, { 7, 7 } }) {
+            for (int y = 1; y <= 4; y++) {
+                check(level.getBlockState(piece.worldPosOf(corner[0], y, corner[1])).is(Blocks.OAK_LOG),
+                    tag + " corner post missing oak log at (" + corner[0] + "," + y + "," + corner[1] + ")");
+            }
+        }
+
+        // Interior walkable clearance (y = 1..3 completely open air, plus vaulted open attic at y = 4)
+        for (int z = 3; z <= 6; z++) {
+            for (int x = 2; x <= 5; x++) {
+                for (int y = 1; y <= 3; y++) {
+                    check(level.getBlockState(piece.worldPosOf(x, y, z)).isAir(),
+                        tag + " interior walkway blocked at (" + x + "," + y + "," + z + ")");
+                }
+            }
+        }
+        for (int y = 1; y <= 3; y++) {
+            check(level.getBlockState(piece.worldPosOf(4, y, 2)).isAir(), tag + " hearth aisle blocked at (4," + y + ",2)");
+        }
+        check(level.getBlockState(piece.worldPosOf(3, 3, 2)).isAir(), tag + " cooking pot headroom blocked at (3,3,2)");
+        check(level.getBlockState(piece.worldPosOf(6, 2, 2)).isAir(), tag + " pantry chest lid blocked at (6,2,2)");
+        check(level.getBlockState(piece.worldPosOf(3, 4, 3)).isAir() && level.getBlockState(piece.worldPosOf(5, 4, 5)).isAir(),
+            tag + " upper interior vaulted roof space must stay hollow");
+
+        // Lantern hangs in open interior below solid oak collar beam
+        BlockState lantern = level.getBlockState(piece.worldPosOf(4, 4, 4));
+        check(lantern.is(Blocks.LANTERN) && lantern.getValue(LanternBlock.HANGING), tag + " lantern must hang cleanly at (4,4,4)");
+        check(level.getBlockState(piece.worldPosOf(4, 5, 4)).is(Blocks.OAK_LOG), tag + " lantern must hang from solid collar beam at (4,5,4)");
+
+        // Door & front doorstep stair orientation
+        BlockState doorLower = level.getBlockState(piece.worldPosOf(4, 1, 7));
+        BlockState doorUpper = level.getBlockState(piece.worldPosOf(4, 2, 7));
+        check(doorLower.is(Blocks.OAK_DOOR) && doorLower.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER && doorLower.getValue(DoorBlock.FACING) == minusZ,
+            tag + " front door lower facing mismatch: " + doorLower);
+        check(doorUpper.is(Blocks.OAK_DOOR) && doorUpper.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER && doorUpper.getValue(DoorBlock.FACING) == minusZ,
+            tag + " front door upper facing mismatch: " + doorUpper);
+        BlockState frontStep = level.getBlockState(piece.worldPosOf(4, 0, 8));
+        check(frontStep.is(Blocks.COBBLESTONE_STAIRS) && frontStep.getValue(StairBlock.FACING) == minusZ,
+            tag + " front cobblestone step must ascend inward (" + minusZ + "), got " + frontStep);
+
+        // Roof stairs slope upward toward ridge z = 4 from both sides
+        for (int x = 0; x <= 8; x++) {
+            for (int step = 0; step < 4; step++) {
+                int y = 4 + step;
+                int backZ = step;
+                int frontZ = 8 - step;
+                if (!(x == 3 && y == 5 && backZ == 1)) {
+                    BlockState backStair = level.getBlockState(piece.worldPosOf(x, y, backZ));
+                    check(backStair.getBlock() instanceof StairBlock && backStair.getValue(StairBlock.FACING) == plusZ && backStair.getValue(StairBlock.HALF) == Half.BOTTOM,
+                        tag + " back roof stair facing mismatch at (" + x + "," + y + "," + backZ + "): " + backStair);
+                }
+                BlockState frontStair = level.getBlockState(piece.worldPosOf(x, y, frontZ));
+                check(frontStair.getBlock() instanceof StairBlock && frontStair.getValue(StairBlock.FACING) == minusZ && frontStair.getValue(StairBlock.HALF) == Half.BOTTOM,
+                    tag + " front roof stair facing mismatch at (" + x + "," + y + "," + frontZ + "): " + frontStair);
+            }
+            BlockState ridge = level.getBlockState(piece.worldPosOf(x, 8, 4));
+            check(ridge.is(Blocks.DARK_OAK_SLAB) && ridge.getValue(SlabBlock.TYPE) == SlabType.BOTTOM, tag + " ridge slab mismatch at x=" + x);
+        }
+
+        // Integrated brick chimney at back wall (3, 1..7, 1) + brick wall pot + range hood corbel
+        for (int y = 1; y <= 7; y++) {
+            check(level.getBlockState(piece.worldPosOf(3, y, 1)).is(Blocks.BRICKS), tag + " chimney missing brick at (3," + y + ",1)");
+        }
+        check(level.getBlockState(piece.worldPosOf(3, 8, 1)).is(Blocks.BRICK_WALL), tag + " chimney cap missing at (3,8,1)");
+        BlockState hood = level.getBlockState(piece.worldPosOf(3, 4, 2));
+        check(hood.is(Blocks.BRICK_STAIRS) && hood.getValue(StairBlock.HALF) == Half.TOP && hood.getValue(StairBlock.FACING) == minusZ,
+            tag + " brick range hood mismatch: " + hood);
+
+        // Functional workstations all face into the kitchen (+Z)
+        check(level.getBlockState(piece.worldPosOf(2, 1, 2)).getValue(CabinetBlock.FACING) == plusZ, tag + " oak cabinet facing mismatch");
+        check(level.getBlockState(piece.worldPosOf(2, 2, 2)).getValue(CuttingBoardBlock.FACING) == plusZ, tag + " cutting board facing mismatch");
+        BlockState stove = level.getBlockState(piece.worldPosOf(3, 1, 2));
+        check(stove.is(HearthBlocks.STOVE) && stove.getValue(StoveBlock.LIT) && stove.getValue(StoveBlock.FACING) == plusZ, tag + " stove facing/lit mismatch");
+        check(level.getBlockState(piece.worldPosOf(3, 2, 2)).getValue(CookingPotBlock.FACING) == plusZ, tag + " cooking pot facing mismatch");
+        check(level.getBlockState(piece.worldPosOf(5, 1, 2)).getValue(KegBlock.FACING) == plusZ, tag + " keg facing mismatch");
+        BlockState chest = level.getBlockState(piece.worldPosOf(6, 1, 2));
+        check(chest.is(Blocks.CHEST) && chest.getValue(ChestBlock.FACING) == plusZ, tag + " pantry chest facing mismatch: " + chest);
+
+        // Dining table, plated stew & chair
+        BlockState table = level.getBlockState(piece.worldPosOf(6, 1, 5));
+        check(table.is(Blocks.SPRUCE_STAIRS) && table.getValue(StairBlock.HALF) == Half.TOP, tag + " dining table mismatch");
+        BlockState dish = level.getBlockState(piece.worldPosOf(6, 2, 5));
+        check(dish.is(HearthBlocks.PLATED_DISH) && dish.getValue(PlatedDishBlock.FACING) == minusX, tag + " plated dish mismatch");
+        BlockState chair = level.getBlockState(piece.worldPosOf(6, 1, 6));
+        check(chair.is(Blocks.SPRUCE_STAIRS) && chair.getValue(StairBlock.FACING) == plusZ, tag + " dining chair mismatch");
+
+        // Windows have horizontal pane connections aligned with their walls
+        BlockState frontWindow = level.getBlockState(piece.worldPosOf(2, 2, 7));
+        check(frontWindow.is(Blocks.GLASS_PANE)
+            && frontWindow.getValue(IronBarsBlock.PROPERTY_BY_DIRECTION.get(plusX))
+            && frontWindow.getValue(IronBarsBlock.PROPERTY_BY_DIRECTION.get(minusX)),
+            tag + " front window glass pane missing wall connections: " + frontWindow);
+        BlockState sideWindow = level.getBlockState(piece.worldPosOf(1, 2, 4));
+        check(sideWindow.is(Blocks.GLASS_PANE)
+            && sideWindow.getValue(IronBarsBlock.PROPERTY_BY_DIRECTION.get(plusZ))
+            && sideWindow.getValue(IronBarsBlock.PROPERTY_BY_DIRECTION.get(minusZ)),
+            tag + " side window glass pane missing wall connections: " + sideWindow);
+
+        // Grounded outdoor planter & cabbage crate
+        check(level.getBlockState(piece.worldPosOf(2, 0, 8)).is(HearthBlocks.PLANTER_BOX), tag + " outdoor planter missing");
+        check(level.getBlockState(piece.worldPosOf(2, 1, 8)).is(HearthBlocks.TEA_BUSH), tag + " outdoor tea bush missing");
+        check(level.getBlockState(piece.worldPosOf(6, 0, 8)).is(HearthBlocks.CABBAGE_CRATE), tag + " outdoor cabbage crate must sit grounded at y=0");
+        check(!level.getBlockState(piece.worldPosOf(6, -1, 8)).isAir(), tag + " outdoor cabbage crate has no support underneath");
+
+        // Resident Chef villager stood in open air, remained alive, kept hearthharvest:chef profession & Stove JOB_SITE
+        BlockPos spawnPos = piece.worldPosOf(4, 1, 4);
+        check(level.getBlockState(spawnPos).isAir() && level.getBlockState(spawnPos.above()).isAir(),
+            tag + " chef spawn feet & head blocks must be air");
+        AABB searchBox = AABB.of(piece.getBoundingBox()).inflate(2.0);
+        List<Villager> chefs = level.getEntitiesOfClass(Villager.class, searchBox);
+        check(!chefs.isEmpty(), tag + " missing resident Chef villager after live AI ticks");
+        Villager chef = chefs.getFirst();
+        BlockPos chefBlock = chef.blockPosition();
+        check(level.getBlockState(chefBlock).getCollisionShape(level, chefBlock).isEmpty(),
+            tag + " Chef villager feet stuck inside solid block: " + level.getBlockState(chefBlock));
+        check(level.getBlockState(chefBlock.above()).getCollisionShape(level, chefBlock.above()).isEmpty(),
+            tag + " Chef villager head stuck inside solid block: " + level.getBlockState(chefBlock.above()));
+        check(chef.getVillagerData().profession().is(ChefVillagerIntegration.CHEF_PROFESSION_KEY),
+            tag + " Chef villager lost profession; got " + chef.getVillagerData().profession().getRegisteredName());
+        var jobSite = chef.getBrain().getMemory(MemoryModuleType.JOB_SITE);
+        check(jobSite.isPresent() && jobSite.get().pos().equals(piece.worldPosOf(3, 1, 2)),
+            tag + " Chef villager JOB_SITE not bound to stove " + piece.worldPosOf(3, 1, 2) + ", got " + jobSite);
+        check(!chef.getOffers().isEmpty(), tag + " Chef villager has empty trade offers");
+    }
+
+    private static void verifyGardenWaystation(ServerLevel level, HearthStructurePiece piece, int surfaceY) {
+        String tag = "GARDEN_WAYSTATION[" + piece.getOrientation() + "]";
+        Direction plusZ = piece.worldDirectionOf(HearthStructurePiece.LOCAL_PLUS_Z);
+        Direction minusZ = piece.worldDirectionOf(HearthStructurePiece.LOCAL_MINUS_Z);
+        Direction minusX = piece.worldDirectionOf(HearthStructurePiece.LOCAL_MINUS_X);
+
+        // Ground sits flush with terrain at surfaceY
+        check(piece.worldPosOf(4, 0, 4).getY() == surfaceY, tag + " waystation ground must be flush with terrain surfaceY=" + surfaceY);
+
+        // Connected pergola posts & perimeter beams (no floating canopy!)
+        for (int[] post : new int[][] { { 1, 1 }, { 7, 1 }, { 1, 7 }, { 7, 7 } }) {
+            for (int y = 1; y <= 4; y++) {
+                check(level.getBlockState(piece.worldPosOf(post[0], y, post[1])).is(Blocks.OAK_LOG), tag + " pergola post missing");
+            }
+        }
+        for (int z = 2; z <= 6; z++) {
+            check(level.getBlockState(piece.worldPosOf(1, 4, z)).is(Blocks.OAK_LOG), tag + " left pergola side beam missing at z=" + z);
+            check(level.getBlockState(piece.worldPosOf(7, 4, z)).is(Blocks.OAK_LOG), tag + " right pergola side beam missing at z=" + z);
+        }
+        for (int x = 1; x <= 7; x++) {
+            check(level.getBlockState(piece.worldPosOf(x, 5, 4)).is(Blocks.OAK_LOG), tag + " pergola ridge beam missing at x=" + x);
+        }
+
+        // Pitched canopy stairs ascend toward center ridge z = 4
+        for (int x = 0; x <= 8; x++) {
+            BlockState back = level.getBlockState(piece.worldPosOf(x, 5, 3));
+            BlockState front = level.getBlockState(piece.worldPosOf(x, 5, 5));
+            check(back.is(Blocks.SPRUCE_STAIRS) && back.getValue(StairBlock.FACING) == plusZ, tag + " canopy back stair mismatch at x=" + x);
+            check(front.is(Blocks.SPRUCE_STAIRS) && front.getValue(StairBlock.FACING) == minusZ, tag + " canopy front stair mismatch at x=" + x);
+        }
+
+        // Tea stove, kettle, steam air gap, hanging lantern & chest
+        BlockState stove = level.getBlockState(piece.worldPosOf(4, 1, 4));
+        BlockState kettle = level.getBlockState(piece.worldPosOf(4, 2, 4));
+        check(stove.is(HearthBlocks.STOVE) && stove.getValue(StoveBlock.FACING) == plusZ, tag + " waystation stove facing mismatch");
+        check(kettle.is(HearthBlocks.KETTLE) && kettle.getValue(KettleBlock.FACING) == plusZ, tag + " waystation kettle facing mismatch");
+        check(level.getBlockState(piece.worldPosOf(4, 3, 4)).isAir(), tag + " kettle headroom at (4,3,4) must be air");
+        BlockState lantern = level.getBlockState(piece.worldPosOf(4, 4, 4));
+        check(lantern.is(Blocks.LANTERN) && lantern.getValue(LanternBlock.HANGING), tag + " hanging lantern missing at (4,4,4)");
+        BlockState chest = level.getBlockState(piece.worldPosOf(6, 1, 3));
+        check(chest.is(Blocks.CHEST) && chest.getValue(ChestBlock.FACING) == minusX, tag + " garden chest facing mismatch: " + chest);
+
+        // Walkable aisles & sunlit crops
+        for (int z = 3; z <= 5; z++) {
+            for (int y = 1; y <= 3; y++) {
+                check(level.getBlockState(piece.worldPosOf(3, y, z)).isAir(), tag + " west aisle blocked");
+                check(level.getBlockState(piece.worldPosOf(5, y, z)).isAir(), tag + " east aisle blocked");
+            }
+        }
+        check(level.getBlockState(piece.worldPosOf(2, 0, 2)).is(HearthBlocks.RICH_SOIL_FARMLAND), tag + " cabbage farmland missing");
+        check(level.getBlockState(piece.worldPosOf(2, 1, 2)).is(HearthBlocks.CABBAGE_CROP), tag + " cabbage crop missing");
+        check(level.getBlockState(piece.worldPosOf(2, 2, 2)).isAir() && level.getBlockState(piece.worldPosOf(2, 5, 2)).isAir(),
+            tag + " cabbage bed should receive open skylight overhead");
+    }
+
+    private static void verifyCoastalCrabShack(ServerLevel level, HearthStructurePiece piece, int surfaceY) {
+        String tag = "COASTAL_CRAB_SHACK[" + piece.getOrientation() + "]";
+        Direction plusZ = piece.worldDirectionOf(HearthStructurePiece.LOCAL_PLUS_Z);
+        Direction minusZ = piece.worldDirectionOf(HearthStructurePiece.LOCAL_MINUS_Z);
+        Direction plusX = piece.worldDirectionOf(HearthStructurePiece.LOCAL_PLUS_X);
+        Direction minusX = piece.worldDirectionOf(HearthStructurePiece.LOCAL_MINUS_X);
+
+        // Water/sand surface at y = 0 (surfaceY), raised pier deck at y = 1 (surfaceY + 1)
+        check(piece.worldPosOf(4, 0, 4).getY() == surfaceY, tag + " y=0 must align with shoreline surfaceY=" + surfaceY);
+        check(level.getBlockState(piece.worldPosOf(4, 1, 4)).is(Blocks.SPRUCE_PLANKS), tag + " pier deck missing at y=1");
+        BlockState landingStair = level.getBlockState(piece.worldPosOf(4, 1, 8));
+        check(landingStair.is(Blocks.SPRUCE_STAIRS) && landingStair.getValue(StairBlock.FACING) == minusZ, tag + " landing stair facing mismatch");
+
+        // Walkable 3-block headroom inside shack & on open pier
+        for (int z = 3; z <= 6; z++) {
+            for (int x = 2; x <= 6; x++) {
+                for (int y = 2; y <= 4; y++) {
+                    if (z == 5 && y == 4 && (x == 2 || x == 6)) {
+                        continue; // decorative corner knee braces at y = 4
+                    }
+                    check(level.getBlockState(piece.worldPosOf(x, y, z)).isAir(),
+                        tag + " shack/pier headroom blocked at (" + x + "," + y + "," + z + ")");
+                }
+            }
+        }
+        for (int y = 2; y <= 4; y++) {
+            check(level.getBlockState(piece.worldPosOf(4, y, 7)).isAir(), tag + " pier entrance blocked at (4," + y + ",7)");
+        }
+
+        // Back-wall seafood station blocks all face +Z toward pier
+        check(level.getBlockState(piece.worldPosOf(2, 2, 2)).getValue(ChestBlock.FACING) == plusZ, tag + " shack chest facing mismatch");
+        BlockState stove = level.getBlockState(piece.worldPosOf(3, 2, 2));
+        check(stove.is(HearthBlocks.STOVE) && stove.getValue(StoveBlock.FACING) == plusZ, tag + " shack stove facing mismatch");
+        check(level.getBlockState(piece.worldPosOf(3, 3, 2)).getValue(SkilletBlock.FACING) == plusZ, tag + " skillet facing mismatch");
+        check(level.getBlockState(piece.worldPosOf(4, 2, 2)).getValue(CabinetBlock.FACING) == plusZ, tag + " spruce cabinet facing mismatch");
+        check(level.getBlockState(piece.worldPosOf(4, 3, 2)).getValue(CuttingBoardBlock.FACING) == plusZ, tag + " cutting board facing mismatch");
+
+        // Hanging lantern directly below solid rafter beam
+        BlockState lantern = level.getBlockState(piece.worldPosOf(4, 5, 3));
+        check(lantern.is(Blocks.LANTERN) && lantern.getValue(LanternBlock.HANGING), tag + " lantern missing at (4,5,3)");
+        check(level.getBlockState(piece.worldPosOf(4, 6, 3)).is(Blocks.SPRUCE_PLANKS), tag + " lantern rafter deck missing at (4,6,3)");
+
+        // Connected rope fence along front pier railing
+        BlockState rail = level.getBlockState(piece.worldPosOf(2, 2, 7));
+        check(rail.is(HearthBlocks.ROPE_FENCE)
+            && rail.getValue(CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(plusX))
+            && rail.getValue(CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(minusX)),
+            tag + " pier rope fence not connected along railing axis: " + rail);
+
+        // Submerged crab traps off the pier edge
+        for (int tx : new int[] { 2, 6 }) {
+            BlockState trap = level.getBlockState(piece.worldPosOf(tx, 0, 8));
+            check(trap.is(HearthBlocks.CRAB_TRAP)
+                && trap.getValue(CrabTrapBlock.FACING) == plusZ
+                && trap.getValue(CrabTrapBlock.WATERLOGGED),
+                tag + " submerged crab trap mismatch at x=" + tx + ": " + trap);
+        }
+    }
+
+    private static void verifyAnglerWharf(ServerLevel level, HearthStructurePiece piece, int surfaceY) {
+        String tag = "ANGLER_WHARF[" + piece.getOrientation() + "]";
+        Direction plusZ = piece.worldDirectionOf(HearthStructurePiece.LOCAL_PLUS_Z);
+        Direction minusZ = piece.worldDirectionOf(HearthStructurePiece.LOCAL_MINUS_Z);
+        Direction plusX = piece.worldDirectionOf(HearthStructurePiece.LOCAL_PLUS_X);
+        Direction minusX = piece.worldDirectionOf(HearthStructurePiece.LOCAL_MINUS_X);
+
+        // River surface at y = 0 (surfaceY), dock deck at y = 1 (surfaceY + 1), pilings reach riverbed
+        check(piece.worldPosOf(4, 0, 4).getY() == surfaceY, tag + " wharf y=0 must align with river surfaceY=" + surfaceY);
+        check(level.getBlockState(piece.worldPosOf(4, 1, 4)).is(Blocks.SPRUCE_PLANKS), tag + " wharf deck missing");
+        check(level.getBlockState(piece.worldPosOf(1, -2, 1)).is(Blocks.SPRUCE_LOG), tag + " wharf corner piling did not extend to riverbed");
+        BlockState landingStair = level.getBlockState(piece.worldPosOf(4, 1, 8));
+        check(landingStair.is(Blocks.SPRUCE_STAIRS) && landingStair.getValue(StairBlock.FACING) == minusZ, tag + " wharf landing stair mismatch");
+
+        // Pitched canopy roof stairs ascend cleanly toward z = 2..3 ridge
+        for (int x = 0; x <= 8; x++) {
+            check(level.getBlockState(piece.worldPosOf(x, 5, 0)).getValue(StairBlock.FACING) == plusZ, tag + " canopy back eave stair mismatch");
+            check(level.getBlockState(piece.worldPosOf(x, 6, 1)).getValue(StairBlock.FACING) == plusZ, tag + " canopy back upper stair mismatch");
+            check(level.getBlockState(piece.worldPosOf(x, 5, 5)).getValue(StairBlock.FACING) == minusZ, tag + " canopy front eave stair mismatch");
+            check(level.getBlockState(piece.worldPosOf(x, 6, 4)).getValue(StairBlock.FACING) == minusZ, tag + " canopy front upper stair mismatch");
+        }
+
+        // Walkable 3-block headroom across open dock
+        for (int z = 3; z <= 6; z++) {
+            for (int x = 2; x <= 5; x++) {
+                for (int y = 2; y <= 4; y++) {
+                    check(level.getBlockState(piece.worldPosOf(x, y, z)).isAir(),
+                        tag + " wharf dock headroom blocked at (" + x + "," + y + "," + z + ")");
+                }
+            }
+        }
+        for (int y = 2; y <= 4; y++) {
+            check(level.getBlockState(piece.worldPosOf(4, y, 7)).isAir(), tag + " wharf entrance blocked");
+        }
+
+        // Back display wall showcase items ALL face +Z out toward the dock, with grounded Curio Shelf
+        check(level.getBlockState(piece.worldPosOf(2, 2, 2)).getValue(ChestBlock.FACING) == plusZ, tag + " wharf chest facing mismatch");
+        check(level.getBlockState(piece.worldPosOf(3, 2, 2)).getValue(TackleBoxBlock.FACING) == plusZ, tag + " tackle box facing mismatch");
+        BlockState plaque = level.getBlockState(piece.worldPosOf(4, 3, 2));
+        check(plaque.is(HearthBlocks.FISH_TROPHY_PLAQUE)
+            && plaque.getValue(FishTrophyPlaqueBlock.WALL)
+            && plaque.getValue(FishTrophyPlaqueBlock.GILDED)
+            && plaque.getValue(FishTrophyPlaqueBlock.FACING) == plusZ,
+            tag + " trophy plaque wall facing mismatch: " + plaque);
+        check(level.getBlockEntity(piece.worldPosOf(4, 3, 2)) instanceof FishTrophyPlaqueBlockEntity pBe && pBe.hasFish(),
+            tag + " trophy plaque missing mounted Bluefin Tuna");
+
+        check(level.getBlockState(piece.worldPosOf(5, 2, 2)).is(HearthBlocks.SPRUCE_CABINET)
+            && level.getBlockState(piece.worldPosOf(5, 2, 2)).getValue(CabinetBlock.FACING) == plusZ,
+            tag + " curio shelf base cabinet missing or misoriented");
+        BlockState shelf = level.getBlockState(piece.worldPosOf(5, 3, 2));
+        check(shelf.is(HearthBlocks.CURIO_SHELF) && shelf.getValue(CurioShelfBlock.FACING) == plusZ,
+            tag + " curio shelf facing mismatch: " + shelf);
+        check(level.getBlockEntity(piece.worldPosOf(5, 3, 2)) instanceof CurioShelfBlockEntity sBe && sBe.occupiedCount() == 3,
+            tag + " curio shelf missing 3 coastal relics");
+        check(level.getBlockState(piece.worldPosOf(6, 2, 2)).getValue(SunkenCrateBlock.FACING) == plusZ, tag + " sunken crate facing mismatch");
+
+        // Hanging lantern below solid canopy deck + harbor bollard lantern
+        BlockState lantern = level.getBlockState(piece.worldPosOf(4, 5, 3));
+        check(lantern.is(Blocks.LANTERN) && lantern.getValue(LanternBlock.HANGING), tag + " wharf hanging lantern missing");
+        check(level.getBlockState(piece.worldPosOf(4, 6, 3)).is(Blocks.SPRUCE_PLANKS), tag + " wharf lantern support missing");
+        BlockState postLantern = level.getBlockState(piece.worldPosOf(7, 3, 7));
+        check(postLantern.is(Blocks.LANTERN) && !postLantern.getValue(LanternBlock.HANGING), tag + " harbor bollard lantern missing");
+
+        // Connected rope fence railing & submerged river traps
+        BlockState rail = level.getBlockState(piece.worldPosOf(2, 2, 7));
+        check(rail.is(HearthBlocks.ROPE_FENCE)
+            && rail.getValue(CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(plusX))
+            && rail.getValue(CrossCollisionBlock.PROPERTY_BY_DIRECTION.get(minusX)),
+            tag + " wharf rope fence not connected along railing axis: " + rail);
+
+        BlockState cage = level.getBlockState(piece.worldPosOf(2, 0, 8));
+        check(cage.is(HearthBlocks.AQUACULTURE_CAGE)
+            && cage.getValue(AquacultureCageBlock.FACING) == plusZ
+            && cage.getValue(AquacultureCageBlock.WATERLOGGED),
+            tag + " submerged aquaculture cage mismatch: " + cage);
+        BlockState trap = level.getBlockState(piece.worldPosOf(6, 0, 8));
+        check(trap.is(HearthBlocks.CRAB_TRAP)
+            && trap.getValue(CrabTrapBlock.FACING) == plusZ
+            && trap.getValue(CrabTrapBlock.WATERLOGGED),
+            tag + " submerged river crab trap mismatch: " + trap);
+    }
+
+    private static volatile float storedCamYaw;
+    private static volatile float storedCamPitch;
+
+    private static void storeAngles(float[] angles) {
+        storedCamYaw = angles[0];
+        storedCamPitch = angles[1];
+    }
+
+    private static void positionCamera(
+        ServerPlayer player,
+        HearthStructurePiece piece,
+        double localCamX,
+        double localCamY,
+        double localCamZ,
+        double localLookX,
+        double localLookY,
+        double localLookZ,
+        float[] outAngles
+    ) {
+        Vec3 cam = localToWorld(piece, localCamX, localCamY, localCamZ);
+        Vec3 target = localToWorld(piece, localLookX, localLookY, localLookZ);
+        double dx = target.x - cam.x;
+        double dy = target.y - (cam.y + player.getEyeHeight());
+        double dz = target.z - cam.z;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) Math.toDegrees(-Math.atan2(dy, Math.hypot(dx, dz)));
+        outAngles[0] = yaw;
+        outAngles[1] = pitch;
+        player.teleportTo(cam.x, cam.y, cam.z);
+        player.setYRot(yaw);
+        player.setXRot(pitch);
+        player.setYHeadRot(yaw);
+    }
+
+    private static Vec3 localToWorld(HearthStructurePiece piece, double lx, double ly, double lz) {
+        BlockPos origin = piece.worldPosOf(0, 0, 0);
+        Direction plusX = piece.worldDirectionOf(HearthStructurePiece.LOCAL_PLUS_X);
+        Direction plusZ = piece.worldDirectionOf(HearthStructurePiece.LOCAL_PLUS_Z);
+        double wx = origin.getX() + 0.5 + plusX.getStepX() * lx + plusZ.getStepX() * lz;
+        double wy = origin.getY() + ly;
+        double wz = origin.getZ() + 0.5 + plusX.getStepZ() * lx + plusZ.getStepZ() * lz;
+        return new Vec3(wx, wy, wz);
+    }
+
+    private static void applyStoredAngles(net.minecraft.client.Minecraft m) {
+        if (m.player != null) {
+            m.player.setYRot(storedCamYaw);
+            m.player.setXRot(storedCamPitch);
+            m.player.yHeadRot = storedCamYaw;
         }
     }
 
