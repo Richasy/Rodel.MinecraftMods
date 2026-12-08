@@ -96,6 +96,12 @@ public final class RodelInventoryScreen extends InventoryScreen
     @Override
     protected void init() {
         super.init();
+        if (this.minecraft == null
+            || this.minecraft.player == null
+            || this.minecraft.player.hasInfiniteMaterials()
+            || this.minecraft.gui.screen() != this) {
+            return;
+        }
         hideVanillaRecipeButton();
         RodelRecipeBookBridge.parkVanillaControls(this.recipeBookComponent);
         if (this.catalogProvider == null) {

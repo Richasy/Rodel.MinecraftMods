@@ -109,4 +109,40 @@ public record ImmersivePoseSpec(
     public boolean isActive() {
         return kind != ImmersivePoseKind.NONE;
     }
+
+    /**
+     * Returns an airborne-safe copy of this pose that preserves natural downward gaze and hand
+     * gestures while removing ground-contact crouch drops (used during Creative flight).
+     */
+    public ImmersivePoseSpec withoutGroundCrouch() {
+        if (kind == ImmersivePoseKind.NONE
+            && crouchGroundFactor <= 0f
+            && bodyDropY <= 0f
+            && headDropY <= 0f
+            && armDropY <= 0f) {
+            return this;
+        }
+        return new ImmersivePoseSpec(
+            kind,
+            0f,
+            bodyPitchRad * 0.45f,
+            0f,
+            headPitchRad,
+            headYawDriftRad,
+            0f,
+            rightArmPitchRad,
+            rightArmYawRad,
+            rightArmRollRad,
+            leftArmPitchRad,
+            leftArmYawRad,
+            leftArmRollRad,
+            0f,
+            0f,
+            0f,
+            0f,
+            0f,
+            rummageAmplitudeRad,
+            rummageSpeedHz
+        );
+    }
 }

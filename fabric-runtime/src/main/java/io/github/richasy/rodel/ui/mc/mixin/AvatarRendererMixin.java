@@ -7,6 +7,7 @@ import io.github.richasy.rodel.ui.mc.immersive.ImmersiveCameraMath;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -43,10 +44,14 @@ public abstract class AvatarRendererMixin {
         if (blend <= 0.001f || !spec.isActive()) {
             return;
         }
+        boolean creativeAirborne = entity instanceof Player player
+            && player.getAbilities().flying
+            && !player.onGround();
+        ImmersivePoseSpec effectiveSpec = creativeAirborne ? spec.withoutGroundCrouch() : spec;
         float smooth = ImmersiveCameraMath.easeInOutSmooth(blend);
         access.rodel$setImmersivePose(
             smooth,
-            spec,
+            effectiveSpec,
             ctrl.activePoseElapsedSeconds(),
             ctrl.activeInteractionPulse(),
             ctrl.isReducedMotionActive()

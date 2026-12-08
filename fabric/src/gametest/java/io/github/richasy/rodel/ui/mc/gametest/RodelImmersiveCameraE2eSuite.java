@@ -19,6 +19,7 @@ import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.container.RodelChestScreen;
 import io.github.richasy.rodel.ui.mc.container.RodelContainerHost;
 import io.github.richasy.rodel.ui.mc.container.RodelCraftingScreen;
+import io.github.richasy.rodel.ui.mc.container.RodelCreativeModeInventoryScreen;
 import io.github.richasy.rodel.ui.mc.container.RodelInventoryScreen;
 import io.github.richasy.rodel.ui.mc.immersive.ImmersiveCameraController;
 import io.github.richasy.rodel.ui.screens.container.ContainerFramingMode;
@@ -41,6 +42,7 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -563,6 +565,79 @@ final class RodelImmersiveCameraE2eSuite {
         });
         closeScreen(context);
         runOnServer(context, sp -> sp.setHealth(sp.getMaxHealth()));
+        context.waitTicks(4);
+
+        // Verify Creative-mode flight + pressing E opens RodelCreativeModeInventoryScreen directly
+        // with zero crash or leaked RodelInventoryScreen init, and hovering near a workstation
+        // preserves smooth airborne immersive framing without crouching on thin air.
+        runOnServer(context, sp -> {
+            sp.setGameMode(GameType.CREATIVE);
+            sp.getAbilities().mayfly = true;
+            sp.getAbilities().flying = true;
+            sp.onUpdateAbilities();
+            sp.teleportTo(
+                sp.level(),
+                refs.openCenterX,
+                refs.deckY + 35.0,
+                refs.openCenterZ,
+                Set.of(),
+                0f,
+                20f,
+                true
+            );
+        });
+        context.waitFor(mc -> mc.player != null && mc.player.isCreative() && mc.player.getY() >= refs.deckY + 25.0, 120);
+        context.waitTicks(8);
+        context.getInput().pressKey(InputConstants.KEY_E);
+        context.waitForScreen(RodelCreativeModeInventoryScreen.class);
+        context.waitTicks(12);
+        context.runOnClient(mc -> {
+            RodelCreativeModeInventoryScreen cs = (RodelCreativeModeInventoryScreen) mc.gui.screen();
+            for (CreativeModeTab tab : cs.orderedTabs()) {
+                if (tab.getType() == CreativeModeTab.Type.INVENTORY) {
+                    cs.selectRodelTab(tab);
+                    break;
+                }
+            }
+        });
+        context.waitTicks(8);
+        parkMouseNeutral(context, sx, sy);
+        capture(context, "imm_05b_" + backendTag + "_creative_flight_inventory");
+        closeScreen(context);
+        context.waitTicks(6);
+
+        // Hover airborne above deck next to Crafting Table and verify airborne immersive pose.
+        runOnServer(context, sp -> {
+            sp.getAbilities().flying = true;
+            sp.onUpdateAbilities();
+            sp.teleportTo(
+                sp.level(),
+                refs.craftingPos.getX() + 0.5,
+                refs.deckY + 3.0,
+                refs.craftingPos.getZ() - 1.5,
+                Set.of(),
+                0f,
+                22f,
+                true
+            );
+            MenuProvider provider = new SimpleMenuProvider(
+                (id, inv, player) -> new CraftingMenu(id, inv, ContainerLevelAccess.create(sp.level(), refs.craftingPos)),
+                Component.translatable("container.crafting")
+            );
+            sp.openMenu(provider);
+        });
+        context.waitForScreen(RodelCraftingScreen.class);
+        context.waitFor(mc -> ImmersiveCameraController.get().phase() == ImmersiveCameraPhase.ACTIVE, 120);
+        context.waitTicks(10);
+        parkMouseNeutral(context, sx, sy);
+        capture(context, "imm_05c_" + backendTag + "_creative_flight_workstation");
+        closeScreen(context);
+        context.waitTicks(6);
+        runOnServer(context, sp -> {
+            sp.getAbilities().flying = false;
+            sp.setGameMode(GameType.SURVIVAL);
+            sp.onUpdateAbilities();
+        });
         context.waitTicks(4);
 
         // Verify Appearance Settings "Immersive Camera & Pose" group card visually.

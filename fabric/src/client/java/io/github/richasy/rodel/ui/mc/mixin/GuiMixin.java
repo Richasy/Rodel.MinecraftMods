@@ -604,6 +604,13 @@ public abstract class GuiMixin {
 
         if (overhaul.containerScreensEnabled() && minecraft != null && minecraft.player != null) {
             if (cls == InventoryScreen.class) {
+                if (minecraft.player.hasInfiniteMaterials() && minecraft.player.connection != null) {
+                    return new RodelCreativeModeInventoryScreen(
+                        minecraft.player,
+                        minecraft.player.connection.enabledFeatures(),
+                        minecraft.options.operatorItemsTab().get()
+                    );
+                }
                 return RodelInventoryScreen.fromVanilla((InventoryScreen) screen, minecraft.player);
             }
             if (cls == CraftingScreen.class) {

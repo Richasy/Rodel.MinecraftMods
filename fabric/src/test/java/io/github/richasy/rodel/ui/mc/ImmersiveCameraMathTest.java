@@ -3,6 +3,7 @@ package io.github.richasy.rodel.ui.mc;
 import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveCameraPhase;
 import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveCameraStyle;
 import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveFallbackStrategy;
+import io.github.richasy.rodel.ui.mc.api.immersive.ImmersivePoseSpec;
 import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
 import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveTransitionSpeed;
 import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveUiFraming;
@@ -554,5 +555,21 @@ final class ImmersiveCameraMathTest {
         }
         assertEquals(ImmersiveCameraPhase.IDLE, math.phase());
         assertTrue(lastNonZeroExitStep < 2.5f, "Exit landing into first-person must decelerate softly, got lastStep=" + lastNonZeroExitStep);
+    }
+
+    @Test
+    void airbornePoseStripsGroundCrouchDropWhileKeepingUpperBodyGestures() {
+        ImmersivePoseSpec craft = ImmersivePoseSpec.WORKSTATION_CRAFT;
+        ImmersivePoseSpec airborne = craft.withoutGroundCrouch();
+        assertTrue(airborne.isActive());
+        assertEquals(0f, airborne.crouchGroundFactor(), 1e-5f);
+        assertEquals(0f, airborne.bodyDropY(), 1e-5f);
+        assertEquals(0f, airborne.headDropY(), 1e-5f);
+        assertEquals(0f, airborne.armDropY(), 1e-5f);
+        assertEquals(0f, airborne.rightLegOffsetZ(), 1e-5f);
+        assertEquals(0f, airborne.leftLegOffsetZ(), 1e-5f);
+        assertEquals(craft.headPitchRad(), airborne.headPitchRad(), 1e-5f);
+        assertEquals(craft.rightArmPitchRad(), airborne.rightArmPitchRad(), 1e-5f);
+        assertEquals(ImmersivePoseSpec.NONE, ImmersivePoseSpec.NONE.withoutGroundCrouch());
     }
 }
