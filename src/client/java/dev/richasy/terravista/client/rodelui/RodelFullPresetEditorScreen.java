@@ -37,7 +37,6 @@ import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
 import io.github.richasy.rodel.ui.core.widget.SurfacePanel;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
-import io.github.richasy.rodel.ui.core.widget.ToggleSwitch;
 import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.mc.api.RodelScreen;
 import io.github.richasy.rodel.ui.mc.render.TextureRegistry;
@@ -267,34 +266,29 @@ public final class RodelFullPresetEditorScreen extends RodelScreen {
         var world = preset.world().properties;
         if (preset.terrain().general.landscapeVersion == 1) {
             leftChildren.add(Ui.divider().widthPercent(1f));
+            leftChildren.add(sectionTitle(tr("terravista.upstream.gui.button.startingIsland")));
 
-            ToggleSwitch islandToggle = Ui.toggle(world.startingIsland)
+            SegmentedControl<Boolean> startModeControl = Ui.segmented(
+                List.of(
+                    new SegmentedControl.Item<>(Boolean.FALSE, tr("terravista.editor.start.mainland"), null, true, tr("terravista.upstream.gui.button.startingIsland.tooltip")),
+                    new SegmentedControl.Item<>(Boolean.TRUE, tr("terravista.editor.start.island"), null, true, tr("terravista.upstream.gui.button.startingIsland.tooltip"))
+                ),
+                world.startingIsland
+            )
                 .id("tv-starting-island")
-                .stateLabels(tr("terravista.editor.start.island"), tr("terravista.editor.start.mainland"))
-                .tooltip(tr("terravista.upstream.gui.button.startingIsland.tooltip"))
-                .shrink(0f)
-                .onChange(enabled -> {
-                    world.startingIsland = enabled;
-                    frameIslands();
-                    schedulePreview();
-                    rebuildTree();
-                });
-
-            Box islandToggleRow = Ui.row()
+                .height(32f)
+                .fontSize(12f)
                 .widthPercent(1f)
-                .alignItems(FlexAlign.CENTER)
-                .justifyContent(Justify.SPACE_BETWEEN)
-                .gap(8f)
-                .children(
-                    Ui.label(tr("terravista.upstream.gui.button.startingIsland"))
-                        .fontRole(FontRole.UI_SEMIBOLD)
-                        .fontSize(12.5f)
-                        .color(UiTheme::ink)
-                        .shrink(1f)
-                        .minWidth(0f),
-                    islandToggle
-                );
-            leftChildren.add(islandToggleRow);
+                .onChange(enabled -> {
+                    boolean next = Boolean.TRUE.equals(enabled);
+                    if (world.startingIsland != next) {
+                        world.startingIsland = next;
+                        frameIslands();
+                        schedulePreview();
+                        rebuildTree();
+                    }
+                });
+            leftChildren.add(startModeControl);
 
             if (world.startingIsland) {
                 leftChildren.add(fieldLabel(tr("terravista.upstream.gui.button.startingIslandSize")));
@@ -553,7 +547,7 @@ public final class RodelFullPresetEditorScreen extends RodelScreen {
             .elevatedShadow(true)
             .topCrownBar(true)
             .ornament(SurfaceOrnamentPayload.MOTIF_NAUTICAL_CHART, SurfaceOrnamentPayload.ROLE_HERO)
-            .ornamentIntensities(0.30f, 0.22f)
+            .ornamentColors(t -> t.containers().cartographyTeal(), t -> t.containers().brassGold())
             .column()
             .size(panelW, panelH)
             .padding(pad, pad, pad, compact ? 12f : 16f)
@@ -964,8 +958,23 @@ public final class RodelFullPresetEditorScreen extends RodelScreen {
             }
             UiTheme theme = ctx.theme();
             int bg = theme.semantics().inputSurface();
-            int border = isHovered() || dragging ? theme.primary() : theme.edge();
+            int accent = theme.isHighContrast() ? theme.focus() : theme.containers().cartographyTeal();
+            int border = isHovered() || dragging ? accent : ColorUtil.withAlpha(theme.edge(), 0.85f);
             canvas.surface(r, 0f, bg, bg, 1f, border, BevelStyle.INSET, theme.bevelHighlight(), theme.bevelShadow(), 0);
+
+            if (!theme.isHighContrast()) {
+                int bracketCol = ColorUtil.withAlpha(accent, isHovered() || dragging ? 0.90f : 0.56f);
+                float bl = 10f;
+                float bt = 1.5f;
+                canvas.surface(new Rect(r.x() + 2f, r.y() + 2f, bl, bt), 0f, bracketCol, bracketCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                canvas.surface(new Rect(r.x() + 2f, r.y() + 2f, bt, bl), 0f, bracketCol, bracketCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                canvas.surface(new Rect(r.right() - 2f - bl, r.y() + 2f, bl, bt), 0f, bracketCol, bracketCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                canvas.surface(new Rect(r.right() - 2f - bt, r.y() + 2f, bt, bl), 0f, bracketCol, bracketCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                canvas.surface(new Rect(r.x() + 2f, r.bottom() - 2f - bt, bl, bt), 0f, bracketCol, bracketCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                canvas.surface(new Rect(r.x() + 2f, r.bottom() - 2f - bl, bt, bl), 0f, bracketCol, bracketCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                canvas.surface(new Rect(r.right() - 2f - bl, r.bottom() - 2f - bt, bl, bt), 0f, bracketCol, bracketCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+                canvas.surface(new Rect(r.right() - 2f - bt, r.bottom() - 2f - bl, bt, bl), 0f, bracketCol, bracketCol, 0f, 0, BevelStyle.FLAT, 0, 0, 0);
+            }
 
             float inset = 6f;
             float availW = Math.max(1f, r.width() - inset * 2f);
