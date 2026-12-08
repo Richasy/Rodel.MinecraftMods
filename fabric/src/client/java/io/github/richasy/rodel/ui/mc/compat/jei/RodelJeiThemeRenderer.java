@@ -5,21 +5,53 @@ import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.core.scene.SurfaceOrnamentPayload;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
+import io.github.richasy.rodel.ui.core.theme.ContainerPalette;
 import io.github.richasy.rodel.ui.core.theme.HudPalette;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.config.TokenHotReloader;
 import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
+import io.github.richasy.rodel.ui.mc.render.GradientRenderState;
 import io.github.richasy.rodel.ui.mc.render.HudLocalBlurRenderState;
+import io.github.richasy.rodel.ui.mc.render.RevealRenderState;
 import io.github.richasy.rodel.ui.mc.render.RodelIcons;
+import io.github.richasy.rodel.ui.mc.render.RodelOrnamentRenderer;
 import io.github.richasy.rodel.ui.mc.render.ShadowSdfRenderState;
 import io.github.richasy.rodel.ui.mc.render.SurfaceSdfRenderState;
+import io.github.richasy.rodel.ui.screens.container.ContainerChromePainter;
+import io.github.richasy.rodel.ui.screens.container.ContainerKind;
 import mezz.jei.common.gui.JeiGuiColors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AnvilScreen;
+import net.minecraft.client.gui.screens.inventory.BeaconScreen;
+import net.minecraft.client.gui.screens.inventory.BlastFurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.BrewingStandScreen;
+import net.minecraft.client.gui.screens.inventory.CartographyTableScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CrafterScreen;
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.DispenserScreen;
+import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
+import net.minecraft.client.gui.screens.inventory.FurnaceScreen;
+import net.minecraft.client.gui.screens.inventory.GrindstoneScreen;
+import net.minecraft.client.gui.screens.inventory.HopperScreen;
+import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.LoomScreen;
+import net.minecraft.client.gui.screens.inventory.MerchantScreen;
+import net.minecraft.client.gui.screens.inventory.NautilusInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen;
+import net.minecraft.client.gui.screens.inventory.SmithingScreen;
+import net.minecraft.client.gui.screens.inventory.SmokerScreen;
+import net.minecraft.client.gui.screens.inventory.StonecutterScreen;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -34,11 +66,38 @@ import java.util.Locale;
  */
 public final class RodelJeiThemeRenderer {
     public static final float DESIGN_SCALE = RodelScreenHost.DESIGN_SCALE;
+    private static int scopedAccentArgb;
+
+    /**
+     * Curated GPU surface motif and dual-tone ambient aura pairing for a JEI Companion Dock tab or
+     * Recipe Studio workstation category, derived strictly from {@link UiTheme} tokens.
+     */
+    public record JeiSurfaceStyle(
+        int motifId,
+        int primaryAura,
+        int secondaryAura,
+        int accentColor,
+        boolean warmWorkbench
+    ) {}
 
     private RodelJeiThemeRenderer() {}
 
     public static UiTheme activeTheme() {
         return RodelUiExtensions.resolveActiveTheme(Minecraft.getInstance());
+    }
+
+    public static boolean isReducedMotionActive() {
+        return Boolean.TRUE.equals(TokenHotReloader.poll().reducedMotion());
+    }
+
+    public static int pushScopedAccent(int accentArgb) {
+        int previous = scopedAccentArgb;
+        scopedAccentArgb = accentArgb;
+        return previous;
+    }
+
+    public static void popScopedAccent(int previous) {
+        scopedAccentArgb = previous;
     }
 
     public static boolean isChineseLocale() {
@@ -53,14 +112,198 @@ public final class RodelJeiThemeRenderer {
         if (theme.isHighContrast()) {
             return theme.edge();
         }
-        return ColorUtil.withAlpha(theme.edge(), theme.isLight() ? 0.56f : 0.48f);
+        return ContainerChromePainter.dividerColor(theme);
     }
 
     public static int accentColor(UiTheme theme) {
         if (theme.isHighContrast()) {
             return theme.focus();
         }
+        if (scopedAccentArgb != 0) {
+            return scopedAccentArgb;
+        }
         return theme.containers().studioAzure();
+    }
+
+    /**
+     * Resolves the workstation-tailored engraved SDF motif and dual-tone ambient aura for a JEI
+     * recipe category UID so Recipe Studio harmonizes with Rodel's native workstation screens.
+     */
+    public static JeiSurfaceStyle resolveCategoryStyle(UiTheme theme, @Nullable Identifier recipeTypeUid) {
+        if (theme.isHighContrast()) {
+            return new JeiSurfaceStyle(SurfaceOrnamentPayload.MOTIF_NONE, theme.focus(), theme.focus(), theme.focus(), false);
+        }
+        String id = recipeTypeUid != null ? recipeTypeUid.toString().toLowerCase(Locale.ROOT) : "";
+        ContainerKind mapped = mapRecipeUidToContainerKind(id);
+        if (mapped != null) {
+            return styleFromContainerKind(theme, mapped, null);
+        }
+        ContainerPalette p = theme.containers();
+        if (id.contains("info") || id.contains("book") || id.contains("lectern") || id.contains("wiki") || id.contains("guide")) {
+            return new JeiSurfaceStyle(
+                SurfaceOrnamentPayload.MOTIF_FOLIO_BOOK,
+                p.studioAzure(),
+                p.brassGold(),
+                p.studioAzure(),
+                false
+            );
+        }
+        int secondary = theme.isLight() ? p.brassGold() : theme.editorialCta().fillTop();
+        return new JeiSurfaceStyle(
+            SurfaceOrnamentPayload.MOTIF_ISOMETRIC_CUBE,
+            p.studioAzure(),
+            secondary,
+            p.studioAzure(),
+            false
+        );
+    }
+
+    /**
+     * Resolves the GPU motif and dual-tone ambient aura for the right-edge Companion Dock based on
+     * the active tab (Catalog / Saved / Recent) and the underlying host screen.
+     */
+    public static JeiSurfaceStyle resolveDockStyle(
+        UiTheme theme,
+        @Nullable Screen hostScreen,
+        RodelJeiDockOverlay.DockTab tab,
+        @Nullable JeiSurfaceStyle studioStyle
+    ) {
+        if (theme.isHighContrast()) {
+            return new JeiSurfaceStyle(SurfaceOrnamentPayload.MOTIF_NONE, theme.focus(), theme.focus(), theme.focus(), false);
+        }
+        ContainerPalette p = theme.containers();
+        if (tab == RodelJeiDockOverlay.DockTab.BOOKMARKS) {
+            return new JeiSurfaceStyle(
+                SurfaceOrnamentPayload.MOTIF_ADVANCEMENT_STAR,
+                p.brassGold(),
+                p.oakAmber(),
+                p.brassGold(),
+                true
+            );
+        }
+        if (tab == RodelJeiDockOverlay.DockTab.HISTORY) {
+            return new JeiSurfaceStyle(
+                SurfaceOrnamentPayload.MOTIF_NAUTICAL_CHART,
+                p.cartographyTeal(),
+                p.studioAzure(),
+                p.cartographyTeal(),
+                false
+            );
+        }
+        if (studioStyle != null) {
+            return new JeiSurfaceStyle(
+                SurfaceOrnamentPayload.MOTIF_ISOMETRIC_CUBE,
+                studioStyle.primaryAura(),
+                studioStyle.secondaryAura(),
+                studioStyle.accentColor(),
+                studioStyle.warmWorkbench()
+            );
+        }
+        ContainerKind hostKind = resolveContainerKind(hostScreen);
+        return styleFromContainerKind(theme, hostKind, SurfaceOrnamentPayload.MOTIF_ISOMETRIC_CUBE);
+    }
+
+    private static JeiSurfaceStyle styleFromContainerKind(
+        UiTheme theme,
+        ContainerKind kind,
+        @Nullable Integer motifOverride
+    ) {
+        var ornament = ContainerChromePainter.resolveStationOrnament(theme, kind, SurfaceOrnamentPayload.ROLE_HERO);
+        int motifId = motifOverride != null ? motifOverride : ornament.motifId();
+        boolean warm = kind == ContainerKind.CRAFTING_TABLE
+            || kind == ContainerKind.CHEST
+            || kind == ContainerKind.FURNACE
+            || kind == ContainerKind.BLAST_FURNACE
+            || kind == ContainerKind.SMOKER
+            || kind == ContainerKind.HORSE;
+        return new JeiSurfaceStyle(
+            motifId,
+            ornament.auraPrimaryArgb(),
+            ornament.auraSecondaryArgb(),
+            ornament.auraPrimaryArgb(),
+            warm
+        );
+    }
+
+    private static @Nullable ContainerKind mapRecipeUidToContainerKind(String id) {
+        if (id.isEmpty()) {
+            return null;
+        }
+        if (id.contains("blast")) {
+            return ContainerKind.BLAST_FURNACE;
+        }
+        if (id.contains("smok")) {
+            return ContainerKind.SMOKER;
+        }
+        if (id.contains("smelt") || id.contains("furnace") || id.contains("campfire") || id.contains("fuel") || id.contains("cook") || id.contains("kiln") || id.contains("alloy")) {
+            return ContainerKind.FURNACE;
+        }
+        if (id.contains("craft") || id.contains("workbench")) {
+            return ContainerKind.CRAFTING_TABLE;
+        }
+        if (id.contains("brew") || id.contains("potion") || id.contains("alchem") || id.contains("distill")) {
+            return ContainerKind.BREWING_STAND;
+        }
+        if (id.contains("smith") || id.contains("trim")) {
+            return ContainerKind.SMITHING;
+        }
+        if (id.contains("stonecut")) {
+            return ContainerKind.STONECUTTER;
+        }
+        if (id.contains("grind")) {
+            return ContainerKind.GRINDSTONE;
+        }
+        if (id.contains("anvil") || id.contains("forge") || id.contains("saw") || id.contains("mill") || id.contains("crush")) {
+            return ContainerKind.ANVIL;
+        }
+        if (id.contains("enchant") || id.contains("arcane") || id.contains("magic") || id.contains("infus") || id.contains("ritual")) {
+            return ContainerKind.ENCHANTING;
+        }
+        if (id.contains("beacon") || id.contains("prism") || id.contains("crystal")) {
+            return ContainerKind.BEACON;
+        }
+        if (id.contains("loom") || id.contains("banner") || id.contains("weav")) {
+            return ContainerKind.LOOM;
+        }
+        if (id.contains("cartograph") || id.contains("map") || id.contains("atlas")) {
+            return ContainerKind.CARTOGRAPHY;
+        }
+        if (id.contains("compost") || id.contains("merchant") || id.contains("villager") || id.contains("trade") || id.contains("farm") || id.contains("garden")) {
+            return ContainerKind.MERCHANT;
+        }
+        if (id.contains("redstone") || id.contains("circuit") || id.contains("mechan") || id.contains("machine") || id.contains("press") || id.contains("mixer")) {
+            return ContainerKind.CRAFTER;
+        }
+        return null;
+    }
+
+    private static ContainerKind resolveContainerKind(@Nullable Screen screen) {
+        return switch (screen) {
+            case CraftingScreen ignored -> ContainerKind.CRAFTING_TABLE;
+            case BlastFurnaceScreen ignored -> ContainerKind.BLAST_FURNACE;
+            case SmokerScreen ignored -> ContainerKind.SMOKER;
+            case FurnaceScreen ignored -> ContainerKind.FURNACE;
+            case BrewingStandScreen ignored -> ContainerKind.BREWING_STAND;
+            case AnvilScreen ignored -> ContainerKind.ANVIL;
+            case SmithingScreen ignored -> ContainerKind.SMITHING;
+            case EnchantmentScreen ignored -> ContainerKind.ENCHANTING;
+            case GrindstoneScreen ignored -> ContainerKind.GRINDSTONE;
+            case StonecutterScreen ignored -> ContainerKind.STONECUTTER;
+            case LoomScreen ignored -> ContainerKind.LOOM;
+            case CartographyTableScreen ignored -> ContainerKind.CARTOGRAPHY;
+            case BeaconScreen ignored -> ContainerKind.BEACON;
+            case MerchantScreen ignored -> ContainerKind.MERCHANT;
+            case HorseInventoryScreen ignored -> ContainerKind.HORSE;
+            case NautilusInventoryScreen ignored -> ContainerKind.NAUTILUS;
+            case CreativeModeInventoryScreen ignored -> ContainerKind.CREATIVE;
+            case ShulkerBoxScreen ignored -> ContainerKind.SHULKER_BOX;
+            case ContainerScreen ignored -> ContainerKind.CHEST;
+            case CrafterScreen ignored -> ContainerKind.CRAFTER;
+            case DispenserScreen ignored -> ContainerKind.DISPENSER;
+            case HopperScreen ignored -> ContainerKind.HOPPER;
+            case InventoryScreen ignored -> ContainerKind.SURVIVAL_INVENTORY;
+            case null, default -> ContainerKind.SURVIVAL_INVENTORY;
+        };
     }
 
     /**
@@ -91,63 +334,106 @@ public final class RodelJeiThemeRenderer {
 
     /**
      * Paints a sealed Rodel architectural frosted-glass slab calibrated to match
-     * {@code ContainerChromePainter.paintStationModule} material opacity, blur sealing, edge
-     * contour, specular catchlight, and optional top accent crest.
+     * {@code ContainerChromePainter.paintStationModule} material translucency, blur sealing,
+     * dual-tone GPU ambient aura, engraved SDF architectural motif texture, inlaid chromatic crown
+     * rail, symmetric 4-sided raised studio bevels, and outer contour frame.
      */
     public static void drawStudioSlab(
         GuiGraphicsExtractor graphics,
         UiTheme theme,
         Rect rect,
-        boolean topAccentCrest,
+        JeiSurfaceStyle style,
+        int panelRole,
         boolean dropShadow
     ) {
         if (rect.isEmpty()) {
             return;
         }
+        boolean hero = panelRole == SurfaceOrnamentPayload.ROLE_HERO;
+        boolean header = panelRole == SurfaceOrnamentPayload.ROLE_HEADER;
         ScreenRectangle scissor = graphics.scissorStack.peek();
         if (theme.isHighContrast()) {
-            int border = topAccentCrest ? theme.focus() : theme.edge();
-            emitSurface(graphics, rect, theme.surface(), theme.surface(), 1.5f, border, BevelStyle.FLAT, 0, 0, scissor);
-            if (topAccentCrest) {
-                emitFlat(graphics, new Rect(rect.x() + 1.5f, rect.y() + 1.5f, Math.max(0f, rect.width() - 3f), 1.5f), theme.focus(), scissor);
+            emitSurface(graphics, rect, theme.surface(), theme.surface(), 1.0f, theme.edge(), BevelStyle.FLAT, 0, 0, scissor);
+            if (hero) {
+                emitFlat(graphics, new Rect(rect.x() + 1.0f, rect.y() + 1.0f, Math.max(0f, rect.width() - 2f), 1.5f), theme.focus(), scissor);
             }
             return;
         }
+        int primaryAura = style.primaryAura();
+        int secondaryAura = style.secondaryAura();
         if (dropShadow) {
             int shadowColor = ColorUtil.withAlpha(theme.shadow(), theme.isLight() ? 0.20f : 0.56f);
-            DrawCommand.Shadow shadow = new DrawCommand.Shadow(rect, 0f, 10f, 0f, 0f, 3f, shadowColor, false, true);
+            DrawCommand.Shadow shadow = new DrawCommand.Shadow(rect, 0f, 7f, 0f, 0f, 2.5f, shadowColor, false, true);
             ShadowSdfRenderState shadowState = ShadowSdfRenderState.create(graphics.pose(), shadow, scissor);
             if (shadowState != null) {
                 graphics.guiRenderState.addGuiElement(shadowState);
             }
         }
-        float blurTint = theme.isLight() ? (topAccentCrest ? 0.62f : 0.54f) : (topAccentCrest ? 0.54f : 0.46f);
-        emitLocalBlur(graphics, insetRect(rect, 1f), theme, 0.92f, blurTint, scissor);
+        emitLocalBlur(graphics, insetRect(rect, 1.0f), theme, 0.92f, theme.hud().blurTint(), theme.isLight() ? 0.22f : 0.18f, scissor);
 
-        float alphaTop = theme.isLight() ? (topAccentCrest ? 0.84f : 0.78f) : (topAccentCrest ? 0.80f : 0.74f);
-        float alphaBot = theme.isLight() ? (topAccentCrest ? 0.89f : 0.84f) : (topAccentCrest ? 0.86f : 0.80f);
-        int fillTop = ColorUtil.withAlpha(theme.surfaceTopSheen(), alphaTop);
-        int fillBot = ColorUtil.withAlpha(theme.surfaceBottomSheen(), alphaBot);
-        int border = ColorUtil.withAlpha(theme.edge(), theme.isLight() ? 0.86f : 0.78f);
-        emitSurface(graphics, rect, fillTop, fillBot, 1.0f, border, BevelStyle.FLAT, 0, 0, scissor);
-
-        int catchlight = ColorUtil.withAlpha(theme.bevelHighlight(), theme.isLight() ? 0.60f : 0.22f);
-        emitFlat(graphics, new Rect(rect.x() + 1f, rect.y() + 1f, Math.max(0f, rect.width() - 2f), 0.75f), catchlight, scissor);
-
-        if (topAccentCrest) {
-            int crest = ColorUtil.withAlpha(accentColor(theme), theme.isLight() ? 0.86f : 0.82f);
-            emitFlat(graphics, new Rect(rect.x() + 1f, rect.y() + 1f, Math.max(0f, rect.width() - 2f), 1.5f), crest, scissor);
+        int inkContour = ContainerChromePainter.boldInkContour(theme, 1.0f);
+        float topTintMix = hero ? (theme.isLight() ? 0.085f : 0.115f) : (header ? 0.055f : 0.025f);
+        float botTintMix = hero ? (theme.isLight() ? 0.045f : 0.060f) : 0.015f;
+        int fillTop;
+        int fillBot;
+        if (theme.isLight()) {
+            int baseTop = ColorUtil.lerp(theme.surface(), theme.bevelHighlight(), 0.24f);
+            fillTop = ColorUtil.withAlpha(ColorUtil.lerp(baseTop, primaryAura, topTintMix), 0.72f);
+            fillBot = ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), secondaryAura, botTintMix), 0.79f);
+        } else {
+            int baseTop = ColorUtil.lerp(theme.surface(), theme.ink(), 0.07f);
+            fillTop = ColorUtil.withAlpha(ColorUtil.lerp(baseTop, primaryAura, topTintMix), 0.68f);
+            fillBot = ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), secondaryAura, botTintMix), 0.77f);
         }
+        emitSurface(graphics, rect, fillTop, fillBot, 0f, 0, BevelStyle.FLAT, 0, 0, scissor);
+
+        // Procedural GPU SDF architectural motif engraving + dual-zone ambient luminescence strictly inside the glass slab.
+        emitOrnament(graphics, theme, rect, style, panelRole, scissor);
+
+        // Inlaid luminous dual-tone chromatic crown rail (HERO) or studio top bevel.
+        float bevel = 0.75f;
+        if (hero) {
+            Rect topRail = new Rect(rect.x() + 0.5f, rect.y() + 0.5f, Math.max(0f, rect.width() - 1f), 1.0f);
+            int railLeft = ColorUtil.withAlpha(primaryAura, theme.isLight() ? 0.78f : 0.86f);
+            int railRight = ColorUtil.withAlpha(secondaryAura, theme.isLight() ? 0.62f : 0.74f);
+            emitGradient(graphics, topRail, railLeft, railRight, true, scissor);
+        } else {
+            int topBevel = theme.isLight()
+                ? ColorUtil.withAlpha(ColorUtil.lerp(theme.bevelHighlight(), primaryAura, 0.14f), 0.92f)
+                : ColorUtil.withAlpha(ColorUtil.lerp(theme.bevelHighlight(), primaryAura, 0.24f), 0.28f);
+            emitFlat(graphics, new Rect(rect.x() + 0.5f, rect.y() + 0.5f, Math.max(0f, rect.width() - 1f), bevel), topBevel, scissor);
+        }
+
+        int sideBevel = theme.isLight()
+            ? ColorUtil.withAlpha(theme.bevelHighlight(), 0.72f)
+            : ColorUtil.withAlpha(ColorUtil.lerp(theme.bevelHighlight(), primaryAura, hero ? 0.18f : 0.08f), 0.16f);
+        int botBevel = theme.isLight()
+            ? ColorUtil.withAlpha(theme.edge(), 0.64f)
+            : ColorUtil.withAlpha(inkContour, 0.52f);
+
+        float topInset = hero ? 1.5f : (0.5f + bevel);
+        emitFlat(graphics, new Rect(rect.x() + 0.5f, rect.bottom() - 0.5f - bevel, Math.max(0f, rect.width() - 1f), bevel), botBevel, scissor);
+        emitFlat(graphics, new Rect(rect.x() + 0.5f, rect.y() + topInset, bevel, Math.max(0f, rect.height() - topInset - 0.5f - bevel)), sideBevel, scissor);
+        emitFlat(graphics, new Rect(rect.right() - 0.5f - bevel, rect.y() + topInset, bevel, Math.max(0f, rect.height() - topInset - 0.5f - bevel)), sideBevel, scissor);
+
+        int outerBorder = theme.isLight()
+            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.edge(), primaryAura, hero ? 0.30f : 0.12f), 0.76f)
+            : ColorUtil.withAlpha(ColorUtil.lerp(inkContour, primaryAura, hero ? 0.24f : 0.08f), 0.90f);
+        emitHollowBorder(graphics, rect, 0.5f, outerBorder, scissor);
     }
 
     /**
-     * Paints a recessed inner studio card (e.g., individual recipe card inside the Recipe Studio).
+     * Paints a recessed inner studio card enriched with restrained {@code ROLE_SUPPORT} ambient
+     * mist, crisp architectural corner brackets, and Fluent Reveal cursor illumination.
      */
     public static void drawInnerCard(
         GuiGraphicsExtractor graphics,
         UiTheme theme,
         Rect rect,
-        boolean hovered
+        JeiSurfaceStyle style,
+        boolean hovered,
+        float mouseX,
+        float mouseY
     ) {
         if (rect.isEmpty()) {
             return;
@@ -158,15 +444,17 @@ public final class RodelJeiThemeRenderer {
             return;
         }
         int fillTop = theme.isLight()
-            ? ColorUtil.withAlpha(theme.surfaceTopSheen(), hovered ? 0.84f : 0.72f)
-            : ColorUtil.withAlpha(theme.surface(), hovered ? 0.62f : 0.50f);
+            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.surfaceTopSheen(), style.primaryAura(), 0.04f), hovered ? 0.78f : 0.64f)
+            : ColorUtil.withAlpha(ColorUtil.lerp(theme.surface(), style.primaryAura(), 0.05f), hovered ? 0.56f : 0.44f);
         int fillBot = theme.isLight()
-            ? ColorUtil.withAlpha(theme.surfaceBottomSheen(), hovered ? 0.88f : 0.78f)
-            : ColorUtil.withAlpha(theme.surfaceBottomSheen(), hovered ? 0.68f : 0.56f);
+            ? ColorUtil.withAlpha(ColorUtil.lerp(theme.surfaceBottomSheen(), style.secondaryAura(), 0.025f), hovered ? 0.84f : 0.72f)
+            : ColorUtil.withAlpha(ColorUtil.lerp(theme.surfaceBottomSheen(), style.secondaryAura(), 0.03f), hovered ? 0.64f : 0.52f);
         int border = hovered
-            ? ColorUtil.withAlpha(accentColor(theme), theme.isLight() ? 0.62f : 0.58f)
-            : ColorUtil.withAlpha(theme.edge(), theme.isLight() ? 0.62f : 0.54f);
+            ? ColorUtil.withAlpha(style.accentColor(), theme.isLight() ? 0.62f : 0.58f)
+            : ColorUtil.withAlpha(ColorUtil.lerp(theme.edge(), style.primaryAura(), 0.14f), theme.isLight() ? 0.58f : 0.50f);
         emitSurface(graphics, rect, fillTop, fillBot, 0.75f, border, BevelStyle.FLAT, 0, 0, scissor);
+        emitOrnament(graphics, theme, rect, style, SurfaceOrnamentPayload.ROLE_SUPPORT, scissor);
+        drawChromeReveal(graphics, theme, rect, mouseX, mouseY, style, hovered);
     }
 
     /**
@@ -285,7 +573,12 @@ public final class RodelJeiThemeRenderer {
         emitSurface(graphics, rect, fillTop, fillBot, 0.75f, border, BevelStyle.FLAT, 0, 0, scissor);
     }
 
-    public static void drawFloatingPopover(GuiGraphicsExtractor graphics, UiTheme theme, Rect rect) {
+    public static void drawFloatingPopover(
+        GuiGraphicsExtractor graphics,
+        UiTheme theme,
+        Rect rect,
+        JeiSurfaceStyle style
+    ) {
         if (rect.isEmpty()) {
             return;
         }
@@ -300,10 +593,83 @@ public final class RodelJeiThemeRenderer {
         if (shadowState != null) {
             graphics.guiRenderState.addGuiElement(shadowState);
         }
-        emitLocalBlur(graphics, insetRect(rect, 1f), theme, 0.86f, theme.isLight() ? 0.74f : 0.68f, scissor);
-        int fillTop = ColorUtil.withAlpha(theme.semantics().popoverSurface(), theme.isLight() ? 0.94f : 0.92f);
-        int fillBot = ColorUtil.withAlpha(theme.surfaceBottomSheen(), theme.isLight() ? 0.96f : 0.94f);
-        emitSurface(graphics, rect, fillTop, fillBot, 1.0f, theme.semantics().popoverBorder(), BevelStyle.FLAT, 0, 0, scissor);
+        emitLocalBlur(graphics, insetRect(rect, 1f), theme, 0.86f, theme.hud().blurTint(), theme.isLight() ? 0.44f : 0.36f, scissor);
+        int fillTop = ColorUtil.withAlpha(ColorUtil.lerp(theme.semantics().popoverSurface(), style.primaryAura(), 0.05f), theme.isLight() ? 0.92f : 0.88f);
+        int fillBot = ColorUtil.withAlpha(ColorUtil.lerp(theme.surfaceBottomSheen(), style.secondaryAura(), 0.03f), theme.isLight() ? 0.95f : 0.92f);
+        int border = ColorUtil.withAlpha(ColorUtil.lerp(theme.semantics().popoverBorder(), style.primaryAura(), 0.24f), 0.90f);
+        emitSurface(graphics, rect, fillTop, fillBot, 1.0f, border, BevelStyle.FLAT, 0, 0, scissor);
+        emitOrnament(graphics, theme, rect, style, SurfaceOrnamentPayload.ROLE_SUPPORT, scissor);
+    }
+
+    /**
+     * Emits Rodel's Fluent Reveal cursor-tracking perimeter &amp; interior illumination on a carved
+     * slot well using logical coordinates matching {@code ContainerChromePainter.emitSlotReveal}.
+     */
+    public static void drawSlotReveal(
+        GuiGraphicsExtractor graphics,
+        UiTheme theme,
+        Rect rectGui,
+        float mouseXGui,
+        float mouseYGui,
+        JeiSurfaceStyle style,
+        boolean hovered
+    ) {
+        if (theme.isHighContrast() || isReducedMotionActive() || rectGui.isEmpty()) {
+            return;
+        }
+        Rect logicalRect = toLogicalRect(rectGui);
+        float px = mouseXGui / DESIGN_SCALE;
+        float py = mouseYGui / DESIGN_SCALE;
+        float borderRadius = 92f;
+        float fillRadius = 112f;
+        if (!logicalRect.outset(fillRadius).contains(px, py)) {
+            return;
+        }
+        int lightBase = resolveRevealLightBase(theme, style);
+        int borderColor = ColorUtil.withAlpha(lightBase, theme.isLight() ? 0.58f : 0.76f);
+        float fillAlpha = hovered
+            ? (theme.isLight() ? 0.085f : 0.135f)
+            : (theme.isLight() ? 0.03f : 0.055f);
+        int fillColor = ColorUtil.withAlpha(lightBase, fillAlpha);
+        emitLogicalReveal(graphics, logicalRect, px, py, borderRadius, fillRadius, 1.35f, borderColor, fillColor);
+    }
+
+    /**
+     * Emits Rodel's Fluent Reveal cursor illumination on buttons, tabs, category rows, and inner
+     * recipe cards matching {@code ContainerChromePainter.emitChromeReveal}.
+     */
+    public static void drawChromeReveal(
+        GuiGraphicsExtractor graphics,
+        UiTheme theme,
+        Rect rectGui,
+        float mouseXGui,
+        float mouseYGui,
+        JeiSurfaceStyle style,
+        boolean hovered
+    ) {
+        if (theme.isHighContrast() || isReducedMotionActive() || rectGui.isEmpty()) {
+            return;
+        }
+        Rect logicalRect = toLogicalRect(rectGui);
+        float px = mouseXGui / DESIGN_SCALE;
+        float py = mouseYGui / DESIGN_SCALE;
+        float borderRadius = 76f;
+        float fillRadius = 118f;
+        if (!logicalRect.outset(fillRadius).contains(px, py)) {
+            return;
+        }
+        int lightBase = resolveRevealLightBase(theme, style);
+        int borderColor = ColorUtil.withAlpha(lightBase, theme.isLight() ? 0.56f : 0.74f);
+        int fillColor = hovered
+            ? ColorUtil.withAlpha(lightBase, theme.isLight() ? 0.09f : 0.15f)
+            : 0;
+        emitLogicalReveal(graphics, logicalRect, px, py, borderRadius, fillRadius, 1.15f, borderColor, fillColor);
+    }
+
+    private static int resolveRevealLightBase(UiTheme theme, JeiSurfaceStyle style) {
+        int neutral = theme.isLight() ? theme.primary() : theme.semantics().selectionIndicator();
+        float tint = style.warmWorkbench() ? 0.50f : 0.38f;
+        return ColorUtil.lerp(neutral, style.accentColor(), tint);
     }
 
     public static void drawHairline(GuiGraphicsExtractor graphics, UiTheme theme, float x, float y, float w, float h) {
@@ -347,7 +713,7 @@ public final class RodelJeiThemeRenderer {
         Rect rect = new Rect(x, y, width, height);
         return switch (path) {
             case "single_recipe_background_v2" -> {
-                drawInnerCard(graphics, theme, rect, false);
+                drawInnerCard(graphics, theme, rect, resolveCategoryStyle(theme, null), false, -1000f, -1000f);
                 yield true;
             }
             case "recipe_catalyst_slot_background_v2",
@@ -364,7 +730,7 @@ public final class RodelJeiThemeRenderer {
             case "completion_overlay_background",
                  "recipe_preview_background_v2",
                  "interactive_ingredient_tooltip_background" -> {
-                drawFloatingPopover(graphics, theme, rect);
+                drawFloatingPopover(graphics, theme, rect, resolveCategoryStyle(theme, null));
                 graphics.nextStratum();
                 yield true;
             }
@@ -1000,11 +1366,140 @@ public final class RodelJeiThemeRenderer {
         );
     }
 
+    private static Rect toLogicalRect(Rect guiRect) {
+        return new Rect(
+            guiRect.x() / DESIGN_SCALE,
+            guiRect.y() / DESIGN_SCALE,
+            guiRect.width() / DESIGN_SCALE,
+            guiRect.height() / DESIGN_SCALE
+        );
+    }
+
+    private static void emitOrnament(
+        GuiGraphicsExtractor graphics,
+        UiTheme theme,
+        Rect guiRect,
+        JeiSurfaceStyle style,
+        int panelRole,
+        @Nullable ScreenRectangle scissor
+    ) {
+        if (theme.isHighContrast() || guiRect.width() <= 3f || guiRect.height() <= 3f) {
+            return;
+        }
+        Rect logicalBounds = insetRect(toLogicalRect(guiRect), 1.5f);
+        if (logicalBounds.isEmpty()) {
+            return;
+        }
+        int motifColor = theme.isLight()
+            ? ColorUtil.lerp(style.primaryAura(), theme.ink(), 0.24f)
+            : ColorUtil.lerp(style.primaryAura(), theme.bevelHighlight(), 0.32f);
+        float auraIntensity;
+        float motifIntensity;
+        if (panelRole == SurfaceOrnamentPayload.ROLE_HERO) {
+            auraIntensity = theme.isLight() ? 0.58f : 0.86f;
+            motifIntensity = theme.isLight() ? 0.72f : 0.84f;
+        } else if (panelRole == SurfaceOrnamentPayload.ROLE_HEADER) {
+            auraIntensity = theme.isLight() ? 0.44f : 0.68f;
+            motifIntensity = theme.isLight() ? 0.52f : 0.62f;
+        } else {
+            auraIntensity = theme.isLight() ? 0.26f : 0.38f;
+            motifIntensity = theme.isLight() ? 0.40f : 0.50f;
+        }
+        SurfaceOrnamentPayload payload = new SurfaceOrnamentPayload(
+            style.motifId(),
+            panelRole,
+            style.primaryAura(),
+            style.secondaryAura(),
+            motifColor,
+            auraIntensity,
+            motifIntensity,
+            theme.isLight()
+        );
+        graphics.pose().pushMatrix();
+        graphics.pose().scale(DESIGN_SCALE);
+        try {
+            RodelOrnamentRenderer.emit(graphics, logicalBounds, payload, 1.0f, scissor);
+        } finally {
+            graphics.pose().popMatrix();
+        }
+    }
+
+    private static void emitLogicalReveal(
+        GuiGraphicsExtractor graphics,
+        Rect logicalRect,
+        float pointerLogicalX,
+        float pointerLogicalY,
+        float borderRadiusPx,
+        float fillRadiusPx,
+        float borderWidth,
+        int borderColor,
+        int fillColor
+    ) {
+        DrawCommand.Reveal reveal = new DrawCommand.Reveal(
+            logicalRect,
+            0f,
+            pointerLogicalX,
+            pointerLogicalY,
+            borderRadiusPx,
+            fillRadiusPx,
+            borderWidth,
+            borderColor,
+            fillColor,
+            0f
+        );
+        ScreenRectangle scissor = graphics.scissorStack.peek();
+        graphics.pose().pushMatrix();
+        graphics.pose().scale(DESIGN_SCALE);
+        try {
+            RevealRenderState state = RevealRenderState.create(graphics.pose(), reveal, scissor);
+            if (state != null) {
+                graphics.guiRenderState.addGuiElement(state);
+            }
+        } finally {
+            graphics.pose().popMatrix();
+        }
+    }
+
+    private static void emitGradient(
+        GuiGraphicsExtractor graphics,
+        Rect rect,
+        int startColor,
+        int endColor,
+        boolean horizontal,
+        @Nullable ScreenRectangle scissor
+    ) {
+        if (rect.isEmpty()) {
+            return;
+        }
+        GradientRenderState state = GradientRenderState.create(graphics.pose(), rect, startColor, endColor, horizontal, scissor);
+        if (state != null) {
+            graphics.guiRenderState.addGuiElement(state);
+        }
+    }
+
+    private static void emitHollowBorder(
+        GuiGraphicsExtractor graphics,
+        Rect rect,
+        float thickness,
+        int color,
+        @Nullable ScreenRectangle scissor
+    ) {
+        if (rect.isEmpty() || thickness <= 0f || ((color >>> 24) & 0xFF) == 0) {
+            return;
+        }
+        float outerW = rect.width() + thickness * 2f;
+        emitFlat(graphics, new Rect(rect.x() - thickness, rect.y() - thickness, outerW, thickness), color, scissor);
+        emitFlat(graphics, new Rect(rect.x() - thickness, rect.bottom(), outerW, thickness), color, scissor);
+        emitFlat(graphics, new Rect(rect.x() - thickness, rect.y(), thickness, rect.height()), color, scissor);
+        emitFlat(graphics, new Rect(rect.right(), rect.y(), thickness, rect.height()), color, scissor);
+    }
+
     private static void emitLocalBlur(
         GuiGraphicsExtractor graphics,
         Rect rect,
         UiTheme theme,
         float blurStrength,
+        int blurTintColor,
         float tintOpacity,
         @Nullable ScreenRectangle scissor
     ) {
@@ -1016,7 +1511,7 @@ public final class RodelJeiThemeRenderer {
             rect,
             1.0f,
             blurStrength,
-            theme.surface(),
+            blurTintColor,
             tintOpacity,
             theme.isLight(),
             1.0f,

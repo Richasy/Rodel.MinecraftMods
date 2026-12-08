@@ -5,6 +5,7 @@ import io.github.richasy.rodel.ui.core.input.KeyCode;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.core.scene.SurfaceOrnamentPayload;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
@@ -532,9 +533,15 @@ public final class RodelJeiDockOverlay {
         cachedPageIndex = page;
 
         UiTheme theme = RodelJeiThemeRenderer.activeTheme();
-        int accent = RodelJeiThemeRenderer.accentColor(theme);
+        RodelJeiThemeRenderer.JeiSurfaceStyle studioStyle = screen instanceof RodelRecipeStudioScreen studio
+            ? studio.activeSurfaceStyle(theme)
+            : null;
+        RodelJeiThemeRenderer.JeiSurfaceStyle dockStyle = RodelJeiThemeRenderer.resolveDockStyle(theme, screen, activeTab, studioStyle);
+        int accent = dockStyle.accentColor();
         boolean zh = RodelJeiThemeRenderer.isChineseLocale();
         boolean filterNoMatches = !lastSyncedFilter.isEmpty() && sourceList.isEmpty();
+        int prevScopedAccent = RodelJeiThemeRenderer.pushScopedAccent(accent);
+        try {
 
         // Sync native Rodel search TextInput geometry.
         ensureSearchHostAttached(mc, screen.width, screen.height);
@@ -545,17 +552,20 @@ public final class RodelJeiDockOverlay {
             .width(layout.searchRect().width() / DESIGN_SCALE)
             .height(layout.searchRect().height() / DESIGN_SCALE);
 
-        // Stratum A: Main sealed frosted glass dock panel.
-        RodelJeiThemeRenderer.drawStudioSlab(graphics, theme, layout.panelRect(), true, true);
+        // Stratum A: Main sealed frosted glass dock panel with GPU ambient aura & engraved SDF motif.
+        RodelJeiThemeRenderer.drawStudioSlab(graphics, theme, layout.panelRect(), dockStyle, SurfaceOrnamentPayload.ROLE_HERO, true);
         graphics.nextStratum();
 
         // Stratum B: Header tabs, Search box frame, Telemetry row, Hairlines, Carved slot wells, Footer buttons.
         int bookmarkCount = core.getBookmarkedIngredients().size();
-        drawHeaderTab(graphics, mc, theme, layout.tabCatalogRect(), IconId.GRID, zh ? "物品" : "Items", 0, activeTab == DockTab.CATALOG, mouseX, mouseY, accent);
-        drawHeaderTab(graphics, mc, theme, layout.tabBookmarksRect(), IconId.STAR, zh ? "收藏" : "Saved", bookmarkCount, activeTab == DockTab.BOOKMARKS, mouseX, mouseY, theme.isHighContrast() ? theme.focus() : theme.containers().brassGold());
-        drawHeaderTab(graphics, mc, theme, layout.tabHistoryRect(), IconId.CLOCK, zh ? "历史" : "Recent", 0, activeTab == DockTab.HISTORY, mouseX, mouseY, accent);
+        int catalogTabAccent = studioStyle != null ? studioStyle.accentColor() : (theme.isHighContrast() ? theme.focus() : RodelJeiThemeRenderer.resolveDockStyle(theme, screen, DockTab.CATALOG, null).accentColor());
+        int bookmarkTabAccent = theme.isHighContrast() ? theme.focus() : theme.containers().brassGold();
+        int historyTabAccent = theme.isHighContrast() ? theme.focus() : theme.containers().cartographyTeal();
+        drawHeaderTab(graphics, mc, theme, dockStyle, layout.tabCatalogRect(), IconId.GRID, zh ? "物品" : "Items", 0, activeTab == DockTab.CATALOG, mouseX, mouseY, catalogTabAccent);
+        drawHeaderTab(graphics, mc, theme, dockStyle, layout.tabBookmarksRect(), IconId.STAR, zh ? "收藏" : "Saved", bookmarkCount, activeTab == DockTab.BOOKMARKS, mouseX, mouseY, bookmarkTabAccent);
+        drawHeaderTab(graphics, mc, theme, dockStyle, layout.tabHistoryRect(), IconId.CLOCK, zh ? "历史" : "Recent", 0, activeTab == DockTab.HISTORY, mouseX, mouseY, historyTabAccent);
 
-        drawSearchInputBackdrop(graphics, theme, layout.searchRect(), searchInput.isFocused(), filterNoMatches);
+        drawSearchInputBackdrop(graphics, theme, dockStyle, layout.searchRect(), searchInput.isFocused(), filterNoMatches, mouseX, mouseY);
 
         // Live telemetry strip below search bar.
         String countLabel = formatTelemetryCount(sourceList.size(), activeTab, !lastSyncedFilter.isEmpty(), zh);
@@ -607,6 +617,7 @@ public final class RodelJeiDockOverlay {
             boolean isHovered = (i == hoveredCell);
             boolean showPin = activeTab != DockTab.BOOKMARKS && core.isBookmarked(item);
             RodelJeiThemeRenderer.drawCarvedSlotWell(graphics, theme, cell, false, isHovered, showPin);
+            RodelJeiThemeRenderer.drawSlotReveal(graphics, theme, cell, mouseX, mouseY, dockStyle, isHovered);
         }
 
         // Empty state message when list has zero entries.
@@ -622,9 +633,16 @@ public final class RodelJeiDockOverlay {
         boolean cheatHot = layout.cheatButtonRect().contains(mouseX, mouseY);
 
         RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.prevPageRect(), prevHot, false, !canPage, accent);
+        if (canPage) {
+            RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, layout.prevPageRect(), mouseX, mouseY, dockStyle, prevHot);
+        }
         RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.nextPageRect(), nextHot, false, !canPage, accent);
+        if (canPage) {
+            RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, layout.nextPageRect(), mouseX, mouseY, dockStyle, nextHot);
+        }
         int cheatAccent = theme.isHighContrast() ? theme.focus() : theme.semantics().warning();
         RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.cheatButtonRect(), cheatHot, cheatOn, false, cheatAccent);
+        RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, layout.cheatButtonRect(), mouseX, mouseY, dockStyle, cheatHot);
         graphics.nextStratum();
 
         // Footer icons & page counter.
@@ -668,7 +686,7 @@ public final class RodelJeiDockOverlay {
         // Stratum E: Frosted Search Autocomplete Popover (when typing @mod or prefix triggers).
         if (searchInput.isFocused() && !activeSuggestions.isEmpty()) {
             graphics.nextStratum();
-            drawSuggestionsPopover(graphics, mc, theme, layout, mouseX, mouseY);
+            drawSuggestionsPopover(graphics, mc, theme, dockStyle, layout, mouseX, mouseY);
         }
 
         // Stratum F: Deferred tooltips (rendered via RodelTooltipRenderer automatically!).
@@ -683,12 +701,16 @@ public final class RodelJeiDockOverlay {
                 graphics.setTooltipForNextFrame(mc.font, Component.literal(tip), mouseX, mouseY);
             }
         }
+        } finally {
+            RodelJeiThemeRenderer.popScopedAccent(prevScopedAccent);
+        }
     }
 
     private void drawHeaderTab(
         GuiGraphicsExtractor graphics,
         Minecraft mc,
         UiTheme theme,
+        RodelJeiThemeRenderer.JeiSurfaceStyle dockStyle,
         Rect rect,
         IconId icon,
         String label,
@@ -717,6 +739,7 @@ public final class RodelJeiDockOverlay {
                 int hoverWash = ColorUtil.withAlpha(theme.ink(), theme.isLight() ? 0.06f : 0.08f);
                 RodelJeiThemeRenderer.drawFlatRect(graphics, rect, hoverWash);
             }
+            RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, rect, mouseX, mouseY, dockStyle, hovered);
         }
 
         int ink = theme.isHighContrast()
@@ -745,9 +768,12 @@ public final class RodelJeiDockOverlay {
     private void drawSearchInputBackdrop(
         GuiGraphicsExtractor graphics,
         UiTheme theme,
+        RodelJeiThemeRenderer.JeiSurfaceStyle dockStyle,
         Rect rect,
         boolean focused,
-        boolean error
+        boolean error,
+        int mouseX,
+        int mouseY
     ) {
         if (theme.isHighContrast()) {
             int border = (error || focused) ? theme.focus() : theme.edge();
@@ -761,6 +787,7 @@ public final class RodelJeiDockOverlay {
             : (focused ? theme.semantics().inputBorderFocus() : theme.semantics().inputBorder());
         RodelJeiThemeRenderer.drawFlatRect(graphics, rect, fill);
         RodelJeiThemeRenderer.drawBorderRect(graphics, rect, 0.75f, border);
+        RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, rect, mouseX, mouseY, dockStyle, rect.contains(mouseX, mouseY));
         if (focused || error) {
             int rail = error ? theme.semantics().critical() : RodelJeiThemeRenderer.accentColor(theme);
             RodelJeiThemeRenderer.drawFlatRect(
@@ -821,14 +848,15 @@ public final class RodelJeiDockOverlay {
         GuiGraphicsExtractor graphics,
         Minecraft mc,
         UiTheme theme,
+        RodelJeiThemeRenderer.JeiSurfaceStyle dockStyle,
         DockLayout layout,
         int mouseX,
         int mouseY
     ) {
         Rect pop = suggestionPopoverRect(layout, activeSuggestions.size());
-        RodelJeiThemeRenderer.drawFloatingPopover(graphics, theme, pop);
+        RodelJeiThemeRenderer.drawFloatingPopover(graphics, theme, pop, dockStyle);
         graphics.nextStratum();
-        int accent = RodelJeiThemeRenderer.accentColor(theme);
+        int accent = dockStyle.accentColor();
         for (int i = 0; i < activeSuggestions.size(); i++) {
             RodelJeiCoreFacade.SearchSuggestion s = activeSuggestions.get(i);
             Rect row = new Rect(pop.x() + 2f, pop.y() + 3f + i * 16f, pop.width() - 4f, 15f);

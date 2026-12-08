@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.core.scene.SurfaceOrnamentPayload;
 import io.github.richasy.rodel.ui.core.theme.ColorUtil;
 import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.mc.api.RodelTooltipStyleMarker;
@@ -269,6 +270,11 @@ public final class RodelRecipeStudioScreen extends Screen implements RodelToolti
 
     public Rect studioRectGui() {
         return layout.studioRect();
+    }
+
+    public RodelJeiThemeRenderer.JeiSurfaceStyle activeSurfaceStyle(UiTheme theme) {
+        IRecipeCategory<?> cat = selectedCategory();
+        return RodelJeiThemeRenderer.resolveCategoryStyle(theme, cat != null ? cat.getRecipeType().getUid() : null);
     }
 
     @Override
@@ -572,14 +578,17 @@ public final class RodelRecipeStudioScreen extends Screen implements RodelToolti
 
         solveLayoutAndCards();
         UiTheme theme = RodelJeiThemeRenderer.activeTheme();
-        int accent = RodelJeiThemeRenderer.accentColor(theme);
+        RodelJeiThemeRenderer.JeiSurfaceStyle style = activeSurfaceStyle(theme);
+        int accent = style.accentColor();
         boolean zh = RodelJeiThemeRenderer.isChineseLocale();
+        int prevScopedAccent = RodelJeiThemeRenderer.pushScopedAccent(accent);
+        try {
 
         // Stratum 0: Focus veil.
         extractBackground(graphics, mouseX, mouseY, partialTick);
 
-        // Stratum 1: Main sealed frosted Studio Card.
-        RodelJeiThemeRenderer.drawStudioSlab(graphics, theme, layout.studioRect(), true, true);
+        // Stratum 1: Main sealed frosted Studio Card with workstation ambient aura & engraved SDF motif.
+        RodelJeiThemeRenderer.drawStudioSlab(graphics, theme, layout.studioRect(), style, SurfaceOrnamentPayload.ROLE_HERO, true);
         graphics.nextStratum();
 
         // Stratum 2: Recessed left rail tint, hairlines, header buttons, category rows, context strip, inner recipe cards.
@@ -615,20 +624,38 @@ public final class RodelRecipeStudioScreen extends Screen implements RodelToolti
         // Header buttons & focus subject well.
         boolean canBack = !BACK_STACK.isEmpty();
         boolean canForward = !FORWARD_STACK.isEmpty();
-        RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.backBtnRect(), canBack && layout.backBtnRect().contains(mouseX, mouseY), false, !canBack, accent);
-        RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.forwardBtnRect(), canForward && layout.forwardBtnRect().contains(mouseX, mouseY), false, !canForward, accent);
+        boolean backHot = canBack && layout.backBtnRect().contains(mouseX, mouseY);
+        boolean fwdHot = canForward && layout.forwardBtnRect().contains(mouseX, mouseY);
+        RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.backBtnRect(), backHot, false, !canBack, accent);
+        if (canBack) {
+            RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, layout.backBtnRect(), mouseX, mouseY, style, backHot);
+        }
+        RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.forwardBtnRect(), fwdHot, false, !canForward, accent);
+        if (canForward) {
+            RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, layout.forwardBtnRect(), mouseX, mouseY, style, fwdHot);
+        }
 
         if (currentQuery.subject() != null) {
-            RodelJeiThemeRenderer.drawCarvedSlotWell(graphics, theme, layout.subjectWellRect(), false, layout.subjectWellRect().contains(mouseX, mouseY), false);
+            boolean subjectHot = layout.subjectWellRect().contains(mouseX, mouseY);
+            RodelJeiThemeRenderer.drawCarvedSlotWell(graphics, theme, layout.subjectWellRect(), false, subjectHot, false);
+            RodelJeiThemeRenderer.drawSlotReveal(graphics, theme, layout.subjectWellRect(), mouseX, mouseY, style, subjectHot);
             boolean isRecipesMode = currentQuery.subjectRole() == RecipeIngredientRole.OUTPUT;
-            RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.modeRecipesRect(), layout.modeRecipesRect().contains(mouseX, mouseY), isRecipesMode, false, accent);
-            RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.modeUsesRect(), layout.modeUsesRect().contains(mouseX, mouseY), !isRecipesMode, false, accent);
+            boolean recHot = layout.modeRecipesRect().contains(mouseX, mouseY);
+            boolean useHot = layout.modeUsesRect().contains(mouseX, mouseY);
+            RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.modeRecipesRect(), recHot, isRecipesMode, false, accent);
+            RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, layout.modeRecipesRect(), mouseX, mouseY, style, recHot);
+            RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.modeUsesRect(), useHot, !isRecipesMode, false, accent);
+            RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, layout.modeUsesRect(), mouseX, mouseY, style, useHot);
 
             boolean focusSaved = core.isBookmarked(currentQuery.subject());
             int gold = theme.isHighContrast() ? theme.focus() : theme.containers().brassGold();
-            RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.bookmarkFocusRect(), layout.bookmarkFocusRect().contains(mouseX, mouseY), focusSaved, false, gold);
+            boolean bmHot = layout.bookmarkFocusRect().contains(mouseX, mouseY);
+            RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.bookmarkFocusRect(), bmHot, focusSaved, false, gold);
+            RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, layout.bookmarkFocusRect(), mouseX, mouseY, style, bmHot);
         }
-        RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.closeBtnRect(), layout.closeBtnRect().contains(mouseX, mouseY), false, false, accent);
+        boolean closeHot = layout.closeBtnRect().contains(mouseX, mouseY);
+        RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.closeBtnRect(), closeHot, false, false, accent);
+        RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, layout.closeBtnRect(), mouseX, mouseY, style, closeHot);
 
         // Left Category Rail rows.
         int activeCatIdx = Math.max(0, Math.min(categories.size() - 1, currentQuery.selectedCategoryIndex()));
@@ -649,47 +676,63 @@ public final class RodelRecipeStudioScreen extends Screen implements RodelToolti
                 int activeFill = ColorUtil.withAlpha(accent, theme.isLight() ? 0.14f : 0.18f);
                 RodelJeiThemeRenderer.drawFlatRect(graphics, row, activeFill);
                 RodelJeiThemeRenderer.drawFlatRect(graphics, new Rect(row.x(), row.y() + 2f, 2.25f, row.height() - 4f), accent);
+                RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, row, mouseX, mouseY, style, hot);
             } else if (hot) {
                 RodelJeiThemeRenderer.drawFlatRect(graphics, row, ColorUtil.withAlpha(theme.ink(), theme.isLight() ? 0.055f : 0.075f));
+                RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, row, mouseX, mouseY, style, true);
+            } else {
+                RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, row, mouseX, mouseY, style, false);
             }
         }
 
         // Workstation / Catalyst wells & Sort chip inside Context Strip.
         for (CatalystSlot catSlot : layout.catalystSlots()) {
-            RodelJeiThemeRenderer.drawCarvedSlotWell(graphics, theme, catSlot.rect(), false, catSlot.rect().contains(mouseX, mouseY), false);
+            boolean catHot = catSlot.rect().contains(mouseX, mouseY);
+            RodelJeiThemeRenderer.drawCarvedSlotWell(graphics, theme, catSlot.rect(), false, catHot, false);
+            RodelJeiThemeRenderer.drawSlotReveal(graphics, theme, catSlot.rect(), mouseX, mouseY, style, catHot);
         }
         boolean hasTransferSupport = hasActiveTransferSupport();
         boolean sortActive = hasTransferSupport ? sortCraftableFirst : sortBookmarksFirst;
-        RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.sortChipRect(), layout.sortChipRect().contains(mouseX, mouseY), sortActive, false, accent);
+        boolean sortHot = layout.sortChipRect().contains(mouseX, mouseY);
+        RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.sortChipRect(), sortHot, sortActive, false, accent);
+        RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, layout.sortChipRect(), mouseX, mouseY, style, sortHot);
 
         // Inner Recipe Card frames + inside-card action buttons.
         for (RecipeCardSlot card : cardSlots) {
             boolean cardHot = card.cardRect().contains(mouseX, mouseY);
-            RodelJeiThemeRenderer.drawInnerCard(graphics, theme, card.cardRect(), cardHot);
+            RodelJeiThemeRenderer.drawInnerCard(graphics, theme, card.cardRect(), style, cardHot, mouseX, mouseY);
 
             boolean saved = isRecipeBookmarkedUnchecked(card.layout());
             int gold = theme.isHighContrast() ? theme.focus() : theme.containers().brassGold();
-            RodelJeiThemeRenderer.drawActionSurface(graphics, theme, card.bookmarkBtnRect(), card.bookmarkBtnRect().contains(mouseX, mouseY), saved, false, gold);
+            boolean cardBmHot = card.bookmarkBtnRect().contains(mouseX, mouseY);
+            RodelJeiThemeRenderer.drawActionSurface(graphics, theme, card.bookmarkBtnRect(), cardBmHot, saved, false, gold);
+            RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, card.bookmarkBtnRect(), mouseX, mouseY, style, cardBmHot);
 
             if (card.hasTransfer()) {
                 boolean transferErr = card.transferError() != null;
                 int tAccent = transferErr
                     ? (theme.isHighContrast() ? theme.focus() : theme.semantics().warning())
                     : (theme.isHighContrast() ? theme.focus() : theme.semantics().success());
+                boolean tfHot = card.transferBtnRect().contains(mouseX, mouseY);
                 RodelJeiThemeRenderer.drawActionSurface(
                     graphics, theme, card.transferBtnRect(),
-                    card.transferBtnRect().contains(mouseX, mouseY),
+                    tfHot,
                     !transferErr,
                     false,
                     tAccent
                 );
+                RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, card.transferBtnRect(), mouseX, mouseY, style, tfHot);
             }
         }
 
         // Pagination buttons (only when multi-page).
         if (layout.totalPages() > 1) {
-            RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.prevPageRect(), layout.prevPageRect().contains(mouseX, mouseY), false, false, accent);
-            RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.nextPageRect(), layout.nextPageRect().contains(mouseX, mouseY), false, false, accent);
+            boolean prevHot = layout.prevPageRect().contains(mouseX, mouseY);
+            boolean nextHot = layout.nextPageRect().contains(mouseX, mouseY);
+            RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.prevPageRect(), prevHot, false, false, accent);
+            RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, layout.prevPageRect(), mouseX, mouseY, style, prevHot);
+            RodelJeiThemeRenderer.drawActionSurface(graphics, theme, layout.nextPageRect(), nextHot, false, false, accent);
+            RodelJeiThemeRenderer.drawChromeReveal(graphics, theme, layout.nextPageRect(), mouseX, mouseY, style, nextHot);
         }
 
         graphics.nextStratum();
@@ -893,6 +936,9 @@ public final class RodelRecipeStudioScreen extends Screen implements RodelToolti
             || !RodelJeiDockOverlay.get().panelRectGui().contains(mouseX, mouseY)
         ) {
             drawStudioTooltips(graphics, mc, core, hoveredRecipeSlot, hoveredTransferErrorCard, mouseX, mouseY, zh);
+        }
+        } finally {
+            RodelJeiThemeRenderer.popScopedAccent(prevScopedAccent);
         }
     }
 
