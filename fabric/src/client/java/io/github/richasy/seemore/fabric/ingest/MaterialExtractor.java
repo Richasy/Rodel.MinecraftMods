@@ -65,6 +65,7 @@ public final class MaterialExtractor {
         return registered;
     }
 
+    @SuppressWarnings("deprecation")
     private ExtractedState computeState(BlockState state) {
         if (state == null || state.isAir()) {
             return AIR_STATE;

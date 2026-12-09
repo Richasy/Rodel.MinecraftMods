@@ -26,6 +26,7 @@ public abstract class FogRendererMixin {
             DeltaTracker deltaTracker,
             float darkenWorldAmount,
             ClientLevel level,
+            boolean improvedFog,
             CallbackInfoReturnable<FogData> cir) {
         if (!SeeMoreClient.isRenderingActive() || SeeMoreVulkanBridge.activeGpuSectionCount() <= 0) {
             return;
@@ -41,7 +42,7 @@ public abstract class FogRendererMixin {
         // Align clear-air overworld atmospheric fog with SeeMore's distant horizon so vanilla
         // terrain does not turn hazy at RD=12 right in front of crisp LOD terrain, while still
         // preserving water, lava, powder snow, blindness, boss, Nether, and dense rain fog.
-        FogType fluid = camera.getFluidInCamera();
+        FogType fluid = camera.getFogType();
         boolean clearAir = fluid == FogType.NONE || fluid == FogType.ATMOSPHERIC;
         if (clearAir && fogData.environmentalEnd >= 120.0f && level != null && level.dimensionType().hasSkyLight()) {
             fogData.environmentalStart = Math.max(fogData.environmentalStart, lodDist * 0.55f);

@@ -542,7 +542,7 @@ public final class ChunkIngestionService implements AutoCloseable {
                 for (int qz = 0; qz < 4; qz++) {
                     for (int qx = 0; qx < 4; qx++) {
                         int biomeId = session.extractor.extractBiomeId(
-                                secCopy.getNoiseBiome(qx, qy, qz), snap.biomeRegistry);
+                                secCopy.getBiome(qx, qy, qz), snap.biomeRegistry);
                         biomeGrid[(qy << 4) | (qz << 2) | qx] = biomeId;
                     }
                 }

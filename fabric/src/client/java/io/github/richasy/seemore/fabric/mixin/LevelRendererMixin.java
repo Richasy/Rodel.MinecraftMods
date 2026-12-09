@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuTextureView;
 import io.github.richasy.seemore.core.voxel.MaterialPalette;
@@ -17,6 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.fog.FogData;
@@ -72,15 +74,17 @@ public abstract class LevelRendererMixin {
             at = @At(
                     value = "INVOKE",
                     target =
-                            "Lnet/minecraft/client/renderer/LevelRenderer;executeClassicTransparency(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
+                            "Lnet/minecraft/client/renderer/LevelRenderer;executeClassicTransparency(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender$ImprovedFogTextures;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/renderpearl/api/commands/RenderPass;Z)V"))
     private void seemore$renderLodBeforeClassicTransparency(
             LevelRenderer instance,
             ChunkSectionsToRender chunks,
+            ChunkSectionsToRender.ImprovedFogTextures improvedFogTextures,
             FeatureRenderDispatcher.PreparedFrame preparedFrame,
             RenderPass solidPass,
+            boolean hasWaterMask,
             Operation<Void> original) {
         if (!SeeMoreClient.isRenderingActive() || IrisShaderCompat.isShaderPackActive()) {
-            original.call(instance, chunks, preparedFrame, solidPass);
+            original.call(instance, chunks, improvedFogTextures, preparedFrame, solidPass, hasWaterMask);
             return;
         }
         // Close solid pass so MainTarget color+depth are finalized before SeeMore composites LODs.
@@ -97,12 +101,20 @@ public abstract class LevelRendererMixin {
                 .createCommandEncoder()
                 .createRenderPass(
                         () -> "SeeMore-ClassicTransparency",
+                        RenderPassLayouts.COLOR_DEPTH,
                         mainTarget.getColorTextureView(),
                         Optional.empty(),
                         mainTarget.getDepthTextureView(),
                         OptionalDouble.empty())) {
             RenderSystem.bindDefaultUniforms(transPass);
-            original.call(instance, chunks, preparedFrame, transPass);
+            RenderTarget waterMask = this.targets.waterMask != null ? this.targets.waterMask.get() : null;
+            if (waterMask != null) {
+                transPass.setUniform(
+                        "WaterMaskSampler",
+                        waterMask.getColorTextureView(),
+                        RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+            }
+            original.call(instance, chunks, improvedFogTextures, preparedFrame, transPass, hasWaterMask);
         }
     }
 
