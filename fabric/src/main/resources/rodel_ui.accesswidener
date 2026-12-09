@@ -275,6 +275,7 @@ accessible field net/minecraft/client/gui/components/toasts/FriendToast skinProf
 accessible field net/minecraft/client/gui/components/toasts/FriendToast messageLines Ljava/util/List;
 accessible method net/minecraft/client/gui/components/toasts/NowPlayingToast getCurrentSongName ()Ljava/lang/String;
 accessible field net/minecraft/client/gui/components/ChatComponent trimmedMessages Ljava/util/List;
+accessible field net/minecraft/client/gui/components/ChatComponent allMessages Ljava/util/List;
 accessible field net/minecraft/client/gui/components/ChatComponent chatScrollbarPos I
 accessible field net/minecraft/client/gui/components/ChatComponent newMessageSinceScroll Z
 accessible method net/minecraft/client/gui/components/ChatComponent getWidth ()I
@@ -311,6 +312,8 @@ accessible field net/minecraft/client/gui/components/DebugScreenOverlay serverCh
 accessible method net/minecraft/client/gui/components/DebugScreenOverlay getLevel ()Lnet/minecraft/world/level/Level;
 accessible method net/minecraft/client/gui/components/DebugScreenOverlay getClientChunk ()Lnet/minecraft/world/level/chunk/LevelChunk;
 accessible method net/minecraft/client/gui/components/DebugScreenOverlay getServerChunk ()Lnet/minecraft/world/level/chunk/LevelChunk;
+accessible field net/minecraft/client/gui/components/debug/DebugScreenEntryList isOverlayVisible Z
+accessible method net/minecraft/client/gui/components/debug/DebugScreenEntryList rebuildCurrentList ()V
 accessible field net/minecraft/client/gui/components/debugchart/ProfilerPieChart profilerPieChartResults Lnet/minecraft/util/profiling/ProfileResults;
 accessible field net/minecraft/client/gui/components/debugchart/ProfilerPieChart profilerTreePath Ljava/lang/String;
 accessible field net/minecraft/client/gui/components/debugchart/TpsDebugChart msptSupplier Ljava/util/function/Supplier;

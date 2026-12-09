@@ -11,9 +11,14 @@ import java.util.List;
  */
 public record ToastHudState(
     List<ToastCard> rightToasts,
-    @Nullable NowPlayingCard nowPlaying
+    @Nullable NowPlayingCard nowPlaying,
+    float topRightOffsetLogical
 ) {
-    public static final ToastHudState EMPTY = new ToastHudState(List.of(), null);
+    public static final ToastHudState EMPTY = new ToastHudState(List.of(), null, 0f);
+
+    public ToastHudState(List<ToastCard> rightToasts, @Nullable NowPlayingCard nowPlaying) {
+        this(rightToasts, nowPlaying, 0f);
+    }
 
     /**
      * Semantic notification categories mapping each Minecraft toast family onto theme-pure accent
@@ -93,6 +98,7 @@ public record ToastHudState(
 
     public ToastHudState {
         rightToasts = rightToasts != null ? List.copyOf(rightToasts) : List.of();
+        topRightOffsetLogical = Float.isFinite(topRightOffsetLogical) ? Math.max(0f, topRightOffsetLogical) : 0f;
     }
 
     /**
@@ -118,6 +124,9 @@ public record ToastHudState(
      */
     public boolean isStructurallyCompatible(@Nullable ToastHudState other) {
         if (other == null) {
+            return false;
+        }
+        if (Math.abs(this.topRightOffsetLogical - other.topRightOffsetLogical) > 0.5f) {
             return false;
         }
         NowPlayingCard thisNp = this.nowPlaying;

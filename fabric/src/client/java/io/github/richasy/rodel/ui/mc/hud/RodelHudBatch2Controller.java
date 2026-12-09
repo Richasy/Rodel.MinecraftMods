@@ -4,6 +4,7 @@ import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.mc.api.PublishedHudFrame;
 import io.github.richasy.rodel.ui.mc.api.RodelHudHost;
+import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.screens.hud.HudRichText;
 import io.github.richasy.rodel.ui.screens.hud.TabListHudState;
@@ -469,7 +470,14 @@ public final class RodelHudBatch2Controller {
             }
         }
 
-        return new ToastHudState(cards, nowPlayingCard);
+        int topRightReservedGui = RodelUiExtensions.reservedHudHeightGuiPx(
+            RodelUiExtensions.HudZone.TOP_RIGHT_MINIMAP,
+            mc
+        );
+        float topRightOffsetLogical = topRightReservedGui > 0
+            ? (topRightReservedGui / RodelHudHost.DESIGN_SCALE + 6f)
+            : 0f;
+        return new ToastHudState(cards, nowPlayingCard, topRightOffsetLogical);
     }
 
     private static ToastHudState.@Nullable ToastCard convertBuiltInToast(

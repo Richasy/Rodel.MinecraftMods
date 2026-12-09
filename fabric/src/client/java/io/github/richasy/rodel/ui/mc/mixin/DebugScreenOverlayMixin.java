@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * architectural F3 cards, compact {@code ALWAYS_ON} MiniHUD strip, 5 real-time performance charts,
  * and {@code F3+4} Lightmap telemetry card.
  */
-@Mixin(DebugScreenOverlay.class)
+@Mixin(value = DebugScreenOverlay.class, priority = 900)
 public abstract class DebugScreenOverlayMixin {
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void rodelUi$extractDebugOverlay(GuiGraphicsExtractor graphics, CallbackInfo ci) {

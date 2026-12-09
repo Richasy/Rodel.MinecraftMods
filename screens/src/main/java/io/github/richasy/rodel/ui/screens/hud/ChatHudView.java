@@ -33,6 +33,16 @@ public final class ChatHudView {
     static final float RIGHT_PAD = 10f;
     static final float NOTICE_HEIGHT = 22f;
     static final float NOTICE_GAP = 4f;
+    static final float CENTER_COLUMN_GUTTER = 16f;
+    static final float MIN_SIDE_LANE_WIDTH = 300f;
+    static final float NARROW_STACK_CLEARANCE_GAP = 12f;
+
+    /**
+     * Resolved unfocused chat placement guaranteeing zero horizontal or vertical overlap with the
+     * centered bottom HUD stack (ActionBar, Held-Item banner, Vitals, and Hotbar) across all
+     * viewport aspect ratios and GUI scales.
+     */
+    public record UnfocusedPlacement(float widthLogical, float bottomOffsetLogical) {}
 
     private final Box root;
     private final ChatHudPlateNode plateNode;
@@ -83,6 +93,44 @@ public final class ChatHudView {
 
         this.currentState = resolved;
         return structural;
+    }
+
+    /**
+     * Solves unfocused chat width and bottom offset against the viewport width and active
+     * bottom-center HUD stack height. On standard/wide viewports (e.g., 1280 logical width at 4K
+     * GUI scale 6 or 1080p GUI scale 3), clamps width cleanly left of the centered ActionBar/Vitals
+     * column with a 16px gutter; on narrow viewports where the left lane is narrower than 300px,
+     * keeps a comfortable readable width and lifts chat cleanly above the bottom-center stack.
+     */
+    public static UnfocusedPlacement resolveUnfocusedPlacement(
+        float desiredWidthLogical,
+        float viewportWidthLogical,
+        float baseBottomLogical,
+        float bottomCenterStackHeightLogical
+    ) {
+        float desired = Float.isFinite(desiredWidthLogical)
+            ? Math.max(120f, desiredWidthLogical)
+            : ChatHudState.DEFAULT_WIDTH_LOGICAL;
+        float baseBottom = Float.isFinite(baseBottomLogical)
+            ? Math.max(0f, baseBottomLogical)
+            : ChatHudState.DEFAULT_BOTTOM_OFFSET_LOGICAL;
+        if (!Float.isFinite(viewportWidthLogical) || viewportWidthLogical <= 0f) {
+            return new UnfocusedPlacement(desired, baseBottom);
+        }
+        float centerLeft = (viewportWidthLogical - HudView.CORE_WIDTH) * 0.5f;
+        float maxSideWidth = centerLeft - LEFT_OFFSET - CENTER_COLUMN_GUTTER;
+        if (maxSideWidth >= MIN_SIDE_LANE_WIDTH) {
+            return new UnfocusedPlacement(Math.max(120f, Math.min(desired, maxSideWidth)), baseBottom);
+        }
+        float narrowMaxWidth = Math.max(240f, viewportWidthLogical - LEFT_OFFSET * 2f);
+        float resolvedWidth = Math.max(120f, Math.min(desired, narrowMaxWidth));
+        float stackHeight = Float.isFinite(bottomCenterStackHeightLogical)
+            ? Math.max(0f, bottomCenterStackHeightLogical)
+            : 0f;
+        float resolvedBottom = stackHeight > 0f
+            ? Math.max(baseBottom, stackHeight + NARROW_STACK_CLEARANCE_GAP)
+            : baseBottom;
+        return new UnfocusedPlacement(resolvedWidth, resolvedBottom);
     }
 
     /**

@@ -28,6 +28,10 @@ public final class HudView {
     private static final float HOTBAR_PANEL_HEIGHT = HOTBAR_SLOT_SIZE + HOTBAR_PAD_TOP + HOTBAR_PAD_BOTTOM;
     private static final float OFFHAND_PANEL_WIDTH = HOTBAR_SLOT_SIZE + HOTBAR_PAD_X * 2f;
     private static final float OFFHAND_GAP = 12f;
+    private static final float BOTTOM_WRAPPER_INSET = 12f;
+    private static final float BOTTOM_STACK_GAP = 4f;
+    private static final float ACTION_BAR_BOTTOM_MARGIN = 8f;
+    private static final float MESSAGE_BANNER_HEIGHT = 24f;
 
     private final Box root;
 
@@ -122,7 +126,7 @@ public final class HudView {
         // 6. Bottom-center core stack (bottom 18)
         this.actionBarBanner = new HudOverlayNodes.HudMessageBannerNode(FontRole.UI_SEMIBOLD, 12.5f)
             .id("hud-action-bar")
-            .margin(0f, 0f, 0f, 3f)
+            .margin(0f, 0f, 0f, ACTION_BAR_BOTTOM_MARGIN)
             .visible(false);
         this.heldItemBanner = new HudOverlayNodes.HudMessageBannerNode(FontRole.UI_SEMIBOLD, 13f)
             .id("hud-held-item-name")
@@ -181,10 +185,10 @@ public final class HudView {
             .absolute()
             .left(0f)
             .right(0f)
-            .bottom(12f)
+            .bottom(BOTTOM_WRAPPER_INSET)
             .column()
             .alignItems(FlexAlign.CENTER)
-            .gap(4f)
+            .gap(BOTTOM_STACK_GAP)
             .children(
                 actionBarBanner,
                 heldItemBanner,
@@ -216,6 +220,51 @@ public final class HudView {
      */
     public static String hotbarAnchorId(int slotIndex) {
         return ANCHOR_HOTBAR_PREFIX + slotIndex;
+    }
+
+    /**
+     * Estimates the total vertical clearance (in logical pixels from the bottom edge of the
+     * viewport) occupied by the active bottom-center HUD stack (hotbar, contextual bar, vitals,
+     * held-item label, and action bar).
+     */
+    public static float estimateBottomCenterStackHeightLogical(HudState state) {
+        if (state == null) {
+            return 0f;
+        }
+        float height = 0f;
+        int items = 0;
+        if (state.hotbar().visible()) {
+            height += HOTBAR_PANEL_HEIGHT + 2f;
+            items++;
+        }
+        if (state.contextualBar().isActive()) {
+            height += HudContextualBarNode.TOTAL_HEIGHT;
+            items++;
+        }
+        HudState.VitalsData vitals = state.vitals();
+        if (vitals.survivalVisible()) {
+            int rows = vitals.visibleRowCount();
+            float vitalsH = rows <= 0
+                ? 0f
+                : rows * HudVitalsNode.ICON_SIZE + Math.max(0, rows - 1) * HudVitalsNode.ROW_GAP;
+            if (vitals.hasSaturationBar()) {
+                vitalsH += HudVitalsNode.SATURATION_STRIP_HEIGHT;
+            }
+            height += vitalsH + 4f;
+            items++;
+        }
+        if (state.messages().hasHeldItem()) {
+            height += MESSAGE_BANNER_HEIGHT;
+            items++;
+        }
+        if (state.messages().hasActionBar()) {
+            height += MESSAGE_BANNER_HEIGHT + ACTION_BAR_BOTTOM_MARGIN;
+            items++;
+        }
+        if (items == 0) {
+            return 0f;
+        }
+        return BOTTOM_WRAPPER_INSET + height + Math.max(0, items - 1) * BOTTOM_STACK_GAP;
     }
 
     /**

@@ -24,7 +24,9 @@ import net.minecraft.client.gui.components.debug.DebugGroup;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.debug.DebugOptionsScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
@@ -113,7 +115,11 @@ public final class RodelDebugHudController {
             clearDynamicClearances();
             return true;
         }
-        if (mc.gui.screen() instanceof DebugOptionsScreen) {
+        BetterF3Compat.flushPendingClose(mc);
+        Screen activeScreen = mc.gui.screen();
+        if (activeScreen instanceof DebugOptionsScreen
+            || (activeScreen != null && !(activeScreen instanceof ChatScreen))
+        ) {
             clearDynamicClearances();
             return true;
         }
@@ -166,6 +172,9 @@ public final class RodelDebugHudController {
         RodelHudBatch1Controller.get().setExtraBottomRightClearanceLogical(
             debugView.estimatedBottomRightChartHeightLogical()
         );
+        if (nextState.fullOverlay() && activeScreen == null) {
+            JadeHudCompat.reportTopCenterReservation(Math.round(44f * RodelHudHost.DESIGN_SCALE));
+        }
 
         graphics.nextStratum();
         PublishedHudFrame frame = debugHost.prepareAndEmitBackdropBlur(mc, graphics);

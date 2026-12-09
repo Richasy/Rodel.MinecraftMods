@@ -22,7 +22,6 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.PreeditEvent;
-import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -47,12 +46,13 @@ final class RodelChatScreenSupport {
     private final @Nullable Runnable leaveBedAction;
     private final RodelScreenHost host = new RodelScreenHost();
     private final ChatScreenView view = new ChatScreenView();
-    private final List<GuiMessage.Line> visibleSourceLines = new ArrayList<>();
+    private final List<RodelChatHudController.WrappedChatLine> visibleSourceLines = new ArrayList<>();
 
     private boolean treeAttached;
     private boolean syncingFromVanilla;
     private double lastMouseX = -1.0;
     private double lastMouseY = -1.0;
+    private int wrappedScrollPos;
 
     RodelChatScreenSupport(
         ChatScreen owner,
@@ -79,6 +79,7 @@ final class RodelChatScreenSupport {
             view.input().onChange(this::onRodelTextChanged);
             view.setLeaveBedAction(leaveBedAction);
             view.setScrollToBottomAction(() -> {
+                wrappedScrollPos = 0;
                 if (mc.gui != null && mc.gui.hud != null) {
                     mc.gui.hud.getChat().resetChatScroll();
                 }
@@ -94,6 +95,7 @@ final class RodelChatScreenSupport {
             treeAttached = true;
         }
         syncFromVanillaEditBox();
+        wrappedScrollPos = 0;
         host.uiRoot().focus(view.input());
         updateSuggestionsState();
     }
@@ -127,8 +129,10 @@ final class RodelChatScreenSupport {
             true,
             tickCount,
             hoveredTooltip,
-            visibleSourceLines
+            visibleSourceLines,
+            wrappedScrollPos
         );
+        wrappedScrollPos = feed.scrollOffsetLines();
         ChatHudState.SuggestionsState suggestions = captureSuggestions(mc);
         String placeholder = inBedMode
             ? Component.translatable("multiplayer.chat.sleeping_placeholder").getString()
@@ -238,11 +242,11 @@ final class RodelChatScreenSupport {
                 return true;
             }
             if (event.key() == InputConstants.KEY_PAGEUP) {
-                mc.gui.hud.getChat().scrollChat(mc.gui.hud.getChat().getLinesPerPage() - 1);
+                scrollWrappedChat(mc, mc.gui.hud.getChat().getLinesPerPage() - 1);
                 return true;
             }
             if (event.key() == InputConstants.KEY_PAGEDOWN) {
-                mc.gui.hud.getChat().scrollChat(-(mc.gui.hud.getChat().getLinesPerPage() - 1));
+                scrollWrappedChat(mc, -(mc.gui.hud.getChat().getLinesPerPage() - 1));
                 return true;
             }
         }
@@ -278,7 +282,7 @@ final class RodelChatScreenSupport {
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             int visibleIdx = view.lineIndexAt(logicalX, logicalY);
             if (visibleIdx >= 0 && visibleIdx < visibleSourceLines.size()) {
-                GuiMessage.Line line = visibleSourceLines.get(visibleIdx);
+                RodelChatHudController.WrappedChatLine line = visibleSourceLines.get(visibleIdx);
                 Rect feedBounds = view.feedContentBounds();
                 float localX = logicalX - (feedBounds.x() + LINE_TEXT_INSET_LOGICAL);
                 Style style = RodelChatHudController.resolveStyleAt(mc, line, localX);
@@ -317,11 +321,23 @@ final class RodelChatScreenSupport {
                 delta = scrollY > 0.0 ? 1 : -1;
             }
             if (delta != 0) {
-                mc.gui.hud.getChat().scrollChat(delta);
+                scrollWrappedChat(mc, delta);
                 return true;
             }
         }
         return host.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    private void scrollWrappedChat(Minecraft mc, int delta) {
+        ChatComponent chat = mc.gui.hud.getChat();
+        int total = RodelChatHudController.get().lastWrappedTotalLines();
+        int linesPerPage = Math.max(4, chat.getLinesPerPage());
+        int maxScroll = Math.max(0, total - linesPerPage);
+        wrappedScrollPos = Math.max(0, Math.min(maxScroll, wrappedScrollPos + delta));
+        chat.scrollChat(delta);
+        if (wrappedScrollPos == 0) {
+            chat.resetChatScroll();
+        }
     }
 
     void onRemoved(Minecraft mc) {
@@ -465,7 +481,7 @@ final class RodelChatScreenSupport {
         if (idx < 0 || idx >= visibleSourceLines.size()) {
             return null;
         }
-        GuiMessage.Line line = visibleSourceLines.get(idx);
+        RodelChatHudController.WrappedChatLine line = visibleSourceLines.get(idx);
         Rect feedBounds = view.feedContentBounds();
         float localX = logicalX - feedBounds.x();
         Style style = RodelChatHudController.resolveStyleAt(mc, line, localX - LINE_TEXT_INSET_LOGICAL);

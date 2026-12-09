@@ -6,6 +6,7 @@ import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelHudHost;
 import io.github.richasy.rodel.ui.mc.api.RodelScreen;
 import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
+import io.github.richasy.rodel.ui.mc.compat.jei.RodelRecipeStudioScreen;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.mc.mixin.BossHealthOverlayAccessor;
 import io.github.richasy.rodel.ui.mc.mixin.HudAccessor;
@@ -137,6 +138,18 @@ public final class RodelHudController {
         return currentFrame;
     }
 
+    /**
+     * Returns the estimated logical vertical clearance occupied by the active bottom-center HUD
+     * stack (hotbar, contextual bar, vitals, held-item label, and action bar), or {@code 0f} when
+     * the Rodel HUD is not active.
+     */
+    public float activeBottomCenterStackHeightLogical() {
+        if (!hasStateSnapshot || !isEnabled()) {
+            return 0f;
+        }
+        return HudView.estimateBottomCenterStackHeightLogical(lastState);
+    }
+
     public boolean isEnabled() {
         return RodelUiConfig.get().ingameHudEnabled();
     }
@@ -173,7 +186,11 @@ public final class RodelHudController {
         float partialTick = deltaTracker != null ? deltaTracker.getGameTimeDeltaPartialTick(false) : 0f;
         HudStrings strings = buildLocalizedStrings();
         HudState nextState = captureHudState(mc, partialTick);
-        RodelUiExtensions.publishRodelHudState(true, computeActiveBossBarHeightGuiPx(nextState));
+        int bossBarHeightGuiPx = computeActiveBossBarHeightGuiPx(nextState);
+        RodelUiExtensions.publishRodelHudState(true, bossBarHeightGuiPx);
+        if (bossBarHeightGuiPx > 0) {
+            JadeHudCompat.reportTopCenterReservation(bossBarHeightGuiPx + 4);
+        }
 
         boolean structural = hudView.update(nextState, strings);
         if (!hasStateSnapshot || structural) {
@@ -309,7 +326,11 @@ public final class RodelHudController {
             return false;
         }
         Screen screen = mc.gui.screen();
-        if (screen instanceof PauseScreen || screen instanceof RodelScreen || screen instanceof RodelContainerScreenMarker) {
+        if (screen instanceof PauseScreen
+            || screen instanceof RodelScreen
+            || screen instanceof RodelContainerScreenMarker
+            || screen instanceof RodelRecipeStudioScreen
+        ) {
             return false;
         }
         return true;
@@ -366,9 +387,9 @@ public final class RodelHudController {
         HudState.VitalsData vitals = captureVitals(mc, player, level, guiTicks, partialTick, spectator);
         HudState.HotbarData hotbar = captureHotbar(player, spectator);
         HudState.ContextualBarData contextualBar = captureContextualBar(mc, localPlayer, level, guiTicks, partialTick, spectator);
-        List<HudState.StatusEffectEntry> statusEffects = captureStatusEffects(localPlayer);
         // User-confirmed Option A: temporarily hide Boss Bars & Scoreboard while full F3 is open
         // so right-column F3 cards and top-center hotkey strip never collide with survival chrome.
+        List<HudState.StatusEffectEntry> statusEffects = fullDebugOpen ? List.of() : captureStatusEffects(localPlayer);
         List<HudState.BossBarEntry> bossBars = fullDebugOpen ? List.of() : captureBossBars(mc);
         HudState.ScoreboardData scoreboard = fullDebugOpen ? null : captureScoreboard(level, localPlayer);
         HudState.CrosshairData crosshair = captureCrosshair(mc, localPlayer, debugCrosshair, spectator);

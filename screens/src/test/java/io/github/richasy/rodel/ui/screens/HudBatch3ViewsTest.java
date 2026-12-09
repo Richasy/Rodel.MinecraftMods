@@ -747,6 +747,37 @@ final class HudBatch3ViewsTest {
         return result;
     }
 
+    @Test
+    void unfocusedChatPlacementClearsActionBarOnStandardAndNarrowViewports() {
+        // Standard 4K maximized (guiScale 6 -> 1280x673 logical): center column starts at (1280 - 428) / 2 = 426.
+        ChatHudView.UnfocusedPlacement standard = ChatHudView.resolveUnfocusedPlacement(
+            438f,
+            1280f,
+            128f,
+            188f
+        );
+        float standardRightEdge = 18f + standard.widthLogical();
+        float centerLeft = (1280f - 428f) * 0.5f;
+        assertTrue(
+            standardRightEdge <= centerLeft - 16f + 0.01f,
+            "Unfocused chat right edge (" + standardRightEdge + ") must leave >= 16px gutter before center ActionBar (" + centerLeft + ")"
+        );
+        assertEquals(128f, standard.bottomOffsetLogical(), 0.01f);
+
+        // Narrow viewport (854x480 logical): chat keeps comfortable width and lifts cleanly above bottom-center stack.
+        ChatHudView.UnfocusedPlacement narrow = ChatHudView.resolveUnfocusedPlacement(
+            438f,
+            854f,
+            128f,
+            188f
+        );
+        assertTrue(narrow.widthLogical() >= 300f, "Narrow viewport chat must remain comfortably readable");
+        assertTrue(
+            narrow.bottomOffsetLogical() >= 200f,
+            "Narrow viewport chat must lift cleanly above ActionBar + Vitals stack"
+        );
+    }
+
     private static boolean hasIcon(RecordingCanvas canvas, IconId icon, float expectedSize) {
         return canvas.commands().stream()
             .filter(DrawCommand.Icon.class::isInstance)

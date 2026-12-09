@@ -634,4 +634,43 @@ final class HudBatch2ViewsTest {
             assertEquals(1f, tr.opacity(), 1e-4f, "High Contrast must snap opacity to 1");
         }
     }
+
+    @Test
+    void rightToastsShiftCleanlyBelowTopRightMinimapReservation() {
+        ToastHudView view = new ToastHudView();
+        UiRoot ui = new UiRoot(view.root());
+        ui.setTheme(RodelThemes.DARK);
+
+        ToastHudState reservedState = new ToastHudState(
+            List.of(new ToastCard(
+                ToastHudView.itemAnchorId(0),
+                ToastKind.ADVANCEMENT_TASK,
+                0,
+                1,
+                1.0f,
+                "Advancement Made!",
+                List.of("Cover Me with Diamonds"),
+                true,
+                false,
+                false,
+                IconId.TROPHY,
+                false,
+                0f
+            )),
+            null,
+            176f
+        );
+        assertTrue(view.update(reservedState));
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, VIEWPORT_W, VIEWPORT_H, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        DrawCommand.Text titleCmd = textCommands(canvas).stream()
+            .filter(t -> t.text().contains("Advancement Made"))
+            .findFirst()
+            .orElseThrow();
+        assertTrue(
+            titleCmd.y() >= 176f,
+            "Toast card must shift below top-right minimap reservation (176f), got y=" + titleCmd.y()
+        );
+    }
 }

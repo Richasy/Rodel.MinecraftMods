@@ -186,7 +186,8 @@ public final class ToastHudView {
             float bodyH = measurer.lineHeight(FontRole.UI_REGULAR, BODY_FONT_SIZE);
             float maxViewportCardW = Math.max(180f, Math.min(MAX_CARD_WIDTH, bounds().width() - RIGHT_MARGIN * 2f));
             float minViewportCardW = Math.min(MIN_CARD_WIDTH, maxViewportCardW);
-            float nextMinY = bounds().y() + TOP_MARGIN;
+            float baseTopMargin = Math.max(TOP_MARGIN, state.topRightOffsetLogical());
+            float nextMinY = bounds().y() + baseTopMargin;
             float radius = theme.cornerRadius();
 
             for (int idx : order) {
@@ -213,7 +214,7 @@ public final class ToastHudView {
                     (float) Math.ceil(CARD_PAD_Y * 2f + Math.max(visualIconH, textBlockH) + progressReserve)
                 );
 
-                float slotY = bounds().y() + TOP_MARGIN + card.slotIndex() * SLOT_PITCH;
+                float slotY = bounds().y() + baseTopMargin + card.slotIndex() * SLOT_PITCH;
                 float cardY = Math.max(slotY, nextMinY);
                 nextMinY = cardY + cardH + CARD_GAP;
 
