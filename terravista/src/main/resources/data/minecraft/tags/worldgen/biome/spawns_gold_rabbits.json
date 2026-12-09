@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "terravista:dry_scrubland",
+    "terravista:semiarid_steppe",
+    "terravista:blooming_desert",
+    "terravista:painted_mesa"
+  ]
+}

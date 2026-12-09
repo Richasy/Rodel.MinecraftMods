@@ -1,0 +1,33 @@
+package dev.richasy.terravista.upstream.world.worldgen.noise.module;
+
+import com.mojang.serialization.Codec;
+
+import com.mojang.serialization.MapCodec;
+import dev.richasy.terravista.upstream.registries.FTFRegistries;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.codec.RegistryFileCodec;
+
+public interface Noise {
+    public static final Codec<Noise> DIRECT_CODEC = Noises.DIRECT_CODEC;
+    public static final Codec<Holder<Noise>> CODEC = RegistryFileCodec.create(FTFRegistries.NOISE, DIRECT_CODEC, true);
+    public static final Codec<Noise> HOLDER_HELPER_CODEC = CODEC.xmap(Noises.HolderHolder::new, noise -> {
+        if (noise instanceof Noises.HolderHolder holderHolder) {
+            return holderHolder.holder();
+        }
+        return Holder.direct(noise);
+    });
+    
+	float compute(float x, float z, int seed);
+	
+	float minValue();
+	
+	float maxValue();
+	
+	Noise mapAll(Visitor visitor);
+	
+	MapCodec<? extends Noise> codec();
+	
+	public interface Visitor {
+		Noise apply(Noise input);
+	}
+}

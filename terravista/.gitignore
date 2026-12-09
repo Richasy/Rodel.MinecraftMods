@@ -1,0 +1,33 @@
+# Gradle & JVM
+.gradle/
+build/
+out/
+*.class
+*.hprof
+hs_err_pid*.log
+replay_pid*.log
+
+# Local reference cache, review artifacts & runtime directories
+.reference-cache/
+artifacts/
+run/
+run-*/
+logs/
+crash-reports/
+
+# Python tooling cache
+**/__pycache__/
+*.py[cod]
+
+# IDEs & OS
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "terravista_test",
+  "version": "1.0.0",
+  "name": "TerraVista server integration tests",
+  "environment": "server",
+  "mixins": ["terravista-test.mixins.json"],
+  "entrypoints": {
+    "fabric-gametest": ["dev.richasy.terravista.test.TerrainGameTests", "dev.richasy.terravista.test.UndergroundGameTests", "dev.richasy.terravista.test.IslandGameTests"]
+  },
+  "depends": {
+    "terravista": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}

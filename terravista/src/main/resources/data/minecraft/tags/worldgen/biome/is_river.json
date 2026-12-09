@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "terravista:cold_river",
+    "terravista:temperate_river",
+    "terravista:warm_river",
+    "terravista:tropical_river",
+    "terravista:canyon_river",
+    "terravista:cold_lake",
+    "terravista:clearwater_lake",
+    "terravista:warm_lake",
+    "terravista:tropical_lake",
+    "terravista:glacial_tarn"
+  ]
+}

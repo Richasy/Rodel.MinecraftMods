@@ -1,0 +1,589 @@
+{
+  "source": "FreeTerraForged 0.0.6006; original numerical sources compiled in an independent package",
+  "algorithm_sources": [
+    [
+      "world\\worldgen\\cell\\Cell.java",
+      "6e1e540d2f178a05deb1652d016d3784480597019ec73635f1aba8ed2eddd39b"
+    ],
+    [
+      "world\\worldgen\\cell\\CellLookup.java",
+      "cd15fbc5f5c7267eda4b63843aa278ace993daf929cb87600d7d45b84d128d88"
+    ],
+    [
+      "world\\worldgen\\cell\\CellPopulator.java",
+      "374306038804f4442708d275959c931f58570fedb4ceb74537743a4a5710365e"
+    ],
+    [
+      "world\\worldgen\\cell\\climate\\Climate.java",
+      "04ae18864ddf7dc90b72c314840f1d32ab5f360a1cf974524a0d04f5dcf61a9e"
+    ],
+    [
+      "world\\worldgen\\cell\\climate\\ClimateModule.java",
+      "c71cd8a4c57a0a68d2ca82f2bb7a2b67701d3536453d52b66b9b5eb5b8eb8655"
+    ],
+    [
+      "world\\worldgen\\cell\\continent\\advanced\\AbstractContinent.java",
+      "e4d7007ccaf8b486399848fd16303e3902721f6418ac1fddd8530fd7aa36f88e"
+    ],
+    [
+      "world\\worldgen\\cell\\continent\\advanced\\AdvancedContinentGenerator.java",
+      "1abd5f316d7e934b8c243fc866bb32deb72408545dfce2aa3aea111836344a20"
+    ],
+    [
+      "world\\worldgen\\cell\\continent\\Continent.java",
+      "b25e44fe4bde6326dc6e17e9a5a8ed8446c809fdea00963098abd34500abfcd3"
+    ],
+    [
+      "world\\worldgen\\cell\\continent\\ContinentLerper2.java",
+      "831bb28aeaa8f5ec3831dbe9bdfc883671ce721a4b51c09499380b7d85dc635e"
+    ],
+    [
+      "world\\worldgen\\cell\\continent\\ContinentLerper3.java",
+      "b6bba17bd84cee27847822cdb734db90a75281c458e27616f8ae75c1ec924363"
+    ],
+    [
+      "world\\worldgen\\cell\\continent\\simple\\ContinentGenerator.java",
+      "c434f166301b371a28b80f4c0b4b93f5018e71d3f4efb3b8d96dd7bf82399ebd"
+    ],
+    [
+      "world\\worldgen\\cell\\continent\\simple\\MultiContinentGenerator.java",
+      "778b7e734014a3a9a032c03e773d4da8629f75053614a40fe6fa48af25418baa"
+    ],
+    [
+      "world\\worldgen\\cell\\continent\\simple\\SimpleRiverGenerator.java",
+      "7b35a8fe48a44e9752563a0addfef92c10a9ef9918363948608a82989ce9eace"
+    ],
+    [
+      "world\\worldgen\\cell\\continent\\simple\\SingleContinentGenerator.java",
+      "6f80cee9230c6f69e9e31cce208e5142ce8b75763a412f0d90c2883b7dbd74d9"
+    ],
+    [
+      "world\\worldgen\\cell\\continent\\SimpleContinent.java",
+      "4328a9472a3fbda8a9ae8029de872e4dc95890168590319b47882b64a5dba8c0"
+    ],
+    [
+      "world\\worldgen\\cell\\continent\\uplift\\UpliftContinentGenerator.java",
+      "0df16ea10d41f4734c9a4b1543303af691e2936570fef6b8c3cf8285e2f840da"
+    ],
+    [
+      "world\\worldgen\\cell\\heightmap\\Heightmap.java",
+      "01d2f511b9b25eac980a941a230836e48365db74cacf1a1485f845c337be2906"
+    ],
+    [
+      "world\\worldgen\\cell\\heightmap\\Levels.java",
+      "6252b3a27f3483b8b572af4606d4d21813c85ac7972f6ac282bcc8c3083561d5"
+    ],
+    [
+      "world\\worldgen\\cell\\heightmap\\RegionConfig.java",
+      "26c62f6c1bfd6534328fafeaaf3bce1670cf1941b33635e04d25d1c75e146509"
+    ],
+    [
+      "world\\worldgen\\cell\\heightmap\\WorldLookup.java",
+      "316389099ec1935c0045bdc062bfeae77ae1f67f30340acfca305b719070315c"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\ContinentalHydrology.java",
+      "034ea06275b9fd81e1a23ac466824679743c1e568b456d8f0898ae3b6e7cee60"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\gen\\GenWarp.java",
+      "ab9d23183ba7216203d7549110555733d60a1244da41a225daf7bdc60b3b41b2"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\lake\\LakeConfig.java",
+      "81b3da164e8c717fdb04596c20ad4becc295d5e61663a1a356afaa9e68fa4c19"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\LegacyRiverCache.java",
+      "8c01630644b761049b2c5d41e27fdf3b236175750d3366be29702a8884573586"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\river\\BaseRiverGenerator.java",
+      "32405db48bcf186337120cf8d9b667f7ecc7b49e269c03a1522bc02ba761fa6a"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\river\\FTFRiverCarver.java",
+      "3e0e0f966cf40c62653b4fe3f06c38caa9e81cb42b1b79d6f8df522b13cffd35"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\river\\Network.java",
+      "170558f04a2725d8c6e0305ff359011d656affbf424742368a46c79c70a80f83"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\river\\Range.java",
+      "c4c0a42fb65b1068e60512590aae34366b7b27e4df87613f7d02293618749c78"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\river\\River.java",
+      "9873b0675c0f326e5fa72823c5b43f67301db98294ade0939a7757dd19acdb5c"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\river\\RiverCarverSettings.java",
+      "941a6ca5e615ca89e311ac81b8b4fffc435e9c99c5f280540ae29cd60a70cf5b"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\river\\RiverConfig.java",
+      "652555f04c0bcc0c3eedbc8e6d556864f08e6d38dcb27e6ef53526e3baf728ee"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\river\\RiverWarp.java",
+      "ab1cf86e06700afbab315bc71ab70a610eeae5b396bba6313bc73392963b381a"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\river\\UpliftRiverCarver.java",
+      "0cf58d1f32235b36bd8e2e1c6d3b86794a5eca6fc09d788ae71d7fc110a75e2b"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\RiverCache.java",
+      "5cefbe25efdeba6a20d4d6208095478a87e2a2284b4b034329f7636fdd581ef2"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\RiverGenerator.java",
+      "46325fa593dbfe16e049a03bf4b6707796b51bc4e9c15864fc8855addecca68d"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\Rivermap.java",
+      "76c92ce96c164533e336f531101012f6c1bf18f11b69590b3791aa785176928d"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\wetland\\Wetland.java",
+      "942090404e09e718bc035ee6c562e699260a161904216365bceba87293c926b5"
+    ],
+    [
+      "world\\worldgen\\cell\\rivermap\\wetland\\WetlandConfig.java",
+      "b0d3f85c984456b69d4bb585532803af8998e5d99e4fce8e5ac9c0c4eebbbcff"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\Blender.java",
+      "a94a39f3a18588b501a04686283542e2b2bebfcd0eadfd6430a235883c30ab07"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\ClimateParameterSampler.java",
+      "bdff343fce5ebffafbff3f470c1c289f1dae00a5108ff584e8439befd515e2a3"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\CompositeTerrain.java",
+      "7e50a80d4a9538b311f310135f0b8f907edcd38b5584270aecfe545e6b2e0978"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\ConfiguredTerrain.java",
+      "b54834e72f44b95df8336d5f915e50382322afcecb65db41f5613d56a5f6d13a"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\IslandBlender.java",
+      "de19be233cd0301556dc64674d832f0c688fc0d03785727d2db9e2e942fea78c"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\ITerrain.java",
+      "3061480a8450040eca12bfed42f27328079054402d843c7a4dbfacfca14bb2ff"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\populator\\ArchipelagoPopulator.java",
+      "ce497104e8b2b20899d323bad396b09278e952088fe33efb148cc98de55b3fd3"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\populator\\OceanPopulator.java",
+      "07190785cadfa944be115fdb8c67ea7b7620881127ac6f1c5fbe1bdb066570aa"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\populator\\TerrainPopulator.java",
+      "463f929b849dbf4849a8dfde0ee8f244f4eddb6e9d88fbb2bd9b244ad35b4f4c"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\populator\\VariedMountainPopulator.java",
+      "c35e3bc025c79d1c9d15f8f2936a28cc09e675d147a66742452abf464b3fd9b3"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\populator\\VolcanoPopulator.java",
+      "ccf00886f48e47fb1ea2893b73e22fec239d5b354fbf4b07c5aba80e714af24e"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\populator\\WeightedPopulator.java",
+      "4676a59149f60361f8db11384abc080703b5cbbd7dc50478d0a78d7bd3d47b18"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\Populators.java",
+      "52bc623529680d452914e422ca24caadaa6130e239a1225dfb8649cdeb97656c"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\provider\\TerrainProvider.java",
+      "df80ba7cfdb0b055f20286a9822641cb5984fee3562a6e1a43edc01c7754463d"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\region\\RegionLerper.java",
+      "21d03268c8acac37d782ce5766a15fa990f7baab9f2b66bf60ddde38eed34b70"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\region\\RegionModule.java",
+      "0d7e64dd5c1fdb4ea3b1b8516403cff3a2089ee710aee4ad12bff7c5ba1e6225"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\region\\RegionSelector.java",
+      "8a52d35b0765922f6c37c7c905e1a2d67822cc8b75cba70704af19d31f469085"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\Terrain.java",
+      "1d96d6265abeaf6d50faef3420ac6bc3d0664536682e7c283aa62854a2e94aca"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\TerrainCategory.java",
+      "1235dcb770aa3b9d02a9c62a148cd7af9e6c2e4ac35f4787c3d1d1565e5fff8b"
+    ],
+    [
+      "world\\worldgen\\cell\\terrain\\TerrainType.java",
+      "2cf309d5200996b35240d2819fc664f954e19d48e104f2a30471df8035b99143"
+    ],
+    [
+      "world\\worldgen\\densityfunction\\tile\\generation\\TileGenerator.java",
+      "9d4e17c4cce275d6297e989194932d81320c040032c2da440c0354521d6aa49d"
+    ],
+    [
+      "world\\worldgen\\noise\\domain\\AddWarp.java",
+      "ba03634ed702e53e9a91fb3a9262fae1c25a3c33f15de0bc9eb7a541ebed23b9"
+    ],
+    [
+      "world\\worldgen\\noise\\domain\\CompoundWarp.java",
+      "65d37093e74ccd46166a7c781d8e30974488e12e033a5ce530c384a2c7b377cd"
+    ],
+    [
+      "world\\worldgen\\noise\\domain\\DirectionWarp.java",
+      "0ea7b7328b2912e42d1db3e0a8eb35644b4addcd145677f5f8f48d38aa12e083"
+    ],
+    [
+      "world\\worldgen\\noise\\domain\\DirectWarp.java",
+      "c602b48bc1edb782f250505d15b7522be47118e10ebc3937b1b854ee78ef8e80"
+    ],
+    [
+      "world\\worldgen\\noise\\domain\\Domain.java",
+      "f1f82473bbd74b962967cf0d0c850e8ffc809c02eaf232139c74619827245fe3"
+    ],
+    [
+      "world\\worldgen\\noise\\domain\\Domains.java",
+      "63fe24334973ad14a952d8c93273c7e9fb96e8512fc6c844eb2c0b32c9ddc6ab"
+    ],
+    [
+      "world\\worldgen\\noise\\domain\\DomainWarp.java",
+      "b57248100280cc38e3fd3730a17e75eb2a0cdbb246a3d5c4dac21a7ac8e4c0aa"
+    ],
+    [
+      "world\\worldgen\\noise\\function\\CellFunction.java",
+      "2974fa7c33b40ba2debdc009985c6b0b4e732ec65d4f989b3ad316b7d7d62131"
+    ],
+    [
+      "world\\worldgen\\noise\\function\\CurveFunction.java",
+      "6280aa751eb0ef1cdb65f001b4998737008a81e664334ecc01dd53acfd9c2925"
+    ],
+    [
+      "world\\worldgen\\noise\\function\\CurveFunctions.java",
+      "036dc5b54737146af8013a63dceb5ce10d0f34b0138a44be1b0beb07a310b053"
+    ],
+    [
+      "world\\worldgen\\noise\\function\\DistanceFunction.java",
+      "29796ad7881dd25926f736ce853ea828c33f1c5c73d6c12adcdf256adfa3628a"
+    ],
+    [
+      "world\\worldgen\\noise\\function\\EdgeFunction.java",
+      "f66e748888b0adcd6cbfb5459807378d566534bac12b9095a9aeb8ea322552a0"
+    ],
+    [
+      "world\\worldgen\\noise\\function\\Interpolation.java",
+      "630ce235dd81ce734a3794401b05130122a1b43651b2cde02905f008b4b42512"
+    ],
+    [
+      "world\\worldgen\\noise\\function\\SCurveFunction.java",
+      "daf386d28a20fff2ff2d59298b3b3e41af7d89ba3b310531138d18d2b945f1e7"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Abs.java",
+      "d86d46661c47728ca5082a907e90aa04ba6280bb1a560f839fe472cbb7e723a1"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Add.java",
+      "8e56b0cd4f4b233c6d0f9b1b79de2d3815d7699cfd8603641539ca5d280200d3"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\AdvancedTerrace.java",
+      "8f0bc7d60d0a68e4b5901a0a56e129b40119173e5f61d2ac904e58863ca761d0"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Alpha.java",
+      "899598b3232848efac388638144a3f900b18408cde6bf5a8c9c87ac8ad91c9d7"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Billow.java",
+      "895345702a8b603c6cc33d412c554488fcca4711ed27b6fd596586a2ffacc46f"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Blend.java",
+      "19165030c9545404ecdb7cac5b6375736846fd1fbb35685a1a8a91bb5520ebdf"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Boost.java",
+      "5ecbea1b491ab211bcadecfe4e1aafdc2b391d88d6b811421c8c34f4dfffe663"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Cache2d.java",
+      "6e1bf86e6ea7f587d72fcc62285e6e8332e8e4ee20161f112e0c43e7553f8f06"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Clamp.java",
+      "42baf4df1ac2045ec4258bcf036b457b3f386de524dbd5e16b701fa05c071c31"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Constant.java",
+      "9d9f63b45556ac19fd14821f4161a27c62bbed35f97693546227e5f7ffc75e13"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Cubic.java",
+      "04962d7d5f95a877fef97a10eb6ee9d0680f5bd49988f33edc0d3c0a3b5b3d7e"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Curve.java",
+      "225a0565ba08f3442f4b157f019d2c3284936fa4d28f85193b58d212232e6b15"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Erosion.java",
+      "f4f0b59bf82082dc96ff56dd9c9e3b2083887a8fa2755f3f37a4945900ceae5a"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Frequency.java",
+      "8c82fa82d24d320c7e804f45cd348f5d792fc4325db4c87ada3cc371978ed427"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Gradient.java",
+      "239b1e087b0a03d42b53c02c0ebc66fd90602d00bef8db0267ae865d6534bc5a"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Invert.java",
+      "e501ca222404070aab0f9eeb79d78bc5a8b10b20c217abfe627fc651beec44c7"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\LegacyMoisture.java",
+      "7ec4a42c1604c0c83506d3db55b9877ad9437e1716c49af2ee4c1e8dd799a9dd"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\LegacyTemperature.java",
+      "17eeab1ebff31ad2a04d28f274cbb6543c7dbaf04df62d286ab0b0cf62c7a3da"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Line.java",
+      "07433f1396d597dbf1d2eaca3caac2315db1c1be0b67fa1136c976ba27bb573e"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\LinearSpline.java",
+      "03813849933fa64ab4f4c314141a615f76297d58de9ba83e7d48177355578010"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Map.java",
+      "de5ab7fdf618d600ae134a96990d5e6ba58106e7e55c0ecf7a8e5fe81a668510"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Max.java",
+      "a84d9a4e75eb0f75b9a141c16ddf1142151b0a324026b9ff35e488eff95c854d"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Min.java",
+      "2ba2c8e42fe9f3bd2cb31388bbf29b12da2f0120cb97c5870a0ef57d42480246"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Multiply.java",
+      "b602c052bf887477dc33d16d48aab424461fdf5264b82ff53486b716f0d9a800"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Noise.java",
+      "34bd3db03687affb70150775c13e3dc1e1e184bd1cd60468b5f20b6af1370c8d"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Noises.java",
+      "64699e1d7c7db21670546341eed33372e6fa9cce495be434c3eb28ba17837a56"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Perlin.java",
+      "6e08df5d750784c2ca583a6c3bd7f6641a98b85d6588e9e99cd58140137bd47c"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Perlin2.java",
+      "5c544d63f6c6b67ddf126ca8d0ef3152dd1aaeab229448036921e6375e08e4d2"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\PerlinRidge.java",
+      "24b7b75bec0f3c6551bbcef90f63afc22ee9644c0f5ea9b907d28d6b2d6436d7"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Power.java",
+      "5ad618093951e90cbe4357ba03128941bd90db612032d641732985deb2699c81"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\PowerCurve.java",
+      "9f05d22cbad5fe9a6253c39f512d8e6c1a5736fb69a66fbad2c8fe97a2b4d6aa"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\ShiftSeed.java",
+      "eb0937b1e2461bc285d19fd2de4e4e4eb08858695ec9c218cba0185972ef453b"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Simplex.java",
+      "4ccbc4451f4533a779c54bea808c17d8192a539dcb5210ae1ed7f53afb6224c4"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Simplex2.java",
+      "0f1bdd28f512fc53645e1b6d78000ac1d9f1acb861345ce7324601fa8cc473a7"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\SimplexRidge.java",
+      "61187e1d0bc5bcfec054f0383ac5e9b0fca4e443eb1f08a0602b60fcd9f76ed0"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Sin.java",
+      "6e7d353b5a1c5ed6b100df56b267b8170cf148402e90d5351564c0ef5531802a"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Steps.java",
+      "da1bfced58a9e81c1c3b77fbaa751cb3f882196b5619170d4bb1eb3d8f773336"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Terrace.java",
+      "69f2f52a42bf9748ea31b444440098593ab0f9b95afc23f58801898e317400dd"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Threshold.java",
+      "cff4c1a810365c7d80890c8d86a06856453655c87bebb2be2262eb653581f5aa"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Warp.java",
+      "268265d341bfb67f811aea764a85b83de1450f2c3aa5be4410a1e2ad5eb9e2be"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\White.java",
+      "904e3d253192ce99083619f4ad85bad08c30e1f898b3c4dcc33af87b31144e23"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\Worley.java",
+      "1cb3128c986bb34434d9beacc53f6fa972c937e91db40ce4505869a5616e3329"
+    ],
+    [
+      "world\\worldgen\\noise\\module\\WorleyEdge.java",
+      "dceeae27233f6550f004f11661a457d68ecfd5f23c64808e250c5ecf06a51a40"
+    ],
+    [
+      "world\\worldgen\\noise\\NoiseUtil.java",
+      "800e4f580c592d1a3704b9fd77b99cb9b060666fca752543588f678d1d51e661"
+    ],
+    [
+      "world\\worldgen\\WorldFilters.java",
+      "ca329349b50f2b37e67c37876524f3dcdd78ec4fc68a6438a98b0e2f6f2472ee"
+    ]
+  ],
+  "cases": [
+    {
+      "preset": "default",
+      "seed": 0,
+      "raw_sha256": "85775d199c9249778c5b0c76a31601e556e9cf45c0578a652c4bc7bad96d7e8b",
+      "filtered_sha256": "d0c435c29b14844bf27d02410892f86671e4f789255772004647118c42855d7b"
+    },
+    {
+      "preset": "default",
+      "seed": 18421,
+      "raw_sha256": "70ef02276b6a130e60b28b23758221551a246360adea1c8256f6978a3a5b46f7",
+      "filtered_sha256": "c3f839b7597f6a893bf703b4c1d4ea0ebcf0f05547f619cd839d2033f6329b76"
+    },
+    {
+      "preset": "modern_rivers",
+      "seed": 0,
+      "raw_sha256": "bc899713538d27325591adb6978673131d5ad24208a8499a4b5fcd07d779ff59",
+      "filtered_sha256": "9e2d108b24e1011542d95737a84202e533d0620760ede8d6bc090341f0f80cd6"
+    },
+    {
+      "preset": "modern_rivers",
+      "seed": 18421,
+      "raw_sha256": "c32b2db52a906b6ae67787c2a44bc7687b9c58d659ee3704e6db18179e8cd2b2",
+      "filtered_sha256": "ccce1095e665fc9cf50dfe365d626c0abfbd4e999cc757517a7dc6fa255ea70a"
+    },
+    {
+      "preset": "community",
+      "seed": 0,
+      "raw_sha256": "69fc3fc26768d52abaea74b461022663e9293685432458b02edee3ff141f1391",
+      "filtered_sha256": "fa4a9a7c64866960a3f6d4a5215d082dc9056c1665a05a7c4191db8095c61439"
+    },
+    {
+      "preset": "community",
+      "seed": 18421,
+      "raw_sha256": "38d030204430f2f80b717f8f56f3550c24e595cb2cde05961f2946df89a42101",
+      "filtered_sha256": "100bfc3baebb9b5dc57b6bab50ffa98cc5db95c23ddc2a452ecd3c9988f9926f"
+    },
+    {
+      "preset": "legacy",
+      "seed": 0,
+      "raw_sha256": "f1f435763f4ca2155c8b6df09d5b45d832125961cd1a3c6384c7e24b667f2520",
+      "filtered_sha256": "961fa72961396e8ea3427105caa6d003ff1edd45a4f2baa1841316918d93af9d"
+    },
+    {
+      "preset": "legacy",
+      "seed": 18421,
+      "raw_sha256": "dc90696f63b7425b39d65a763b8d73bfeac69da52d64aa679f755ab64c7f8a5d",
+      "filtered_sha256": "772db82cda7ae407d2c26e33605cef2958d5f97908a28d13660118b0669179a1"
+    },
+    {
+      "preset": "vanillaish",
+      "seed": 0,
+      "raw_sha256": "045c4dfc1061d53027c87cc967d3cb53c9539f64428d2388f475d755060151bb",
+      "filtered_sha256": "dfae05baab8992ea18d6557e807a6c8966f195509e0f750e1c17b271fb6c9556"
+    },
+    {
+      "preset": "vanillaish",
+      "seed": 18421,
+      "raw_sha256": "fd7357aa543a6e64d929e4e2c83540f10b4f54f512e699d924dda08dbd3c440b",
+      "filtered_sha256": "d27fc87c4c17356f7cba755f5353fa8d0995dafb88adb15a9070497f6cb5b61a"
+    },
+    {
+      "preset": "beautiful",
+      "seed": 0,
+      "raw_sha256": "17c46845588180ded2b1864743dc812f82942d2874461d864bbf0d2414cdc610",
+      "filtered_sha256": "cced80c786f6d9893671fada3861a3cc17c81093cfe7aeb8a87c93697cca8813"
+    },
+    {
+      "preset": "beautiful",
+      "seed": 18421,
+      "raw_sha256": "331ebfb74518c573b8a2e8dc2a130a30a4589e87fa81838a2c8051bdab53b483",
+      "filtered_sha256": "9f0215f363d8b916610ce26dd5b5246c15468426f5fd7a2154da9ca9c5e2e609"
+    },
+    {
+      "preset": "lite",
+      "seed": 0,
+      "raw_sha256": "15a018452cf67c74b8e6ef80a6c8460cff0a5109d0860bbec3ae0f55c7c2c4f9",
+      "filtered_sha256": "37c556e6e0eeeda0b5ae3173ad077be9543f2203b2fff56c561ca18f95e850c7"
+    },
+    {
+      "preset": "lite",
+      "seed": 18421,
+      "raw_sha256": "3e501cc9a11f74512d1f26574d7d9b5f3fc0865a1d7d8bcab34ae47d520420b4",
+      "filtered_sha256": "aa416b89f313a9f13d1e5286581a961bfb1b9ac09bc0952be4db2c2b757eb8f4"
+    },
+    {
+      "preset": "huge_biomes",
+      "seed": 0,
+      "raw_sha256": "b0301a70cd261513879272f8cf11b6f029c26b42559a897676695b327685dfb9",
+      "filtered_sha256": "e5115b3200e05da556da85b7bdafbe766f82a3e8462b0ba2f3640230f9a7a17e"
+    },
+    {
+      "preset": "huge_biomes",
+      "seed": 18421,
+      "raw_sha256": "912a084e393d89b549d7554a7b26cff9333aef196a18646e01f258355143bc33",
+      "filtered_sha256": "6eb403bb0f15ff8abdfc87f72304032b718b8bb1789da719d29a51105797e89b"
+    }
+  ],
+  "terrain_styles": {
+    "steppe": "f78886c98509d023e7a84d7380f7d2885c134c459b44417babacaf7d55b5d770",
+    "plains": "0a2f6e282442ee2e1c3bdb3b69bc1f8d14c44f1efb5d09313de208358425b4b3",
+    "dales": "1c3f4b11371953eee0ac3e2454adf362d1d18b70272be4c01a576fb8b6a9a139",
+    "hills_1": "7a602332fef4e1fcbcc903a01b80cef3f406b7b7408837cd1c003dc3e42a2251",
+    "hills_2": "1fd934431cb6b4718b5a1301db00d76658f6f543d24404f92584e6d7067c0911",
+    "torridonian": "ccb8d57246b9019e190128d02f71e75d4edbe3fdd57f555a67327c083d202a9f",
+    "plateau": "f3bfc19d43145c6508a5a2f142553ba9c02af773f115886d00107e806b93bd33",
+    "badlands": "6c04201a338a0a862836ec94106d3558c32ceb664feeb859fa9185253df9055a",
+    "mountains_1": "53a5d1f2fd45124043fbcc1291121ced54d03b3fbd3a14e260f65862b2d38045",
+    "mountains_2": "078208a054058f76ede60c852f00edff298fd7f069911651e556646952e4ac03",
+    "mountains_3": "f363a54142d06e64cc004ea4bf83fdabff48552452550fcdbec9488011d416f5",
+    "volcano": "707d4520e380cbdafed0f0510dcff94814bf0ea060edbc5bff8e3fdbef6c7c32"
+  }
+}

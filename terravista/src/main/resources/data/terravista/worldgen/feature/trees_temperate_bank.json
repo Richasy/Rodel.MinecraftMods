@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:random_selector",
+  "default": "minecraft:oak_checked",
+  "features": [
+    {
+      "chance": 0.45,
+      "feature": "terravista:template_willow_small_checked"
+    },
+    {
+      "chance": 0.25,
+      "feature": "minecraft:birch_checked"
+    }
+  ]
+}

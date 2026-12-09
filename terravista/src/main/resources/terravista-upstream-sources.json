@@ -1,0 +1,1367 @@
+{
+  "source": "FreeTerraForged 0.0.6006",
+  "license": "MIT",
+  "package": "dev.richasy.terravista.upstream",
+  "files": [
+    {
+      "upstream": "concurrent\\cache\\Cache.java",
+      "sha256": "307c5932893bfe68ab8588ab73b9e033ac4b186d1199703d50a087d0082f756e",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\cache\\Cache.java"
+    },
+    {
+      "upstream": "concurrent\\cache\\CacheEntry.java",
+      "sha256": "fd97ec9145f4fc4a534c43e8ab573b21882b943b3340d09670620c5e9986cd98",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\cache\\CacheEntry.java"
+    },
+    {
+      "upstream": "concurrent\\cache\\CacheManager.java",
+      "sha256": "927c3675d3edd334342600dfcce3322eaae6db13f254aa0aa01695dc282685f7",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\cache\\CacheManager.java"
+    },
+    {
+      "upstream": "concurrent\\cache\\ExpiringEntry.java",
+      "sha256": "f284c23b8e13344871b833f4e09f00ce75d1af1c16a8ce0a1e691f1b25188f57",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\cache\\ExpiringEntry.java"
+    },
+    {
+      "upstream": "concurrent\\cache\\map\\LoadBalanceLongMap.java",
+      "sha256": "32c015c22f20f95a85118b6ba238dc8ee5003ae662beaddbaab929e393ee6944",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\cache\\map\\LoadBalanceLongMap.java"
+    },
+    {
+      "upstream": "concurrent\\cache\\map\\LongMap.java",
+      "sha256": "896ec147b43c2ac384388a5d625cd2375b7a651d03103a4491f5e60b7698a861",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\cache\\map\\LongMap.java"
+    },
+    {
+      "upstream": "concurrent\\cache\\map\\StampedBoundLongMap.java",
+      "sha256": "7a706bc96de8b7f521227a66f1f8df81a05fd56ada99473409eaa6aa4ffe176a",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\cache\\map\\StampedBoundLongMap.java"
+    },
+    {
+      "upstream": "concurrent\\cache\\map\\StampedLongMap.java",
+      "sha256": "3b20fe96dd5191acdb3ccc80aa72fe80161836dcec12e7103f9e7872f4dd56e5",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\cache\\map\\StampedLongMap.java"
+    },
+    {
+      "upstream": "concurrent\\cache\\SafeCloseable.java",
+      "sha256": "b3c6ed60b5d99a952e5de96f74455befbaa93ee8aff7288cb5a81818176d5244",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\cache\\SafeCloseable.java"
+    },
+    {
+      "upstream": "concurrent\\Disposable.java",
+      "sha256": "eb1425b6eb361a6c667666e1c865ae9207a43adf552b39c21d7d36fb0fcba032",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\Disposable.java"
+    },
+    {
+      "upstream": "concurrent\\pool\\ArrayPool.java",
+      "sha256": "7a531ded209f133d9447ab5bd273e9e441de04ed64f3c8de34f744cca26a4df5",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\pool\\ArrayPool.java"
+    },
+    {
+      "upstream": "concurrent\\pool\\ThreadLocalPool.java",
+      "sha256": "d35a90795044a075704899eca258a9894a6006e42d8d850d369fca82a45b235c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\pool\\ThreadLocalPool.java"
+    },
+    {
+      "upstream": "concurrent\\Resource.java",
+      "sha256": "8b6d791cad28dbc00850bef66c005b8bafb9a63ee02e53756626a3c313607b98",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\Resource.java"
+    },
+    {
+      "upstream": "concurrent\\SimpleResource.java",
+      "sha256": "9f7d85564b41c4e6bc9c7b2644d853a711ecfcf021eaf9d6e2c28e2f79c0545c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\SimpleResource.java"
+    },
+    {
+      "upstream": "concurrent\\task\\LazyCallable.java",
+      "sha256": "1f8755c18a31794772b95eb40ef3df66d96152a77a96c42787b4d46b04cddb2c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\task\\LazyCallable.java"
+    },
+    {
+      "upstream": "concurrent\\task\\LazySupplier.java",
+      "sha256": "d7871ca1e23cfe1b84fccb12684d33725f391cf305ce0557f4231dc5949adcb0",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\task\\LazySupplier.java"
+    },
+    {
+      "upstream": "concurrent\\ThreadPools.java",
+      "sha256": "70315d969aeab267b779587ab35d19dd96ca40e83e71fb39ed04f8e1bae474f9",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\concurrent\\ThreadPools.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\PresetClimateNoise.java",
+      "sha256": "a3348cce1fdff739d4b3707c43685a86db9e8ed5c820bb94b050da88846e6cf4",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\PresetClimateNoise.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\PresetTerrainTypeNoise.java",
+      "sha256": "3aa3674972b77da1a1c8a6c83d58ca9ef5bd126adcbfbcbf5bbdf25daf45d6b5",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\PresetTerrainTypeNoise.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\CaveSettings.java",
+      "sha256": "8306745c509e270dce9b0918bc9b3bc7751b331d8240816e6c64d3e106453d43",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\CaveSettings.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\ClimateSettings.java",
+      "sha256": "404f88479f864d7332b0a4f0480c13b06a62d43ea7c59495b6f4434cc22895ed",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\ClimateSettings.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\ContinentType.java",
+      "sha256": "1e0c015baf954cfc1aa2de163e6df5010daf777a820bcb38ace3bfc6274702fd",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\ContinentType.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\FilterSettings.java",
+      "sha256": "e3e98b28fd97d599cd9ccdb4eff674692aed891334a23664aad0f44cf0154b49",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\FilterSettings.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\FlowSettings.java",
+      "sha256": "42024624933e7b198ab8c18ee155d89ef639f35983102cf13a90d90560f957e2",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\FlowSettings.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\IslandSettings.java",
+      "sha256": "06f9a4386c87c65a7354a190f1f6062fbfb014dfbd1f0337ac5161042cae590f",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\IslandSettings.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\MiscellaneousSettings.java",
+      "sha256": "81502cea0f5e8049682df765f0bb983349d2c5dd62f03ba16cec2244a53b7097",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\MiscellaneousSettings.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\PresentationSettings.java",
+      "sha256": "1ea191f41b09ed8a5909d156e9b39df7ec1ba66eaaa25ce95c4329488b6f8c39",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\PresentationSettings.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\Preset.java",
+      "sha256": "d15e6f84ad873b70c6ef0857160aa3abc49c6be9843498c3b9eeeb7151358a41",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\Preset.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\Presets.java",
+      "sha256": "c556326baa9b3dccfb24cd68c85806c3f07bde858d31f9b31328e218dc318e1c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\Presets.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\RiverSettings.java",
+      "sha256": "f42b87553e1844db66b5f6698f40db98476440a79f4bb7911addeea834b7586d",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\RiverSettings.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\SpawnType.java",
+      "sha256": "19eb8acaaa646acbc3135b4471afb02fac79713a514fadb6c2a34478b40c43bd",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\SpawnType.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\StructureSettings.java",
+      "sha256": "ae1a30066e50f73b85ae4156d7d3c312282522ab7d7fb6cd4b2cd94da23f4bd2",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\StructureSettings.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\SurfaceSettings.java",
+      "sha256": "69d97bb6355dcb7d8b5331b25fc44e905c65d6c216a76c10fa71c32054aa5d4c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\SurfaceSettings.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\TerrainSettings.java",
+      "sha256": "afe34145afc660e53c8f45286ada5739d0f242fb0fb7df3d1472bf52ba0fc8ce",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\TerrainSettings.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\settings\\WorldSettings.java",
+      "sha256": "cdebd74fe6828ec534c2f89fe01d309ff150744841706efd61f3a7311ffe7ef6",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\settings\\WorldSettings.java"
+    },
+    {
+      "upstream": "world\\worldgen\\biome\\BiomeParameter.java",
+      "sha256": "63b72dd8fd5aa19363061e4fd8da208e18e3150c018d6f5ffdce911a5d41f9cb",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\biome\\BiomeParameter.java"
+    },
+    {
+      "upstream": "world\\worldgen\\biome\\Continentalness.java",
+      "sha256": "83a4fc469338b893f5ceafc806657525c80bedf92876aac19615e73a96763e39",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\biome\\Continentalness.java"
+    },
+    {
+      "upstream": "world\\worldgen\\biome\\Erosion.java",
+      "sha256": "9291c0eb457dece0a16da0f5e1a5d8395216e0c2e09c4a867dd304f3d5936735",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\biome\\Erosion.java"
+    },
+    {
+      "upstream": "world\\worldgen\\biome\\Humidity.java",
+      "sha256": "29dc969de53f772a8fc82fa71b49a9e2f4eb492080b3fb794b99011219a867cb",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\biome\\Humidity.java"
+    },
+    {
+      "upstream": "world\\worldgen\\biome\\Temperature.java",
+      "sha256": "34514ff9cc0b99c373719e1fb5d8b2f4e8374b7e97640a13bc2f9c37f659efc1",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\biome\\Temperature.java"
+    },
+    {
+      "upstream": "world\\worldgen\\biome\\Weirdness.java",
+      "sha256": "dc1c625f37277cb42e824fa0807e04680fde9a00fbe55afe77ff5199109e35f4",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\biome\\Weirdness.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\Cell.java",
+      "sha256": "6e1e540d2f178a05deb1652d016d3784480597019ec73635f1aba8ed2eddd39b",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\Cell.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\CellLookup.java",
+      "sha256": "cd15fbc5f5c7267eda4b63843aa278ace993daf929cb87600d7d45b84d128d88",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\CellLookup.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\CellPopulator.java",
+      "sha256": "374306038804f4442708d275959c931f58570fedb4ceb74537743a4a5710365e",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\CellPopulator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\climate\\Climate.java",
+      "sha256": "04ae18864ddf7dc90b72c314840f1d32ab5f360a1cf974524a0d04f5dcf61a9e",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\climate\\Climate.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\climate\\ClimateModule.java",
+      "sha256": "c71cd8a4c57a0a68d2ca82f2bb7a2b67701d3536453d52b66b9b5eb5b8eb8655",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\climate\\ClimateModule.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\continent\\advanced\\AbstractContinent.java",
+      "sha256": "e4d7007ccaf8b486399848fd16303e3902721f6418ac1fddd8530fd7aa36f88e",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\continent\\advanced\\AbstractContinent.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\continent\\advanced\\AdvancedContinentGenerator.java",
+      "sha256": "1abd5f316d7e934b8c243fc866bb32deb72408545dfce2aa3aea111836344a20",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\continent\\advanced\\AdvancedContinentGenerator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\continent\\Continent.java",
+      "sha256": "b25e44fe4bde6326dc6e17e9a5a8ed8446c809fdea00963098abd34500abfcd3",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\continent\\Continent.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\continent\\ContinentLerper2.java",
+      "sha256": "831bb28aeaa8f5ec3831dbe9bdfc883671ce721a4b51c09499380b7d85dc635e",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\continent\\ContinentLerper2.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\continent\\ContinentLerper3.java",
+      "sha256": "b6bba17bd84cee27847822cdb734db90a75281c458e27616f8ae75c1ec924363",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\continent\\ContinentLerper3.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\continent\\simple\\ContinentGenerator.java",
+      "sha256": "c434f166301b371a28b80f4c0b4b93f5018e71d3f4efb3b8d96dd7bf82399ebd",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\continent\\simple\\ContinentGenerator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\continent\\simple\\MultiContinentGenerator.java",
+      "sha256": "778b7e734014a3a9a032c03e773d4da8629f75053614a40fe6fa48af25418baa",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\continent\\simple\\MultiContinentGenerator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\continent\\simple\\SimpleRiverGenerator.java",
+      "sha256": "7b35a8fe48a44e9752563a0addfef92c10a9ef9918363948608a82989ce9eace",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\continent\\simple\\SimpleRiverGenerator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\continent\\simple\\SingleContinentGenerator.java",
+      "sha256": "6f80cee9230c6f69e9e31cce208e5142ce8b75763a412f0d90c2883b7dbd74d9",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\continent\\simple\\SingleContinentGenerator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\continent\\SimpleContinent.java",
+      "sha256": "4328a9472a3fbda8a9ae8029de872e4dc95890168590319b47882b64a5dba8c0",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\continent\\SimpleContinent.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\continent\\uplift\\UpliftContinentGenerator.java",
+      "sha256": "0df16ea10d41f4734c9a4b1543303af691e2936570fef6b8c3cf8285e2f840da",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\continent\\uplift\\UpliftContinentGenerator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\heightmap\\Heightmap.java",
+      "sha256": "01d2f511b9b25eac980a941a230836e48365db74cacf1a1485f845c337be2906",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\heightmap\\Heightmap.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\heightmap\\Levels.java",
+      "sha256": "6252b3a27f3483b8b572af4606d4d21813c85ac7972f6ac282bcc8c3083561d5",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\heightmap\\Levels.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\heightmap\\RegionConfig.java",
+      "sha256": "26c62f6c1bfd6534328fafeaaf3bce1670cf1941b33635e04d25d1c75e146509",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\heightmap\\RegionConfig.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\heightmap\\WorldLookup.java",
+      "sha256": "316389099ec1935c0045bdc062bfeae77ae1f67f30340acfca305b719070315c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\heightmap\\WorldLookup.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\ContinentalHydrology.java",
+      "sha256": "034ea06275b9fd81e1a23ac466824679743c1e568b456d8f0898ae3b6e7cee60",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\ContinentalHydrology.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\gen\\GenWarp.java",
+      "sha256": "ab9d23183ba7216203d7549110555733d60a1244da41a225daf7bdc60b3b41b2",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\gen\\GenWarp.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\lake\\LakeConfig.java",
+      "sha256": "81b3da164e8c717fdb04596c20ad4becc295d5e61663a1a356afaa9e68fa4c19",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\lake\\LakeConfig.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\LegacyRiverCache.java",
+      "sha256": "8c01630644b761049b2c5d41e27fdf3b236175750d3366be29702a8884573586",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\LegacyRiverCache.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\river\\BaseRiverGenerator.java",
+      "sha256": "32405db48bcf186337120cf8d9b667f7ecc7b49e269c03a1522bc02ba761fa6a",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\river\\BaseRiverGenerator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\river\\FTFRiverCarver.java",
+      "sha256": "3e0e0f966cf40c62653b4fe3f06c38caa9e81cb42b1b79d6f8df522b13cffd35",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\river\\FTFRiverCarver.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\river\\Network.java",
+      "sha256": "170558f04a2725d8c6e0305ff359011d656affbf424742368a46c79c70a80f83",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\river\\Network.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\river\\Range.java",
+      "sha256": "c4c0a42fb65b1068e60512590aae34366b7b27e4df87613f7d02293618749c78",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\river\\Range.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\river\\River.java",
+      "sha256": "9873b0675c0f326e5fa72823c5b43f67301db98294ade0939a7757dd19acdb5c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\river\\River.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\river\\RiverCarverSettings.java",
+      "sha256": "941a6ca5e615ca89e311ac81b8b4fffc435e9c99c5f280540ae29cd60a70cf5b",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\river\\RiverCarverSettings.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\river\\RiverConfig.java",
+      "sha256": "652555f04c0bcc0c3eedbc8e6d556864f08e6d38dcb27e6ef53526e3baf728ee",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\river\\RiverConfig.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\river\\RiverWarp.java",
+      "sha256": "ab1cf86e06700afbab315bc71ab70a610eeae5b396bba6313bc73392963b381a",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\river\\RiverWarp.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\river\\UpliftRiverCarver.java",
+      "sha256": "0cf58d1f32235b36bd8e2e1c6d3b86794a5eca6fc09d788ae71d7fc110a75e2b",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\river\\UpliftRiverCarver.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\RiverCache.java",
+      "sha256": "5cefbe25efdeba6a20d4d6208095478a87e2a2284b4b034329f7636fdd581ef2",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\RiverCache.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\RiverGenerator.java",
+      "sha256": "46325fa593dbfe16e049a03bf4b6707796b51bc4e9c15864fc8855addecca68d",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\RiverGenerator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\Rivermap.java",
+      "sha256": "76c92ce96c164533e336f531101012f6c1bf18f11b69590b3791aa785176928d",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\Rivermap.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\wetland\\Wetland.java",
+      "sha256": "942090404e09e718bc035ee6c562e699260a161904216365bceba87293c926b5",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\wetland\\Wetland.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\rivermap\\wetland\\WetlandConfig.java",
+      "sha256": "b0d3f85c984456b69d4bb585532803af8998e5d99e4fce8e5ac9c0c4eebbbcff",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\rivermap\\wetland\\WetlandConfig.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\Blender.java",
+      "sha256": "a94a39f3a18588b501a04686283542e2b2bebfcd0eadfd6430a235883c30ab07",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\Blender.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\ClimateParameterSampler.java",
+      "sha256": "bdff343fce5ebffafbff3f470c1c289f1dae00a5108ff584e8439befd515e2a3",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\ClimateParameterSampler.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\CompositeTerrain.java",
+      "sha256": "7e50a80d4a9538b311f310135f0b8f907edcd38b5584270aecfe545e6b2e0978",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\CompositeTerrain.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\ConfiguredTerrain.java",
+      "sha256": "b54834e72f44b95df8336d5f915e50382322afcecb65db41f5613d56a5f6d13a",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\ConfiguredTerrain.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\IslandBlender.java",
+      "sha256": "de19be233cd0301556dc64674d832f0c688fc0d03785727d2db9e2e942fea78c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\IslandBlender.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\ITerrain.java",
+      "sha256": "3061480a8450040eca12bfed42f27328079054402d843c7a4dbfacfca14bb2ff",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\ITerrain.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\populator\\ArchipelagoPopulator.java",
+      "sha256": "ce497104e8b2b20899d323bad396b09278e952088fe33efb148cc98de55b3fd3",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\populator\\ArchipelagoPopulator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\populator\\OceanPopulator.java",
+      "sha256": "07190785cadfa944be115fdb8c67ea7b7620881127ac6f1c5fbe1bdb066570aa",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\populator\\OceanPopulator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\populator\\TerrainPopulator.java",
+      "sha256": "463f929b849dbf4849a8dfde0ee8f244f4eddb6e9d88fbb2bd9b244ad35b4f4c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\populator\\TerrainPopulator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\populator\\VariedMountainPopulator.java",
+      "sha256": "c35e3bc025c79d1c9d15f8f2936a28cc09e675d147a66742452abf464b3fd9b3",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\populator\\VariedMountainPopulator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\populator\\VolcanoPopulator.java",
+      "sha256": "ccf00886f48e47fb1ea2893b73e22fec239d5b354fbf4b07c5aba80e714af24e",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\populator\\VolcanoPopulator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\populator\\WeightedPopulator.java",
+      "sha256": "4676a59149f60361f8db11384abc080703b5cbbd7dc50478d0a78d7bd3d47b18",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\populator\\WeightedPopulator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\Populators.java",
+      "sha256": "52bc623529680d452914e422ca24caadaa6130e239a1225dfb8649cdeb97656c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\Populators.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\provider\\TerrainProvider.java",
+      "sha256": "df80ba7cfdb0b055f20286a9822641cb5984fee3562a6e1a43edc01c7754463d",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\provider\\TerrainProvider.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\region\\RegionLerper.java",
+      "sha256": "21d03268c8acac37d782ce5766a15fa990f7baab9f2b66bf60ddde38eed34b70",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\region\\RegionLerper.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\region\\RegionModule.java",
+      "sha256": "0d7e64dd5c1fdb4ea3b1b8516403cff3a2089ee710aee4ad12bff7c5ba1e6225",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\region\\RegionModule.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\region\\RegionSelector.java",
+      "sha256": "8a52d35b0765922f6c37c7c905e1a2d67822cc8b75cba70704af19d31f469085",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\region\\RegionSelector.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\Terrain.java",
+      "sha256": "1d96d6265abeaf6d50faef3420ac6bc3d0664536682e7c283aa62854a2e94aca",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\Terrain.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\TerrainCategory.java",
+      "sha256": "1235dcb770aa3b9d02a9c62a148cd7af9e6c2e4ac35f4787c3d1d1565e5fff8b",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\TerrainCategory.java"
+    },
+    {
+      "upstream": "world\\worldgen\\cell\\terrain\\TerrainType.java",
+      "sha256": "2cf309d5200996b35240d2819fc664f954e19d48e104f2a30471df8035b99143",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\cell\\terrain\\TerrainType.java"
+    },
+    {
+      "upstream": "world\\worldgen\\ChunkFlowField.java",
+      "sha256": "8269d79d251431de65ac9d57ef09f9dd698cef649d7086b84dbf23b7267c9251",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\ChunkFlowField.java"
+    },
+    {
+      "upstream": "world\\worldgen\\densityfunction\\tile\\filter\\BeachDetect.java",
+      "sha256": "b380041e245db428828acdb040aea28846f4944e7d56a9629c79b9d14deb2bd9",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\densityfunction\\tile\\filter\\BeachDetect.java"
+    },
+    {
+      "upstream": "world\\worldgen\\densityfunction\\tile\\filter\\Erosion.java",
+      "sha256": "3d12a8fc1a7793b025bc041fc5470577e66e163f7124000840fa78b69d8aac9a",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\densityfunction\\tile\\filter\\Erosion.java"
+    },
+    {
+      "upstream": "world\\worldgen\\densityfunction\\tile\\filter\\Filter.java",
+      "sha256": "ab5e195dc17c1545f21a32dddb64593abd8dcedcd06c0c7ec98fa8de7468270e",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\densityfunction\\tile\\filter\\Filter.java"
+    },
+    {
+      "upstream": "world\\worldgen\\densityfunction\\tile\\filter\\Filterable.java",
+      "sha256": "ab6e4d73bc5ac5846602d7ad9665ca6746dfa51aefe92d287b73cdb5644a8985",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\densityfunction\\tile\\filter\\Filterable.java"
+    },
+    {
+      "upstream": "world\\worldgen\\densityfunction\\tile\\filter\\Modifier.java",
+      "sha256": "dfe00e72e66ac97313d93450a292dae4d1f1659f773880d2e7c52f1b9faa012e",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\densityfunction\\tile\\filter\\Modifier.java"
+    },
+    {
+      "upstream": "world\\worldgen\\densityfunction\\tile\\filter\\Smoothing.java",
+      "sha256": "17d24a1af362b739e9dccc0547f8aab4c685898b734a854c06e6cfa1211f21c7",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\densityfunction\\tile\\filter\\Smoothing.java"
+    },
+    {
+      "upstream": "world\\worldgen\\densityfunction\\tile\\filter\\Steepness.java",
+      "sha256": "658286992e6b5a5438bb5fea804cdd24982d96674ed8081a1349ecb56922ce75",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\densityfunction\\tile\\filter\\Steepness.java"
+    },
+    {
+      "upstream": "world\\worldgen\\densityfunction\\tile\\filter\\TerrainCeiling.java",
+      "sha256": "dd4f4a252014061df3f006787f96cff882430c0436183f77783de5697cf72301",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\densityfunction\\tile\\filter\\TerrainCeiling.java"
+    },
+    {
+      "upstream": "world\\worldgen\\densityfunction\\tile\\generation\\TileGenerator.java",
+      "sha256": "9d4e17c4cce275d6297e989194932d81320c040032c2da440c0354521d6aa49d",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\densityfunction\\tile\\generation\\TileGenerator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\densityfunction\\tile\\Size.java",
+      "sha256": "8252c8cbfbe7b3f7eda9c61b21d6366b16df09eba8f889394a7bee42c751304f",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\densityfunction\\tile\\Size.java"
+    },
+    {
+      "upstream": "world\\worldgen\\densityfunction\\tile\\Tile.java",
+      "sha256": "cd823d91665a1d821e0effa1467d077adf0d1457895b819e859ecb061e165662",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\densityfunction\\tile\\Tile.java"
+    },
+    {
+      "upstream": "world\\worldgen\\densityfunction\\tile\\TileCache.java",
+      "sha256": "21eb03f9fd95fcf58e0f3e2cc94f68ca0514135cb69ad45c40086c8dd0ad0789",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\densityfunction\\tile\\TileCache.java"
+    },
+    {
+      "upstream": "world\\worldgen\\densityfunction\\tile\\TileFactory.java",
+      "sha256": "680f13be529ca53b930a9d8cc3332bb75794463bab28cfda1d8ae0fbece3a53f",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\densityfunction\\tile\\TileFactory.java"
+    },
+    {
+      "upstream": "world\\worldgen\\GeneratorContext.java",
+      "sha256": "c200c8abcc62521b3c3a7e9e2b9bc350734097e98f781c79d78d93be6ff45086",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\GeneratorContext.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\domain\\AddWarp.java",
+      "sha256": "ba03634ed702e53e9a91fb3a9262fae1c25a3c33f15de0bc9eb7a541ebed23b9",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\domain\\AddWarp.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\domain\\CompoundWarp.java",
+      "sha256": "65d37093e74ccd46166a7c781d8e30974488e12e033a5ce530c384a2c7b377cd",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\domain\\CompoundWarp.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\domain\\DirectionWarp.java",
+      "sha256": "0ea7b7328b2912e42d1db3e0a8eb35644b4addcd145677f5f8f48d38aa12e083",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\domain\\DirectionWarp.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\domain\\DirectWarp.java",
+      "sha256": "c602b48bc1edb782f250505d15b7522be47118e10ebc3937b1b854ee78ef8e80",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\domain\\DirectWarp.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\domain\\Domain.java",
+      "sha256": "f1f82473bbd74b962967cf0d0c850e8ffc809c02eaf232139c74619827245fe3",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\domain\\Domain.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\domain\\Domains.java",
+      "sha256": "63fe24334973ad14a952d8c93273c7e9fb96e8512fc6c844eb2c0b32c9ddc6ab",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\domain\\Domains.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\domain\\DomainWarp.java",
+      "sha256": "b57248100280cc38e3fd3730a17e75eb2a0cdbb246a3d5c4dac21a7ac8e4c0aa",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\domain\\DomainWarp.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\function\\CellFunction.java",
+      "sha256": "2974fa7c33b40ba2debdc009985c6b0b4e732ec65d4f989b3ad316b7d7d62131",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\function\\CellFunction.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\function\\CurveFunction.java",
+      "sha256": "6280aa751eb0ef1cdb65f001b4998737008a81e664334ecc01dd53acfd9c2925",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\function\\CurveFunction.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\function\\CurveFunctions.java",
+      "sha256": "036dc5b54737146af8013a63dceb5ce10d0f34b0138a44be1b0beb07a310b053",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\function\\CurveFunctions.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\function\\DistanceFunction.java",
+      "sha256": "29796ad7881dd25926f736ce853ea828c33f1c5c73d6c12adcdf256adfa3628a",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\function\\DistanceFunction.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\function\\EdgeFunction.java",
+      "sha256": "f66e748888b0adcd6cbfb5459807378d566534bac12b9095a9aeb8ea322552a0",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\function\\EdgeFunction.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\function\\Interpolation.java",
+      "sha256": "630ce235dd81ce734a3794401b05130122a1b43651b2cde02905f008b4b42512",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\function\\Interpolation.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\function\\SCurveFunction.java",
+      "sha256": "daf386d28a20fff2ff2d59298b3b3e41af7d89ba3b310531138d18d2b945f1e7",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\function\\SCurveFunction.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Abs.java",
+      "sha256": "d86d46661c47728ca5082a907e90aa04ba6280bb1a560f839fe472cbb7e723a1",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Abs.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Add.java",
+      "sha256": "8e56b0cd4f4b233c6d0f9b1b79de2d3815d7699cfd8603641539ca5d280200d3",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Add.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\AdvancedTerrace.java",
+      "sha256": "8f0bc7d60d0a68e4b5901a0a56e129b40119173e5f61d2ac904e58863ca761d0",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\AdvancedTerrace.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Alpha.java",
+      "sha256": "899598b3232848efac388638144a3f900b18408cde6bf5a8c9c87ac8ad91c9d7",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Alpha.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Billow.java",
+      "sha256": "895345702a8b603c6cc33d412c554488fcca4711ed27b6fd596586a2ffacc46f",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Billow.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Blend.java",
+      "sha256": "19165030c9545404ecdb7cac5b6375736846fd1fbb35685a1a8a91bb5520ebdf",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Blend.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Boost.java",
+      "sha256": "5ecbea1b491ab211bcadecfe4e1aafdc2b391d88d6b811421c8c34f4dfffe663",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Boost.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Cache2d.java",
+      "sha256": "6e1bf86e6ea7f587d72fcc62285e6e8332e8e4ee20161f112e0c43e7553f8f06",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Cache2d.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Clamp.java",
+      "sha256": "42baf4df1ac2045ec4258bcf036b457b3f386de524dbd5e16b701fa05c071c31",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Clamp.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Constant.java",
+      "sha256": "9d9f63b45556ac19fd14821f4161a27c62bbed35f97693546227e5f7ffc75e13",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Constant.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Cubic.java",
+      "sha256": "04962d7d5f95a877fef97a10eb6ee9d0680f5bd49988f33edc0d3c0a3b5b3d7e",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Cubic.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Curve.java",
+      "sha256": "225a0565ba08f3442f4b157f019d2c3284936fa4d28f85193b58d212232e6b15",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Curve.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Erosion.java",
+      "sha256": "f4f0b59bf82082dc96ff56dd9c9e3b2083887a8fa2755f3f37a4945900ceae5a",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Erosion.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Frequency.java",
+      "sha256": "8c82fa82d24d320c7e804f45cd348f5d792fc4325db4c87ada3cc371978ed427",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Frequency.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Gradient.java",
+      "sha256": "239b1e087b0a03d42b53c02c0ebc66fd90602d00bef8db0267ae865d6534bc5a",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Gradient.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Invert.java",
+      "sha256": "e501ca222404070aab0f9eeb79d78bc5a8b10b20c217abfe627fc651beec44c7",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Invert.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\LegacyMoisture.java",
+      "sha256": "7ec4a42c1604c0c83506d3db55b9877ad9437e1716c49af2ee4c1e8dd799a9dd",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\LegacyMoisture.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\LegacyTemperature.java",
+      "sha256": "17eeab1ebff31ad2a04d28f274cbb6543c7dbaf04df62d286ab0b0cf62c7a3da",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\LegacyTemperature.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Line.java",
+      "sha256": "07433f1396d597dbf1d2eaca3caac2315db1c1be0b67fa1136c976ba27bb573e",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Line.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\LinearSpline.java",
+      "sha256": "03813849933fa64ab4f4c314141a615f76297d58de9ba83e7d48177355578010",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\LinearSpline.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Map.java",
+      "sha256": "de5ab7fdf618d600ae134a96990d5e6ba58106e7e55c0ecf7a8e5fe81a668510",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Map.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Max.java",
+      "sha256": "a84d9a4e75eb0f75b9a141c16ddf1142151b0a324026b9ff35e488eff95c854d",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Max.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Min.java",
+      "sha256": "2ba2c8e42fe9f3bd2cb31388bbf29b12da2f0120cb97c5870a0ef57d42480246",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Min.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Multiply.java",
+      "sha256": "b602c052bf887477dc33d16d48aab424461fdf5264b82ff53486b716f0d9a800",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Multiply.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Noise.java",
+      "sha256": "34bd3db03687affb70150775c13e3dc1e1e184bd1cd60468b5f20b6af1370c8d",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Noise.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Noises.java",
+      "sha256": "64699e1d7c7db21670546341eed33372e6fa9cce495be434c3eb28ba17837a56",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Noises.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Perlin.java",
+      "sha256": "6e08df5d750784c2ca583a6c3bd7f6641a98b85d6588e9e99cd58140137bd47c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Perlin.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Perlin2.java",
+      "sha256": "5c544d63f6c6b67ddf126ca8d0ef3152dd1aaeab229448036921e6375e08e4d2",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Perlin2.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\PerlinRidge.java",
+      "sha256": "24b7b75bec0f3c6551bbcef90f63afc22ee9644c0f5ea9b907d28d6b2d6436d7",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\PerlinRidge.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Power.java",
+      "sha256": "5ad618093951e90cbe4357ba03128941bd90db612032d641732985deb2699c81",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Power.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\PowerCurve.java",
+      "sha256": "9f05d22cbad5fe9a6253c39f512d8e6c1a5736fb69a66fbad2c8fe97a2b4d6aa",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\PowerCurve.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\ShiftSeed.java",
+      "sha256": "eb0937b1e2461bc285d19fd2de4e4e4eb08858695ec9c218cba0185972ef453b",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\ShiftSeed.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Simplex.java",
+      "sha256": "4ccbc4451f4533a779c54bea808c17d8192a539dcb5210ae1ed7f53afb6224c4",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Simplex.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Simplex2.java",
+      "sha256": "0f1bdd28f512fc53645e1b6d78000ac1d9f1acb861345ce7324601fa8cc473a7",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Simplex2.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\SimplexRidge.java",
+      "sha256": "61187e1d0bc5bcfec054f0383ac5e9b0fca4e443eb1f08a0602b60fcd9f76ed0",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\SimplexRidge.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Sin.java",
+      "sha256": "6e7d353b5a1c5ed6b100df56b267b8170cf148402e90d5351564c0ef5531802a",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Sin.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Steps.java",
+      "sha256": "da1bfced58a9e81c1c3b77fbaa751cb3f882196b5619170d4bb1eb3d8f773336",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Steps.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Terrace.java",
+      "sha256": "69f2f52a42bf9748ea31b444440098593ab0f9b95afc23f58801898e317400dd",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Terrace.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Threshold.java",
+      "sha256": "cff4c1a810365c7d80890c8d86a06856453655c87bebb2be2262eb653581f5aa",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Threshold.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Warp.java",
+      "sha256": "268265d341bfb67f811aea764a85b83de1450f2c3aa5be4410a1e2ad5eb9e2be",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Warp.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\White.java",
+      "sha256": "904e3d253192ce99083619f4ad85bad08c30e1f898b3c4dcc33af87b31144e23",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\White.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\Worley.java",
+      "sha256": "1cb3128c986bb34434d9beacc53f6fa972c937e91db40ce4505869a5616e3329",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\Worley.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\module\\WorleyEdge.java",
+      "sha256": "dceeae27233f6550f004f11661a457d68ecfd5f23c64808e250c5ecf06a51a40",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\module\\WorleyEdge.java"
+    },
+    {
+      "upstream": "world\\worldgen\\noise\\NoiseUtil.java",
+      "sha256": "800e4f580c592d1a3704b9fd77b99cb9b060666fca752543588f678d1d51e661",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\noise\\NoiseUtil.java"
+    },
+    {
+      "upstream": "world\\worldgen\\util\\Boundsf.java",
+      "sha256": "3674ff74ecbdeec5f0b2663ef6e3beee330a6293bbf8d23e02927a49806b19e5",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\util\\Boundsf.java"
+    },
+    {
+      "upstream": "world\\worldgen\\util\\FastRandom.java",
+      "sha256": "a927e0159eb0cc8f6b13cb8371c0ebd1f3cf006d22a187e7b2c9d586be2214a2",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\util\\FastRandom.java"
+    },
+    {
+      "upstream": "world\\worldgen\\util\\PosUtil.java",
+      "sha256": "ea229431afb501dd60411f4b9d3bcceb4a567b884f9cc9cc0d2cf80450782d27",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\util\\PosUtil.java"
+    },
+    {
+      "upstream": "world\\worldgen\\util\\Scaling.java",
+      "sha256": "3fffc23e687db47d2b0c2ad47f5bbde9204e7ff0b0ff8b984f46a055b3eb2c31",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\util\\Scaling.java"
+    },
+    {
+      "upstream": "world\\worldgen\\util\\Seed.java",
+      "sha256": "5b4ed2f73593bfb3b5fdbe7bc1be5c41d58e27f7a27b8905521be66d4913e17b",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\util\\Seed.java"
+    },
+    {
+      "upstream": "world\\worldgen\\util\\Variance.java",
+      "sha256": "bcffedc367e5ece9b181a73ed77f3bef65305c40140e3eaa32f3b28b0e0fe7ab",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\util\\Variance.java"
+    },
+    {
+      "upstream": "world\\worldgen\\util\\WorldGenTracker.java",
+      "sha256": "60d1807f11491b98686ec08b3c72a631329b79e1c850e9555fad266c138aa826",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\util\\WorldGenTracker.java"
+    },
+    {
+      "upstream": "world\\worldgen\\WorldErosion.java",
+      "sha256": "4d10526259562ede68bfd5f1e7a9a37ab876182092d57bf854916f9b020d593c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\WorldErosion.java"
+    },
+    {
+      "upstream": "world\\worldgen\\WorldFilters.java",
+      "sha256": "ca329349b50f2b37e67c37876524f3dcdd78ec4fc68a6438a98b0e2f6f2472ee",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\WorldFilters.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\PresetBiomeModifierData.java",
+      "sha256": "0c4367b651e9078e5085252e7d912f80127e75cf985f7d03da48a78f5a25bd77",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\PresetBiomeModifierData.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\PresetConfiguredFeatures.java",
+      "sha256": "b05d94d2bf0a9e89c2b1de7d9c06283fa06f3ba87d96c98d5ad275f2e9648f69",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\PresetConfiguredFeatures.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\PresetPlacedFeatures.java",
+      "sha256": "aed2749e1433a073937b97ef522a05699b619e83cd11d1a4e169f29182c713f1",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\PresetPlacedFeatures.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\PresetStrataNoise.java",
+      "sha256": "9fde0472ac57d5df9212a1627c7a92c7cccaba3ae2fc2614c56b3773e3d6ae5c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\PresetStrataNoise.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\PresetStructureRuleData.java",
+      "sha256": "f065060bc4002b355c4a38367e872ced37714c8eee962409e3edf8e390f39ccf",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\PresetStructureRuleData.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\PresetSurfaceNoise.java",
+      "sha256": "e4cad929a65b0910bc1d6ec45d14a09eb416cd40f3efa0b6125551c7aa6456f2",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\PresetSurfaceNoise.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\PresetTemplateDecoratorLists.java",
+      "sha256": "e52893a7298a17d830f98c0edc123f4df30ff636650a9f3b0d0f69187bbb8404",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\PresetTemplateDecoratorLists.java"
+    },
+    {
+      "upstream": "data\\worldgen\\preset\\PresetTemplatePaths.java",
+      "sha256": "1e733d270a4386e0e2dd1d75e16f3292b456f100f7dcd37fa99d88363630be58",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\data\\worldgen\\preset\\PresetTemplatePaths.java"
+    },
+    {
+      "upstream": "tags\\FTFBlockTags.java",
+      "sha256": "dc9d93553bce4dece75b3d5615f449592250986336409196992512a063a45c1c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\tags\\FTFBlockTags.java"
+    },
+    {
+      "upstream": "tags\\FTFDensityFunctionTags.java",
+      "sha256": "797f21fe6ffdc55d14f3e2f7cc6623b88e17b849ee0306c9c0a9e0bc9e184d2c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\tags\\FTFDensityFunctionTags.java"
+    },
+    {
+      "upstream": "world\\worldgen\\biome\\modifier\\BiomeModifier.java",
+      "sha256": "c04603b305f168e8530faf9adb06f46020d4dc8995be36fc263ade2366d68794",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\biome\\modifier\\BiomeModifier.java"
+    },
+    {
+      "upstream": "world\\worldgen\\biome\\modifier\\BiomeModifiers.java",
+      "sha256": "7cf9dd1d10209e14efb2c8c611b6e33175b2043128a01f3bd969154daaf8c059",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\biome\\modifier\\BiomeModifiers.java"
+    },
+    {
+      "upstream": "world\\worldgen\\biome\\modifier\\Filter.java",
+      "sha256": "35908492800d27c4aa1f19be27ed7b59a0912bee000f9414c23df8c135cdc9b2",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\biome\\modifier\\Filter.java"
+    },
+    {
+      "upstream": "world\\worldgen\\biome\\modifier\\Order.java",
+      "sha256": "690590feabe0167e44575fc73d619677fe2c42ea4f2e4c437ac34364e13785cc",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\biome\\modifier\\Order.java"
+    },
+    {
+      "upstream": "world\\worldgen\\biome\\UndergroundBiomeBanding.java",
+      "sha256": "8419d5226bdab041ca8a1f606723b7378dfe05914ca877dea7d487ffe6166015",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\biome\\UndergroundBiomeBanding.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\BushFeature.java",
+      "sha256": "c8412386b7d3ac4ca2bc5087752280bebacce0e708de54bbf2f16008b8c8e859",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\BushFeature.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\chance\\BiomeEdgeChanceModifier.java",
+      "sha256": "b3e3e8f857fa66e6a43084ec55987a39c0814ef0f2c05baabbd5c9f26d6fb49a",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\chance\\BiomeEdgeChanceModifier.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\chance\\ChanceContext.java",
+      "sha256": "4ef50e2c4c13a3e568727f85e2c22a11960153983390765eac0ca2312c8ef374",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\chance\\ChanceContext.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\chance\\ChanceFeature.java",
+      "sha256": "4b033e1358e19663bd7ac2a4c86e3d907d44d040e12495d63def4c4456a5658b",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\chance\\ChanceFeature.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\chance\\ChanceModifier.java",
+      "sha256": "c29e2edf4f9f94aae8c300dbe4d4076ea2f6d024e4f1c22d37b3f41f7646774d",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\chance\\ChanceModifier.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\chance\\ElevationChanceModifier.java",
+      "sha256": "02300db4f83d2a7cdf9877a0ab844b7e1ac8fa4ca3e7759a87991a7dea8cd01e",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\chance\\ElevationChanceModifier.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\chance\\FTFChanceModifiers.java",
+      "sha256": "1a805a5f2ac0d7a859a419dffb08ed71268f6d7e2e7584cebd9152c999e54bb1",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\chance\\FTFChanceModifiers.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\chance\\RangeChanceModifier.java",
+      "sha256": "775762bfbdd2e08b3de36cc64d616dcb0b1d62234fc92b8bcb934376fa21de94",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\chance\\RangeChanceModifier.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\ColumnDecorator.java",
+      "sha256": "f8e3366cb114f59af63f012b438788aa900c527e2285b21d8d5ff5bdc96b27fd",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\ColumnDecorator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\DecorateSnowFeature.java",
+      "sha256": "e7c256ccf6e569cb6770bac2f57039ec332dace01bea27f5bbf88badc90ac1b1",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\DecorateSnowFeature.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\DiskFeature.java",
+      "sha256": "01fec2bd36ea31fb53c6891f262ec5e608f0f5534714564033740e5044c49b54",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\DiskFeature.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\ErodeFeature.java",
+      "sha256": "377ded356e0a0ec2f9200fb6c8becd7d82b8629ff49e811e68cb30e91dbecef1",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\ErodeFeature.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\FTFFeatures.java",
+      "sha256": "4a13a87410002854498388e6ee0fdf18007ca65925f31327daa5ebf108f77422",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\FTFFeatures.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\ore\\DynamicOreLifecycle.java",
+      "sha256": "4ae0912c7f83e8622f657b39a6d09c1fee39cd0e4905351f23d2e7e87e53906f",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\ore\\DynamicOreLifecycle.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\ore\\DynamicOrePlacement.java",
+      "sha256": "fdafcf51a1c2583dd5ed6fad853018097e395709102e031aa10d6b6be9612ffc",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\ore\\DynamicOrePlacement.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\ore\\DynamicOrePlan.java",
+      "sha256": "eb799b5a2a9cdb30fbc46c5a464f0d9d8dea7648cfa45d2458becaf2983a9306",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\ore\\DynamicOrePlan.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\ore\\DynamicOrePlanner.java",
+      "sha256": "41f8b6c1bb97884cfc9caf43c6d2ddc0582399be53f82e2a82ff5b9ff2db7c3a",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\ore\\DynamicOrePlanner.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\ore\\DynamicOreVerticalTransform.java",
+      "sha256": "00efe91a5825405bb392b9c633eb2ac97fd04bc699e6fe66d1118be6d3e316f5",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\ore\\DynamicOreVerticalTransform.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\ore\\OreContractClassifier.java",
+      "sha256": "49dd369d29a89dc7ee60580ff2c06699eed6447503e781c29f88789a6fba5c91",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\ore\\OreContractClassifier.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\ore\\OreHeightInspector.java",
+      "sha256": "3e6bdc1f4633f24bc5d577eea36b8dda5e08fac01ca682c0130aab33a71de05c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\ore\\OreHeightInspector.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\placement\\BlacklistDimensionFilter.java",
+      "sha256": "bd5f4d29c7dc62149f29a6769efa63c59c8850244446d4c88f20c9b3477e9c72",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\placement\\BlacklistDimensionFilter.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\placement\\DynamicHeightRangePlacement.java",
+      "sha256": "1b51af4dfb2e6d57652458805842a091a1b0c4bc617adb2e1705a44e5f589fc0",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\placement\\DynamicHeightRangePlacement.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\placement\\FTFPlacementModifiers.java",
+      "sha256": "303abc5ca03c8d392d3b74519a1d07da8254289ab042badda590e263bae792c0",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\placement\\FTFPlacementModifiers.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\placement\\LegacyCountExtraModifier.java",
+      "sha256": "b6fb1b03bcbc8aecbe113154575268cc85a46d51debd5b159cebd19b8bcb7396",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\placement\\LegacyCountExtraModifier.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\placement\\poisson\\BiomeVariance.java",
+      "sha256": "672d30413d76dee4cb43563f9ab86bf35b34c27a0d97ffcd4eb9793c7c777f31",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\placement\\poisson\\BiomeVariance.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\placement\\poisson\\DensityNoise.java",
+      "sha256": "8e2cfc93e9b309b395a40dea5a09d0d5d4e7fdff61ca8cf6c7d4f9ecd1d5d287",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\placement\\poisson\\DensityNoise.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\placement\\poisson\\FastPoisson.java",
+      "sha256": "e79bf00dd7040dc5b058c5fdf639387fa887c39c2c192ac022415b7367cd2e34",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\placement\\poisson\\FastPoisson.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\placement\\poisson\\FastPoissonContext.java",
+      "sha256": "a550cdb35286add953d178cbfddab95171b561da971cae6b82e34615d382c6d7",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\placement\\poisson\\FastPoissonContext.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\placement\\poisson\\FastPoissonModifier.java",
+      "sha256": "7dd18d362e18a1c658442d6ad0bfdd4b99e436a859c8f7e612136a95aee0bb3b",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\placement\\poisson\\FastPoissonModifier.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\placement\\poisson\\LongIterSet.java",
+      "sha256": "4d5f4509aa1624e6395ecfcd336b1727cd236ec10752566b822467ffbae6e12e",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\placement\\poisson\\LongIterSet.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\placement\\SurfaceFeatureRescue.java",
+      "sha256": "ac12b29461d0dacdac3edf06e0d2dd50c59dabd9c7ab49cd778b66c92da026a0",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\placement\\SurfaceFeatureRescue.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\placement\\SurfacePlacementClassifier.java",
+      "sha256": "4d7c2332ea16d1e836369220a4db9b031796cc8594d715f3c9aa94fb6e8b94e4",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\placement\\SurfacePlacementClassifier.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\placement\\UndergroundFeatureEnclosure.java",
+      "sha256": "75e019c1b9279c8e6dc724ab40062f7fa5bafad4e50f74af792959ed798030b2",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\placement\\UndergroundFeatureEnclosure.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\RiverGasketFeature.java",
+      "sha256": "5257381acd668897b85386d510060536ce511d7b825b18f7e7718d6685482f0b",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\RiverGasketFeature.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\SwampSurfaceFeature.java",
+      "sha256": "9f3478f41f0fb1795dcf730bc51a68380aefc41832574230a7fe68de1dd90983",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\SwampSurfaceFeature.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\BlockUtils.java",
+      "sha256": "52adf871b5c48bf4755bbe0fd3416d8254fa62fbc0159e5e6ec780f95ce13fe0",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\BlockUtils.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\buffer\\BufferBitSet.java",
+      "sha256": "4c02ae09e7be8dd062a18af299ba584bfabdabdf1676f2ee7aa01d94dd8e07e2",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\buffer\\BufferBitSet.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\buffer\\BufferIterator.java",
+      "sha256": "822e48f499ad941fc0b0d99a5d5226331eb187960be5b986bed1a5aa441ff883",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\buffer\\BufferIterator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\buffer\\PasteBuffer.java",
+      "sha256": "9874c11c918607ce89acba63ce63f5f71d0cab9b951c617b97790876449c3192",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\buffer\\PasteBuffer.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\buffer\\TemplateBuffer.java",
+      "sha256": "17e25e7d0f55299fbc1079d2d9f4d0c18fe69c3d644e0b3732a742a4597d5c58",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\buffer\\TemplateBuffer.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\decorator\\DecoratorConfig.java",
+      "sha256": "eae011c9bcba5d0b6029d5fab66321ef38b5dfae4c154f84988879a388d5ecbb",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\decorator\\DecoratorConfig.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\decorator\\TemplateDecorator.java",
+      "sha256": "19587ff63e7bb9c62661967496b95d9146b9a8ebf41fc8b85a67d7ca77e9ac10",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\decorator\\TemplateDecorator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\decorator\\TemplateDecorators.java",
+      "sha256": "8fe4ebb33e5c08b76dbb1d9e03d539a24a20f342ed5f8ae4431719fcbf0d0899",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\decorator\\TemplateDecorators.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\decorator\\TreeContext.java",
+      "sha256": "144fbe4f22b71107a2757208166730e1bde3c6601fe3ca446881ac96a4a741bb",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\decorator\\TreeContext.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\decorator\\TreeDecorator.java",
+      "sha256": "b14e15c2ac58df2a0386996e18a50f33f8b9023240a88b57f53b402768a30159",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\decorator\\TreeDecorator.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\paste\\Paste.java",
+      "sha256": "84f6b5814df03e7c7931d9db63996ba90f139b230489a6c583e189051e0d3ce7",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\paste\\Paste.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\paste\\PasteConfig.java",
+      "sha256": "f68a02df39cab80476634f99fe2914fbabf91f335331dfcfab445adc70ec5a65",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\paste\\PasteConfig.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\paste\\PasteType.java",
+      "sha256": "65170834949f2187afbca5ad7982e93531a05871b6ebad4e413483996c8670bc",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\paste\\PasteType.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\placement\\AnyPlacement.java",
+      "sha256": "3a93e532e584ed1da5e753e86c5f5167fd4550b545e735a5d74fd154b85a3f88",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\placement\\AnyPlacement.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\placement\\TemplatePlacement.java",
+      "sha256": "417a60783798e4bd7cd0a4eeb8f6807e275e1c32815dde7c6e7778f4ae610828",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\placement\\TemplatePlacement.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\placement\\TemplatePlacements.java",
+      "sha256": "2f416b56e46c87d2135e365e3f69a210eac01ead498f8f7c8a59f752054b6eed",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\placement\\TemplatePlacements.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\placement\\TreePlacement.java",
+      "sha256": "f0e9e4ad5fd2bda4febf322d6545b1220dc07cedab2ce1f829476e137aeba324",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\placement\\TreePlacement.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\StructureUtils.java",
+      "sha256": "2e2786cd1737f0bf0b784231b389ef72ee44e7c14e2ad12caac94cf5f1644f6d",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\StructureUtils.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\template\\BakedDimensions.java",
+      "sha256": "c1cc54c8280b17988ef0369d636d4e1f0b91e7f4b6ae7591e67e0d0391b65022",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\template\\BakedDimensions.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\template\\BakedTemplate.java",
+      "sha256": "1cc1bc05d82c962a2840c4fd0e01e7a5c38f0cf3b3bd15bba9b5403f7802f0fd",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\template\\BakedTemplate.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\template\\BakedTransform.java",
+      "sha256": "7b6fab92b79dd8d5cce999adac25277511539a24a106e9d737e4976be4f2cd8f",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\template\\BakedTransform.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\template\\BlockInfo.java",
+      "sha256": "1ee3a582c28dbc3bb969e8d99fd57b4e1e20669a4faf7d98f2aa7ec2b61ad2b0",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\template\\BlockInfo.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\template\\Dimensions.java",
+      "sha256": "233ff1be6e0eb6f204d47bfd02b64641c2bfd7e2ecef21cdf90a6b79c3c367e3",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\template\\Dimensions.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\template\\FeatureTemplate.java",
+      "sha256": "620ad6dae5ddc39b61aae1c1ce0c3d5c6ef87b5c5e6a88940138eda54ebf0531",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\template\\FeatureTemplate.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\template\\FeatureTemplateManager.java",
+      "sha256": "b441e0b22f2c069ded4f521422a4101c7886fed2a7b7685be5297e753010024c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\template\\FeatureTemplateManager.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\template\\NoopTemplateContext.java",
+      "sha256": "03182ef738e889c0dd1dd29bdec282a034a76c2375c8adcf74fde7190b9cd832",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\template\\NoopTemplateContext.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\template\\TemplateContext.java",
+      "sha256": "2f562a2f46d0d3facc8e0706826fa402dee3aed3f8171d0905cb3a78037edf3e",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\template\\TemplateContext.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\template\\TemplateRegion.java",
+      "sha256": "76963c0941005947e85bfd726619518eec24bec1c85e70da4cc47f08d1f60cde",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\template\\TemplateRegion.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\template\\TemplateFeature.java",
+      "sha256": "31b5cec6110da6f2a08183f015f3171e942d201fc611539162f2b0c5de3db522",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\template\\TemplateFeature.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\util\\BlockReader.java",
+      "sha256": "4cd287e85b95dfe054e603efdc963b293d3fa2e75956a0985be9d2e44286d841",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\util\\BlockReader.java"
+    },
+    {
+      "upstream": "world\\worldgen\\feature\\util\\Range.java",
+      "sha256": "c5fef9a1d51cba45964038fe2ff62c21e39c7462d59565f274b3bf467aa94655",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\feature\\util\\Range.java"
+    },
+    {
+      "upstream": "world\\worldgen\\floatproviders\\FTFFloatProviderTypes.java",
+      "sha256": "10971cc63f7b587838b40b8ccfc899f466f3550dbdb97437df74e93fec721a11",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\floatproviders\\FTFFloatProviderTypes.java"
+    },
+    {
+      "upstream": "world\\worldgen\\floatproviders\\LegacyCanyonYScale.java",
+      "sha256": "0c031126bd2d60cc582c7ca082cd737deb01f7c3ca24e0748b97b3ce1bf3acd2",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\floatproviders\\LegacyCanyonYScale.java"
+    },
+    {
+      "upstream": "world\\worldgen\\structure\\rule\\CellTest.java",
+      "sha256": "b722d022b6106c53ee98146444e5f158ccc969d20124ca6f086249e6a34932b6",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\structure\\rule\\CellTest.java"
+    },
+    {
+      "upstream": "world\\worldgen\\structure\\rule\\StructureRule.java",
+      "sha256": "7433c4077906528f1750a9eda52ac78e1b800c693222cf57f3df6e14e267d02a",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\structure\\rule\\StructureRule.java"
+    },
+    {
+      "upstream": "world\\worldgen\\structure\\rule\\StructureRules.java",
+      "sha256": "ce9f2c989cf00d325a4f8b6667beafa9add67475ce0e9a8f5ddb30ab5d9e1598",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\structure\\rule\\StructureRules.java"
+    },
+    {
+      "upstream": "world\\worldgen\\biome\\UndergroundBiomeSurfaceProtection.java",
+      "sha256": "3a23c3a8a6f9df763a8fe47069e8538c3489e19815825f21ce6ed7f0b4411937",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\biome\\UndergroundBiomeSurfaceProtection.java"
+    },
+    {
+      "upstream": "world\\worldgen\\biome\\FTFClimateSampler.java",
+      "sha256": "b578c95c32158ebf7f9eb90f53679aaa68e40200eaf921ad627da5a466ca6003",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\biome\\FTFClimateSampler.java"
+    },
+    {
+      "upstream": "world\\worldgen\\biome\\UndergroundBiomeClimatePolicy.java",
+      "sha256": "c86573d622f906a6f6932cf056376f8967b2991262a06ffa97642b8f7bb0c736",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\biome\\UndergroundBiomeClimatePolicy.java"
+    },
+    {
+      "upstream": "world\\worldgen\\surface\\FTFSurfaceSystem.java",
+      "sha256": "1cb5b69dcaa1b9df3000aa54ccd470c2c6dba0e6272adce6d9141a8cc4356612",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\surface\\FTFSurfaceSystem.java"
+    },
+    {
+      "upstream": "world\\worldgen\\surface\\rule\\StrataRule.java",
+      "sha256": "54af6f157667e359b9d83455c8114a6dc81f3ba17ca1f0831d2f3fe1ee72f28c",
+      "ported": "src\\main\\java\\dev\\richasy\\terravista\\upstream\\world\\worldgen\\surface\\rule\\StrataRule.java"
+    }
+  ]
+}

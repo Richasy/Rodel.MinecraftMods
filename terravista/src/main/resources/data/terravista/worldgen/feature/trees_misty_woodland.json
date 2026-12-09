@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:random_selector",
+  "default": "minecraft:spruce_checked",
+  "features": [
+    {
+      "chance": 0.36,
+      "feature": "terravista:template_spruce_tall_checked"
+    },
+    {
+      "chance": 0.24,
+      "feature": "minecraft:mega_spruce_checked"
+    },
+    {
+      "chance": 0.14,
+      "feature": "terravista:shrub_spruce_checked"
+    },
+    {
+      "chance": 0.025,
+      "feature": "minecraft:fallen_spruce_tree"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:random_selector",
+  "default": "terravista:shrub_oak_checked",
+  "features": [
+    {
+      "chance": 0.56,
+      "feature": "terravista:tree_chaparral_scrub_checked"
+    }
+  ]
+}

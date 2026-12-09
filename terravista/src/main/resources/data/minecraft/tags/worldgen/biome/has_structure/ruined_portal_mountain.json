@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "terravista:alpine_meadow",
+    "terravista:rocky_uplands",
+    "terravista:limestone_hills",
+    "terravista:dry_scrubland",
+    "terravista:rocky_tidepools",
+    "terravista:karst_tableland",
+    "terravista:painted_mesa",
+    "terravista:highland_steppe_plateau",
+    "terravista:gorge_slopes"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "dev.richasy.terravista.acceptance.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["AcceptanceRenderMixin", "AcceptanceCameraMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

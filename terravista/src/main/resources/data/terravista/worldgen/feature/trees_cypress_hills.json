@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:random_selector",
+  "default": "minecraft:oak_checked",
+  "features": [
+    {
+      "chance": 0.58,
+      "feature": "terravista:tree_cypress_checked"
+    },
+    {
+      "chance": 0.16,
+      "feature": "terravista:shrub_oak_checked"
+    }
+  ]
+}

@@ -1,0 +1,250 @@
+{
+  "aquifers": {
+    "barrier": {
+      "type": "terravista:upstream_graph",
+      "input": {
+        "type": "minecraft:noise",
+        "noise": "minecraft:aquifer_barrier",
+        "xz_scale": 1.0,
+        "y_scale": 0.5
+      },
+      "preset": "terravista:full_default"
+    },
+    "exclusion": {
+      "type": "terravista:upstream_graph",
+      "input": {
+        "type": "minecraft:min",
+        "left": {
+          "type": "minecraft:sub",
+          "left": -0.225,
+          "right": "minecraft:overworld/erosion"
+        },
+        "right": {
+          "type": "minecraft:max",
+          "left": {
+            "type": "minecraft:sub",
+            "left": "minecraft:overworld/depth",
+            "right": 0.9
+          },
+          "right": 0.0
+        }
+      },
+      "preset": "terravista:full_default"
+    },
+    "fluid_level_floodedness": {
+      "type": "terravista:upstream_graph",
+      "input": {
+        "type": "minecraft:noise",
+        "noise": "minecraft:aquifer_fluid_level_floodedness",
+        "xz_scale": 1.0,
+        "y_scale": 0.67
+      },
+      "preset": "terravista:full_default"
+    },
+    "fluid_level_spread": {
+      "type": "terravista:upstream_graph",
+      "input": {
+        "type": "minecraft:noise",
+        "noise": "minecraft:aquifer_fluid_level_spread",
+        "xz_scale": 1.0,
+        "y_scale": 0.7142857142857143
+      },
+      "preset": "terravista:full_default"
+    },
+    "lava": {
+      "type": "terravista:upstream_graph",
+      "input": {
+        "type": "minecraft:noise",
+        "noise": "minecraft:aquifer_lava",
+        "xz_scale": 1.0,
+        "y_scale": 1.0
+      },
+      "preset": "terravista:full_default"
+    },
+    "surface_level": {
+      "type": "terravista:upstream_graph",
+      "input": "minecraft:overworld/preliminary_surface_level",
+      "preset": "terravista:full_default"
+    }
+  },
+  "debug_functions": [
+    {
+      "function": "minecraft:overworld/final_density",
+      "label": "Final Density"
+    },
+    {
+      "function": "minecraft:overworld/temperature",
+      "label": "Temperature"
+    },
+    {
+      "function": "minecraft:overworld/vegetation",
+      "label": "Vegetation"
+    },
+    {
+      "function": "minecraft:overworld/continents",
+      "label": "Continents"
+    },
+    {
+      "function": "minecraft:overworld/erosion",
+      "label": "Erosion"
+    },
+    {
+      "function": "minecraft:overworld/depth",
+      "label": "Depth"
+    },
+    {
+      "function": "minecraft:overworld/ridges",
+      "label": "Ridges"
+    },
+    {
+      "function": {
+        "type": "minecraft:mul",
+        "left": {
+          "type": "minecraft:add",
+          "left": {
+            "type": "minecraft:abs",
+            "input": {
+              "type": "minecraft:add",
+              "left": {
+                "type": "minecraft:abs",
+                "input": "minecraft:overworld/ridges"
+              },
+              "right": -0.6666667
+            }
+          },
+          "right": -0.33333334
+        },
+        "right": -3.0
+      },
+      "label": "Peaks/Valleys"
+    },
+    {
+      "function": "minecraft:overworld/preliminary_surface_level",
+      "label": "Prelim Surface"
+    }
+  ],
+  "default_fluid": "minecraft:water",
+  "disable_mob_generation": false,
+  "legacy_random_source": false,
+  "material_rule": {
+    "type": "terravista:upstream_surface",
+    "input": {
+      "type": "minecraft:sequence",
+      "sequence": [
+        "minecraft:bedrock_floor",
+        {
+          "type": "terravista:upstream_ore_veins",
+          "input": "minecraft:overworld/copper_ore_vein",
+          "preset": "terravista:full_default"
+        },
+        {
+          "type": "terravista:upstream_ore_veins",
+          "input": "minecraft:overworld/iron_ore_vein",
+          "preset": "terravista:full_default"
+        },
+        {
+          "type": "minecraft:condition",
+          "if_true": {
+            "type": "minecraft:above_preliminary_surface"
+          },
+          "then_run": "minecraft:overworld/surface"
+        },
+        "minecraft:overworld/underground"
+      ]
+    },
+    "preset": "terravista:full_default"
+  },
+  "noise": {
+    "height": 448,
+    "min_y": -64
+  },
+  "noise_router": {
+    "chunk_surface_level": {
+      "type": "terravista:upstream_field",
+      "field": "surface",
+      "preset": "terravista:full_default"
+    },
+    "continents": {
+      "type": "terravista:upstream_field",
+      "field": "continent",
+      "preset": "terravista:full_default"
+    },
+    "depth": {
+      "type": "terravista:upstream_graph",
+      "input": "minecraft:overworld/depth",
+      "preset": "terravista:full_default"
+    },
+    "erosion": {
+      "type": "terravista:upstream_field",
+      "field": "erosion",
+      "preset": "terravista:full_default"
+    },
+    "final_density": {
+      "type": "terravista:upstream_graph",
+      "input": "minecraft:overworld/final_density",
+      "preset": "terravista:full_default"
+    },
+    "ridges": {
+      "type": "terravista:upstream_field",
+      "field": "weirdness",
+      "preset": "terravista:full_default"
+    },
+    "temperature": {
+      "type": "terravista:upstream_field",
+      "field": "temperature",
+      "preset": "terravista:full_default"
+    },
+    "vegetation": {
+      "type": "terravista:upstream_field",
+      "field": "moisture",
+      "preset": "terravista:full_default"
+    }
+  },
+  "sea_level": 63,
+  "spawn_target": [
+    {
+      "minecraft:overworld/continents": [
+        -0.11,
+        1.0
+      ],
+      "minecraft:overworld/erosion": [
+        -1.0,
+        1.0
+      ],
+      "minecraft:overworld/ridges": [
+        -1.0,
+        -0.16
+      ],
+      "minecraft:overworld/temperature": [
+        -1.0,
+        1.0
+      ],
+      "minecraft:overworld/vegetation": [
+        -1.0,
+        1.0
+      ]
+    },
+    {
+      "minecraft:overworld/continents": [
+        -0.11,
+        1.0
+      ],
+      "minecraft:overworld/erosion": [
+        -1.0,
+        1.0
+      ],
+      "minecraft:overworld/ridges": [
+        0.16,
+        1.0
+      ],
+      "minecraft:overworld/temperature": [
+        -1.0,
+        1.0
+      ],
+      "minecraft:overworld/vegetation": [
+        -1.0,
+        1.0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:random_selector",
+  "default": "minecraft:oak_checked",
+  "features": [
+    {
+      "chance": 0.58,
+      "feature": "terravista:tree_bog_spruce_checked"
+    },
+    {
+      "chance": 0.14,
+      "feature": "terravista:shrub_spruce_checked"
+    }
+  ]
+}

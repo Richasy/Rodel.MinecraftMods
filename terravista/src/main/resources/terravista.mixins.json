@@ -1,0 +1,33 @@
+{
+  "required": true,
+  "package": "dev.richasy.terravista.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "FullRandomStateMixin",
+    "TemplateServerMixin",
+    "StructurePaletteMixin",
+    "SinglePoolTemplateAccessor",
+    "UniformHeightAccessor",
+    "BiomeTemperatureAccessor",
+    "FullSurfaceMixin",
+    "FullInitialSpawnMixin",
+    "FullClimateSamplerMixin",
+    "MultiNoiseParametersAccessor",
+    "FullGenerationSettingsMixin",
+    "FullMaterialContextMixin",
+    "FullMaterialSystemMixin",
+    "NoiseColumnAccessor",
+    "FullChunkTerrainBuilderMixin",
+    "FullBoatFlowMixin",
+    "FullStrongholdSearchMixin",
+    "FullStructureStartMixin",
+    "FullHallTerrainMixin",
+    "FullEyeBearingMixin",
+    "FullFeaturePlacerMixin",
+    "FullIslandSpikeColumnMixin",
+    "FullNaturalSpawnerMixin",
+    "SpreadingPlacementAccessor"
+  ],
+  "client": ["FullFlowParticlesMixin", "FullPresetEditorMixin", "WorldDataPackAccessor"],
+  "injectors": {"defaultRequire": 1}
+}

@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "terravista:reed_marsh",
+    "terravista:estuary_marsh",
+    "terravista:peat_bog",
+    "terravista:fen_meadow"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "terravista:mixed_woodland",
+    "terravista:birch_uplands",
+    "terravista:floodplain_woodland",
+    "terravista:autumnal_woodland",
+    "terravista:aspen_parkland",
+    "terravista:ancient_oak_woodland",
+    "terravista:cypress_hills"
+  ]
+}

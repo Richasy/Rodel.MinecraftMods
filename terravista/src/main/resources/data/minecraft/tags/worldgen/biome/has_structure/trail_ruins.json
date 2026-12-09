@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "terravista:pine_foothills",
+    "terravista:misty_woodland",
+    "terravista:monsoon_forest",
+    "terravista:snowy_pine_woods",
+    "terravista:coastal_pine_dunes",
+    "terravista:coastal_rainforest",
+    "terravista:larch_taiga",
+    "terravista:subalpine_heath",
+    "terravista:canyon_oasis",
+    "terravista:lush_rainforest"
+  ]
+}

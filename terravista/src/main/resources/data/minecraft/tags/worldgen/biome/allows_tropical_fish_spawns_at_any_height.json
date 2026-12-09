@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "terravista:rocky_tidepools",
+    "terravista:canyon_oasis",
+    "terravista:tropical_river",
+    "terravista:tropical_lake"
+  ]
+}

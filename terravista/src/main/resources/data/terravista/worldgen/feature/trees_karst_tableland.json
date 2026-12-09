@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:random_selector",
+  "default": "minecraft:oak_checked",
+  "features": [
+    {
+      "chance": 0.55,
+      "feature": "terravista:tree_coastal_pine_checked"
+    }
+  ]
+}

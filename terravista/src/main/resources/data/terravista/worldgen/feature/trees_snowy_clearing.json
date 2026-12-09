@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:random_selector",
+  "default": "minecraft:spruce_checked",
+  "features": [
+    {
+      "chance": 0.35,
+      "feature": "terravista:template_spruce_tall_checked"
+    },
+    {
+      "chance": 0.25,
+      "feature": "terravista:shrub_spruce_checked"
+    }
+  ]
+}

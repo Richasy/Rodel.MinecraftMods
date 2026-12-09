@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:random_selector",
+  "default": "minecraft:oak_checked",
+  "features": [
+    {
+      "chance": 0.35,
+      "feature": "terravista:template_oak_forest_checked"
+    },
+    {
+      "chance": 0.25,
+      "feature": "terravista:template_acacia_bush_checked"
+    },
+    {
+      "chance": 0.2,
+      "feature": "minecraft:fancy_oak_checked"
+    }
+  ]
+}
