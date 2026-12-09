@@ -226,6 +226,62 @@ class DrainageBasinTest {
                 "One flank should receive windward lift and the other leeward drying: west=" + west.rainShadow + " east=" + east.rainShadow);
     }
 
+    @Test
+    void variedBrookChannelsMeanderSmoothlyInsteadOfLockingToStraightDiagonals() {
+        int size = 35;
+        int spacing = 10;
+        float[] heights = new float[size * size];
+        float[] runoff = new float[size * size];
+        boolean[] land = new boolean[size * size];
+        for (int z = 0; z < size; z++) {
+            for (int x = 0; x < size; x++) {
+                int i = z * size + x;
+                // Gentle diagonal valley trough sloping monotonically toward the (0,0) sea outlet so D8 locks
+                // onto a straight 45-degree diagonal down the center of the trough.
+                float along = (x + z) * 0.5f;
+                float across = (x - z) * 0.5f;
+                land[i] = along >= 3.5f;
+                heights[i] = land[i] ? 64f + along * 0.55f + Math.abs(across) * 1.15f : 58f;
+                runoff[i] = land[i] ? 1.0f : 0f;
+            }
+        }
+        var basin = new DrainageBasin(size, spacing, 0, 0, 62f, heights, land, runoff,
+                new DrainageBasin.Parameters(1, 1.3f, 2.4f, 0f, 64, 4300, 0, 1, 18421));
+        assertDrainage(basin);
+        var sample = new DrainageBasin.Sample();
+        float minCross = Float.POSITIVE_INFINITY, maxCross = Float.NEGATIVE_INFINITY;
+        double minAngle = Double.POSITIVE_INFINITY, maxAngle = Double.NEGATIVE_INFINITY;
+        int traced = 0;
+        for (float d = 70f; d <= 260f; d += 6f) {
+            // Find the nearest channel centerline across the diagonal valley transect.
+            float bestDist = Float.POSITIVE_INFINITY;
+            float bestCross = 0f;
+            double bestAngle = 0;
+            for (float c = -36f; c <= 36f; c += 1.5f) {
+                float wx = d + c * 0.7071f;
+                float wz = d - c * 0.7071f;
+                basin.sample(wx, wz, sample);
+                if (sample.riverDistance < bestDist) {
+                    bestDist = sample.riverDistance;
+                    bestCross = c;
+                    bestAngle = Math.atan2(sample.flowZ, sample.flowX);
+                }
+            }
+            if (bestDist < 2.5f) {
+                minCross = Math.min(minCross, bestCross);
+                maxCross = Math.max(maxCross, bestCross);
+                minAngle = Math.min(minAngle, bestAngle);
+                maxAngle = Math.max(maxAngle, bestAngle);
+                traced++;
+            }
+        }
+        assertTrue(traced >= 18, "Expected continuous traced diagonal brook: traced=" + traced);
+        assertTrue(maxCross - minCross >= 5.0f,
+                "Meandering brook must swing smoothly off the straight 45-degree D8 axis: lateralSpan=" + (maxCross - minCross));
+        assertTrue(maxAngle - minAngle >= 0.22,
+                "Meandering brook flow angle must curve instead of locking to one diagonal: angleSpan=" + (maxAngle - minAngle));
+    }
+
     private static void assertDrainage(DrainageBasin basin) {
         for (int i = 0; i < basin.nodeCount(); i++) {
             int parent = basin.parent(i);

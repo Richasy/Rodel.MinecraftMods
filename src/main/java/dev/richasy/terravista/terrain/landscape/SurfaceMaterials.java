@@ -19,12 +19,16 @@ public final class SurfaceMaterials {
         boolean gentle = column.groundSlope() < 0 ? column.relief() < 0.2f : column.groundSlope() < 0.10f;
         if (column.groundSlope() >= 0 && hasWaterHead && base != Base.OTHER && depth <= 1
                 && column.waterDistance() < 8 && y >= waterY - 2 && y <= waterY + 3) {
-            if (column.bankProcess() < -0.18f) {
-                if (column.groundSlope() < 0.09f && column.bankProcess() > -0.48f) return Material.GRAVEL;
+            if (column.bankProcess() < -0.14f) {
+                if (column.groundSlope() < 0.14f && column.bankProcess() > -0.48f) return Material.GRAVEL;
                 return column.carbonate() > 0.68f ? Material.WEATHERED_LIMESTONE : Material.EXPOSED_STONE;
             }
             if (column.bankProcess() > 0.18f && gentle) {
                 return temperature > 0.35f && moisture < 0 ? Material.SAND : Material.SILT;
+            }
+            if (y < waterY && column.groundSlope() >= 0.07f && temperature < 0.35f
+                    && (base == Base.STONE || base == Base.SOIL || base == Base.GRAVEL)) {
+                return Material.GRAVEL;
             }
         }
         if (depth <= 4 && base != Base.OTHER && base != Base.STONE && column.waterDistance() < 12

@@ -24,13 +24,23 @@ final class GeologicalStrata {
     }
 
     static BlockState islandV6(IslandRelief.Skin skin, int x, int y, int z, int depthY, int waterY) {
-        return toState(islandV6Rock(skin, x, y, z, depthY, waterY));
+        return toState(islandV6Rock(skin, IslandRelief.Kind.LEGACY, 0.5f, x, y, z, depthY, waterY));
+    }
+
+    static BlockState islandV6(IslandRelief.Skin skin, IslandRelief.Kind kind, float exposure,
+                               int x, int y, int z, int depthY, int waterY) {
+        return toState(islandV6Rock(skin, kind, exposure, x, y, z, depthY, waterY));
     }
 
     static Rock islandV6Rock(IslandRelief.Skin skin, int x, int y, int z, int depthY, int waterY) {
+        return islandV6Rock(skin, IslandRelief.Kind.LEGACY, 0.5f, x, y, z, depthY, waterY);
+    }
+
+    static Rock islandV6Rock(IslandRelief.Skin skin, IslandRelief.Kind kind, float exposure,
+                             int x, int y, int z, int depthY, int waterY) {
         if (skin == IslandRelief.Skin.ORDINARY) return null;
         if (skin == IslandRelief.Skin.SAND) {
-            return depthY >= 2 ? Rock.SANDSTONE : Rock.SAND;
+            return islandV6BeachRock(kind, exposure, x, y, z, depthY, waterY);
         }
         float horizon = warpedHorizon(x, y, z, 1.0f);
         int bed = (int) Math.floor(horizon / 3.3f);
@@ -42,8 +52,8 @@ final class GeologicalStrata {
         return switch (skin) {
             case CLIFF -> {
                 // Wave-cut splash zone near waterline with cobble, gravel and dark wet rock.
-                if (y <= waterY + 2 && depthY <= 1 && micro > 0.22f) {
-                    yield micro > 0.58f ? Rock.GRAVEL : Rock.COBBLESTONE;
+                if (y <= waterY + 3 && depthY <= 1 && micro > 0.30f) {
+                    yield micro > 0.52f ? Rock.GRAVEL : Rock.COBBLESTONE;
                 }
                 int pick = h & 31;
                 if (pick == 0 || pick == 13) yield Rock.CALCITE;
@@ -76,6 +86,44 @@ final class GeologicalStrata {
             }
             default -> null;
         };
+    }
+
+    /**
+     * Geomorphological coastal beach sediment zoning: keeps sheltered bays and upper berms golden sand
+     * while placing natural gravel/shingle along exposed windward shores, rocky-island headlands, and
+     * wave-washed waterline swash rims.
+     */
+    private static Rock islandV6BeachRock(IslandRelief.Kind kind, float exposure,
+                                          int x, int y, int z, int depthY, int waterY) {
+        float exp = Math.clamp(exposure, 0f, 1f);
+        float windward = exp * exp;
+        float wx = x + 7.5f * val2(x / 24f, z / 24f, 71);
+        float wz = z + 7.5f * val2(x / 24f, z / 24f, 73);
+        float macro = val2(wx / 32f, wz / 32f, 79);
+        float meso = val2(wx / 12f, wz / 12f, 83);
+        float micro = val2(x / 5.0f, z / 5.0f, 89);
+        float gravelField = macro * 0.62f + meso * 0.28f + micro * 0.10f;
+
+        float threshold = switch (kind) {
+            case SAND_KEY -> 0.50f - 0.24f * windward;
+            case SEA_CLIFF, RIFT_SHIELD -> 0.42f - 0.36f * windward;
+            default -> 0.46f - 0.34f * windward;
+        };
+        // Wave-washed foreshore gathers a natural pebble rim, while dry upper beach berms stay sandy.
+        if (y <= waterY + 1) threshold -= 0.09f;
+        else if (y >= waterY + 4) threshold += 0.06f;
+
+        // Organic feathered shingle-to-sand edge avoids razor-straight material seams on coastal beaches.
+        float edge = gravelField - threshold;
+        float pebble = val2(x / 2.2f, z / 2.2f, 97);
+        boolean isGravel = edge > 0.035f || (edge > -0.040f && edge + pebble * 0.055f > 0f);
+        if (isGravel) {
+            if (depthY <= 1) return Rock.GRAVEL;
+            if (depthY == 2 && edge > 0.18f) return Rock.GRAVEL;
+            if (kind == IslandRelief.Kind.RIFT_SHIELD) return Rock.TUFF;
+            return micro > 0.15f ? Rock.ANDESITE : Rock.STONE;
+        }
+        return depthY >= 2 ? Rock.SANDSTONE : Rock.SAND;
     }
 
     static BlockState continental(NaturalColumn col, int x, int y, int z, int depthY, int waterY,

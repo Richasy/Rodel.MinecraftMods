@@ -65,6 +65,8 @@ public class Cell {
     public dev.richasy.terravista.terrain.landscape.LivingRegions.Site livingRegion;
     public float regionWeight;
     public dev.richasy.terravista.terrain.landscape.IslandRelief.Skin islandSkin=dev.richasy.terravista.terrain.landscape.IslandRelief.Skin.ORDINARY;
+    public dev.richasy.terravista.terrain.landscape.IslandRelief.Kind islandKind=dev.richasy.terravista.terrain.landscape.IslandRelief.Kind.LEGACY;
+    public float islandExposure;
 
     public Cell() {
         this.regionMoisture = 0.5F;
@@ -116,6 +118,8 @@ public class Cell {
         this.livingRegion = other.livingRegion;
         this.regionWeight = other.regionWeight;
         this.islandSkin = other.islandSkin;
+        this.islandKind = other.islandKind;
+        this.islandExposure = other.islandExposure;
     }
 
     public Cell reset() {

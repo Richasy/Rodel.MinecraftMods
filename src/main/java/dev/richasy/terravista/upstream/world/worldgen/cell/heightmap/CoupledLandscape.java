@@ -41,7 +41,7 @@ public final class CoupledLandscape implements CellPopulator {
     private final float protectedBanks;
     private final int portalSpacing;
     private final RiverReach.Settings reaches;
-    private static final RiverReach.Settings BROOK = new RiverReach.Settings(2.6f,4.6f,1.3f,2.4f,3,7,0.5f,1.5f,1,2.5f,0.9f,0.8f);
+    private static final RiverReach.Settings BROOK = new RiverReach.Settings(3.8f,7.6f,1.4f,2.8f,3.5f,8.5f,0.5f,1.5f,1.0f,2.6f,0.85f,0.75f);
     private SurvivalIsland island; // Set only during construction, before the heightmap is published.
     private final HomeIslandMine homeMine;
     private final float terrainFrequency;
@@ -54,6 +54,12 @@ public final class CoupledLandscape implements CellPopulator {
     private final Noise valleyStyleNoise;
     private final Noise valleyFlankNoise;
     private final Noise duneWarp;
+    private final Noise riverWidthNoise;
+    private final Noise bankEdgeNoise;
+    private final Noise islandRiverWarpX;
+    private final Noise islandRiverWarpZ;
+    private final Noise islandRiverDetailX;
+    private final Noise islandRiverDetailZ;
     private final BoundedCache<DrainageBasin> basins;
     private final BoundedCache<Portal> portals;
     private final ThreadLocal<Query> queries = ThreadLocal.withInitial(Query::new);
@@ -92,6 +98,12 @@ public final class CoupledLandscape implements CellPopulator {
         valleyStyleNoise = Noises.simplex(seed ^ 0x39E4D821, 960, 2);
         valleyFlankNoise = Noises.simplex(seed ^ 0x1D57A93B, 34, 2);
         duneWarp = Noises.simplex(seed ^ 0x54E81C2F, 128, 2);
+        riverWidthNoise = Noises.simplex(seed ^ 0x2F7E9B11, 58, 1);
+        bankEdgeNoise = Noises.simplex(seed ^ 0x6A43D1C7, 26, 1);
+        islandRiverWarpX = Noises.simplex(seed ^ 0x3D91C4A7, 76, 1);
+        islandRiverWarpZ = Noises.simplex(seed ^ 0x7A25E813, 76, 1);
+        islandRiverDetailX = Noises.simplex(seed ^ 0x51B6F209, 34, 1);
+        islandRiverDetailZ = Noises.simplex(seed ^ 0x1E8C4B65, 34, 1);
         basins = new BoundedCache<>(8, this::buildBasin);
         portals = new BoundedCache<>(512, this::buildPortal);
         Cell probe = new Cell();
@@ -239,6 +251,7 @@ public final class CoupledLandscape implements CellPopulator {
         query.gorgeWall = 0;
         query.continentality = 0;
         query.rainShadow = 0;
+        query.islandShore = Float.POSITIVE_INFINITY;
         if (w == 0) { sampleMainland(cell,x,z,query,hydrology); return; }
         var g=island.ground(x,z);
         if (w<1) {
@@ -257,7 +270,10 @@ public final class CoupledLandscape implements CellPopulator {
         }
         cell.reset();
         query.x=query.u=x; query.z=query.v=z; query.fineHeight=g.height();
+        query.islandShore=g.shore();
         cell.islandSkin=g.skin();
+        cell.islandKind=g.kind();
+        cell.islandExposure=g.exposure();
         query.sandy=g.kind()==dev.richasy.terravista.terrain.landscape.IslandRelief.Kind.SAND_KEY;
         cell.height=g.height()/levels.terrainScaleFactor;
         cell.continentX=island.centerX(); cell.continentZ=island.centerZ();
@@ -274,11 +290,30 @@ public final class CoupledLandscape implements CellPopulator {
             cell.continentEdge=lerp(points.beach,points.inland,smooth(g.shore()/65));
             cell.erosion=lerp(0.39f,-0.36f,query.relief);
             cell.weirdness=lerp(-0.2f,0.54f,query.relief);
-            query.basin=island.drainageAt(x,z); query.basin.sample(x,z,query.sample);
-            query.basin.sampleLandform(x,z,query.sample);
+            query.basin=island.drainageAt(x,z);
+            float drainX = x, drainZ = z;
+            var rib=island.mineRib();
+            float warpFade = query.basin.lakeWarpDamping(x, z);
+            if (g.skin() == dev.richasy.terravista.terrain.landscape.IslandRelief.Skin.KARST_WALL
+                    || g.skin() == dev.richasy.terravista.terrain.landscape.IslandRelief.Skin.HOLLOW_FLOOR) {
+                warpFade = 0f;
+            } else if (rib != null && g.shore() > 4 && rib.mask(x, z) > 0f) {
+                warpFade *= 1f - Math.clamp(rib.mask(x, z), 0f, 1f);
+            }
+            // Keep warp strictly smooth and low-gradient (|grad| < 0.35) so every straight D8 island reach
+            // curves into sweeping alluvial meanders without ever pinching, folding, or creating Voronoi spikes.
+            if (warpFade > 0.01f) {
+                float coastScale = 0.72f + 0.28f * smooth(g.shore() / 24f);
+                float amp = warpFade * coastScale;
+                drainX = x + ((islandRiverWarpX.compute(x, z, 0) - 0.5f) * 24f
+                        + (islandRiverDetailX.compute(x, z, 0) - 0.5f) * 5.0f) * amp;
+                drainZ = z + ((islandRiverWarpZ.compute(x, z, 0) - 0.5f) * 24f
+                        + (islandRiverDetailZ.compute(x, z, 0) - 0.5f) * 5.0f) * amp;
+            }
+            query.basin.sample(drainX, drainZ, query.sample);
+            query.basin.sampleLandform(drainX, drainZ, query.sample);
             query.groundSlope=query.basin.groundSlope(x,z);
             query.waterDistance=Math.min(query.waterDistance,query.sample.waterDistance);
-            var rib=island.mineRib();
             if(rib!=null && g.shore()>5 && rib.mask(x,z)>=1) {
                 // The spring-free crown is part of the routed bed. Keep interpolated bank fringes on its flanks.
                 query.onMineDivide=true;query.waterDistance=Math.max(9,query.waterDistance);
@@ -598,19 +633,16 @@ public final class CoupledLandscape implements CellPopulator {
                 sample.grade, sample.confinement, sample.bend, sample.bankTilt, query.carbonate, section);
         float height = cell.height * levels.terrainScaleFactor;
         float side = sample.signedDistance, distance = sample.riverDistance;
+        float water = estuaryWater(sample.riverLevel, cell.continentEdge, brook);
+        applyOrganicSectionVariation(section, query.x, query.z,
+                brook, query.continentality, query.islandShore, water);
         float radius = section.widthAt(side), bankWidth = section.bankWidthAt(side);
-        // Gently flare river mouths as they meet the continental coast for natural estuaries.
-        if (!brook && query.continentality < 0.14f) {
-            float estuary = 1f - smooth(query.continentality / 0.14f);
-            radius *= (1f + 0.28f * estuary);
-        }
         if (landforms) {
             // Positive is the depositional inner bank, negative is the eroding outer bank.
             float fringe = smooth((distance / radius - 0.35f) / 0.5f)
                     * (1 - smooth((distance - radius) / Math.max(5, bankWidth)));
             query.bankProcess = Math.signum(side) * section.bend * fringe;
         }
-        float water = estuaryWater(sample.riverLevel, cell.continentEdge, brook);
         float wallRef = Float.isNaN(query.routingHeight) ? height : query.routingHeight;
         float incision = Math.max(0, wallRef - water);
         float valleyWidth = bankWidth + Math.clamp(incision * 3 / (1 + section.confinement), brook ? 5 : 16, brook ? 30 : 160);
@@ -632,22 +664,89 @@ public final class CoupledLandscape implements CellPopulator {
             return;
         }
         float style = brook ? 0f : valleyStyleNoise.compute(query.u, query.v, 0);
-        float flank = brook ? 0.5f : valleyFlankNoise.compute(query.u, query.v, 0);
+        float flank = valleyFlankNoise.compute(query.u, query.v, 0);
         float tableInf = brook ? 0f : Math.max(query.tableland.topWeight, query.tableland.cliffStrength);
 
         if (brook) {
-            if (distance >= radius + valleyWidth) return;
-            float outside = distance - radius;
-            float exponent = 1 + 0.45f * Math.signum(side) * section.bend;
-            float bank = water + 1.05f + section.bankHeightAt(side)
-                    * (float) Math.pow(outside / bankWidth, exponent);
-            float recovery = smooth(outside / valleyWidth);
-            float target = lerp(bank, height, recovery);
-            float carved = height >= water + 1.05f ? Math.min(height, target)
-                    : Math.max(height, lerp(water + 1.05f, height, recovery));
+            // Multi-reach lower-envelope valley blending for island brooks with gentle flank roughness beyond the
+            // smooth waterline apron so bends and confluences never leave stiff parallel ditches or shear creases.
+            int active = 0;
+            float minCarved = height;
+            float maxLift = 0f;
+            float minWater = Float.POSITIVE_INFINITY;
+            boolean anyBank = false;
+            boolean anyDeepCarve = false;
+            int reachesFound = sample.reachCount;
+            for (int i = 0; i < reachesFound; i++) {
+                float distI = sample.reachDistance[i];
+                float waterI = sample.reachWater[i];
+                float incI = Math.max(0, wallRef - waterI);
+                if (distI >= 24f + Math.clamp(incI * 3f, 5f, 30f)) continue;
+                RiverReach.sample(BROOK, sample.reachDischarge[i], query.basin.channelThreshold(), query.basin.mainThreshold(),
+                        sample.reachGrade[i], sample.reachConfinement[i], sample.reachBend[i], sample.reachBankTilt[i],
+                        query.carbonate, section);
+                applyOrganicSectionVariation(section, query.x, query.z, true, 0f, query.islandShore, waterI);
+                float sideI = sample.reachSignedDistance[i];
+                float radI = section.widthAt(sideI);
+                float bwI = section.bankWidthAt(sideI);
+                float vwI = bwI + Math.clamp(incI * 3 / (1 + section.confinement), 5, 30);
+                query.waterDistance = Math.min(query.waterDistance, Math.max(0, distI - radI));
+                cell.riverMask = Math.min(cell.riverMask, Math.clamp(distI / (radI + vwI), 0, 1));
+                if (distI < radI + vwI) {
+                    float outI = Math.max(0f, distI - radI);
+                    float roughMask = smooth((outI - 2.2f) / 7f) * (1f - smooth((outI - vwI * 0.78f) / Math.max(4f, vwI * 0.25f)));
+                    float effOut = Math.max(0f, outI + (flank - 0.5f) * 2f * roughMask * Math.min(4.5f, vwI * 0.16f));
+                    float exponent = 1f + 0.45f * Math.signum(sideI) * section.bend;
+                    float bFrac = Math.clamp(effOut / Math.max(1f, bwI), 0f, 1f);
+                    float bank = waterI + 1.05f + section.bankHeightAt(sideI) * (float) Math.pow(bFrac, exponent);
+                    float recovery = smooth(Math.clamp(effOut / Math.max(1f, vwI), 0f, 1f));
+                    float target = lerp(bank, height, recovery);
+                    float hI = height >= waterI + 1.05f ? Math.min(height, target)
+                            : Math.max(height, lerp(waterI + 1.05f, height, recovery));
+                    float liftI = Math.max(0f, hI - height);
+                    query.reachCarve[active] = hI;
+                    query.reachWater[active] = waterI;
+                    query.reachOut[active] = outI;
+                    query.reachBankWidth[active] = bwI;
+                    if (hI < minCarved) {
+                        minCarved = hI;
+                        anyDeepCarve = true;
+                    }
+                    if (liftI > maxLift) maxLift = liftI;
+                    if (waterI < minWater) minWater = waterI;
+                    if (outI < bwI) anyBank = true;
+                    active++;
+                }
+            }
+            if (active == 0) return;
+            float carved;
+            float activeWater = water;
+            if (anyDeepCarve) {
+                float sumP = 0f, sumW = 0f;
+                for (int j = 0; j < active; j++) {
+                    float hI = query.reachCarve[j];
+                    if (hI >= height) continue;
+                    float delta = hI - minCarved;
+                    if (delta > 16f) continue;
+                    float w = (float) Math.exp(-delta * 0.30f);
+                    sumP += w;
+                    sumW += w * query.reachWater[j];
+                }
+                float minSafe = minWater + 1.05f;
+                carved = Math.max(minCarved, minSafe);
+                for (int j = 0; j < active; j++) {
+                    if (query.reachOut[j] < query.reachBankWidth[j]) {
+                        float lock = 1f - smooth(query.reachOut[j] / Math.max(1f, query.reachBankWidth[j]));
+                        carved = Math.max(carved, lerp(minSafe, query.reachWater[j] + 1.05f, lock));
+                    }
+                }
+                if (sumP > 0f) activeWater = sumW / sumP;
+            } else {
+                carved = height + maxLift;
+            }
             cell.height = carved / levels.terrainScaleFactor;
-            cell.riverWaterLevel = water / levels.terrainScaleFactor;
-            cell.riverZone = outside < bankWidth ? RiverZone.Banks : RiverZone.ValleyFadeout;
+            cell.riverWaterLevel = activeWater / levels.terrainScaleFactor;
+            cell.riverZone = anyBank ? RiverZone.Banks : RiverZone.ValleyFadeout;
             return;
         }
 
@@ -668,13 +767,10 @@ public final class CoupledLandscape implements CellPopulator {
             RiverReach.sample(reaches, sample.reachDischarge[i], query.basin.channelThreshold(), query.basin.mainThreshold(),
                     sample.reachGrade[i], sample.reachConfinement[i], sample.reachBend[i], sample.reachBankTilt[i],
                     query.carbonate, section);
+            applyOrganicSectionVariation(section, query.x, query.z, false, query.continentality, Float.POSITIVE_INFINITY, waterI);
             float sideI = sample.reachSignedDistance[i];
             float radI = section.widthAt(sideI);
             float bwI = section.bankWidthAt(sideI);
-            if (query.continentality < 0.14f) {
-                float estuary = 1f - smooth(query.continentality / 0.14f);
-                radI *= (1f + 0.28f * estuary);
-            }
             float vwI = bwI + Math.clamp(incI * 3 / (1 + section.confinement), 16, 160);
             query.waterDistance = Math.min(query.waterDistance, Math.max(0, distI - radI));
             cell.riverMask = Math.min(cell.riverMask, Math.clamp(distI / (radI + vwI), 0, 1));
@@ -743,6 +839,37 @@ public final class CoupledLandscape implements CellPopulator {
         query.gorgeWall = gorge;
         cell.riverWaterLevel = activeWater / levels.terrainScaleFactor;
         cell.riverZone = anyBank ? RiverZone.Banks : RiverZone.ValleyFadeout;
+    }
+
+    /**
+     * Adds natural pool-riffle width/depth breathing, independent left/right bank micro-wobble, and smooth
+     * coastal mouth flaring onto a river cross-section while preserving continuity across the centerline.
+     */
+    private void applyOrganicSectionVariation(RiverReach.Section section, float wx, float wz,
+                                              boolean brook, float continentality, float islandShore, float water) {
+        // Evaluate width/edge modulation in continuous world coordinates so every segment boundary and bend
+        // stays C2 smooth with zero Voronoi discontinuities, while opposite banks naturally sample different edge values.
+        float pool = smooth((riverWidthNoise.compute(wx, wz, 0) - 0.22f) / 0.56f);
+        float edge = smooth((bankEdgeNoise.compute(wx, wz, 0) - 0.22f) / 0.56f);
+        float poolScale = brook ? (0.80f + 0.48f * pool) : (0.88f + 0.24f * pool);
+        float edgeScale = 1f + (edge - 0.5f) * (brook ? 0.24f : 0.14f);
+        float mouthFlare = 1f;
+        if (brook) {
+            if (islandShore < 28f && water <= levels.waterY + 3.5f) {
+                float coastNear = smooth((28f - islandShore) / 28f);
+                float lowHead = smooth((levels.waterY + 3.5f - water) / 2.8f);
+                mouthFlare = 1f + 0.55f * coastNear * lowHead;
+            }
+        } else if (continentality < 0.14f) {
+            float estuary = 1f - smooth(continentality / 0.14f);
+            mouthFlare = 1f + 0.28f * estuary;
+        }
+        float minRad = brook ? 1.35f : 1.5f;
+        float totalScale = poolScale * edgeScale * mouthFlare;
+        section.leftWidth = Math.max(minRad, section.leftWidth * totalScale);
+        section.rightWidth = Math.max(minRad, section.rightWidth * totalScale);
+        section.depth *= brook ? (0.84f + 0.36f * pool) : (0.92f + 0.18f * pool);
+        section.thalweg = Math.clamp(section.thalweg, -section.rightWidth * 0.55f, section.leftWidth * 0.55f);
     }
 
     private float estuaryWater(float rawRiverLevel, float continentEdge, boolean brook) {
@@ -1096,6 +1223,7 @@ public final class CoupledLandscape implements CellPopulator {
         final float[] reachOut = new float[DrainageBasin.Sample.MAX_REACHES];
         final float[] reachBankWidth = new float[DrainageBasin.Sample.MAX_REACHES];
         float coastalCliff, valleyTerrace, gorgeWall, continentality, rainShadow;
+        float islandShore;
         float tubeDistance, tubeY, mouthWeight, roomDistance, roomY;
         CaveGallery.Section passage, join;
         CaveGallery.DeepSection deepPassage;

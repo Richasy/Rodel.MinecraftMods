@@ -245,7 +245,7 @@ public class IslandGameTests {
         int minChunkZ = (cz0 - scan) >> 4, maxChunkZ = (cz0 + scan) >> 4;
 
         int coastalChunks = 0, drySubSeaOpenAir = 0, subSeaDryGrass = 0, offshoreDryOrWall = 0;
-        int dryCoastSamples = 0, dryCoastAboveSea = 0, sandGround = 0, rockGround = 0, grassGround = 0;
+        int dryCoastSamples = 0, dryCoastAboveSea = 0, sandGround = 0, gravelGround = 0, rockGround = 0, grassGround = 0;
         var samples = new ArrayList<String>();
         var pos = new BlockPos.MutableBlockPos();
         var candidates = new ArrayList<long[]>();
@@ -313,6 +313,7 @@ public class IslandGameTests {
                     dryCoastSamples++;
                     if (gy >= sea + 1) dryCoastAboveSea++;
                     if (top.is(Blocks.SAND) || top.is(Blocks.SANDSTONE)) sandGround++;
+                    else if (top.is(Blocks.GRAVEL)) gravelGround++;
                     else if (top.is(Blocks.GRASS_BLOCK) || top.is(Blocks.DIRT) || top.is(Blocks.COARSE_DIRT)
                             || top.is(Blocks.PODZOL) || top.is(Blocks.MUD)) grassGround++;
                     else rockGround++;
@@ -320,16 +321,20 @@ public class IslandGameTests {
             }
         }
         double aboveSeaRatio = dryCoastAboveSea / (double) Math.max(1, dryCoastSamples);
-        double nonRockSandRatio = sandGround / (double) Math.max(1, sandGround + grassGround);
-        double totalSandRatio = sandGround / (double) Math.max(1, dryCoastSamples);
+        int beachGround = sandGround + gravelGround;
+        double nonRockBeachRatio = beachGround / (double) Math.max(1, beachGround + grassGround);
+        double totalBeachRatio = beachGround / (double) Math.max(1, dryCoastSamples);
+        double gravelShareOfBeach = gravelGround / (double) Math.max(1, beachGround);
+        double sandShareOfBeach = sandGround / (double) Math.max(1, beachGround);
         LoggerFactory.getLogger("TerraVistaTests").info(
-                "ISLAND COAST AUDIT seed={} kind={} chunks={} drySubSea={} subSeaGrass={} offshoreWall={} aboveSea={} ({}/{}) sand={} rock={} grass={} nonRockSand={} samples={}",
+                "ISLAND COAST AUDIT seed={} kind={} chunks={} drySubSea={} subSeaGrass={} offshoreWall={} aboveSea={} ({}/{}) sand={} gravel={} rock={} grass={} nonRockBeach={} samples={}",
                 level.getSeed(), island.homeKind(), coastalChunks, drySubSeaOpenAir, subSeaDryGrass, offshoreDryOrWall,
                 String.format(java.util.Locale.ROOT, "%.1f%%", aboveSeaRatio * 100), dryCoastAboveSea, dryCoastSamples,
-                String.format(java.util.Locale.ROOT, "%.1f%%", totalSandRatio * 100),
+                String.format(java.util.Locale.ROOT, "%.1f%%", sandGround * 100.0 / Math.max(1, dryCoastSamples)),
+                String.format(java.util.Locale.ROOT, "%.1f%%", gravelGround * 100.0 / Math.max(1, dryCoastSamples)),
                 String.format(java.util.Locale.ROOT, "%.1f%%", rockGround * 100.0 / Math.max(1, dryCoastSamples)),
                 String.format(java.util.Locale.ROOT, "%.1f%%", grassGround * 100.0 / Math.max(1, dryCoastSamples)),
-                String.format(java.util.Locale.ROOT, "%.1f%%", nonRockSandRatio * 100), samples);
+                String.format(java.util.Locale.ROOT, "%.1f%%", nonRockBeachRatio * 100), samples);
         helper.assertTrue(coastalChunks >= 32, "Expected 360-degree coastal ring scan: chunks=" + coastalChunks);
         helper.assertTrue(drySubSeaOpenAir == 0,
                 "No open sub-sea dry basins may appear along the island coast: " + drySubSeaOpenAir + " " + samples);
@@ -339,11 +344,14 @@ public class IslandGameTests {
                 "No offshore aquifer barrier walls or dry holes may appear at sea level: " + offshoreDryOrWall + " " + samples);
         helper.assertTrue(aboveSeaRatio >= 0.96,
                 "Coastal dry zone (shore 4..14) must sit strictly above sea level (Y>=63): " + aboveSeaRatio);
-        helper.assertTrue(nonRockSandRatio >= 0.72,
-                "Non-cliff coastal zone must be predominantly real sand blocks: " + nonRockSandRatio);
+        helper.assertTrue(nonRockBeachRatio >= 0.72,
+                "Non-cliff coastal zone must be predominantly beach sediment (sand/gravel): " + nonRockBeachRatio);
+        helper.assertTrue(gravelShareOfBeach >= 0.04 && gravelShareOfBeach <= 0.45 && sandShareOfBeach >= 0.55,
+                "Island beaches should stay primarily sandy while naturally placing gravel on exposed/waterline zones: sand="
+                        + sandShareOfBeach + " gravel=" + gravelShareOfBeach);
         if (island.homeKind() != dev.richasy.terravista.terrain.landscape.IslandRelief.Kind.SEA_CLIFF) {
-            helper.assertTrue(totalSandRatio >= 0.65,
-                    "Non-sea-cliff island coast should be mostly sandy beaches: " + totalSandRatio);
+            helper.assertTrue(totalBeachRatio >= 0.65,
+                    "Non-sea-cliff island coast should be mostly beach sediment: " + totalBeachRatio);
         }
         helper.succeed();
     }

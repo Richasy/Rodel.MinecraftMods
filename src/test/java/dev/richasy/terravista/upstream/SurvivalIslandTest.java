@@ -153,4 +153,57 @@ class SurvivalIslandTest {
         assertTrue(cherry>0 && poplar>0 && ordinary>=38,"Most regions should keep their ordinary vegetation");
         System.out.printf("64 layout samples (terrain fixture): cherry=%d poplar=%d ordinary=%d%n",cherry,poplar,ordinary);
     }
+
+    @Test void islandStreamsCurveOrganicallyAndVaryInWidth() {
+        int verifiedIslands = 0;
+        int wideRangeIslands = 0;
+        for (long seed : new long[]{0L, 4L, 9251L, 18421L, -6879726259017187849L}) {
+            var p = Presets.makeSurvivalIsland();
+            var ctx = GeneratorContext.makeUncached(p, PresetNoiseData.createLookup(p), seed, 1, 1, 1);
+            var island = ctx.startingIsland();
+            var widths = new java.util.ArrayList<Integer>();
+            var directions = new java.util.HashSet<Integer>();
+            int radius = Math.round(250 * island.homeScale());
+            for (int dz = -radius; dz <= radius; dz += 6) {
+                for (int dx = -radius; dx <= radius; dx += 6) {
+                    int wx = island.centerX() + dx, wz = island.centerZ() + dz;
+                    var cell = ctx.climateCell(wx, wz);
+                    if (!cell.terrain.isRiver() || !cell.hasFlow || cell.height >= cell.riverWaterLevel) continue;
+                    int dir = cell.flowAngle & 31;
+                    directions.add(dir);
+                    double angle = dir * Math.PI / 16.0;
+                    float nx = -(float) Math.sin(angle), nz = (float) Math.cos(angle);
+                    int w = 1;
+                    boolean valid = true;
+                    for (int sign : new int[]{-1, 1}) {
+                        for (int step = 1; step <= 20; step++) {
+                            var probe = ctx.climateCell(Math.round(wx + nx * step * sign), Math.round(wz + nz * step * sign));
+                            if (probe.terrain.isLake()) { valid = false; break; }
+                            if (!probe.terrain.isRiver() || probe.height >= probe.riverWaterLevel) break;
+                            if (step == 20) valid = false;
+                            w++;
+                        }
+                    }
+                    if (valid) widths.add(w);
+                }
+            }
+            if (widths.size() >= 8) {
+                java.util.Collections.sort(widths);
+                int minW = widths.getFirst(), maxW = widths.getLast();
+                System.out.printf(java.util.Locale.ROOT,
+                        "Island stream seed=%d kind=%s samples=%d dirs=%d width=%d..%d%n",
+                        seed, island.homeKind(), widths.size(), directions.size(), minW, maxW);
+                assertTrue(directions.size() >= 4,
+                        "Island streams should curve across multiple flow directions instead of rigid diagonals: seed="
+                                + seed + " dirs=" + directions);
+                assertTrue(maxW - minW >= 2,
+                        "Island streams should vary organically between narrow riffles and wider pools: seed="
+                                + seed + " minW=" + minW + " maxW=" + maxW);
+                if (maxW - minW >= 3) wideRangeIslands++;
+                verifiedIslands++;
+            }
+        }
+        assertTrue(verifiedIslands >= 3, "Expected at least 3 survival islands with measurable streams: " + verifiedIslands);
+        assertTrue(wideRangeIslands >= 3, "Expected at least 3 survival islands with wide pool-riffle range (>=3 blocks): " + wideRangeIslands);
+    }
 }

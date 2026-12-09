@@ -78,7 +78,8 @@ public record UpstreamSurfaceRule(MaterialRule input, Holder<Preset> preset) imp
                             && cell.islandSkin != dev.richasy.terravista.terrain.landscape.IslandRelief.Skin.SAND;
                     if ((v6RockCliff && y >= generator.levels.waterY - 14)
                             || (landformVer >= 6 && cell.islandSkin == dev.richasy.terravista.terrain.landscape.IslandRelief.Skin.SAND && depthY <= 4)) {
-                        var strataState = GeologicalStrata.islandV6(cell.islandSkin, x, y, z, depthY, generator.levels.waterY);
+                        var strataState = GeologicalStrata.islandV6(cell.islandSkin, cell.islandKind, cell.islandExposure,
+                                x, y, z, depthY, generator.levels.waterY);
                         if (strataState != null) return strataState;
                     }
                     if (preset.value().terrain().general.wonderVersion >= 1 && cell.natural != null) {
@@ -95,6 +96,18 @@ public record UpstreamSurfaceRule(MaterialRule input, Holder<Preset> preset) imp
                             if (contState != null) return contState;
                         }
                     }
+                }
+                // Extend v6 island shingle/gravel and sand coastal facies seamlessly into the shallow nearshore seabed.
+                if (landformVer >= 6 && cell.islandKind != dev.richasy.terravista.terrain.landscape.IslandRelief.Kind.LEGACY
+                        && UpstreamHydrology.isWater(cell) && cell.terrain.isShallowOcean()
+                        && depthY >= 0 && depthY <= 2 && y >= generator.levels.waterY - 6 && y <= generator.levels.waterY
+                        && (vanillaBase == SurfaceMaterials.Base.SAND
+                                || vanillaBase == SurfaceMaterials.Base.SOIL
+                                || vanillaBase == SurfaceMaterials.Base.GRAVEL
+                                || (vanillaSurface != null && vanillaSurface.is(net.minecraft.world.level.block.Blocks.GRAVEL)))) {
+                    var shoreBed = GeologicalStrata.islandV6(dev.richasy.terravista.terrain.landscape.IslandRelief.Skin.SAND,
+                            cell.islandKind, cell.islandExposure, x, y, z, depthY, generator.levels.waterY);
+                    if (shoreBed != null) return shoreBed;
                 }
                 var surface = vanillaSurface != null ? vanillaSurface : geology.tryApply(x, y, z);
                 var base = NaturalBlocks.surfaceBase(surface, keepSed);
