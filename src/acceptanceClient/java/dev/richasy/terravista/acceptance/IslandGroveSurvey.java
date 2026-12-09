@@ -57,7 +57,7 @@ final class IslandGroveSurvey {
                 int x=cx*16+dx,z=cz*16+dz;
                 var cell=c.cache.provideAtChunk(cx,cz).lookup(x,z);
                 int ground=c.levels.scale(cell.height);
-                String biome=chunk.getNoiseBiome(x>>2,(ground+1)>>2,z>>2).unwrapKey().orElseThrow().identifier().toString();
+                String biome=chunk.getBiome(x,ground+1,z).unwrapKey().orElseThrow().identifier().toString();
                 habitats.merge(biome,1,Integer::sum);
                 for(int y=ground-5;y<=ground+32;y++){
                     pos.set(x,y,z);var b=chunk.getBlockState(pos);
@@ -78,7 +78,7 @@ final class IslandGroveSurvey {
         ItemStack plank=ItemStack.EMPTY;int stock=0;
         for(int j=0;j<3;j++){
             var p=stump.above(j);
-            var drop=Block.getDrops(l.getBlockState(p),l,p,null).stream().filter(i->i.is(log.asItem())).findFirst().orElseThrow();
+            var drop=Block.getDrops(l.getBlockState(p),l,p,null,null,ItemStack.EMPTY).stream().filter(i->i.is(log.asItem())).findFirst().orElseThrow();
             plank=craft(l,1,1,List.of(drop));stock+=plank.getCount();
         }
         var one=plank.copyWithCount(1);var table=craft(l,2,2,Collections.nCopies(4,one));

@@ -116,7 +116,7 @@ public final class UndergroundArchitecture {
         var stronghold = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
                 .getOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.STRONGHOLD).value();
         var start = chunk.getStartForStructure(stronghold);
-        if (start == null || !start.isValid()) return vanilla;
+        if (start == null || start.getPieces().isEmpty()) return vanilla;
         for (var piece : start.getPieces()) if (piece instanceof HallPiece hall && !hall.trial()) {
             var gate = hall.gate();
             var toe = hall.toe();

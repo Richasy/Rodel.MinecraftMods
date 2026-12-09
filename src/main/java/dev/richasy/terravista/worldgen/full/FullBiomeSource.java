@@ -15,6 +15,7 @@ import dev.richasy.terravista.upstream.world.worldgen.biome.UndergroundBiomeClim
 import dev.richasy.terravista.upstream.world.worldgen.biome.UndergroundBiomeSurfaceProtection;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -27,11 +28,11 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
-import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
@@ -118,8 +119,8 @@ public final class FullBiomeSource extends BiomeSource {
     }
 
     @Override
-    public BiomeResolver createResolver(Climate.Sampler sampler) {
-        BiomeResolver original = input.createResolver(sampler);
+    public NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
+        NoiseBiomeResolver original = input.createResolver(sampler);
         if (!(input instanceof MultiNoiseBiomeSource)
                 || !((Object) sampler instanceof FTFClimateSampler owner)
                 || owner.getUndergroundBiomeBandingPreset() == null) return original;
@@ -134,7 +135,7 @@ public final class FullBiomeSource extends BiomeSource {
     }
 
     /** For ranking surface candidates, not resolving biomes in generated chunks. */
-    BiomeResolver createSurfaceSurveyResolver(Climate.Sampler sampler) {
+    NoiseBiomeResolver createSurfaceSurveyResolver(Climate.Sampler sampler) {
         if (!(input instanceof MultiNoiseBiomeSource source)
                 || !((Object) sampler instanceof FTFClimateSampler owner)
                 || owner.getUndergroundBiomeSurfaceContext() == null) {
@@ -145,7 +146,7 @@ public final class FullBiomeSource extends BiomeSource {
     }
 
     @Override
-    public BiomeResolver createResolverForChunk(Climate.Sampler sampler, int minX, int minY, int minZ,
+    public NoiseBiomeResolver createResolverForChunk(Climate.Sampler sampler, int minX, int minY, int minZ,
                                                 int sizeX, int sizeY, int sizeZ) {
         if (!(input instanceof MultiNoiseBiomeSource source)
                 || !((Object) sampler instanceof FTFClimateSampler owner)
@@ -162,7 +163,7 @@ public final class FullBiomeSource extends BiomeSource {
             buffers[i] = DensityBuffer.createUnpooled(volume.size());
             fields[i].sampleVolume(buffers[i], volume);
         }
-        BiomeResolver fallback = createResolver(sampler);
+        NoiseBiomeResolver fallback = createResolver(sampler);
         return (x, y, z) -> {
             int lx = x - minX, ly = y - minY, lz = z - minZ;
             if (lx < 0 || ly < 0 || lz < 0 || lx >= sizeX || ly >= sizeY || lz >= sizeZ) {
@@ -307,8 +308,8 @@ public final class FullBiomeSource extends BiomeSource {
     }
 
     @Override
-    public void addDebugInfo(List<String> lines, BlockPos position, Climate.Sampler sampler) {
+    public void addDebugInfo(BiConsumer<String, String> lines, BlockPos position, Climate.Sampler sampler) {
         input.addDebugInfo(lines, position, sampler);
-        lines.add("Terra Vista: upstream terrain, max Y " + (preset.value().world().properties.worldHeight - 1));
+        lines.accept("Terra Vista", "upstream terrain, max Y " + (preset.value().world().properties.worldHeight - 1));
     }
 }

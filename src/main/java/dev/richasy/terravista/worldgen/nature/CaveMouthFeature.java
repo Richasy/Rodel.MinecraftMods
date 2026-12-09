@@ -42,7 +42,7 @@ public final class CaveMouthFeature extends Feature<NoneFeatureConfiguration> {
                     && crossesWalk(landscape,x,y,z,7,9,1)) return false;
             if(feature instanceof net.minecraft.world.level.levelgen.feature.SpeleothemFeature
                     && crossesWalk(landscape,x,y,z,0,4,4)) return false;
-            if(feature instanceof net.minecraft.world.level.levelgen.feature.LargeDripstoneFeature large
+            if(feature instanceof net.minecraft.world.level.levelgen.feature.LargeSpeleothemFeature large
                     && crossesWalk(landscape,x,y,z,Math.min(64,large.columnRadius().maxInclusive()+2),
                     large.floorToCeilingSearchRange(),large.floorToCeilingSearchRange())) return false;
         }

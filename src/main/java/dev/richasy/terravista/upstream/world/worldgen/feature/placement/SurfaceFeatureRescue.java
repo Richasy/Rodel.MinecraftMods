@@ -41,7 +41,7 @@ public final class SurfaceFeatureRescue {
 		if (DynamicHeightRangePlacement.isFtfOverworld(context)) {
 			SurfacePlacementClassifier.Classification classification = CLASSIFICATIONS.computeIfAbsent(
 				feature,
-				ignored -> SurfacePlacementClassifier.classify(feature, context.getLevel().registryAccess())
+				ignored -> SurfacePlacementClassifier.classify(feature, context.level().registryAccess())
 			);
 			if (classification.eligible()) {
 				Optional<UndergroundFeatureEnclosure.Guard> enclosure = UndergroundFeatureEnclosure.create(context);
@@ -137,8 +137,8 @@ public final class SurfaceFeatureRescue {
 				return Optional.empty();
 			}
 
-			int minY = this.context.getMinGenY();
-			int maxY = minY + this.context.getGenDepth() - 1;
+			int minY = this.context.verticalAnchorContext().minY();
+			int maxY = minY + this.context.verticalAnchorContext().height() - 1;
 			int originY = originalOrigin.getY();
 			if (originY < minY || originY > maxY) {
 				return Optional.empty();
@@ -215,20 +215,20 @@ public final class SurfaceFeatureRescue {
 		}
 
 		private boolean isStillEligible(BlockPos target, BlockPos placement) {
-			if (!this.pipeline.target().test(this.context.getLevel(), target)
-				|| !this.pipeline.allowed().test(this.context.getLevel(), placement)) {
+			if (!this.pipeline.target().test(this.context.level(), target)
+				|| !this.pipeline.allowed().test(this.context.level(), placement)) {
 				return false;
 			}
 			for (PlacementModifier modifier : this.pipeline.downstreamFilters()) {
 				if (modifier instanceof BiomeFilter) {
 					if (!this.context.generator()
-						.getBiomeGenerationSettings(this.context.getLevel().getBiome(placement))
+						.getBiomeGenerationSettings(this.context.level().getBiome(placement))
 						.hasFeature(this.feature)) {
 						return false;
 					}
 				} else if (modifier instanceof BlockPredicateFilter filter
 					&& !filter.predicate()
-						.test(this.context.getLevel(), placement)) {
+						.test(this.context.level(), placement)) {
 					return false;
 				}
 			}

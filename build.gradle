@@ -36,8 +36,8 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}@jar"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-    clientCompileOnly "io.github.richasy:rodel-minecraft-ui-core:0.1.0+26.3"
-    clientCompileOnly "io.github.richasy:rodel-minecraft-ui-runtime:0.1.0+26.3"
+    clientCompileOnly "io.github.richasy:rodel-minecraft-ui-core:0.1.0+26.4"
+    clientCompileOnly "io.github.richasy:rodel-minecraft-ui-runtime:0.1.0+26.4"
     terrainTestRuntime platform('org.junit:junit-bom:6.0.1')
     terrainTestRuntime 'org.junit.jupiter:junit-jupiter'
     terrainTestRuntime 'org.junit.platform:junit-platform-launcher'

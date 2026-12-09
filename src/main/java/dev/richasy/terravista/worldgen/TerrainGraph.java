@@ -108,9 +108,11 @@ public final class TerrainGraph implements DensityFunction {
                 };
             } else if (function instanceof GradientFunction gradient
                     && gradient.axis() == Direction.Axis.Y
-                    && gradient.fromCoordinate() == 240 && gradient.toCoordinate() == 256
+                    && gradient.fromCoordinate() instanceof GradientFunction.Coordinate.Absolute from
+                    && gradient.toCoordinate() instanceof GradientFunction.Coordinate.Absolute to
+                    && from.coordinate() == 240 && to.coordinate() == 256
                     && gradient.fromValue() == 1 && gradient.toValue() == 0) {
-                result = new GradientFunction(gradient.axis(), gradient.tiling(), 296, 312, 1, 0);
+                result = DensityFunctions.gradient(gradient.axis(), gradient.tiling(), 296, 312, 1, 0);
             } else {
                 result = function.rewriteChildren(this);
             }

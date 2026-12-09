@@ -9,4 +9,6 @@ public interface FullMaterialContext {
     MaterialSystem terravista$system();
     ChunkAccess terravista$chunk();
     void terravista$setChunk(ChunkAccess chunk);
+    int terravista$surfaceHeight(int localX, int localZ);
+    void terravista$setColumnHeight(int height);
 }

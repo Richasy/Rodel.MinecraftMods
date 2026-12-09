@@ -18,7 +18,7 @@ final class UndergroundFeatureEnclosure {
 	}
 
 	static Optional<Guard> create(PlacementContext context) {
-		Object randomState = context.getLevel().getLevel().getChunkSource().randomState();
+		Object randomState = context.level().getLevel().getChunkSource().randomState();
 		if (randomState instanceof FTFRandomState ftfRandomState) {
 			GeneratorContext generatorContext = ftfRandomState.generatorContext();
 			if (generatorContext != null) {

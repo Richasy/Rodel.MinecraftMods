@@ -28,6 +28,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -68,7 +69,7 @@ public final class BackgroundAcceptanceClient implements ClientModInitializer {
         }
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
                 dispatcher.register(Commands.literal("terravista_acceptance")
-                        .requires(source -> Commands.LEVEL_GAMEMASTERS.check(source.permissions()) && owns(source))
+                        .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) && owns(source))
                         .then(Commands.literal("status").executes(context -> {
                             context.getSource().sendSuccess(() -> Component.literal(status), false);
                             return 1;
@@ -188,7 +189,7 @@ public final class BackgroundAcceptanceClient implements ClientModInitializer {
                 loaded++;
                 var cell = context.cache.provideAtChunk(x >> 4, z >> 4).lookup(x, z);
                 int height = context.levels.scale(cell.height);
-                String surfaceBiome = chunk.getNoiseBiome(x >> 2, (height + 4) >> 2, z >> 2)
+                String surfaceBiome = chunk.getBiome(x, height + 4, z)
                         .unwrapKey().orElseThrow().identifier().toString();
                 surfaceBiomes.merge(surfaceBiome, 1, Integer::sum);
                 var flow = dev.richasy.terravista.worldgen.full.RiverFlowData.get(chunk);
@@ -226,7 +227,7 @@ public final class BackgroundAcceptanceClient implements ClientModInitializer {
                         if (!chunk.getBlockState(pos.set(x, y + h, z)).isAir()) { headroom = false; break; }
                     }
                     if (!headroom) continue;
-                    String biome = chunk.getNoiseBiome(x >> 2, y >> 2, z >> 2)
+                    String biome = chunk.getBiome(x, y, z)
                             .unwrapKey().orElseThrow().identifier().toString();
                     int score = biome.endsWith("lush_caves") ? 50 : biome.endsWith("dripstone_caves") ? 30 : 0;
                     for (int oz = -8; oz <= 8; oz += 4) {

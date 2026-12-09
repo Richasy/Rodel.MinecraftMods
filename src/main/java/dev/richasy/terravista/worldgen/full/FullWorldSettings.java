@@ -57,6 +57,13 @@ public final class FullWorldSettings {
         }
         JsonObject material = vanilla("worldgen/material_rule/overworld");
         var rules = material.getAsJsonArray("sequence");
+        if (!rules.isEmpty() && rules.get(rules.size() - 1).isJsonObject()) {
+            JsonObject tail = rules.get(rules.size() - 1).getAsJsonObject();
+            if (tail.has("type") && "minecraft:block".equals(tail.get("type").getAsString())
+                    && tail.has("result_state") && "minecraft:stone".equals(tail.get("result_state").getAsString())) {
+                rules.remove(rules.size() - 1);
+            }
+        }
         for (int i = 0; i < rules.size(); i++) {
             JsonElement rule = rules.get(i);
             if (rule.isJsonPrimitive() && rule.getAsString().endsWith("_ore_vein")) {

@@ -21,7 +21,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
 import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
 import net.minecraft.world.level.levelgen.material.rule.RuleEvaluator;
@@ -159,8 +158,8 @@ public record StrataRule(Identifier name, Holder<Noise> selector, List<Strata> s
 
 			int localX = this.surfaceContext.blockX() & 0xF;
 			int localZ = this.surfaceContext.blockZ() & 0xF;
-			int height = ((FullMaterialContext)(Object)this.surfaceContext).terravista$chunk()
-				.getHeight(Heightmap.Types.WORLD_SURFACE_WG, localX, localZ);
+			int height = ((FullMaterialContext)(Object)this.surfaceContext)
+				.terravista$surfaceHeight(localX, localZ);
 
 			float sum = 0.0F;
 			for(int i = 0; i < layerCount; i++) {

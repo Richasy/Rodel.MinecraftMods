@@ -16,7 +16,6 @@
     {"function": "terravista:standard/continents", "label": "TV continent"},
     {"function": "terravista:standard/erosion", "label": "TV erosion"}
   ],
-  "default_block": "minecraft:stone",
   "default_fluid": "minecraft:water",
   "disable_mob_generation": false,
   "legacy_random_source": false,

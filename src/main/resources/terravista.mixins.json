@@ -16,6 +16,8 @@
     "FullGenerationSettingsMixin",
     "FullMaterialContextMixin",
     "FullMaterialSystemMixin",
+    "NoiseColumnAccessor",
+    "FullChunkTerrainBuilderMixin",
     "FullBoatFlowMixin",
     "FullStrongholdSearchMixin",
     "FullStructureStartMixin",

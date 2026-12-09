@@ -46,7 +46,8 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -129,7 +130,7 @@ public final class TerrainGameTests {
                     "Original preset depth must be retained");
             helper.assertTrue(world.type().value().height() == preset.world().properties.worldHeight
                     + preset.world().properties.worldDepth, "Original preset height must be retained");
-            var state = RandomState.create(registries.lookupOrThrow(Registries.NOISE), 18421, settings);
+            var state = RandomState.createForTesting(registries.lookupOrThrow(Registries.NOISE), 18421, settings);
             var density = state.getSampler(settings.noiseRouter().finalDensity());
             for (int y : new int[]{-preset.world().properties.worldDepth + 4, 64, 280}) {
                 helper.assertTrue(Float.isFinite(density.sampleValue(SamplerContext.EMPTY_UNCACHED, 17, y, -13)),
@@ -142,8 +143,8 @@ public final class TerrainGameTests {
                 helper.assertTrue(Float.isFinite(buffer.get(index)), "Full volume density must remain finite: " + name);
             }
             var sampler = state.createClimateSampler(SamplerContext.EMPTY_UNCACHED);
-            BiomeResolver scalar = source.createResolver(sampler);
-            BiomeResolver bulk = source.createResolverForChunk(sampler, -4, 0, -4, 4, 8, 4);
+            NoiseBiomeResolver scalar = source.createResolver(sampler);
+            NoiseBiomeResolver bulk = source.createResolverForChunk(sampler, -4, 0, -4, 4, 8, 4);
             for (int y : new int[]{0, 3, 7, 3, 0}) {
                 for (int z = -4; z <= 0; z++) {
                     for (int x = -4; x <= 0; x++) {
@@ -198,7 +199,7 @@ public final class TerrainGameTests {
                 "The regression chunk must exercise multiple moving river columns; found " + flowingWaterColumns);
         AtomicInteger publications = new AtomicInteger();
         ((AttachmentTarget) chunk).onAttachedSet(RiverFlowData.TYPE).register((before, after) -> publications.incrementAndGet());
-        UpstreamHydrology.buildSurface(chunk, level.getBiomeManager(), context);
+        UpstreamHydrology.buildSurface(chunk, level, context);
         helper.assertTrue(publications.get() == 1,
                 "A complete river flow field must be published once; observed " + publications.get());
         var actual = RiverFlowData.get(chunk);
@@ -260,8 +261,8 @@ public final class TerrainGameTests {
             var encoded = NoiseGeneratorSettings.DIRECT_CODEC.encodeStart(ops, actual).getOrThrow();
             var decoded = NoiseGeneratorSettings.DIRECT_CODEC.parse(ops, encoded).getOrThrow();
             var noiseRegistry = registries.lookupOrThrow(Registries.NOISE);
-            RandomState first = RandomState.create(noiseRegistry, 912345, actual);
-            RandomState reloaded = RandomState.create(noiseRegistry, 912345, decoded);
+            RandomState first = RandomState.createForTesting(noiseRegistry, 912345, actual);
+            RandomState reloaded = RandomState.createForTesting(noiseRegistry, 912345, decoded);
             DensitySampler density = first.getSampler(actual.noiseRouter().finalDensity());
             DensitySampler densityReloaded = reloaded.getSampler(decoded.noiseRouter().finalDensity());
             for (int y : new int[]{-60, -8, 63, 128, 300, 319}) {
@@ -615,7 +616,7 @@ public final class TerrainGameTests {
         for (var entry : found.entrySet()) {
             BlockPos pos = entry.getValue();
             var chunk = level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
-            helper.assertTrue(chunk.getNoiseBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2)
+            helper.assertTrue(chunk.getBiome(pos.getX(), pos.getY(), pos.getZ())
                             .is(ResourceKey.create(Registries.BIOME, TerraVista.id(entry.getKey()))),
                     "Actual generated chunk must retain its selected ecosystem");
             if (++verified >= 3) break;
@@ -712,7 +713,7 @@ public final class TerrainGameTests {
             int x=home.getX()+dx*112, z=home.getZ()+dz*112;
             var chunk=level.getChunk(x>>4,z>>4);
             int y=chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x&15,z&15);
-            var b=chunk.getNoiseBiome(x>>2,(y+4)>>2,z>>2);
+            var b=chunk.getBiome(x,y+4,z);
             biomes.add(b.unwrapKey().orElseThrow().identifier().toString());
             wood |= b.is(net.minecraft.tags.BiomeTags.IS_FOREST)||b.is(net.minecraft.tags.BiomeTags.IS_TAIGA)||b.is(net.minecraft.tags.BiomeTags.IS_JUNGLE);
             meadow |= b.is(net.minecraft.tags.BiomeTags.HAS_VILLAGE_PLAINS)||b.is(net.minecraft.tags.BiomeTags.HAS_VILLAGE_SAVANNA)
@@ -830,8 +831,9 @@ public final class TerrainGameTests {
         for (var entry : examples.entrySet()) {
             var pos = entry.getValue();
             var actual = level.getChunk(pos.getX() >> 4, pos.getZ() >> 4)
-                    .getNoiseBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2);
-            helper.assertTrue(actual.equals(resolver.getNoiseBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2)),
+                    .getBiome(pos.getX(), pos.getY(), pos.getZ());
+            var expected = new BiomeManager(resolver, BiomeManager.obfuscateSeed(state.seed())).getBiome(pos);
+            helper.assertTrue(actual.equals(expected),
                     "The mosaic must survive real native chunk biome generation");
             LOGGER.info("Native landscape example {} at {} biome={}", entry.getKey(), pos, actual.unwrapKey().orElseThrow());
         }
@@ -893,7 +895,7 @@ public final class TerrainGameTests {
                         "A special cave must not replace its ordinary surface biome: " + surfaceTarget);
                 if (!habitats.containsKey(habitat)) {
                     var chunk = level.getChunk(x >> 4, z >> 4);
-                    helper.assertTrue(chunk.getNoiseBiome(x >> 2, y, z >> 2).is(expected),
+                    helper.assertTrue(chunk.getBiome(x, y << 2, z).is(expected),
                             "Actual generated chunk biomes must match the ecological sampler");
                     habitats.put(habitat, new BlockPos(x, y * 4, z));
                 }
@@ -920,7 +922,7 @@ public final class TerrainGameTests {
         ServerLevel level = helper.getLevel();
         var randomState = level.getChunkSource().randomState();
         var generator = (NoiseBasedChunkGenerator) level.getChunkSource().getGenerator();
-        BiomeResolver resolver = generator.getBiomeSource().createResolver(
+        NoiseBiomeResolver resolver = generator.getBiomeSource().createResolver(
                 randomState.createClimateSampler(SamplerContext.EMPTY_UNCACHED));
         DensitySampler surface = randomState.getSampler(new TerrainField(TerrainProfile.STANDARD, TerrainField.Field.SURFACE));
         Map<String, BlockPos> found = new HashMap<>();
@@ -936,8 +938,7 @@ public final class TerrainGameTests {
         for (var entry : found.entrySet()) {
             BlockPos pos = entry.getValue();
             ChunkAccess chunk = level.getChunk(Math.floorDiv(pos.getX(), 16), Math.floorDiv(pos.getZ(), 16));
-            Holder<Biome> actual = chunk.getNoiseBiome(Math.floorDiv(pos.getX(), 4),
-                    Math.floorDiv(pos.getY(), 4), Math.floorDiv(pos.getZ(), 4));
+            Holder<Biome> actual = chunk.getBiome(pos.getX(), pos.getY(), pos.getZ());
             helper.assertTrue(actual.is(ResourceKey.create(Registries.BIOME,
                     Identifier.withDefaultNamespace(entry.getKey()))), "Generated biome does not match the terrain sampler");
             LOGGER.info("Verified generated {} at {} in {}", entry.getKey(), pos, level.dimension().identifier());
@@ -970,7 +971,7 @@ public final class TerrainGameTests {
         return people;
     }
 
-    private static void recordBiome(BiomeResolver resolver, Map<String, BlockPos> found,
+    private static void recordBiome(NoiseBiomeResolver resolver, Map<String, BlockPos> found,
                                     int x, int y, int z, String expected) {
         if (found.containsKey(expected)) {
             return;
@@ -1232,7 +1233,7 @@ public final class TerrainGameTests {
             for (int y = -16; y < 80; y++) {
                 for (int z = 0; z < 4; z++) {
                     for (int x = 0; x < 4; x++) {
-                        String biome = chunk.getNoiseBiome(coordinate[0] * 4 + x, y, coordinate[1] * 4 + z)
+                        String biome = chunk.getBiome((coordinate[0] * 4 + x) << 2, y << 2, (coordinate[1] * 4 + z) << 2)
                                 .unwrapKey().orElseThrow().identifier().toString();
                         digest.update(biome.getBytes(StandardCharsets.UTF_8));
                     }

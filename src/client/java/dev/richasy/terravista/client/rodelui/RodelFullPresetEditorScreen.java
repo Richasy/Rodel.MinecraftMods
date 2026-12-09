@@ -55,7 +55,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -103,7 +104,7 @@ public final class RodelFullPresetEditorScreen extends RodelScreen {
     private double yaw = Math.PI / 4.0;
     private boolean perspective = true;
     private TerrainPreview.Mode mode = TerrainPreview.Mode.LANDSCAPE;
-    private @Nullable DynamicTexture texture;
+    private @Nullable TextureResources texture;
     private @Nullable TextureHandle textureHandle;
     private Component status = Component.empty();
     private boolean closed;
@@ -823,9 +824,12 @@ public final class RodelFullPresetEditorScreen extends RodelScreen {
                         }
                         if (texture != null) {
                             mc.getTextureManager().release(textureId);
+                            texture.close();
                         }
-                        texture = new DynamicTexture(() -> "Terra Vista Rodel terrain preview", image);
-                        mc.getTextureManager().register(textureId, texture);
+                        try (image) {
+                            texture = TextureResources.from2dImage(() -> "Terra Vista Rodel terrain preview", image);
+                        }
+                        mc.getTextureManager().registerProvider(textureId, new ExternalTextureProvider(texture));
                         TextureRegistry.register(textureKey, textureId);
                         textureHandle = new TextureHandle(textureKey, TerrainPreview.IMAGE_SIZE, TerrainPreview.IMAGE_SIZE);
                         status = Component.translatable(
@@ -873,6 +877,7 @@ public final class RodelFullPresetEditorScreen extends RodelScreen {
         if (texture != null) {
             Minecraft mc = this.minecraft != null ? this.minecraft : Minecraft.getInstance();
             mc.getTextureManager().release(textureId);
+            texture.close();
             texture = null;
         }
         super.removed();

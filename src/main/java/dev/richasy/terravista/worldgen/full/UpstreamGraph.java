@@ -136,17 +136,19 @@ public final class UpstreamGraph implements DensityFunction {
                             ? DensityFunctions.constant(64) : noodle(holder.function().value());
                     default -> rewrite(holder.function().value());
                 };
-            } else if (node instanceof GradientFunction gradient && gradient.axis() == Direction.Axis.Y) {
-                if (gradient.fromCoordinate() == 240 && gradient.toCoordinate() == 256
+            } else if (node instanceof GradientFunction gradient && gradient.axis() == Direction.Axis.Y
+                    && gradient.fromCoordinate() instanceof GradientFunction.Coordinate.Absolute from
+                    && gradient.toCoordinate() instanceof GradientFunction.Coordinate.Absolute to) {
+                if (from.coordinate() == 240 && to.coordinate() == 256
                         && gradient.fromValue() == 1 && gradient.toValue() == 0) {
                     // Upstream removes the vanilla 256-block terrain ceiling.
                     result = DensityFunctions.constant(1);
-                } else if (gradient.fromCoordinate() == -64 && gradient.toCoordinate() == -40
+                } else if (from.coordinate() == -64 && to.coordinate() == -40
                         && gradient.fromValue() == 0 && gradient.toValue() == 1) {
-                    result = new GradientFunction(gradient.axis(), gradient.tiling(), minY, minY + 24, 0, 1);
-                } else if (gradient.fromCoordinate() == -64 && gradient.toCoordinate() == 320
+                    result = DensityFunctions.gradient(gradient.axis(), gradient.tiling(), minY, minY + 24, 0, 1);
+                } else if (from.coordinate() == -64 && to.coordinate() == 320
                         && gradient.fromValue() == 8 && gradient.toValue() == -40) {
-                    result = new GradientFunction(gradient.axis(), gradient.tiling(), minY, maxY, minY / -8.0f, maxY / -8.0f);
+                    result = DensityFunctions.gradient(gradient.axis(), gradient.tiling(), minY, maxY, minY / -8.0f, maxY / -8.0f);
                 } else {
                     result = node;
                 }
@@ -190,7 +192,7 @@ public final class UpstreamGraph implements DensityFunction {
             DensityFunction sloped = reference("overworld/sloped_cheese");
             DensityFunction entrances = reference("overworld/caves/entrances");
             DensityFunction surface = caves.entranceCaveProbability > 0
-                    ? DensityFunctions.min(sloped, DensityFunctions.interpolated(entrances, 4, 8).mul(5)) : sloped;
+                    ? DensityFunctions.min(sloped, DensityFunctions.linearUpscale(entrances, 4, 8).mul(5)) : sloped;
             DensityFunction layer = DensityFunctions.noise(noises.getOrThrow(Noises.CAVE_LAYER), 8).square().mul(4);
             DensityFunction cheese = probability(caves.cheeseCaveProbability,
                     DensityFunctions.noise(noises.getOrThrow(Noises.CAVE_CHEESE), 2.0 / 3.0));
@@ -210,7 +212,7 @@ public final class UpstreamGraph implements DensityFunction {
             DensityFunction slide = DensityFunctions.lerp(
                     DensityFunctions.yClampedGradient(minY, minY + 24, 0, 1), 15 / 128.0f, underground);
             DensityFunction terrain = DensityFunctions.rangeChoice(sloped, -1_000_000, caves.cheeseCaveDepthOffset,
-                    surface, DensityFunctions.interpolated(slide, 4, 8)).mul(0.64f).squeeze();
+                    surface, DensityFunctions.linearUpscale(slide, 4, 8)).mul(0.64f).squeeze();
             DensityFunction result = DensityFunctions.min(terrain, reference("overworld/caves/noodle"));
             return preset.value().terrain().general.landscapeVersion == 1
                     ? new NaturalCaves(result, preset) : result;

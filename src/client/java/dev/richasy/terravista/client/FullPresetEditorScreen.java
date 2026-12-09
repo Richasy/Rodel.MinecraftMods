@@ -25,7 +25,8 @@ import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -60,7 +61,7 @@ public final class FullPresetEditorScreen extends Screen {
     private double yaw = Math.PI / 4;
     private boolean perspective = true;
     private TerrainPreview.Mode mode = TerrainPreview.Mode.LANDSCAPE;
-    private DynamicTexture texture;
+    private TextureResources texture;
     private Component status = Component.empty();
     private boolean closed;
     private long previewAt;
@@ -319,9 +320,14 @@ public final class FullPresetEditorScreen extends Screen {
                             scale, previewCenterX, previewCenterZ);
                     minecraft.execute(() -> {
                         if (closed || request.get() != token) { image.close(); return; }
-                        if (texture != null) minecraft.getTextureManager().release(textureId);
-                        texture = new DynamicTexture(() -> "Terra Vista terrain preview", image);
-                        minecraft.getTextureManager().register(textureId, texture);
+                        if (texture != null) {
+                            minecraft.getTextureManager().release(textureId);
+                            texture.close();
+                        }
+                        try (image) {
+                            texture = TextureResources.from2dImage(() -> "Terra Vista terrain preview", image);
+                        }
+                        minecraft.getTextureManager().registerProvider(textureId, new ExternalTextureProvider(texture));
                         status = Component.translatable("terravista.editor.preview_ready", (int)previewCenterX, (int)previewCenterZ, (int)(128 * scale));
                     });
                 }
@@ -365,7 +371,7 @@ public final class FullPresetEditorScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         graphics.centeredText(font, title, width / 2, 10, 0xffffffff);
         if (texture != null) graphics.blit(textureId, previewX, previewY,
                 previewX + previewSize, previewY + previewSize, 0, 1, 0, 1);
@@ -373,7 +379,7 @@ public final class FullPresetEditorScreen extends Screen {
                 Math.max(100, width - previewX - 12), 0xffd3dddd);
         if (fileOptions) graphics.text(font, font.plainSubstrByWidth(Component.translatable("terravista.editor.drop_hint").getString(),
                 Math.max(0, width - 190)), 12, height - 22, 0xffaebbbb);
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
     }
 
     @Override
@@ -388,6 +394,7 @@ public final class FullPresetEditorScreen extends Screen {
         previewWorker.shutdownNow();
         if (texture != null) {
             minecraft.getTextureManager().release(textureId);
+            texture.close();
             texture = null;
         }
     }

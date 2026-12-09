@@ -34,7 +34,7 @@ public class IslandGameTests {
         var registry=level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
         var cp=chunks.getChunk(6,-53,net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS,true);
         var village=cp.getAllStarts().entrySet().stream()
-                .filter(e->registry.wrapAsHolder(e.getKey()).is(net.minecraft.tags.StructureTags.VILLAGE) && e.getValue().isValid())
+                .filter(e->registry.wrapAsHolder(e.getKey()).is(net.minecraft.tags.StructureTags.VILLAGE) && !e.getValue().getPieces().isEmpty())
                 .map(java.util.Map.Entry::getValue).findFirst();
         if(!level.structureManager().shouldGenerateStructures()) {
             helper.assertTrue(village.isEmpty(),"Disabled structures must leave the same island site unsettled");
@@ -389,7 +389,7 @@ public class IslandGameTests {
                 for (int qy = -12; qy <= 8 && !hasUgSulfur; qy += 4) {
                     for (int qz = 0; qz < 4 && !hasUgSulfur; qz += 2) {
                         for (int qx = 0; qx < 4 && !hasUgSulfur; qx += 2) {
-                            if (chunk.getNoiseBiome((cx << 2) + qx, qy, (cz << 2) + qz).is(sulfurBiomeKey)) {
+                            if (chunk.getBiome((cx << 4) + (qx << 2), qy << 2, (cz << 4) + (qz << 2)).is(sulfurBiomeKey)) {
                                 hasUgSulfur = true;
                             }
                         }
@@ -506,7 +506,7 @@ public class IslandGameTests {
                 var wood=l.getBlockState(p).getBlock();
                 if(!l.getBlockState(p.above()).is(wood) || !l.getBlockState(p.above(2)).is(wood))continue;
                 stump=p;
-                for(int h=0;h<3;h++) lumber.addAll(Block.getDrops(l.getBlockState(p.above(h)),l,p.above(h),null));
+                for(int h=0;h<3;h++) lumber.addAll(Block.getDrops(l.getBlockState(p.above(h)),l,p.above(h),null,null,ItemStack.EMPTY));
                 break outer;
             }
         }
@@ -582,7 +582,7 @@ public class IslandGameTests {
             var structure=registry.getOrThrow(trial?net.minecraft.world.level.levelgen.structure.BuiltinStructures.TRIAL_CHAMBERS
                     :net.minecraft.world.level.levelgen.structure.BuiltinStructures.STRONGHOLD).value();
             var start=l.getChunk(trial?54:53,trial?-94:-115).getStartForStructure(structure);
-            helper.assertTrue(start!=null && start.isValid() && start.getPieces().stream().noneMatch(
+            helper.assertTrue(start!=null && !start.getPieces().isEmpty() && start.getPieces().stream().noneMatch(
                     dev.richasy.terravista.worldgen.structure.HallPiece.class::isInstance),"Leave the real underground structure intact under open water");
             var p=trial?new BlockPos(848,62,-1523):new BlockPos(846,62,-1863);
             if (!trial || island.ground(p.getX(), p.getZ()).shore() <= -4) {

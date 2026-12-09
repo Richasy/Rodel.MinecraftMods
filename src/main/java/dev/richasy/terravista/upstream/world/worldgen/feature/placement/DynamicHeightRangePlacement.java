@@ -61,8 +61,8 @@ public final class DynamicHeightRangePlacement {
 			return Optional.empty();
 		}
 
-		int minY = context.getMinGenY();
-		int maxY = minY + context.getGenDepth() - 1;
+		int minY = context.verticalAnchorContext().minY();
+		int maxY = minY + context.verticalAnchorContext().height() - 1;
 		if (minY >= REFERENCE_MIN_Y && maxY <= REFERENCE_MAX_Y) {
 			return Optional.empty();
 		}
@@ -95,10 +95,10 @@ public final class DynamicHeightRangePlacement {
 		UniformHeightAccessor accessor = (UniformHeightAccessor)(Object)uniform;
 		VerticalAnchor min = accessor.freeterraforged$getMinInclusive();
 		VerticalAnchor max = accessor.freeterraforged$getMaxInclusive();
-		return min instanceof VerticalAnchor.AboveBottom aboveBottom
-			&& aboveBottom.offset() == 0
-			&& max instanceof VerticalAnchor.Absolute absolute
-			&& absolute.y() == REFERENCE_MAX_Y;
+		return min.type() == VerticalAnchor.Type.ABOVE_BOTTOM
+			&& min.offset() == 0
+			&& max.type() == VerticalAnchor.Type.ABSOLUTE
+			&& max.offset() == REFERENCE_MAX_Y;
 	}
 
 	static List<HeightBand> createBands(int minY, int maxY) {
@@ -160,10 +160,10 @@ public final class DynamicHeightRangePlacement {
 	}
 
 	public static boolean isFtfOverworld(PlacementContext context) {
-		if (!Level.OVERWORLD.equals(context.getLevel().getLevel().dimension())) {
+		if (!Level.OVERWORLD.equals(context.level().getLevel().dimension())) {
 			return false;
 		}
-		return (Object) context.getLevel().getLevel().getChunkSource().randomState() instanceof FTFRandomState state
+		return (Object) context.level().getLevel().getChunkSource().randomState() instanceof FTFRandomState state
 			&& state.generatorContext() != null;
 	}
 
@@ -174,7 +174,7 @@ public final class DynamicHeightRangePlacement {
 			return Optional.empty();
 		}
 		return Optional.ofNullable(
-			context.getLevel()
+			context.level()
 				.registryAccess()
 				.lookupOrThrow(Registries.PLACED_FEATURE)
 				.getKey(feature.get())
@@ -182,7 +182,7 @@ public final class DynamicHeightRangePlacement {
 	}
 
 	private static long extensionSeed(PlacementContext context, Identifier featureId, BlockPos origin, int baseY) {
-		long seed = context.getLevel().getSeed();
+		long seed = context.level().getSeed();
 		seed ^= Mth.getSeed(origin.getX(), baseY, origin.getZ());
 		seed ^= (long)featureId.getNamespace().hashCode() << 32;
 		seed ^= Integer.toUnsignedLong(featureId.getPath().hashCode());

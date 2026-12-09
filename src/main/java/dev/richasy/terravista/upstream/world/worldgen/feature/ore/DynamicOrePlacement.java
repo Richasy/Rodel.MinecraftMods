@@ -109,7 +109,7 @@ public final class DynamicOrePlacement {
 	}
 
 	private static Optional<Activation> activation(PlacementModifier modifier, PlacementContext context) {
-		if (!Level.OVERWORLD.equals(context.getLevel().getLevel().dimension())) {
+		if (!Level.OVERWORLD.equals(context.level().getLevel().dimension())) {
 			return Optional.empty();
 		}
 		Optional<PlacedFeature> topFeature = context.topFeature().filter(DynamicOrePlacement::isStandardOre);
@@ -120,17 +120,18 @@ public final class DynamicOrePlacement {
 		if (modifierIndex < 0) {
 			return Optional.empty();
 		}
-		Identifier featureId = context.getLevel()
+		Identifier featureId = context.level()
 			.registryAccess()
 			.lookupOrThrow(Registries.PLACED_FEATURE)
 			.getKey(topFeature.orElseThrow());
-		if (featureId == null || !(context.getLevel().getServer() instanceof FTFMinecraftServer owner)) {
+		if (featureId == null || !(context.level().getServer() instanceof FTFMinecraftServer owner)) {
 			return Optional.empty();
 		}
 		DynamicOrePlan plan = owner.getDynamicOrePlan();
+		int minY = context.verticalAnchorContext().minY();
 		VerticalFrame currentFrame = new VerticalFrame(
-			context.getMinGenY(),
-			context.getMinGenY() + context.getGenDepth() - 1,
+			minY,
+			minY + context.verticalAnchorContext().height() - 1,
 			context.generator().getSeaLevel()
 		);
 		if (plan.verticalFrame().isEmpty() || !plan.verticalFrame().orElseThrow().equals(currentFrame)) {

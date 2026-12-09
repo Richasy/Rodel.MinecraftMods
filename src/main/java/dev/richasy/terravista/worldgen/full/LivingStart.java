@@ -18,7 +18,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
@@ -80,7 +80,7 @@ public final class LivingStart {
         return new Choice(best.pos,best.site,null);
     }
 
-    private static Home survey(ServerLevel level, GeneratorContext c, BiomeResolver resolver, Site site, BlockPos origin) {
+    private static Home survey(ServerLevel level, GeneratorContext c, NoiseBiomeResolver resolver, Site site, BlockPos origin) {
         int cx=(site.x()&~15)+8, cz=(site.z()&~15)+8;
         var cover=new HashMap<Holder<Biome>,Integer>();
         int woodland=0, open=0;
@@ -113,7 +113,7 @@ public final class LivingStart {
         return new Home(ground,site,score);
     }
 
-    private static void nearby(ServerLevel level, GeneratorContext c, BiomeResolver resolver, Home home,List<Neighbor> out) {
+    private static void nearby(ServerLevel level, GeneratorContext c, NoiseBiomeResolver resolver, Home home,List<Neighbor> out) {
         var state=level.getChunkSource().getGeneratorState(); var found=new HashSet<ChunkPos>();
         var center=ChunkPos.containing(home.pos);
         for(var holder:state.possibleStructureSets()) {
@@ -139,7 +139,7 @@ public final class LivingStart {
     }
 
     public static List<BlockPos> residents(StructureStart start) {
-        if(start==null || !start.isValid())return List.of();
+        if(start==null || start.getPieces().isEmpty())return List.of();
         var result=new ArrayList<BlockPos>();
         for(var piece:start.getPieces()) if(piece instanceof PoolElementStructurePiece pool
                 && pool.getElement() instanceof SinglePoolTemplateAccessor single) {

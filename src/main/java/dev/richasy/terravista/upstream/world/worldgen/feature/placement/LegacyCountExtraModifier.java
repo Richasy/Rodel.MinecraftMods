@@ -8,6 +8,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
@@ -45,5 +46,10 @@ class LegacyCountExtraModifier implements PlacementModifier {
 	@Override
 	public void modify(PlacementContext context, RandomSource random, BlockPos pos, java.util.function.Consumer<BlockPos> output) {
 		getPositions(context, random, pos).forEach(output);
+	}
+
+	@Override
+	public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> range) {
+		return range;
 	}
 }

@@ -12,6 +12,7 @@ import dev.richasy.terravista.upstream.world.worldgen.GeneratorContext;
 import dev.richasy.terravista.upstream.world.worldgen.densityfunction.tile.Tile;
 import dev.richasy.terravista.upstream.world.worldgen.noise.module.Noises;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.InclusiveRange;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -56,8 +57,8 @@ public class FastPoissonModifier implements PlacementModifier {
 	}
 	
 	public Stream<BlockPos> getPositions(PlacementContext ctx, RandomSource random, BlockPos pos) {
-		WorldGenLevel level = ctx.getLevel();
-		ChunkAccess chunk = ctx.getLevel().getChunk(pos);
+		WorldGenLevel level = ctx.level();
+		ChunkAccess chunk = ctx.level().getChunk(pos);
 		long levelSeed = level.getSeed();
 		int seed = (int) levelSeed + 234523;
 		ChunkPos chunkPos = chunk.getPos();
@@ -81,6 +82,11 @@ public class FastPoissonModifier implements PlacementModifier {
 	@Override
 	public void modify(PlacementContext context, RandomSource random, BlockPos pos, java.util.function.Consumer<BlockPos> output) {
 		getPositions(context, random, pos).forEach(output);
+	}
+
+	@Override
+	public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> range) {
+		return new InclusiveRange<>(range.minInclusive(), range.maxInclusive() + 15);
 	}
 
 	private DensityNoise getDensityNoise(int seed, ChunkPos chunkPos, RandomState randomState) {

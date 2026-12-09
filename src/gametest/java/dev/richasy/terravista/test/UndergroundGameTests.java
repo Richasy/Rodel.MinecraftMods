@@ -265,7 +265,7 @@ public class UndergroundGameTests {
             var where = level.findNearestMapStructure(tag, BlockPos.ZERO, 100, false);
             helper.assertTrue(where != null, "Native treasure map / eye lookup must find a start: " + tag);
             var start = level.getChunk(where).getStartForStructure(holder.value());
-            helper.assertTrue(start != null && start.isValid(), "Navigation points to a real start " + where);
+            helper.assertTrue(start != null && !start.getPieces().isEmpty(), "Navigation points to a real start " + where);
             var hall = start.getPieces().stream().filter(HallPiece.class::isInstance).map(HallPiece.class::cast).findFirst()
                     .orElseThrow(() -> new AssertionError("Native start missing reconstruction at " + where + " pieces=" + start.getPieces().size()));
             var gate = hall.gate(); int floor = hall.courtY();
@@ -292,7 +292,7 @@ public class UndergroundGameTests {
                         + ", reachable=" + reachable.size() + " minY=" + reachable.stream().mapToInt(BlockPos::getY).min());
             }
             var nativeCfg = StructurePieceSerializationContext.fromLevel(level);
-            var copy = StructureStart.loadStaticStart(nativeCfg, start.createTag(nativeCfg, start.getChunkPos()), level.getSeed());
+            var copy = StructureStart.load(nativeCfg, start.createTag(nativeCfg, start.getChunkPos()), level.getSeed(), holder.value());
             helper.assertTrue(copy != null && copy.getReferences() == start.getReferences() && copy.getStructure() == holder.value()
                     && copy.getPieces().stream().anyMatch(p -> p instanceof HallPiece h && h.gate().equals(gate)
                     && h.courtY() == floor && h.trial() == trial), "Actual native start persistence lost the landmark");
@@ -303,13 +303,13 @@ public class UndergroundGameTests {
             var state = level.getChunkSource().randomState();
             var sampler = state.createClimateSampler(SamplerContext.EMPTY_UNCACHED);
             var baseline = holder.value().generate(holder, level.dimension(), level.registryAccess(), gen, vanilla, sampler, state,
-                    level.getStructureTemplateManager(), level.getSeed(), start.getChunkPos(), 0, level, b -> true);
-            helper.assertTrue(baseline.isValid() && baseline.getPieces().stream().noneMatch(HallPiece.class::isInstance)
+                    level.getStructureTemplateManager(), level.getSeed(), start.getChunkPos(), level, b -> true);
+            helper.assertTrue(baseline != null && !baseline.getPieces().isEmpty() && baseline.getPieces().stream().noneMatch(HallPiece.class::isInstance)
                     && inventory(baseline).equals(inventory(start)),
                     "Rehousing gameplay rooms may add masonry, not extra loot modules or legacy architecture");
             var invalid = holder.value().generate(holder, level.dimension(), level.registryAccess(), gen, source, sampler, state,
-                    level.getStructureTemplateManager(), level.getSeed(), start.getChunkPos(), 0, level, b -> false);
-            helper.assertTrue(!invalid.isValid(), "A rejected placement must never acquire a marker or rooms");
+                    level.getStructureTemplateManager(), level.getSeed(), start.getChunkPos(), level, b -> false);
+            helper.assertTrue(invalid == null || invalid.getPieces().isEmpty(), "A rejected placement must never acquire a marker or rooms");
             int spawners=0, vaults=0, frames=0, filled=0;
             for (int z=gate.getZ()+12; z<=gate.getZ()+30; z++) for (int x=gate.getX()-36; x<=gate.getX()+39; x++) {
                 for (int y=floor; y<=floor+7; y++) {

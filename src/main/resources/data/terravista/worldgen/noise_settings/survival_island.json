@@ -70,31 +70,31 @@
   "debug_functions": [
     {
       "function": "minecraft:overworld/final_density",
-      "label": "N"
+      "label": "Final Density"
     },
     {
       "function": "minecraft:overworld/temperature",
-      "label": "T"
+      "label": "Temperature"
     },
     {
       "function": "minecraft:overworld/vegetation",
-      "label": "V"
+      "label": "Vegetation"
     },
     {
       "function": "minecraft:overworld/continents",
-      "label": "C"
+      "label": "Continents"
     },
     {
       "function": "minecraft:overworld/erosion",
-      "label": "E"
+      "label": "Erosion"
     },
     {
       "function": "minecraft:overworld/depth",
-      "label": "D"
+      "label": "Depth"
     },
     {
       "function": "minecraft:overworld/ridges",
-      "label": "W"
+      "label": "Ridges"
     },
     {
       "function": {
@@ -116,14 +116,13 @@
         },
         "right": -3.0
       },
-      "label": "PV"
+      "label": "Peaks/Valleys"
     },
     {
       "function": "minecraft:overworld/preliminary_surface_level",
-      "label": "PS"
+      "label": "Prelim Surface"
     }
   ],
-  "default_block": "minecraft:stone",
   "default_fluid": "minecraft:water",
   "disable_mob_generation": false,
   "legacy_random_source": false,
@@ -1051,6 +1050,97 @@
                                 "type": "minecraft:condition",
                                 "if_true": {
                                   "type": "minecraft:biome",
+                                  "biome_is": "minecraft:ice_caves"
+                                },
+                                "then_run": {
+                                  "type": "minecraft:sequence",
+                                  "sequence": [
+                                    {
+                                      "type": "minecraft:sequence",
+                                      "sequence": [
+                                        {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "is_3d": true,
+                                            "max_threshold": -0.5,
+                                            "min_threshold": -0.6000000238418579,
+                                            "noise": "minecraft:ice_cave_gradient"
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": "minecraft:calcite"
+                                          }
+                                        },
+                                        {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "is_3d": true,
+                                            "max_threshold": 0.20000000298023224,
+                                            "min_threshold": -0.5,
+                                            "noise": "minecraft:ice_cave_gradient"
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": "minecraft:packed_ice"
+                                          }
+                                        },
+                                        {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "is_3d": true,
+                                            "max_threshold": 0.30000001192092896,
+                                            "min_threshold": 0.20000000298023224,
+                                            "noise": "minecraft:ice_cave_gradient"
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": "minecraft:calcite"
+                                          }
+                                        },
+                                        {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "is_3d": true,
+                                            "max_threshold": 0.5,
+                                            "min_threshold": 0.30000001192092896,
+                                            "noise": "minecraft:ice_cave_gradient"
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": "minecraft:packed_ice"
+                                          }
+                                        },
+                                        {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "is_3d": true,
+                                            "max_threshold": 0.699999988079071,
+                                            "min_threshold": 0.5,
+                                            "noise": "minecraft:ice_cave_gradient"
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": "minecraft:calcite"
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "minecraft:block",
+                                      "result_state": "minecraft:stone"
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "type": "minecraft:condition",
+                                "if_true": {
+                                  "type": "minecraft:biome",
                                   "biome_is": "minecraft:mangrove_swamp"
                                 },
                                 "then_run": {
@@ -1757,6 +1847,97 @@
                                 "type": "minecraft:condition",
                                 "if_true": {
                                   "type": "minecraft:biome",
+                                  "biome_is": "minecraft:ice_caves"
+                                },
+                                "then_run": {
+                                  "type": "minecraft:sequence",
+                                  "sequence": [
+                                    {
+                                      "type": "minecraft:sequence",
+                                      "sequence": [
+                                        {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "is_3d": true,
+                                            "max_threshold": -0.5,
+                                            "min_threshold": -0.6000000238418579,
+                                            "noise": "minecraft:ice_cave_gradient"
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": "minecraft:calcite"
+                                          }
+                                        },
+                                        {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "is_3d": true,
+                                            "max_threshold": 0.20000000298023224,
+                                            "min_threshold": -0.5,
+                                            "noise": "minecraft:ice_cave_gradient"
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": "minecraft:packed_ice"
+                                          }
+                                        },
+                                        {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "is_3d": true,
+                                            "max_threshold": 0.30000001192092896,
+                                            "min_threshold": 0.20000000298023224,
+                                            "noise": "minecraft:ice_cave_gradient"
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": "minecraft:calcite"
+                                          }
+                                        },
+                                        {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "is_3d": true,
+                                            "max_threshold": 0.5,
+                                            "min_threshold": 0.30000001192092896,
+                                            "noise": "minecraft:ice_cave_gradient"
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": "minecraft:packed_ice"
+                                          }
+                                        },
+                                        {
+                                          "type": "minecraft:condition",
+                                          "if_true": {
+                                            "type": "minecraft:noise_threshold",
+                                            "is_3d": true,
+                                            "max_threshold": 0.699999988079071,
+                                            "min_threshold": 0.5,
+                                            "noise": "minecraft:ice_cave_gradient"
+                                          },
+                                          "then_run": {
+                                            "type": "minecraft:block",
+                                            "result_state": "minecraft:calcite"
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "minecraft:block",
+                                      "result_state": "minecraft:stone"
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "type": "minecraft:condition",
+                                "if_true": {
+                                  "type": "minecraft:biome",
                                   "biome_is": "minecraft:mangrove_swamp"
                                 },
                                 "then_run": {
@@ -2048,6 +2229,88 @@
                     "then_run": {
                       "type": "minecraft:block",
                       "result_state": "minecraft:cinnabar"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "minecraft:condition",
+              "if_true": {
+                "type": "minecraft:biome",
+                "biome_is": "minecraft:ice_caves"
+              },
+              "then_run": {
+                "type": "minecraft:sequence",
+                "sequence": [
+                  {
+                    "type": "minecraft:condition",
+                    "if_true": {
+                      "type": "minecraft:noise_threshold",
+                      "is_3d": true,
+                      "max_threshold": -0.5,
+                      "min_threshold": -0.6000000238418579,
+                      "noise": "minecraft:ice_cave_gradient"
+                    },
+                    "then_run": {
+                      "type": "minecraft:block",
+                      "result_state": "minecraft:calcite"
+                    }
+                  },
+                  {
+                    "type": "minecraft:condition",
+                    "if_true": {
+                      "type": "minecraft:noise_threshold",
+                      "is_3d": true,
+                      "max_threshold": 0.20000000298023224,
+                      "min_threshold": -0.5,
+                      "noise": "minecraft:ice_cave_gradient"
+                    },
+                    "then_run": {
+                      "type": "minecraft:block",
+                      "result_state": "minecraft:packed_ice"
+                    }
+                  },
+                  {
+                    "type": "minecraft:condition",
+                    "if_true": {
+                      "type": "minecraft:noise_threshold",
+                      "is_3d": true,
+                      "max_threshold": 0.30000001192092896,
+                      "min_threshold": 0.20000000298023224,
+                      "noise": "minecraft:ice_cave_gradient"
+                    },
+                    "then_run": {
+                      "type": "minecraft:block",
+                      "result_state": "minecraft:calcite"
+                    }
+                  },
+                  {
+                    "type": "minecraft:condition",
+                    "if_true": {
+                      "type": "minecraft:noise_threshold",
+                      "is_3d": true,
+                      "max_threshold": 0.5,
+                      "min_threshold": 0.30000001192092896,
+                      "noise": "minecraft:ice_cave_gradient"
+                    },
+                    "then_run": {
+                      "type": "minecraft:block",
+                      "result_state": "minecraft:packed_ice"
+                    }
+                  },
+                  {
+                    "type": "minecraft:condition",
+                    "if_true": {
+                      "type": "minecraft:noise_threshold",
+                      "is_3d": true,
+                      "max_threshold": 0.699999988079071,
+                      "min_threshold": 0.5,
+                      "noise": "minecraft:ice_cave_gradient"
+                    },
+                    "then_run": {
+                      "type": "minecraft:block",
+                      "result_state": "minecraft:calcite"
                     }
                   }
                 ]

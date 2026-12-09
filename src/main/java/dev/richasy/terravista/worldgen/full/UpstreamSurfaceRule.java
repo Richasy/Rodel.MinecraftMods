@@ -28,8 +28,14 @@ public record UpstreamSurfaceRule(MaterialRule input, Holder<Preset> preset) imp
     @Override
     public RuleEvaluator compile(MaterialRuleContext context) {
         RuleEvaluator vanilla = input.compile(context);
+        var defaultStone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
         boolean natural = preset.value().terrain().general.ecosystemVersion == 1;
-        if (!preset.value().miscellaneous().strataDecorator && !natural) return vanilla;
+        if (!preset.value().miscellaneous().strataDecorator && !natural) {
+            return (x, y, z) -> {
+                var state = vanilla.tryApply(x, y, z);
+                return state != null ? state : defaultStone;
+            };
+        }
         var owner = (FTFRandomState)(Object)((FullMaterialContext)(Object) context).terravista$randomState();
         var generator = owner.contextFor(preset);
         Holder<Noise> depth = generator.noiseLookup.getOrThrow(PresetStrataNoise.STRATA_DEPTH);
@@ -139,9 +145,10 @@ public record UpstreamSurfaceRule(MaterialRule input, Holder<Preset> preset) imp
                     var paintBlock = NaturalBlocks.material(painted);
                     if (paintBlock != null) return paintBlock.defaultBlockState();
                 }
-                return surface;
+                return surface != null ? surface : defaultStone;
             }
-            return vanillaSurface != null ? vanillaSurface : geology.tryApply(x, y, z);
+            var fallback = vanillaSurface != null ? vanillaSurface : geology.tryApply(x, y, z);
+            return fallback != null ? fallback : defaultStone;
         };
     }
 
