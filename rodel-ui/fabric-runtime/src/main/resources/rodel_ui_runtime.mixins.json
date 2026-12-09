@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "package": "io.github.richasy.rodel.ui.mc.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "AbstractContainerScreenAccessor",
+    "AbstractContainerScreenMixin",
+    "AvatarRendererMixin",
+    "AvatarRenderStateMixin",
+    "CameraMixin",
+    "ClientTextTooltipMixin",
+    "ElytraModelMixin",
+    "FontAtlasSamplingMixin",
+    "GameRendererMixin",
+    "GuiRendererMixin",
+    "HumanoidModelMixin",
+    "LevelExtractorMixin",
+    "SystemFontMixin",
+    "TooltipRenderUtilMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

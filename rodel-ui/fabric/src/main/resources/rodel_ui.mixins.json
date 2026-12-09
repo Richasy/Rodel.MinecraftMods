@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "package": "io.github.richasy.rodel.ui.mc.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "BossHealthOverlayAccessor",
+    "ClientActivePlayersTooltipMixin",
+    "ClientBundleTooltipMixin",
+    "ConfirmScreenMixin",
+    "DebugScreenOverlayMixin",
+    "GuiMixin",
+    "HudAccessor",
+    "HudSavingIndicatorMixin",
+    "IMEPreeditOverlayMixin",
+    "LoadingOverlayMixin",
+    "NowPlayingToastMixin",
+    "PanoramaMixin",
+    "ToastManagerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

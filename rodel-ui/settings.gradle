@@ -1,0 +1,18 @@
+pluginManagement {
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'Rodel.MinecraftUI'
+
+include 'core'
+include 'screens'
+include 'fabric-runtime'
+include 'fabric'
+include 'worldmap'

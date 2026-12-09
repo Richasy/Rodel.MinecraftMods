@@ -1,0 +1,118 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base {
+    archivesName = "${project.archives_base_name}-fabric"
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/rodel_ui.accesswidener')
+    splitEnvironmentSourceSets()
+
+    mods {
+        rodel_ui {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+loom.runConfigs.named('client') {
+    runDirectory = file('run/client')
+    programArgs '--graphicsBackend', 'vulkan'
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'BlameJared'
+                url = 'https://maven.blamejared.com/'
+            }
+        }
+        filter {
+            includeGroup 'mezz.jei'
+            includeGroup 'net.mezzdev.config'
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    compileOnly "mezz.jei:jei-${project.jei_mc_version}-fabric-api:${project.jei_version}"
+    compileOnly "mezz.jei:jei-${project.jei_mc_version}-fabric:${project.jei_version}"
+
+    implementation project(':core')
+    implementation project(':screens')
+    implementation project(':fabric-runtime')
+    include project(':core')
+    include project(':screens')
+    include project(':fabric-runtime')
+    include "dev.vfyjxf:taffy:${project.taffy_version}"
+
+    testImplementation platform("org.junit:junit-bom:${project.junit_bom_version}")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation "com.tngtech.archunit:archunit-junit5:${project.archunit_version}"
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'rodel_ui_test'
+        enableGameTests = false
+        enableClientGameTests = true
+        clearRunDirectory = false
+    }
+}
+
+loom.runConfigs.named('clientGameTest') {
+    runDirectory = layout.buildDirectory.dir('run/clientGameTest').get().asFile
+    def backendProp = (System.getProperty('rodel.gametest.backend') ?: 'vulkan').toLowerCase(Locale.ROOT)
+    if (backendProp == 'opengl') {
+        programArgs '--graphicsBackend', 'opengl'
+        vmArg '-Drodel.gametest.backend=opengl'
+    } else {
+        programArgs '--graphicsBackend', 'vulkan', '--vulkanValidation'
+    }
+    def focusProp = System.getProperty('rodel.gametest.focus')
+    if (focusProp != null && !focusProp.isBlank()) {
+        vmArg "-Drodel.gametest.focus=${focusProp}"
+    }
+    def extraModsProp = System.getProperty('rodel.gametest.extraMods')
+    if (extraModsProp != null && !extraModsProp.isBlank()) {
+        vmArg "-Dfabric.addMods=${extraModsProp}"
+    }
+}
+
+def resourceTokens = [
+    version: project.version.toString(),
+    minecraft_version: project.minecraft_version.toString(),
+    loader_version: project.loader_version.toString(),
+    java_version: project.java_version.toString()
+]
+
+processResources {
+    inputs.properties(resourceTokens)
+    filesMatching('fabric.mod.json') {
+        expand(resourceTokens)
+    }
+}
+
+jar {
+    from(rootProject.file('LICENSE')) {
+        rename { "${it}_${project.archives_base_name}" }
+    }
+}

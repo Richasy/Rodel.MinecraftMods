@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "rodel_ui_test",
+  "version": "1.0.0",
+  "name": "Rodel UI Vulkan Client GameTests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "io.github.richasy.rodel.ui.mc.gametest.RodelUiVulkanGameTest"
+    ]
+  }
+}

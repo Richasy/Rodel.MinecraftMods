@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "rodel_ui",
+  "version": "${version}",
+  "name": "Rodel UI",
+  "icon": "assets/rodel_ui/icon.png",
+  "description": "Vulkan-first declarative Minecraft UI framework and RMCL-aligned interface overhaul.",
+  "authors": ["Richasy"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "io.github.richasy.rodel.ui.mc.RodelUiClient"
+    ],
+    "jei_mod_plugin": [
+      "io.github.richasy.rodel.ui.mc.compat.jei.RodelJeiPlugin"
+    ]
+  },
+  "mixins": [
+    "rodel_ui.mixins.json",
+    "rodel_ui_jei.mixins.json"
+  ],
+  "accessWidener": "rodel_ui.accesswidener",
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}",
+    "fabric-api": "*",
+    "rodel_ui_runtime": ">=${version}"
+  }
+}
