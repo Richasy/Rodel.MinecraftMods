@@ -1,0 +1,19 @@
+plugins {
+    id 'rodel.java-conventions'
+    id 'com.diffplug.spotless'
+}
+
+spotless {
+    java {
+        target 'src/**/*.java'
+        removeUnusedImports()
+        importOrder('', 'javax|java', '\\#')
+        leadingTabsToSpaces(4)
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.addAll(['-Xlint:all,-processing,-serial,-classfile,-this-escape', '-Werror'])
+}

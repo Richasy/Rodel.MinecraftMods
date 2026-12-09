@@ -1,0 +1,24 @@
+plugins {
+    id 'rodel.strict-lint-conventions'
+    id 'net.ltgt.errorprone'
+}
+
+def catalog = rootProject.extensions.getByType(VersionCatalogsExtension).named('libs')
+
+dependencies {
+    errorprone catalog.findLibrary('errorprone-core').get()
+    errorprone catalog.findLibrary('nullaway').get()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.errorprone {
+        error('NullAway')
+        option('NullAway:OnlyNullMarked', 'true')
+        option('NullAway:JSpecifyMode', 'true')
+        disable('MissingSummary')
+    }
+}
+
+tasks.named('compileTestJava').configure {
+    options.errorprone.disable('NullAway')
+}

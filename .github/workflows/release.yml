@@ -1,0 +1,60 @@
+name: Release Mods & Catalog
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (e.g. v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup JDK 17 (Forge 1.20.1 toolchain)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Save JDK 17 path
+        run: echo "JAVA17_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+      - name: Setup JDK 21 (ForgeGradle 6 runner)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Save JDK 21 path
+        run: echo "JAVA21_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+      - name: Setup JDK 25 (primary toolchain)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Save JDK 25 path
+        run: echo "JAVA25_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build full release matrix and catalog.json
+        env:
+          ORG_GRADLE_PROJECT_org_gradle_java_installations_fromEnv: JAVA17_HOME,JAVA21_HOME,JAVA25_HOME
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          chmod +x scripts/build-release-matrix.sh
+          ./scripts/build-release-matrix.sh "$TAG" "${{ github.repository }}"
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" build/release-dist/* --clobber
+          else
+            gh release create "$RELEASE_TAG" build/release-dist/* --title "Rodel Minecraft Mods $RELEASE_TAG" --generate-notes
+          fi

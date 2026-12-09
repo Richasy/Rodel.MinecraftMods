@@ -1,0 +1,59 @@
+[versions]
+minecraft = "26.4"
+fabricLoader = "0.20.1"
+fabricApi = "0.169.2+26.4"
+loom = "1.19.7"
+java = "25"
+
+# Shared libraries
+taffy = "1.1.5"
+jspecify = "1.0.1"
+lwjgl = "3.4.3"
+joml = "1.10.9"
+fastutil = "8.5.18"
+slf4j = "2.0.19"
+lz4 = "1.8.0"
+zstd = "1.5.7-2"
+
+# Optional mod integrations
+jeiMc = "26.3"
+jei = "31.16.0.90"
+modmenu = "22.0.0-rc.1"
+
+# Quality & testing
+junitBom = "6.0.1"
+archunit = "1.5.1"
+errorpronePlugin = "5.2.0"
+errorprone = "2.53.0"
+nullaway = "0.14.4"
+spotless = "8.12.0"
+
+[libraries]
+minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
+fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabricLoader" }
+fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabricApi" }
+taffy = { module = "dev.vfyjxf:taffy", version.ref = "taffy" }
+jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+joml = { module = "org.joml:joml", version.ref = "joml" }
+fastutil = { module = "it.unimi.dsi:fastutil", version.ref = "fastutil" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+slf4j-simple = { module = "org.slf4j:slf4j-simple", version.ref = "slf4j" }
+lz4 = { module = "org.lz4:lz4-java", version.ref = "lz4" }
+zstd = { module = "com.github.luben:zstd-jni", version.ref = "zstd" }
+
+lwjgl = { module = "org.lwjgl:lwjgl", version.ref = "lwjgl" }
+lwjgl-vulkan = { module = "org.lwjgl:lwjgl-vulkan", version.ref = "lwjgl" }
+lwjgl-vma = { module = "org.lwjgl:lwjgl-vma", version.ref = "lwjgl" }
+lwjgl-shaderc = { module = "org.lwjgl:lwjgl-shaderc", version.ref = "lwjgl" }
+
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junitBom" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
+nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
+
+# Gradle plugin markers for buildSrc
+gradle-plugin-loom = { module = "net.fabricmc.fabric-loom:net.fabricmc.fabric-loom.gradle.plugin", version.ref = "loom" }
+gradle-plugin-spotless = { module = "com.diffplug.spotless:com.diffplug.spotless.gradle.plugin", version.ref = "spotless" }
+gradle-plugin-errorprone = { module = "net.ltgt.errorprone:net.ltgt.errorprone.gradle.plugin", version.ref = "errorpronePlugin" }

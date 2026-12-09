@@ -1,5 +1,12 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'rodel.fabric-mod-conventions'
+}
+
+group = 'dev.richasy'
+version = project.terravista_version
+
+base {
+    archivesName = 'terravista'
 }
 
 loom {
@@ -21,10 +28,6 @@ if (file('.gradle/verified-maven').isDirectory()) {
     repositories.addFirst(localCache)
 }
 
-repositories {
-    mavenLocal()
-}
-
 configurations {
     terrainTestRuntime {
         canBeConsumed = false
@@ -33,19 +36,11 @@ configurations {
 configurations.testImplementation.extendsFrom(configurations.terrainTestRuntime)
 
 dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}@jar"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-    clientCompileOnly "io.github.richasy:rodel-minecraft-ui-core:0.1.0+26.4"
-    clientCompileOnly "io.github.richasy:rodel-minecraft-ui-runtime:0.1.0+26.4"
-    terrainTestRuntime platform('org.junit:junit-bom:6.0.1')
-    terrainTestRuntime 'org.junit.jupiter:junit-jupiter'
-    terrainTestRuntime 'org.junit.platform:junit-platform-launcher'
-}
-
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(25)
-    withSourcesJar()
+    clientCompileOnly project(':rodel-ui:core')
+    clientCompileOnly project(':rodel-ui:fabric-runtime')
+    terrainTestRuntime platform(libs.junit.bom)
+    terrainTestRuntime libs.junit.jupiter
+    terrainTestRuntime libs.junit.platform.launcher
 }
 
 sourceSets {
@@ -96,11 +91,6 @@ tasks.register('generateSceneCatalogue', JavaExec) {
     doFirst {
         args project.property('scenePreset'), project.findProperty('sceneSeed') ?: '0', project.property('sceneOutput')
     }
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.release = 25
-    options.encoding = 'UTF-8'
 }
 
 test {

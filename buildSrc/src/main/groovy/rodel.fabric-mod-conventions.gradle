@@ -1,0 +1,12 @@
+plugins {
+    id 'rodel.java-conventions'
+    id 'net.fabricmc.fabric-loom'
+}
+
+def catalog = rootProject.extensions.getByType(VersionCatalogsExtension).named('libs')
+
+dependencies {
+    minecraft catalog.findLibrary('minecraft').get()
+    implementation catalog.findLibrary('fabric-loader').get()
+    implementation catalog.findLibrary('fabric-api').get()
+}

@@ -1,18 +1,12 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'rodel.fabric-mod-conventions'
 }
 
-version = project.mod_version
+version = project.hearthharvest_version
 group = project.maven_group
 
 base {
-    archivesName = project.archives_base_name
-}
-
-repositories {
-    maven { url = 'https://maven.fabricmc.net/' }
-    mavenCentral()
-    mavenLocal()
+    archivesName = 'hearthharvest'
 }
 
 loom {
@@ -43,20 +37,13 @@ configurations {
 }
 
 dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-    bundledFabricApi "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    bundledFabricApi libs.fabric.api
 
-    testImplementation platform('org.junit:junit-bom:6.0.1')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    clientCompileOnly "io.github.richasy:rodel-minecraft-ui-core:0.1.0+26.4"
-    clientCompileOnly "io.github.richasy:rodel-minecraft-ui-runtime:0.1.0+26.4"
-}
-
-test {
-    useJUnitPlatform()
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.junit.jupiter
+    testRuntimeOnly libs.junit.platform.launcher
+    clientCompileOnly project(':rodel-ui:core')
+    clientCompileOnly project(':rodel-ui:fabric-runtime')
 }
 
 fabricApi {
@@ -123,20 +110,8 @@ processResources {
     }
 }
 
-tasks.withType(JavaCompile).configureEach {
-    options.release = Integer.parseInt(project.java_version.toString())
-    options.encoding = 'UTF-8'
-}
-
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(Integer.parseInt(project.java_version.toString()))
-    }
-    withSourcesJar()
-}
-
 jar {
     from(['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
-        rename { "${it}_${project.archives_base_name}" }
+        rename { "${it}_hearthharvest" }
     }
 }

@@ -1,41 +1,20 @@
 plugins {
+    id 'rodel.nullaway-conventions'
     id 'java-library'
-    id 'net.ltgt.errorprone'
 }
 
+group = project.maven_group
+version = project.rodel_ui_version
+
 base {
-    archivesName = "${project.archives_base_name}-screens"
+    archivesName = 'rodel-minecraft-ui-screens'
 }
 
 dependencies {
-    api project(':core')
+    api project(':rodel-ui:core')
 
-    errorprone "com.google.errorprone:error_prone_core:${project.errorprone_version}"
-    errorprone "com.uber.nullaway:nullaway:${project.nullaway_version}"
-
-    testImplementation platform("org.junit:junit-bom:${project.junit_bom_version}")
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testImplementation "com.tngtech.archunit:archunit-junit5:${project.archunit_version}"
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.errorprone {
-        error('NullAway')
-        option('NullAway:OnlyNullMarked', 'true')
-        option('NullAway:JSpecifyMode', 'true')
-        disable('MissingSummary')
-    }
-}
-
-tasks.named('compileTestJava').configure {
-    options.errorprone.disable('NullAway')
-}
-
-test {
-    useJUnitPlatform()
-    testLogging {
-        events 'passed', 'skipped', 'failed'
-        exceptionFormat = 'full'
-    }
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.junit.jupiter
+    testImplementation libs.archunit.junit5
+    testRuntimeOnly libs.junit.platform.launcher
 }

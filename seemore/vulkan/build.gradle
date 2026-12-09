@@ -1,11 +1,14 @@
 plugins {
+    id 'rodel.nullaway-conventions'
     id 'java-library'
     id 'maven-publish'
-    id 'net.ltgt.errorprone'
 }
 
+group = project.maven_group
+version = project.seemore_version
+
 base {
-    archivesName = "${project.archives_base_name}-vulkan"
+    archivesName = 'seemore-vulkan'
 }
 
 def osName = System.getProperty('os.name').toLowerCase(Locale.ROOT)
@@ -17,60 +20,39 @@ def lwjglNatives = osName.contains('win')
         : (osArch.contains('aarch64') || osArch.contains('arm64') ? 'natives-linux-arm64' : 'natives-linux'))
 
 dependencies {
-    api project(':core')
-    api "org.jspecify:jspecify:${project.jspecify_version}"
-    api "org.joml:joml:${project.joml_version}"
+    api project(':seemore:core')
+    api libs.jspecify
+    api libs.joml
 
     // LWJGL 3.4.3 Vulkan / VMA / ShaderC are supplied by Minecraft 26.3 at runtime.
-    compileOnly "org.lwjgl:lwjgl:${project.lwjgl_version}"
-    compileOnly "org.lwjgl:lwjgl-vulkan:${project.lwjgl_version}"
-    compileOnly "org.lwjgl:lwjgl-vma:${project.lwjgl_version}"
-    compileOnly "org.lwjgl:lwjgl-shaderc:${project.lwjgl_version}"
+    compileOnly libs.lwjgl
+    compileOnly libs.lwjgl.vulkan
+    compileOnly libs.lwjgl.vma
+    compileOnly libs.lwjgl.shaderc
 
-    errorprone "com.google.errorprone:error_prone_core:${project.errorprone_version}"
-    errorprone "com.uber.nullaway:nullaway:${project.nullaway_version}"
+    testImplementation libs.lwjgl
+    testImplementation libs.lwjgl.vulkan
+    testImplementation libs.lwjgl.vma
+    testImplementation libs.lwjgl.shaderc
+    testRuntimeOnly "org.lwjgl:lwjgl:${libs.versions.lwjgl.get()}:${lwjglNatives}"
+    testRuntimeOnly "org.lwjgl:lwjgl-vma:${libs.versions.lwjgl.get()}:${lwjglNatives}"
+    testRuntimeOnly "org.lwjgl:lwjgl-shaderc:${libs.versions.lwjgl.get()}:${lwjglNatives}"
 
-    testImplementation "org.lwjgl:lwjgl:${project.lwjgl_version}"
-    testImplementation "org.lwjgl:lwjgl-vulkan:${project.lwjgl_version}"
-    testImplementation "org.lwjgl:lwjgl-vma:${project.lwjgl_version}"
-    testImplementation "org.lwjgl:lwjgl-shaderc:${project.lwjgl_version}"
-    testRuntimeOnly "org.lwjgl:lwjgl:${project.lwjgl_version}:${lwjglNatives}"
-    testRuntimeOnly "org.lwjgl:lwjgl-vma:${project.lwjgl_version}:${lwjglNatives}"
-    testRuntimeOnly "org.lwjgl:lwjgl-shaderc:${project.lwjgl_version}:${lwjglNatives}"
-
-    testImplementation platform("org.junit:junit-bom:${project.junit_bom_version}")
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testImplementation "com.tngtech.archunit:archunit-junit5:${project.archunit_version}"
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    testRuntimeOnly "org.slf4j:slf4j-simple:${project.slf4j_version}"
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.errorprone {
-        error('NullAway')
-        option('NullAway:OnlyNullMarked', 'true')
-        option('NullAway:JSpecifyMode', 'true')
-        disable('MissingSummary')
-    }
-}
-
-tasks.named('compileTestJava').configure {
-    options.errorprone.disable('NullAway')
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.junit.jupiter
+    testImplementation libs.archunit.junit5
+    testRuntimeOnly libs.junit.platform.launcher
+    testRuntimeOnly libs.slf4j.simple
 }
 
 test {
-    useJUnitPlatform()
     jvmArgs '--enable-native-access=ALL-UNNAMED'
-    testLogging {
-        events 'passed', 'skipped', 'failed'
-        exceptionFormat = 'full'
-    }
 }
 
 publishing {
     publications {
         mavenJava(MavenPublication) {
-            artifactId = "${project.archives_base_name}-vulkan"
+            artifactId = 'seemore-vulkan'
             from components.java
         }
     }

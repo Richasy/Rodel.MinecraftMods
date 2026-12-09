@@ -1,21 +1,21 @@
 plugins {
+    id 'rodel.fabric-mod-conventions'
+    id 'rodel.strict-lint-conventions'
     id 'java-library'
     id 'maven-publish'
-    id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
+group = project.maven_group
+version = project.rodel_ui_version
+
 base {
-    archivesName = "${project.archives_base_name}-runtime"
+    archivesName = 'rodel-minecraft-ui-runtime'
 }
 
 dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-
-    api project(':core')
-    include project(':core')
-    include "dev.vfyjxf:taffy:${project.taffy_version}"
+    api project(':rodel-ui:core')
+    include project(':rodel-ui:core')
+    include libs.taffy
 }
 
 def resourceTokens = [
@@ -34,14 +34,14 @@ processResources {
 
 jar {
     from(rootProject.file('LICENSE')) {
-        rename { "${it}_${project.archives_base_name}_runtime" }
+        rename { "${it}_rodel_ui_runtime" }
     }
 }
 
 publishing {
     publications {
         mavenJava(MavenPublication) {
-            artifactId = "${project.archives_base_name}-runtime"
+            artifactId = 'rodel-minecraft-ui-runtime'
             from components.java
         }
     }

@@ -1,12 +1,16 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'rodel.fabric-mod-conventions'
+    id 'rodel.strict-lint-conventions'
 }
 
-evaluationDependsOn(':core')
-evaluationDependsOn(':vulkan')
+evaluationDependsOn(':seemore:core')
+evaluationDependsOn(':seemore:vulkan')
+
+group = project.maven_group
+version = project.seemore_version
 
 base {
-    archivesName = "${project.archives_base_name}-fabric"
+    archivesName = 'seemore-fabric'
 }
 
 loom {
@@ -27,28 +31,19 @@ loom.runConfigs.named('client') {
 }
 
 dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    implementation project(':seemore:core')
+    implementation project(':seemore:vulkan')
+    include libs.lz4
+    include libs.zstd
 
-    implementation project(':core')
-    implementation project(':vulkan')
-    include "org.lz4:lz4-java:${project.lz4_version}"
-    include "com.github.luben:zstd-jni:${project.zstd_version}"
-
-    testImplementation platform("org.junit:junit-bom:${project.junit_bom_version}")
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testImplementation "com.tngtech.archunit:archunit-junit5:${project.archunit_version}"
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.junit.jupiter
+    testImplementation libs.archunit.junit5
+    testRuntimeOnly libs.junit.platform.launcher
 }
 
 test {
-    useJUnitPlatform()
     jvmArgs '--enable-native-access=ALL-UNNAMED'
-    testLogging {
-        events 'passed', 'skipped', 'failed'
-        exceptionFormat = 'full'
-    }
 }
 
 fabricApi {
@@ -82,14 +77,14 @@ processResources {
 
 jar {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    dependsOn project(':core').tasks.named('jar'), project(':vulkan').tasks.named('jar')
-    from(zipTree(project(':core').tasks.named('jar').get().archiveFile)) {
+    dependsOn project(':seemore:core').tasks.named('jar'), project(':seemore:vulkan').tasks.named('jar')
+    from(zipTree(project(':seemore:core').tasks.named('jar').get().archiveFile)) {
         exclude 'META-INF/MANIFEST.MF'
     }
-    from(zipTree(project(':vulkan').tasks.named('jar').get().archiveFile)) {
+    from(zipTree(project(':seemore:vulkan').tasks.named('jar').get().archiveFile)) {
         exclude 'META-INF/MANIFEST.MF'
     }
     from(rootProject.file('LICENSE')) {
-        rename { "${it}_${project.archives_base_name}" }
+        rename { "${it}_seemore" }
     }
 }

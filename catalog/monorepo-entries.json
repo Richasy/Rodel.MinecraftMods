@@ -1,0 +1,143 @@
+{
+  "entries": [
+    {
+      "id": "rodel_ui_runtime",
+      "kind": "mods",
+      "filePrefix": "rodel-ui-runtime",
+      "name": "Rodel UI Runtime",
+      "summary": "Reusable RenderPearl Vulkan/OpenGL declarative UI runtime SDK shared by Rodel mods.",
+      "summaryZh": "Rodel 系列模组共享的 RenderPearl Vulkan/OpenGL 声明式 UI 运行时库。",
+      "visible": false,
+      "homepage": "https://github.com/Richasy/Rodel.MinecraftMods/tree/main/rodel-ui/fabric-runtime",
+      "license": "MIT"
+    },
+    {
+      "id": "rodel_ui",
+      "kind": "mods",
+      "filePrefix": "rodel-ui",
+      "name": "Rodel UI",
+      "summary": "Vulkan-first declarative Minecraft UI framework and RMCL-aligned vanilla interface overhaul.",
+      "summaryZh": "基于 RenderPearl 与 Vulkan 的声明式 Minecraft 原版界面重制模组，与 RMCL 视觉语言统一。",
+      "visible": true,
+      "homepage": "https://github.com/Richasy/Rodel.MinecraftMods/tree/main/rodel-ui",
+      "license": "MIT"
+    },
+    {
+      "id": "rodel_worldmap",
+      "kind": "mods",
+      "filePrefix": "rodel-worldmap",
+      "name": "Rodel WorldMap",
+      "summary": "Real-time 3D miniature world map, architectural cutaway atlas, and live HUD medallion powered by RenderPearl.",
+      "summaryZh": "基于 RenderPearl 的实时 3D 微缩世界地图、建筑剖面图集与 HUD 导航罗盘。",
+      "visible": true,
+      "homepage": "https://github.com/Richasy/Rodel.MinecraftMods/tree/main/rodel-ui/worldmap",
+      "license": "MIT"
+    },
+    {
+      "id": "hearthharvest",
+      "kind": "mods",
+      "filePrefix": "hearthharvest",
+      "name": "Hearth & Harvest",
+      "summary": "Ground-up Minecraft 26.4 Fabric culinary and farming mod featuring rich soils, crops, stoves, cooking pots, cutting boards, skillets, and hearty feasts.",
+      "summaryZh": "面向 Minecraft 26.4 的全新农耕与烹饪模组，包含肥沃土壤、农作物、炉灶、煮锅、砧板、煎锅与丰盛宴席。",
+      "visible": true,
+      "homepage": "https://github.com/Richasy/Rodel.MinecraftMods/tree/main/hearth-and-harvest",
+      "license": "MIT",
+      "extraRequires": [
+        {
+          "id": "rodel_ui_runtime",
+          "versionRange": ">=0.1.0+26.4",
+          "minecraftVersions": ["26.4"],
+          "loaders": ["fabric"]
+        }
+      ]
+    },
+    {
+      "id": "seemore",
+      "kind": "mods",
+      "filePrefix": "seemore",
+      "name": "SeeMore",
+      "summary": "Pure-Vulkan GPU-driven distant voxel and LOD rendering engine with native Iris-Vulkan G-Buffer integration.",
+      "summaryZh": "纯 Vulkan GPU 驱动的远景体素与 LOD 渲染引擎，原生兼容 Iris-Vulkan G-Buffer 管线。",
+      "visible": true,
+      "homepage": "https://github.com/Richasy/Rodel.MinecraftMods/tree/main/seemore",
+      "license": "MIT"
+    },
+    {
+      "id": "terravista",
+      "kind": "mods",
+      "filePrefix": "terravista",
+      "name": "Terra Vista",
+      "summary": "Realistic world generation with river plains, wooded lake basins, natural continents, and in-game preset cartography.",
+      "summaryZh": "写实地形世界生成模组，打造河谷平原、林间湖泊与大陆地貌，支持内置预设地图编辑器。",
+      "visible": true,
+      "homepage": "https://github.com/Richasy/Rodel.MinecraftMods/tree/main/terravista",
+      "license": "MIT",
+      "extraRequires": [
+        {
+          "id": "rodel_ui_runtime",
+          "versionRange": ">=0.1.0+26.4",
+          "minecraftVersions": ["26.4"],
+          "loaders": ["fabric"]
+        }
+      ]
+    },
+    {
+      "id": "rodel_ai",
+      "kind": "mods",
+      "filePrefix": "rodel-ai",
+      "name": "Rodel AI",
+      "summary": "In-game conversations and assistance connected directly to your Rodel launcher AI.",
+      "summaryZh": "在游戏内直接与 RMCL 启动器的 AI 助手对话与协作。",
+      "visible": true,
+      "homepage": "https://github.com/Richasy/Rodel.MinecraftMods/tree/main/launcher-mods/rodel-ai",
+      "license": "MIT",
+      "extraRequires": [
+        {
+          "id": "rodel_ui_runtime",
+          "versionRange": ">=0.1.0+26.4",
+          "minecraftVersions": ["26.4"],
+          "loaders": ["fabric"]
+        }
+      ]
+    },
+    {
+      "id": "worldreroll",
+      "kind": "mods",
+      "filePrefix": "world-reroll",
+      "name": "World Reroll",
+      "summary": "Start another singleplayer world with the same settings and a new seed, deleting the old world only after the replacement loads.",
+      "summaryZh": "一键保留当前世界配置并重新随机种子开图，新世界安全加载后再清理旧档。",
+      "visible": true,
+      "homepage": "https://github.com/Richasy/Rodel.MinecraftMods/tree/main/launcher-mods/world-reroll",
+      "license": "MIT",
+      "extraRequires": [
+        {
+          "id": "rodel_ui_runtime",
+          "versionRange": ">=0.1.0+26.4",
+          "minecraftVersions": ["26.4"],
+          "loaders": ["fabric"]
+        }
+      ]
+    },
+    {
+      "id": "bettertools",
+      "kind": "mods",
+      "filePrefix": "bettertools",
+      "name": "Better Tools",
+      "summary": "A transforming tool cube that keeps your real tools, enchantments, and independent durability.",
+      "summaryZh": "可变形多功能工具魔方，自动切换对应工具并完整保留附魔与独立耐久。",
+      "visible": true,
+      "homepage": "https://github.com/Richasy/Rodel.MinecraftMods/tree/main/launcher-mods/bettertools",
+      "license": "MIT",
+      "extraRequires": [
+        {
+          "id": "rodel_ui_runtime",
+          "versionRange": ">=0.1.0+26.4",
+          "minecraftVersions": ["26.4"],
+          "loaders": ["fabric"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+pluginManagement {
+    plugins {
+        id 'net.fabricmc.fabric-loom-remap' version '1.19.7'
+    }
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'Rodel.MinecraftMods'
+
+// Rodel UI framework & companion WorldMap
+include ':rodel-ui:core'
+include ':rodel-ui:screens'
+include ':rodel-ui:fabric-runtime'
+include ':rodel-ui:fabric'
+include ':rodel-ui:worldmap'
+
+// Gameplay, worldgen & rendering mods
+include ':hearth-and-harvest'
+include ':seemore:core'
+include ':seemore:vulkan'
+include ':seemore:fabric'
+include ':terravista'
+
+// Launcher companion mods (MC 26.4 Fabric primary build; multi-version/loader matrix built via scripts)
+include ':launcher-mods:rodel-ai'
+include ':launcher-mods:world-reroll'
+include ':launcher-mods:bettertools'

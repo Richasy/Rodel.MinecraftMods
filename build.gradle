@@ -1,0 +1,73 @@
+import io.github.richasy.rodel.build.GenerateCatalogTask
+
+allprojects {
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        mavenCentral()
+    }
+}
+
+def primary264Projects = [
+    ':rodel-ui:fabric-runtime',
+    ':rodel-ui:fabric',
+    ':rodel-ui:worldmap',
+    ':hearth-and-harvest',
+    ':seemore:fabric',
+    ':terravista',
+    ':launcher-mods:rodel-ai',
+    ':launcher-mods:world-reroll',
+    ':launcher-mods:bettertools'
+]
+
+tasks.register('stagePrimary264', Copy) {
+    group = 'distribution'
+    description = 'Stage all Minecraft 26.4 Fabric mod JARs built by the monorepo into build/release-staging/26.4/fabric.'
+    primary264Projects.each { String path ->
+        dependsOn("${path}:jar")
+        from(project(path).tasks.named('jar').flatMap { it.archiveFile })
+    }
+    into layout.buildDirectory.dir('release-staging/26.4/fabric')
+}
+
+tasks.register('generateCatalog', GenerateCatalogTask) {
+    group = 'distribution'
+    description = 'Scan staged monorepo JARs, merge external releases, compute hashes, and emit release assets + catalog.json.'
+    stagingDir = layout.buildDirectory.dir('release-staging')
+    monorepoEntriesFile = layout.projectDirectory.file('catalog/monorepo-entries.json')
+    externalEntriesFile = layout.projectDirectory.file('catalog/external-entries.json')
+    staticIconsDir = layout.projectDirectory.dir('catalog/icons')
+    releaseRepository = providers.gradleProperty('releaseRepository').orElse(project.property('release_repository').toString())
+    releaseTag = providers.gradleProperty('releaseTag').orElse(project.property('release_tag').toString())
+    outputDir = layout.buildDirectory.dir('release-dist')
+}
+
+tasks.register('verifyAll') {
+    group = 'verification'
+    description = 'Run Spotless checks, unit/ArchUnit tests, and assemble all primary Minecraft 26.4 Fabric mods.'
+    dependsOn(
+        ':rodel-ui:core:spotlessCheck',
+        ':rodel-ui:screens:spotlessCheck',
+        ':rodel-ui:fabric-runtime:spotlessCheck',
+        ':rodel-ui:fabric:spotlessCheck',
+        ':rodel-ui:worldmap:spotlessCheck',
+        ':seemore:core:spotlessCheck',
+        ':seemore:vulkan:spotlessCheck',
+        ':seemore:fabric:spotlessCheck',
+        ':rodel-ui:core:test',
+        ':rodel-ui:screens:test',
+        ':rodel-ui:fabric:test',
+        ':rodel-ui:worldmap:test',
+        ':hearth-and-harvest:test',
+        ':seemore:core:test',
+        ':seemore:vulkan:test',
+        ':seemore:fabric:test',
+        ':terravista:test',
+        ':terravista:upstreamTest',
+        ':terravista:verifyModJar',
+        ':launcher-mods:world-reroll:test',
+        'stagePrimary264'
+    )
+}

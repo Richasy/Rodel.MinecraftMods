@@ -1,0 +1,137 @@
+{
+  "entries": [
+    {
+      "id": "iris",
+      "kind": "mods",
+      "name": "Iris Vulkan",
+      "summary": "Vulkan-accelerated shaders mod for Minecraft 26.4 Fabric compatible with OptiFine shader packs and SeeMore LOD.",
+      "summaryZh": "面向 Minecraft 26.4 的 Vulkan 加速光影模组，兼容 OptiFine 光影包并与 SeeMore 远景渲染联动。",
+      "visible": true,
+      "homepage": "https://github.com/Richasy/Iris-Vulkan",
+      "license": "LGPL-3.0-only",
+      "artifacts": [
+        {
+          "minecraftVersions": ["26.4"],
+          "loaders": ["fabric"],
+          "version": "1.12.3+mc26.4",
+          "fileName": "iris-fabric-1.12.3+mc26.4.jar",
+          "downloadUrl": "https://github.com/Richasy/Iris-Vulkan/releases/download/v1.12.3%2Bmc26.4-vulkan/iris-fabric-1.12.3%2Bmc26.4.jar",
+          "expectedSha256": "ea72e9e0ff159b2234d8497c831034ef8d24d7969c32d8adfe69b5617866c983",
+          "requires": [
+            { "id": "sodium", "versionRange": ">=0.9.3-" },
+            { "id": "fabric-api", "versionRange": "*" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sodium",
+      "kind": "mods",
+      "name": "Sodium",
+      "summary": "Modern rendering engine and required runtime dependency for Iris Vulkan.",
+      "summaryZh": "现代渲染优化引擎，Iris Vulkan 的必选运行依赖。",
+      "visible": false,
+      "homepage": "https://github.com/CaffeineMC/sodium",
+      "license": "Polyform-Shield-1.0.0",
+      "artifacts": [
+        {
+          "minecraftVersions": ["26.4"],
+          "loaders": ["fabric"],
+          "version": "0.9.4+mc26.4",
+          "fileName": "sodium-fabric-0.9.4+mc26.4.jar",
+          "downloadUrl": "https://maven.caffeinemc.net/releases/net/caffeinemc/sodium-fabric/0.9.4+mc26.4/sodium-fabric-0.9.4+mc26.4.jar",
+          "expectedSha256": "bc0ba7ee823b83b141064d7cc6a6c4ad1c364675ca9004d0bfa39dcb3e1004ce",
+          "requires": []
+        }
+      ]
+    },
+    {
+      "id": "rodel_material",
+      "kind": "resourcepacks",
+      "name": "Rodel Material",
+      "summary": "32x Clean Stylized Craft + 128x LabPBR 1.3 resource pack with 6-tier POM, 3D bushy leaves, and Hearth & Harvest / Terra Vista textures.",
+      "summaryZh": "32x 风格化材质 + 128x LabPBR 1.3 资源包，支持 6 级视差、3D 蓬松树叶并完整适配 Hearth & Harvest 与 Terra Vista。",
+      "visible": true,
+      "homepage": "https://github.com/Richasy/Rodel.Material",
+      "license": "MIT",
+      "artifacts": [
+        {
+          "minecraftVersions": ["26.4", "26.3"],
+          "loaders": ["*"],
+          "version": "2.0.0+mc26.4",
+          "fileName": "Rodel-Material-32x-PBR.zip",
+          "downloadUrl": "https://github.com/Richasy/Rodel.MinecraftMods/releases/download/v0.1.0/Rodel-Material-32x-PBR.zip",
+          "mirrorToRelease": true,
+          "expectedSha256": "4a600af4a6423281fa0e7a8f82d3468c224582869f61343bb58b33034b7350b8",
+          "requires": []
+        }
+      ]
+    },
+    {
+      "id": "fabric-api",
+      "kind": "mods",
+      "name": "Fabric API",
+      "summary": "Core hooks and interoperability API required by Fabric and Quilt mods.",
+      "summaryZh": "Fabric 与 Quilt 模组运行所需的官方核心 API 依赖。",
+      "visible": false,
+      "homepage": "https://github.com/FabricMC/fabric-api",
+      "license": "Apache-2.0",
+      "artifacts": [
+        {
+          "minecraftVersions": ["26.4"],
+          "loaders": ["fabric", "quilt"],
+          "version": "0.169.3+26.4",
+          "fileName": "fabric-api-0.169.3+26.4.jar",
+          "downloadUrl": "https://github.com/FabricMC/fabric-api/releases/download/0.169.3%2B26.4/fabric-api-0.169.3%2B26.4.jar",
+          "expectedSha256": "53b9c4db99453483854381d6147f1ae4865aed50c348a38c3108765e04cdf926",
+          "requires": []
+        },
+        {
+          "minecraftVersions": ["26.3"],
+          "loaders": ["fabric", "quilt"],
+          "version": "0.169.0+26.3",
+          "fileName": "fabric-api-0.169.0+26.3.jar",
+          "downloadUrl": "https://github.com/FabricMC/fabric-api/releases/download/0.169.0%2B26.3/fabric-api-0.169.0%2B26.3.jar",
+          "expectedSha256": "d8d7182b2228979ba75efcbcb5610112d95a2035d0f682394b2d5ac0cfccee0b",
+          "requires": []
+        },
+        {
+          "minecraftVersions": ["26.2"],
+          "loaders": ["fabric", "quilt"],
+          "version": "0.161.1+26.2",
+          "fileName": "fabric-api-0.161.1+26.2.jar",
+          "downloadUrl": "https://github.com/FabricMC/fabric-api/releases/download/0.161.1%2B26.2/fabric-api-0.161.1%2B26.2.jar",
+          "expectedSha256": "5bd61be5aa37c9e6849813a2c880a717d5f283ea0aa4053cd3d087fc3f326099",
+          "requires": []
+        },
+        {
+          "minecraftVersions": ["26.1.2"],
+          "loaders": ["fabric", "quilt"],
+          "version": "0.155.4+26.1.2",
+          "fileName": "fabric-api-0.155.4+26.1.2.jar",
+          "downloadUrl": "https://github.com/FabricMC/fabric-api/releases/download/0.155.4%2B26.1.2/fabric-api-0.155.4%2B26.1.2.jar",
+          "expectedSha256": "f040cd5cc5c0f8f904eb0129157006f7fc260c5b64a44965bcd2c72ae7b624a6",
+          "requires": []
+        },
+        {
+          "minecraftVersions": ["1.21.11"],
+          "loaders": ["fabric", "quilt"],
+          "version": "0.141.7+1.21.11",
+          "fileName": "fabric-api-0.141.7+1.21.11.jar",
+          "downloadUrl": "https://github.com/FabricMC/fabric-api/releases/download/0.141.7%2B1.21.11/fabric-api-0.141.7%2B1.21.11.jar",
+          "expectedSha256": "63bcf20cf433fd6eade427be0303827b0b84c2bc48669a40037276c5e339c6be",
+          "requires": []
+        },
+        {
+          "minecraftVersions": ["1.21.1"],
+          "loaders": ["fabric", "quilt"],
+          "version": "0.116.19+1.21.1",
+          "fileName": "fabric-api-0.116.19+1.21.1.jar",
+          "downloadUrl": "https://github.com/FabricMC/fabric-api/releases/download/0.116.19%2B1.21.1/fabric-api-0.116.19%2B1.21.1.jar",
+          "expectedSha256": "45eaea339da225d036151f1781566fd57359679f565e4677e040e448617db86d",
+          "requires": []
+        }
+      ]
+    }
+  ]
+}
