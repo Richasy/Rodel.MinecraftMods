@@ -12,11 +12,11 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -194,7 +194,7 @@ public final class WorkstationRecipeGuidePanel {
 
         int x = panelX;
         int y = panelY;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, PANEL_TEXTURE, x, y, 0.0F, 0.0F, PANEL_WIDTH, PANEL_HEIGHT, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, PANEL_TEXTURE, x, y, 0.0F, 0.0F, PANEL_WIDTH, PANEL_HEIGHT, 256, 256);
 
         // Top tab & craftable filter pills
         renderPill(graphics, x + 6, y + 6, 42, 13, Component.translatable("hearthharvest.container.recipe_book.tab_station"),
@@ -211,7 +211,7 @@ public final class WorkstationRecipeGuidePanel {
         graphics.fill(x + 6, y + 21, x + PANEL_WIDTH - 6, y + 35, 0xFFFCF7EC);
         graphics.outline(x + 6, y + 21, PANEL_WIDTH - 12, 14, searchBox != null && searchBox.isFocused() ? 0xFFB87328 : 0xFF9C7B52);
         if (searchBox != null) {
-            searchBox.extractWidgetRenderState(graphics, mouseX, mouseY, partialTick);
+            searchBox.extractWidgetRenderState(graphics);
         }
 
         // Recipe grid (5 cols x 3 rows)
@@ -703,7 +703,7 @@ public final class WorkstationRecipeGuidePanel {
 
     private void playClick() {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
     }
 

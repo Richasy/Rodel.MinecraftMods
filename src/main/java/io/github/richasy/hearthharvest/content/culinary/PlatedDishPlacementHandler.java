@@ -99,7 +99,7 @@ public final class PlatedDishPlacementHandler {
             level.playSound(
                 null,
                 targetPos,
-                form == PlatingForm.BOTTLE ? SoundEvents.GLASS_PLACE : SoundEvents.WOOD_PLACE,
+                form == PlatingForm.BOTTLE ? SoundEvents.GLASS.placeSound().orElseThrow() : SoundEvents.WOOD.placeSound().orElseThrow(),
                 SoundSource.BLOCKS,
                 0.8F,
                 1.05F

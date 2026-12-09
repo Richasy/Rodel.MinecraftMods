@@ -70,8 +70,8 @@ public final class FishTrophyPlaqueBlockEntityRenderer implements BlockEntityRen
                     case PLUMP -> 0.60F;
                     case STANDARD -> 0.52F;
                 };
-                float lengthBonus = Mth.clamp(rec.lengthCm() / 800.0F, 0.0F, 0.08F);
-                state.scale = Mth.clamp(baseScale + lengthBonus, 0.52F, 0.76F);
+                float lengthBonus = Math.clamp(rec.lengthCm() / 800.0F, 0.0F, 0.08F);
+                state.scale = Math.clamp(baseScale + lengthBonus, 0.52F, 0.76F);
             }
         }
     }

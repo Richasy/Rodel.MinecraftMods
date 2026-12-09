@@ -90,7 +90,7 @@ public final class CheeseWheelBlock extends Block {
             return;
         }
         ItemDelivery.giveOrDrop(player, new ItemStack(wedgeItem.get()));
-        level.playSound(null, pos, SoundEvents.WOOL_BREAK, SoundSource.BLOCKS, 0.75F, 1.15F);
+        level.playSound(null, pos, SoundEvents.WOOL.breakSound().orElseThrow(), SoundSource.BLOCKS, 0.75F, 1.15F);
         int servings = state.getValue(SERVINGS);
         if (servings > 1) {
             level.setBlock(pos, state.setValue(SERVINGS, servings - 1), Block.UPDATE_ALL);

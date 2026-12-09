@@ -237,7 +237,9 @@ public final class HearthHarvestClientGameTest implements FabricClientGameTest {
             context.runOnClient(m -> {
                 m.options.pauseOnLostFocus = false;
                 m.options.guiScale().set(3);
-                m.getWindow().setWindowed(1280, 800);
+                if (m.getWindow().getScreenWidth() != 1280 || m.getWindow().getScreenHeight() != 800) {
+                    m.getWindow().setWindowed(1280, 800);
+                }
             });
             context.waitTicks(5);
 

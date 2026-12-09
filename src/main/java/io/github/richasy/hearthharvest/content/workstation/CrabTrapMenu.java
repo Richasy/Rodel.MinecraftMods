@@ -29,7 +29,7 @@ public final class CrabTrapMenu extends AbstractContainerMenu {
         this.data = data;
 
         // Bait slot (0)
-        addSlot(new Slot(container, CrabTrapBlockEntity.BAIT_SLOT, 38, 35) {
+        addSlot(new Slot(container, CrabTrapBlockEntity.BAIT_SLOT, 38, 35, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(HearthTags.Items.CRAB_TRAP_BAIT);
@@ -38,7 +38,7 @@ public final class CrabTrapMenu extends AbstractContainerMenu {
 
         // 3 catch output slots (1..3)
         for (int i = 0; i < CrabTrapBlockEntity.OUTPUT_SLOTS; i++) {
-            addSlot(new Slot(container, CrabTrapBlockEntity.OUTPUT_START + i, 96 + i * 18, 35) {
+            addSlot(new Slot(container, CrabTrapBlockEntity.OUTPUT_START + i, 96 + i * 18, 35, Slot.Section.CONTAINER) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;

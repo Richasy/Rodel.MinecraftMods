@@ -32,7 +32,7 @@ public final class AquacultureCageMenu extends AbstractContainerMenu {
         container.startOpen(playerInventory.player);
 
         // Slot 0: Broodstock
-        addSlot(new Slot(container, AquacultureCageBlockEntity.BROODSTOCK_SLOT, 26, 26) {
+        addSlot(new Slot(container, AquacultureCageBlockEntity.BROODSTOCK_SLOT, 26, 26, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return AquacultureCageBlockEntity.isBroodstock(stack);
@@ -44,7 +44,7 @@ public final class AquacultureCageMenu extends AbstractContainerMenu {
             }
         });
         // Slot 1: Feed
-        addSlot(new Slot(container, AquacultureCageBlockEntity.FEED_SLOT, 26, 48) {
+        addSlot(new Slot(container, AquacultureCageBlockEntity.FEED_SLOT, 26, 48, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return AquacultureCageBlockEntity.isFeedOrBait(stack);
@@ -52,7 +52,7 @@ public final class AquacultureCageMenu extends AbstractContainerMenu {
         });
         // Slots 2..4: Output
         for (int i = 0; i < AquacultureCageBlockEntity.OUTPUT_SLOTS; i++) {
-            addSlot(new Slot(container, AquacultureCageBlockEntity.OUTPUT_START + i, 112 + i * 18, 35) {
+            addSlot(new Slot(container, AquacultureCageBlockEntity.OUTPUT_START + i, 112 + i * 18, 35, Slot.Section.CONTAINER) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return false;
@@ -63,12 +63,12 @@ public final class AquacultureCageMenu extends AbstractContainerMenu {
         // Player inventory
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
+                addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18, Slot.Section.INVENTORY));
             }
         }
         // Hotbar
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(playerInventory, col, 8 + col * 18, 142));
+            addSlot(new Slot(playerInventory, col, 8 + col * 18, 142, Slot.Section.HOTBAR));
         }
 
         addDataSlots(data);

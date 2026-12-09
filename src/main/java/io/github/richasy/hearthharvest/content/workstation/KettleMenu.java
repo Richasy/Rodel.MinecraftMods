@@ -35,7 +35,7 @@ public final class KettleMenu extends AbstractContainerMenu {
         // 2 lockable steeping ingredient slots (0..1)
         for (int i = 0; i < KettleBlockEntity.INPUT_SLOTS; i++) {
             final int inputIndex = i;
-            addSlot(new Slot(container, inputIndex, 42 + i * 18, 22) {
+            addSlot(new Slot(container, inputIndex, 42 + i * 18, 22, Slot.Section.CONTAINER) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return isInputSlotAccepting(inputIndex, stack);
@@ -44,7 +44,7 @@ public final class KettleMenu extends AbstractContainerMenu {
         }
 
         // Brew preview slot (2)
-        addSlot(new Slot(container, KettleBlockEntity.BREW_SLOT, 124, 22) {
+        addSlot(new Slot(container, KettleBlockEntity.BREW_SLOT, 124, 22, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
@@ -57,10 +57,10 @@ public final class KettleMenu extends AbstractContainerMenu {
         });
 
         // Vessel slot (3)
-        addSlot(new Slot(container, KettleBlockEntity.CONTAINER_SLOT, 92, 55));
+        addSlot(new Slot(container, KettleBlockEntity.CONTAINER_SLOT, 92, 55, Slot.Section.CONTAINER));
 
         // Output slot (4)
-        addSlot(new Slot(container, KettleBlockEntity.OUTPUT_SLOT, 124, 55) {
+        addSlot(new Slot(container, KettleBlockEntity.OUTPUT_SLOT, 124, 55, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;

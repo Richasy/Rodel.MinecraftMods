@@ -388,7 +388,7 @@ public final class RodelCookingPotScreen extends RodelSpatialContainerScreen<Coo
             graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
             return true;
         }
-        Slot hovered = this.hoveredSlot;
+        Slot hovered = hitTestSpatialSlot(mouseX, mouseY);
         Component lockTip = RodelHearthUi.lockedEmptySlotTooltip(
             hovered,
             CookingPotBlockEntity.INPUT_SLOTS,

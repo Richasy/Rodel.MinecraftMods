@@ -27,7 +27,7 @@ public final class TackleBoxMenu extends AbstractContainerMenu {
         this.container = container;
         container.startOpen(playerInventory.player);
 
-        addSlot(new Slot(container, TackleBoxBlockEntity.ROD_SLOT, 26, 35) {
+        addSlot(new Slot(container, TackleBoxBlockEntity.ROD_SLOT, 26, 35, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return TackleBoxBlockEntity.isRod(stack);
@@ -38,19 +38,19 @@ public final class TackleBoxMenu extends AbstractContainerMenu {
                 return 1;
             }
         });
-        addSlot(new Slot(container, TackleBoxBlockEntity.HOOK_SLOT, 62, 17) {
+        addSlot(new Slot(container, TackleBoxBlockEntity.HOOK_SLOT, 62, 17, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return TackleBoxBlockEntity.isHook(stack);
             }
         });
-        addSlot(new Slot(container, TackleBoxBlockEntity.BOBBER_SLOT, 62, 35) {
+        addSlot(new Slot(container, TackleBoxBlockEntity.BOBBER_SLOT, 62, 35, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return TackleBoxBlockEntity.isBobber(stack);
             }
         });
-        addSlot(new Slot(container, TackleBoxBlockEntity.BAIT_SLOT, 62, 53) {
+        addSlot(new Slot(container, TackleBoxBlockEntity.BAIT_SLOT, 62, 53, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return TackleBoxBlockEntity.isBait(stack);
@@ -60,17 +60,17 @@ public final class TackleBoxMenu extends AbstractContainerMenu {
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) {
                 int slotIdx = TackleBoxBlockEntity.STORAGE_START + row * 3 + col;
-                addSlot(new Slot(container, slotIdx, 98 + col * 18, 17 + row * 18));
+                addSlot(new Slot(container, slotIdx, 98 + col * 18, 17 + row * 18, Slot.Section.CONTAINER));
             }
         }
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
+                addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18, Slot.Section.INVENTORY));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(playerInventory, col, 8 + col * 18, 142));
+            addSlot(new Slot(playerInventory, col, 8 + col * 18, 142, Slot.Section.HOTBAR));
         }
     }
 

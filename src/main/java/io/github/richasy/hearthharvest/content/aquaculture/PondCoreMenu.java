@@ -36,7 +36,7 @@ public final class PondCoreMenu extends AbstractContainerMenu {
         container.startOpen(playerInventory.player);
 
         // Slot 0: Feed
-        addSlot(new Slot(container, PondCoreBlockEntity.FEED_SLOT, 26, 35) {
+        addSlot(new Slot(container, PondCoreBlockEntity.FEED_SLOT, 26, 35, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return FishPondCalculator.FeedTier.fromItemId(FishingItemHelper.itemId(stack)) != FishPondCalculator.FeedTier.NONE;
@@ -47,7 +47,7 @@ public final class PondCoreMenu extends AbstractContainerMenu {
         for (int row = 0; row < 2; row++) {
             for (int col = 0; col < 3; col++) {
                 int slotIdx = PondCoreBlockEntity.OUTPUT_START + row * 3 + col;
-                addSlot(new Slot(container, slotIdx, 116 + col * 18, 26 + row * 18) {
+                addSlot(new Slot(container, slotIdx, 116 + col * 18, 26 + row * 18, Slot.Section.CONTAINER) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         return false;
@@ -59,12 +59,12 @@ public final class PondCoreMenu extends AbstractContainerMenu {
         // Player inventory
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
+                addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, 84 + row * 18, Slot.Section.INVENTORY));
             }
         }
         // Hotbar
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(playerInventory, col, 8 + col * 18, 142));
+            addSlot(new Slot(playerInventory, col, 8 + col * 18, 142, Slot.Section.HOTBAR));
         }
 
         addDataSlots(data);

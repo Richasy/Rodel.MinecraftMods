@@ -3,7 +3,7 @@
   "id": "hearthharvest",
   "version": "${version}",
   "name": "Hearth & Harvest",
-  "description": "A ground-up Minecraft 26.3 Fabric rewrite of Farmer's Delight featuring rich soils, crops, stoves, cooking pots, cutting boards, skillets, and hearty feasts.",
+  "description": "A ground-up Minecraft 26.4 Fabric rewrite of Farmer's Delight featuring rich soils, crops, stoves, cooking pots, cutting boards, skillets, and hearty feasts.",
   "authors": [
     "Richasy"
   ],

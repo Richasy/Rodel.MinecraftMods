@@ -7,6 +7,7 @@ import io.github.richasy.hearthharvest.core.CrabTrapCalculator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
@@ -327,7 +328,7 @@ public final class CrabTrapBlockEntity extends BlockEntity implements WorldlyCon
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return saveCustomOnly(registries);
     }
 

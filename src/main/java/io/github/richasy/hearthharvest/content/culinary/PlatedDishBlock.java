@@ -117,7 +117,7 @@ public final class PlatedDishBlock extends BaseEntityBlock implements SimpleWate
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     @Override
@@ -189,7 +189,7 @@ public final class PlatedDishBlock extends BaseEntityBlock implements SimpleWate
         }
         if (player.isShiftKeyDown() && !stack.isEmpty() && dish.tryAddMatchingPortion(stack, !player.getAbilities().instabuild)) {
             if (!level.isClientSide()) {
-                level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.75F, 1.1F);
+                level.playSound(null, pos, SoundEvents.WOOD.placeSound().orElseThrow(), SoundSource.BLOCKS, 0.75F, 1.1F);
             }
             return InteractionResult.SUCCESS;
         }

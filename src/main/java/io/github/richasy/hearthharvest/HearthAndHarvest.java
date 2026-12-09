@@ -26,7 +26,6 @@ import io.github.richasy.hearthharvest.content.worldgen.HearthStructures;
 import io.github.richasy.hearthharvest.content.workstation.HearthBlockEntities;
 import io.github.richasy.hearthharvest.content.workstation.HearthMenus;
 import io.github.richasy.hearthharvest.integration.ChefVillagerIntegration;
-import io.github.richasy.hearthharvest.integration.DispenserIntegration;
 import io.github.richasy.hearthharvest.integration.FlammabilityIntegration;
 import io.github.richasy.hearthharvest.integration.LootTableIntegration;
 import io.github.richasy.hearthharvest.integration.VillagerInteractionIntegration;
@@ -37,7 +36,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Main entrypoint for Hearth & Harvest — a clean-architecture Minecraft 26.3 Fabric rewrite
+ * Main entrypoint for Hearth & Harvest — a clean-architecture Minecraft 26.4 Fabric rewrite
  * of Farmer's Delight with public add-on APIs, typed config, and modular content catalogs.
  */
 public final class HearthAndHarvest implements ModInitializer {
@@ -81,10 +80,9 @@ public final class HearthAndHarvest implements ModInitializer {
         WorldGenIntegration.register();
         FlammabilityIntegration.register();
         VillagerInteractionIntegration.register();
-        DispenserIntegration.register();
 
         LOGGER.info(
-            "Initialized Hearth & Harvest (Minecraft 26.3 Fabric) with {} creative items",
+            "Initialized Hearth & Harvest (Minecraft 26.4 Fabric) with {} creative items",
             HearthItems.creativeItems().size()
         );
     }

@@ -17,7 +17,7 @@ import io.github.richasy.hearthharvest.content.building.WallHangingCanvasSignBlo
 import io.github.richasy.hearthharvest.core.RegistryHelper;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HayBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -48,52 +48,52 @@ public final class BuildingBlocks {
     public static void register() {
         ROPE = RegistryHelper.registerBlock(
             "rope",
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).noCollision().strength(0.2F).sound(SoundType.WOOL),
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).noCollision().strength(0.2F).sound(BlockSoundSets.WOOL),
             RopeBlock::new
         );
         ROPE_FENCE = RegistryHelper.registerBlock(
             "rope_fence",
-            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5F, 2.0F).sound(SoundType.WOOD).noOcclusion(),
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5F, 2.0F).sound(BlockSoundSets.WOOD).noOcclusion(),
             RopeFenceBlock::new
         );
         ROPE_FENCE_GATE = RegistryHelper.registerBlock(
             "rope_fence_gate",
-            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5F, 2.0F).sound(SoundType.WOOD).noOcclusion(),
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5F, 2.0F).sound(BlockSoundSets.WOOD).noOcclusion(),
             RopeFenceGateBlock::new
         );
         SAFETY_NET = RegistryHelper.registerBlock(
             "safety_net",
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).strength(0.2F).sound(SoundType.WOOL).noOcclusion().bounceRestitution(0.66F),
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).strength(0.2F).sound(BlockSoundSets.WOOL).noOcclusion().bounceRestitution(0.66F),
             SafetyNetBlock::new
         );
         STRAW_BALE = RegistryHelper.registerBlock(
             "straw_bale",
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(0.5F).sound(SoundType.GRASS),
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(0.5F).sound(BlockSoundSets.GRASS),
             HayBlock::new
         );
         RICE_BALE = RegistryHelper.registerBlock(
             "rice_bale",
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).strength(0.5F).sound(SoundType.GRASS),
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).strength(0.5F).sound(BlockSoundSets.GRASS),
             BaleBlock::new
         );
         TATAMI = RegistryHelper.registerBlock(
             "tatami",
-            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.5F).sound(SoundType.GRASS),
+            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.5F).sound(BlockSoundSets.GRASS),
             TatamiBlock::new
         );
         FULL_TATAMI_MAT = RegistryHelper.registerBlock(
             "full_tatami_mat",
-            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.3F).sound(SoundType.GRASS).noOcclusion(),
+            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.3F).sound(BlockSoundSets.GRASS).noOcclusion(),
             TatamiMatBlock::new
         );
         HALF_TATAMI_MAT = RegistryHelper.registerBlock(
             "half_tatami_mat",
-            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.3F).sound(SoundType.GRASS).noOcclusion(),
+            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.3F).sound(BlockSoundSets.GRASS).noOcclusion(),
             TatamiHalfMatBlock::new
         );
         CANVAS_RUG = RegistryHelper.registerBlock(
             "canvas_rug",
-            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.2F).sound(SoundType.WOOL).noOcclusion(),
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(0.2F).sound(BlockSoundSets.WOOL).noOcclusion(),
             CanvasRugBlock::new
         );
 
@@ -105,22 +105,22 @@ public final class BuildingBlocks {
         for (CanvasSignColor color : CanvasSignColor.values()) {
             Block standingBlock = RegistryHelper.registerBlock(
                 color.standingId(),
-                BlockBehaviour.Properties.of().mapColor(color.mapColor()).forceSolidOn().noCollision().strength(1.0F).sound(SoundType.WOOD),
+                BlockBehaviour.Properties.of().mapColor(color.mapColor()).forceSolidOn().noCollision().strength(1.0F).sound(BlockSoundSets.WOOD),
                 props -> new StandingCanvasSignBlock(color, props)
             );
             Block wallBlock = RegistryHelper.registerBlock(
                 color.wallId(),
-                BlockBehaviour.Properties.of().mapColor(color.mapColor()).forceSolidOn().noCollision().strength(1.0F).sound(SoundType.WOOD),
+                BlockBehaviour.Properties.of().mapColor(color.mapColor()).forceSolidOn().noCollision().strength(1.0F).sound(BlockSoundSets.WOOD),
                 props -> new WallCanvasSignBlock(color, props)
             );
             Block hangingBlock = RegistryHelper.registerBlock(
                 color.hangingId(),
-                BlockBehaviour.Properties.of().mapColor(color.mapColor()).forceSolidOn().noCollision().strength(1.0F).sound(SoundType.HANGING_SIGN),
+                BlockBehaviour.Properties.of().mapColor(color.mapColor()).forceSolidOn().noCollision().strength(1.0F).sound(BlockSoundSets.HANGING_SIGN),
                 props -> new CeilingHangingCanvasSignBlock(color, props)
             );
             Block wallHangingBlock = RegistryHelper.registerBlock(
                 color.wallHangingId(),
-                BlockBehaviour.Properties.of().mapColor(color.mapColor()).forceSolidOn().strength(1.0F).sound(SoundType.HANGING_SIGN).noOcclusion(),
+                BlockBehaviour.Properties.of().mapColor(color.mapColor()).forceSolidOn().strength(1.0F).sound(BlockSoundSets.HANGING_SIGN).noOcclusion(),
                 props -> new WallHangingCanvasSignBlock(color, props)
             );
             standing.put(color, standingBlock);

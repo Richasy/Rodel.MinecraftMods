@@ -4,6 +4,7 @@ import io.github.richasy.hearthharvest.config.HearthConfigLoader;
 import io.github.richasy.hearthharvest.api.thermal.ThermalTier;
 import io.github.richasy.hearthharvest.core.ThermalCalculator;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -168,7 +169,7 @@ public final class StoveBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return saveCustomOnly(registries);
     }
 

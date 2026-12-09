@@ -36,7 +36,7 @@ public final class CookingPotMenu extends AbstractContainerMenu {
         for (int row = 0; row < 2; row++) {
             for (int col = 0; col < 3; col++) {
                 final int inputIndex = row * 3 + col;
-                addSlot(new Slot(container, inputIndex, 30 + col * 18, 17 + row * 18) {
+                addSlot(new Slot(container, inputIndex, 30 + col * 18, 17 + row * 18, Slot.Section.CONTAINER) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         return isInputSlotAccepting(inputIndex, stack);
@@ -46,7 +46,7 @@ public final class CookingPotMenu extends AbstractContainerMenu {
         }
 
         // Meal display slot (slot 6) — read-only preview of simmering meal
-        addSlot(new Slot(container, CookingPotBlockEntity.MEAL_SLOT, 124, 26) {
+        addSlot(new Slot(container, CookingPotBlockEntity.MEAL_SLOT, 124, 26, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
@@ -59,10 +59,10 @@ public final class CookingPotMenu extends AbstractContainerMenu {
         });
 
         // Container input slot (slot 7) — bowls, glass bottles, etc.
-        addSlot(new Slot(container, CookingPotBlockEntity.CONTAINER_SLOT, 92, 55));
+        addSlot(new Slot(container, CookingPotBlockEntity.CONTAINER_SLOT, 92, 55, Slot.Section.CONTAINER));
 
         // Plated output slot (slot 8) — awards stored cooking XP on pickup
-        addSlot(new Slot(container, CookingPotBlockEntity.OUTPUT_SLOT, 124, 55) {
+        addSlot(new Slot(container, CookingPotBlockEntity.OUTPUT_SLOT, 124, 55, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;

@@ -6,8 +6,8 @@ import io.github.richasy.hearthharvest.content.aquaculture.PondCoreMenu;
 import io.github.richasy.hearthharvest.content.fishing.AnglerJournalService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -31,16 +31,16 @@ public final class PondCoreScreen extends AbstractContainerScreen<PondCoreMenu> 
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         HearthGuiTheme.drawContainerLabels(graphics, font, title, titleLabelX, titleLabelY, playerInventoryTitle, inventoryLabelX, inventoryLabelY);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         int x = leftPos;
         int y = topPos;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_TEXTURE, x, y, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, BACKGROUND_TEXTURE, x, y, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
 
         // Interior of copper-riveted ocean-slate ecology viewport at (x + 52, y + 19, w 59, h 48)
         int dx = x + 52;
@@ -85,8 +85,13 @@ public final class PondCoreScreen extends AbstractContainerScreen<PondCoreMenu> 
     }
 
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractTooltip(graphics, mouseX, mouseY);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        if (!menu.getCarried().isEmpty()) {
+            return;
+        }
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (isHovering(52, 19, 59, 48, mouseX, mouseY)) {
             List<Component> lines = new ArrayList<>();
             String sp = menu.getSpeciesId();

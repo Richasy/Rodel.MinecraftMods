@@ -10,6 +10,7 @@ import io.github.richasy.hearthharvest.content.sound.HearthSounds;
 import io.github.richasy.hearthharvest.core.ThermalCalculator;
 import io.github.richasy.hearthharvest.core.WorkstationInteractionMath;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -278,7 +279,7 @@ public final class SkilletBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return saveCustomOnly(registries);
     }
 

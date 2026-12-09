@@ -5,11 +5,13 @@ import io.github.richasy.hearthharvest.content.aquaculture.TackleBoxBlockEntity;
 import io.github.richasy.hearthharvest.content.aquaculture.TackleBoxMenu;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 
 import java.util.List;
 
@@ -26,19 +28,26 @@ public final class TackleBoxScreen extends AbstractContainerScreen<TackleBoxMenu
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         HearthGuiTheme.drawContainerLabels(graphics, font, title, titleLabelX, titleLabelY, playerInventoryTitle, inventoryLabelX, inventoryLabelY);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_TEXTURE, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
+        graphics.blit(GuiPipeline.TEXTURED, BACKGROUND_TEXTURE, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
     }
 
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractTooltip(graphics, mouseX, mouseY);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        if (!menu.getCarried().isEmpty()) {
+            return;
+        }
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        SlotWidget hoveredWidget = getHoveredSlot();
+        Slot hoveredSlot = hoveredWidget != null ? hoveredWidget.slot() : null;
         if (hoveredSlot != null && !hoveredSlot.hasItem()) {
             String key = switch (hoveredSlot.getContainerSlot()) {
                 case TackleBoxBlockEntity.ROD_SLOT -> "hearthharvest.container.tackle_box.slot_rod";

@@ -28,6 +28,7 @@ import io.github.richasy.hearthharvest.content.workstation.CookingPotItem;
 import io.github.richasy.hearthharvest.core.RegistryHelper;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -634,7 +635,7 @@ public final class HearthItems {
         CABBAGE_LEAF = fastFood("cabbage_leaf", 1, 0.4F, ContextIntProviders.COMPOSTABLE_LOW_MEDIUM);
         TOMATO = simpleFood("tomato", 1, 0.3F, ContextIntProviders.COMPOSTABLE_MEDIUM);
         TOMATO_SEEDS = RegistryHelper.registerItem("tomato_seeds", props -> new BlockItem(HearthBlocks.BUDDING_TOMATO_CROP, props.compostable(ContextIntProviders.COMPOSTABLE_LOW).useItemDescriptionPrefix()), CREATIVE_ITEMS);
-        ROTTEN_TOMATO = RegistryHelper.registerItem("rotten_tomato", props -> new RottenTomatoItem(props.stacksTo(16).compostable(ContextIntProviders.COMPOSTABLE_MEDIUM_HIGH)), CREATIVE_ITEMS);
+        ROTTEN_TOMATO = RegistryHelper.registerItem("rotten_tomato", props -> new RottenTomatoItem(props.stacksTo(16).compostable(ContextIntProviders.COMPOSTABLE_MEDIUM_HIGH).dispensed(DispenseBehaviorIds.DEFAULT_PROJECTILE)), CREATIVE_ITEMS);
         ONION = RegistryHelper.registerItem("onion", props -> new BlockItem(HearthBlocks.ONION_CROP, props.compostable(ContextIntProviders.COMPOSTABLE_MEDIUM).useItemDescriptionPrefix().food(HearthFoods.food(2, 0.4F))), CREATIVE_ITEMS);
         RICE_PANICLE = plain("rice_panicle", p -> p.compostable(ContextIntProviders.COMPOSTABLE_LOW));
         RICE = RegistryHelper.registerItem("rice", props -> new BlockItem(HearthBlocks.RICE_CROP, props.compostable(ContextIntProviders.COMPOSTABLE_LOW).useItemDescriptionPrefix()), CREATIVE_ITEMS);

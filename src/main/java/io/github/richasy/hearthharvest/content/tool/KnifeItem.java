@@ -47,7 +47,7 @@ public final class KnifeItem extends Item {
                     level.removeBlock(pos, false);
                 }
                 Block.popResource(level, pos, new ItemStack(HearthItems.CAKE_SLICE));
-                level.playSound(null, pos, SoundEvents.WOOL_BREAK, SoundSource.PLAYERS, 0.8F, 0.8F);
+                level.playSound(null, pos, SoundEvents.WOOL.breakSound().orElseThrow(), SoundSource.PLAYERS, 0.8F, 0.8F);
                 Player player = context.getPlayer();
                 if (player != null) {
                     context.getItemInHand().hurtAndBreak(1, player, context.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);

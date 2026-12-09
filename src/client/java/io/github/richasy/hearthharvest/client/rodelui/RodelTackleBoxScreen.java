@@ -189,7 +189,7 @@ public final class RodelTackleBoxScreen extends RodelSpatialContainerScreen<Tack
 
     @Override
     protected boolean renderCustomTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        Slot hovered = this.hoveredSlot;
+        Slot hovered = hitTestSpatialSlot(mouseX, mouseY);
         if (hovered != null && !hovered.hasItem() && hovered.index < TackleBoxBlockEntity.INVENTORY_SIZE) {
             String key = switch (hovered.getContainerSlot()) {
                 case TackleBoxBlockEntity.ROD_SLOT -> "hearthharvest.container.tackle_box.slot_rod";

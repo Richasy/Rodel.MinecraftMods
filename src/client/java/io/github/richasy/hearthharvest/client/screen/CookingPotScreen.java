@@ -8,11 +8,12 @@ import io.github.richasy.hearthharvest.content.workstation.CookingPotMenu;
 import io.github.richasy.hearthharvest.core.RecipeGuideFilter.WorkstationRecipeStation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -52,12 +53,14 @@ public final class CookingPotScreen extends AbstractContainerScreen<CookingPotMe
     protected void init() {
         super.init();
         this.leftPos = recipeGuide.computeContainerLeft(width, imageWidth);
+        this.updateScreenPositions();
         recipeGuide.init(minecraft, font, width, imageWidth, topPos);
     }
 
     /** Toggles the built-in Cooking Pot Recipe Book side drawer. */
     public void toggleRecipeGuide() {
         this.leftPos = recipeGuide.toggle(width, imageWidth, topPos);
+        this.updateScreenPositions();
     }
 
     /** Returns true when the Recipe Book side drawer is open. */
@@ -71,19 +74,22 @@ public final class CookingPotScreen extends AbstractContainerScreen<CookingPotMe
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
         HearthGuiTheme.drawContainerLabels(graphics, font, title, titleLabelX, titleLabelY, playerInventoryTitle, inventoryLabelX, inventoryLabelY);
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         int x = leftPos;
         int y = topPos;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_TEXTURE, x, y, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, BACKGROUND_TEXTURE, x, y, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
 
         if (menu.isHeated()) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_TEXTURE, x + 47, y + 55, 176.0F, 0.0F, 17, 15, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, BACKGROUND_TEXTURE, x + 47, y + 55, 176.0F, 0.0F, 17, 15, 256, 256);
             if (menu.getThermalTier() == ThermalTier.SCORCHING) {
                 graphics.outline(x + 46, y + 54, 19, 17, 0xCCFF8A33);
             }
@@ -91,7 +97,7 @@ public final class CookingPotScreen extends AbstractContainerScreen<CookingPotMe
 
         int progress = menu.getCookProgressionScaled();
         if (progress > 0) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND_TEXTURE, x + 89, y + 25, 176.0F, 15.0F, progress + 1, 17, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, BACKGROUND_TEXTURE, x + 89, y + 25, 176.0F, 15.0F, progress + 1, 17, 256, 256);
         }
 
         if (HearthConfigLoader.current().cooking().enableWorkstationSlotLocking()) {
@@ -191,13 +197,18 @@ public final class CookingPotScreen extends AbstractContainerScreen<CookingPotMe
 
     private void playClickSound() {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
     }
 
     @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractTooltip(graphics, mouseX, mouseY);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        if (!menu.getCarried().isEmpty()) {
+            return;
+        }
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (recipeGuide.renderTooltip(graphics, mouseX, mouseY)) {
             return;
         }
@@ -241,6 +252,8 @@ public final class CookingPotScreen extends AbstractContainerScreen<CookingPotMe
             return;
         }
 
+        SlotWidget hoveredWidget = getHoveredSlot();
+        Slot hoveredSlot = hoveredWidget != null ? hoveredWidget.slot() : null;
         if (hoveredSlot != null && hoveredSlot.index >= 0 && hoveredSlot.index < CookingPotBlockEntity.INPUT_SLOTS && menu.isSlotLocked(hoveredSlot.index) && !hoveredSlot.hasItem()) {
             ItemStack filter = menu.getSlotFilterStack(hoveredSlot.index);
             Component tip = filter.isEmpty()

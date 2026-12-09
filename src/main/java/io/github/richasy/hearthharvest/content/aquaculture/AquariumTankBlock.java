@@ -201,7 +201,7 @@ public final class AquariumTankBlock extends BaseEntityBlock {
                 if (!player.getAbilities().instabuild) {
                     stack.shrink(1);
                 }
-                serverLevel.playSound(null, pos, SoundEvents.SAND_PLACE, SoundSource.BLOCKS, 0.7F, 1.1F);
+                serverLevel.playSound(null, pos, SoundEvents.SAND.placeSound().orElseThrow(), SoundSource.BLOCKS, 0.7F, 1.1F);
             }
             return InteractionResult.SUCCESS;
         }

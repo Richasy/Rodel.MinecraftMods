@@ -46,7 +46,7 @@ public final class FruitTreeLeavesBlock extends LeavesBlock implements Bonemeala
     private final Supplier<Item> fruitSupplier;
 
     public FruitTreeLeavesBlock(Supplier<Item> fruitSupplier, Properties properties) {
-        super(AmbientLeavesBlockSoundPlayer.noAmbientSound(), properties);
+        super(java.util.Optional.empty(), properties);
         this.fruitSupplier = fruitSupplier;
         registerDefaultState(defaultBlockState().setValue(STAGE, FruitTreeCalculator.STAGE_LEAF));
     }

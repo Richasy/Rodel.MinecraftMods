@@ -11,7 +11,9 @@ import io.github.richasy.hearthharvest.content.workstation.SkilletBlock;
 import io.github.richasy.hearthharvest.content.workstation.StoveBlock;
 import io.github.richasy.hearthharvest.core.RegistryHelper;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -52,7 +54,7 @@ public final class WorkstationBlocks {
                 .mapColor(MapColor.COLOR_RED)
                 .strength(2.5F, 6.0F)
                 .requiresCorrectToolForDrops()
-                .sound(SoundType.STONE)
+                .sound(BlockSoundSets.STONE)
                 .lightLevel(state -> state.getValue(StoveBlock.LIT) ? 13 : 0),
             props -> new StoveBlock(props, false)
         );
@@ -62,7 +64,7 @@ public final class WorkstationBlocks {
                 .mapColor(MapColor.COLOR_BLACK)
                 .strength(3.0F, 6.0F)
                 .requiresCorrectToolForDrops()
-                .sound(SoundType.DEEPSLATE_BRICKS)
+                .sound(BlockSoundSets.DEEPSLATE_BRICKS)
                 .lightLevel(state -> state.getValue(StoveBlock.LIT) ? 14 : 0),
             props -> new StoveBlock(props, true)
         );
@@ -71,7 +73,7 @@ public final class WorkstationBlocks {
             BlockBehaviour.Properties.of()
                 .mapColor(MapColor.METAL)
                 .strength(0.5F, 6.0F)
-                .sound(SoundType.LANTERN)
+                .sound(BlockSoundSets.LANTERN)
                 .noOcclusion(),
             CookingPotBlock::new
         );
@@ -80,7 +82,7 @@ public final class WorkstationBlocks {
             BlockBehaviour.Properties.of()
                 .mapColor(MapColor.WOOD)
                 .strength(2.0F, 3.0F)
-                .sound(SoundType.WOOD)
+                .sound(BlockSoundSets.WOOD)
                 .noOcclusion(),
             KegBlock::new
         );
@@ -89,7 +91,7 @@ public final class WorkstationBlocks {
             BlockBehaviour.Properties.of()
                 .mapColor(MapColor.COLOR_ORANGE)
                 .strength(0.5F, 5.0F)
-                .sound(SoundType.COPPER)
+                .sound(BlockSoundSets.COPPER)
                 .noOcclusion(),
             KettleBlock::new
         );
@@ -98,7 +100,7 @@ public final class WorkstationBlocks {
             BlockBehaviour.Properties.of()
                 .mapColor(MapColor.WOOD)
                 .strength(1.5F, 2.0F)
-                .sound(SoundType.WOOD)
+                .sound(BlockSoundSets.WOOD)
                 .noOcclusion(),
             CrabTrapBlock::new
         );
@@ -107,7 +109,7 @@ public final class WorkstationBlocks {
             BlockBehaviour.Properties.of()
                 .mapColor(MapColor.WOOD)
                 .strength(2.0F)
-                .sound(SoundType.WOOD)
+                .sound(BlockSoundSets.WOOD)
                 .noOcclusion(),
             CuttingBoardBlock::new
         );
@@ -116,7 +118,7 @@ public final class WorkstationBlocks {
             BlockBehaviour.Properties.of()
                 .mapColor(MapColor.METAL)
                 .strength(0.5F, 6.0F)
-                .sound(SoundType.LANTERN)
+                .sound(BlockSoundSets.LANTERN)
                 .noOcclusion(),
             SkilletBlock::new
         );
@@ -125,7 +127,7 @@ public final class WorkstationBlocks {
             BlockBehaviour.Properties.of()
                 .mapColor(MapColor.WOOD)
                 .strength(1.5F)
-                .sound(SoundType.BAMBOO_WOOD)
+                .sound(BlockSoundSets.BAMBOO_WOOD)
                 .noOcclusion(),
             BasketBlock::new
         );
@@ -134,23 +136,23 @@ public final class WorkstationBlocks {
             BlockBehaviour.Properties.of()
                 .mapColor(MapColor.WOOD)
                 .strength(1.5F)
-                .sound(SoundType.WOOD)
+                .sound(BlockSoundSets.WOOD)
                 .noOcclusion(),
             BasketBlock::new
         );
 
-        OAK_CABINET = cabinet("oak_cabinet", MapColor.WOOD, SoundType.WOOD);
-        SPRUCE_CABINET = cabinet("spruce_cabinet", MapColor.PODZOL, SoundType.WOOD);
-        BIRCH_CABINET = cabinet("birch_cabinet", MapColor.SAND, SoundType.WOOD);
-        JUNGLE_CABINET = cabinet("jungle_cabinet", MapColor.DIRT, SoundType.WOOD);
-        ACACIA_CABINET = cabinet("acacia_cabinet", MapColor.COLOR_ORANGE, SoundType.WOOD);
-        DARK_OAK_CABINET = cabinet("dark_oak_cabinet", MapColor.COLOR_BROWN, SoundType.WOOD);
-        MANGROVE_CABINET = cabinet("mangrove_cabinet", MapColor.COLOR_RED, SoundType.WOOD);
-        CHERRY_CABINET = cabinet("cherry_cabinet", MapColor.TERRACOTTA_WHITE, SoundType.CHERRY_WOOD);
-        PALE_OAK_CABINET = cabinet("pale_oak_cabinet", MapColor.QUARTZ, SoundType.WOOD);
-        BAMBOO_CABINET = cabinet("bamboo_cabinet", MapColor.COLOR_YELLOW, SoundType.BAMBOO_WOOD);
-        CRIMSON_CABINET = cabinet("crimson_cabinet", MapColor.CRIMSON_STEM, SoundType.NETHER_WOOD);
-        WARPED_CABINET = cabinet("warped_cabinet", MapColor.WARPED_STEM, SoundType.NETHER_WOOD);
+        OAK_CABINET = cabinet("oak_cabinet", MapColor.WOOD, BlockSoundSets.WOOD);
+        SPRUCE_CABINET = cabinet("spruce_cabinet", MapColor.PODZOL, BlockSoundSets.WOOD);
+        BIRCH_CABINET = cabinet("birch_cabinet", MapColor.SAND, BlockSoundSets.WOOD);
+        JUNGLE_CABINET = cabinet("jungle_cabinet", MapColor.DIRT, BlockSoundSets.WOOD);
+        ACACIA_CABINET = cabinet("acacia_cabinet", MapColor.COLOR_ORANGE, BlockSoundSets.WOOD);
+        DARK_OAK_CABINET = cabinet("dark_oak_cabinet", MapColor.COLOR_BROWN, BlockSoundSets.WOOD);
+        MANGROVE_CABINET = cabinet("mangrove_cabinet", MapColor.COLOR_RED, BlockSoundSets.WOOD);
+        CHERRY_CABINET = cabinet("cherry_cabinet", MapColor.TERRACOTTA_WHITE, BlockSoundSets.CHERRY_WOOD);
+        PALE_OAK_CABINET = cabinet("pale_oak_cabinet", MapColor.QUARTZ, BlockSoundSets.WOOD);
+        BAMBOO_CABINET = cabinet("bamboo_cabinet", MapColor.COLOR_YELLOW, BlockSoundSets.BAMBOO_WOOD);
+        CRIMSON_CABINET = cabinet("crimson_cabinet", MapColor.CRIMSON_STEM, BlockSoundSets.NETHER_WOOD);
+        WARPED_CABINET = cabinet("warped_cabinet", MapColor.WARPED_STEM, BlockSoundSets.NETHER_WOOD);
     }
 
     public static List<Block> allCabinets() {
@@ -161,7 +163,7 @@ public final class WorkstationBlocks {
         );
     }
 
-    private static Block cabinet(String id, MapColor color, SoundType sound) {
+    private static Block cabinet(String id, MapColor color, ResourceKey<BlockSoundSet> sound) {
         return RegistryHelper.registerBlock(
             id,
             BlockBehaviour.Properties.of().mapColor(color).strength(2.5F).sound(sound),

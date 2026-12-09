@@ -19,7 +19,6 @@ public final class FruitTreeGrowers {
     );
 
     public static final TreeGrower LEMON = new TreeGrower(
-        "hearthharvest_lemon",
         WeightedList.of(LEMON_TREE_FEATURE),
         WeightedList.of(),
         WeightedList.of(),
@@ -27,7 +26,6 @@ public final class FruitTreeGrowers {
     );
 
     public static final TreeGrower PEACH = new TreeGrower(
-        "hearthharvest_peach",
         WeightedList.of(PEACH_TREE_FEATURE),
         WeightedList.of(),
         WeightedList.of(),

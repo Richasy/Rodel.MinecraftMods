@@ -7,6 +7,7 @@ import io.github.richasy.hearthharvest.api.workstation.WorkstationMotionState;
 import io.github.richasy.hearthharvest.config.HearthConfigLoader;
 import io.github.richasy.hearthharvest.core.SlotLockState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -301,7 +302,7 @@ public abstract class AbstractProcessingWorkstationBlockEntity extends BlockEnti
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return saveCustomOnly(registries);
     }
 

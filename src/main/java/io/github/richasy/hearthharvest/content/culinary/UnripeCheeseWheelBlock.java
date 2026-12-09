@@ -79,7 +79,7 @@ public final class UnripeCheeseWheelBlock extends Block {
             level.setBlock(pos, state.setValue(AGING, stage + 1), Block.UPDATE_ALL);
         } else {
             level.setBlock(pos, ripeBlock.get().defaultBlockState(), Block.UPDATE_ALL);
-            level.playSound(null, pos, SoundEvents.SLIME_BLOCK_PLACE, SoundSource.BLOCKS, 0.5F, 1.3F);
+            level.playSound(null, pos, SoundEvents.SLIME_BLOCK.placeSound().orElseThrow(), SoundSource.BLOCKS, 0.5F, 1.3F);
         }
     }
 

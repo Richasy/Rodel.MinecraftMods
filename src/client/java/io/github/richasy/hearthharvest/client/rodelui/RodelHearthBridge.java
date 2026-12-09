@@ -1,5 +1,6 @@
 package io.github.richasy.hearthharvest.client.rodelui;
 
+import io.github.richasy.hearthharvest.client.HearthAndHarvestClient;
 import io.github.richasy.hearthharvest.client.hud.FishingReelHudOverlay;
 import io.github.richasy.hearthharvest.content.aquaculture.AquacultureRegistries;
 import io.github.richasy.hearthharvest.content.culinary.TasteJournalItem;
@@ -10,7 +11,6 @@ import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
@@ -30,13 +30,13 @@ public final class RodelHearthBridge {
         }
         registered = true;
 
-        MenuScreens.register(HearthMenus.COOKING_POT, RodelCookingPotScreen::new);
-        MenuScreens.register(HearthMenus.KEG, RodelKegScreen::new);
-        MenuScreens.register(HearthMenus.KETTLE, RodelKettleScreen::new);
-        MenuScreens.register(HearthMenus.CRAB_TRAP, RodelCrabTrapScreen::new);
-        MenuScreens.register(AquacultureRegistries.TACKLE_BOX_MENU, RodelTackleBoxScreen::new);
-        MenuScreens.register(AquacultureRegistries.POND_CORE_MENU, RodelPondCoreScreen::new);
-        MenuScreens.register(AquacultureRegistries.AQUACULTURE_CAGE_MENU, RodelAquacultureCageScreen::new);
+        HearthAndHarvestClient.registerMenuScreen(HearthMenus.COOKING_POT, RodelCookingPotScreen::new);
+        HearthAndHarvestClient.registerMenuScreen(HearthMenus.KEG, RodelKegScreen::new);
+        HearthAndHarvestClient.registerMenuScreen(HearthMenus.KETTLE, RodelKettleScreen::new);
+        HearthAndHarvestClient.registerMenuScreen(HearthMenus.CRAB_TRAP, RodelCrabTrapScreen::new);
+        HearthAndHarvestClient.registerMenuScreen(AquacultureRegistries.TACKLE_BOX_MENU, RodelTackleBoxScreen::new);
+        HearthAndHarvestClient.registerMenuScreen(AquacultureRegistries.POND_CORE_MENU, RodelPondCoreScreen::new);
+        HearthAndHarvestClient.registerMenuScreen(AquacultureRegistries.AQUACULTURE_CAGE_MENU, RodelAquacultureCageScreen::new);
 
         TasteJournalItem.setClientScreenOpener(player ->
             Minecraft.getInstance().gui.setScreen(new RodelTasteJournalScreen(player))

@@ -7,6 +7,7 @@ import io.github.richasy.hearthharvest.api.culinary.TabletopSeasoning;
 import io.github.richasy.hearthharvest.content.recipe.FoodSeasoningRecipe;
 import io.github.richasy.hearthharvest.content.workstation.HearthBlockEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -136,7 +137,7 @@ public final class PlatedDishBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return saveCustomOnly(registries);
     }
 

@@ -101,7 +101,7 @@ public final class PieBlock extends Block {
         if (stack.is(HearthTags.Items.KNIVES)) {
             if (!level.isClientSide()) {
                 Block.popResource(level, pos, new ItemStack(sliceItem.get()));
-                level.playSound(null, pos, SoundEvents.WOOL_BREAK, SoundSource.PLAYERS, 0.8F, 0.8F);
+                level.playSound(null, pos, SoundEvents.WOOL.breakSound().orElseThrow(), SoundSource.PLAYERS, 0.8F, 0.8F);
                 consumeSlice(level, pos, state);
                 stack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
             }

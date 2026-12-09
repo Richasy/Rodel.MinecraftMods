@@ -457,7 +457,7 @@ public final class RodelKegScreen extends RodelSpatialContainerScreen<KegMenu> {
             graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
             return true;
         }
-        Slot hovered = this.hoveredSlot;
+        Slot hovered = hitTestSpatialSlot(mouseX, mouseY);
         Component lockTip = RodelHearthUi.lockedEmptySlotTooltip(
             hovered, KegBlockEntity.INPUT_SLOTS, menu::isSlotLocked, menu::getSlotFilterStack
         );

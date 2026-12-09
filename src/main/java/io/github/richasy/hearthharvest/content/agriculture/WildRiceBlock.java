@@ -68,7 +68,7 @@ public final class WildRiceBlock extends DoublePlantBlock implements SimpleWater
     @Override
     protected FluidState getFluidState(BlockState state) {
         return state.getValue(HALF) == DoubleBlockHalf.LOWER && state.getValue(WATERLOGGED)
-            ? Fluids.WATER.getSource(false)
+            ? Fluids.WATER.getSource()
             : Fluids.EMPTY.defaultFluidState();
     }
 

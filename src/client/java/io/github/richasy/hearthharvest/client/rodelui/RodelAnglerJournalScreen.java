@@ -366,11 +366,13 @@ public final class RodelAnglerJournalScreen extends RodelScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         if (activeBindings.isEmpty()) {
             return;
         }
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         graphics.nextStratum();
         List<Component> hoveredTip = null;
         for (int i = 0; i < activeBindings.size(); i++) {

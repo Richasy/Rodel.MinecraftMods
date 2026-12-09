@@ -257,11 +257,13 @@ public final class RodelTasteJournalScreen extends RodelScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         if (recentCells.isEmpty()) {
             return;
         }
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         graphics.nextStratum();
         ItemStack hovered = ItemStack.EMPTY;
         for (int i = 0; i < recentCells.size(); i++) {

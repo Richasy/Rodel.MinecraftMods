@@ -5,15 +5,16 @@ import io.github.richasy.hearthharvest.api.HearthHarvestApi;
 import io.github.richasy.hearthharvest.content.registry.HearthBlocks;
 import io.github.richasy.hearthharvest.content.sound.HearthSounds;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import net.fabricmc.fabric.api.object.builder.v1.world.poi.PoiHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.item.trading.TradeSet;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Registers the Chef villager profession ({@code hearthharvest:chef}) anchored to Stove,
@@ -42,14 +43,11 @@ public final class ChefVillagerIntegration {
     private ChefVillagerIntegration() {}
 
     public static void register() {
-        CHEF_POI = PoiHelper.register(
-            CHEF_POI_KEY.identifier(),
-            1,
-            1,
-            HearthBlocks.STOVE,
-            HearthBlocks.COOKING_POT,
-            HearthBlocks.NETHER_STOVE
-        );
+        ImmutableSet.Builder<BlockState> jobStates = ImmutableSet.builder();
+        jobStates.addAll(HearthBlocks.STOVE.getStateDefinition().getPossibleStates());
+        jobStates.addAll(HearthBlocks.COOKING_POT.getStateDefinition().getPossibleStates());
+        jobStates.addAll(HearthBlocks.NETHER_STOVE.getStateDefinition().getPossibleStates());
+        CHEF_POI = PoiTypes.register(CHEF_POI_KEY, jobStates.build(), 1, 1).value();
 
         Int2ObjectMap<ResourceKey<TradeSet>> tradesByLevel = Int2ObjectMap.ofEntries(
             Int2ObjectMap.entry(1, CHEF_LEVEL_1),

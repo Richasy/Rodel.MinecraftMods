@@ -88,7 +88,7 @@ public final class RopeBlock extends Block implements SimpleWaterloggedBlock {
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     @Override
@@ -137,7 +137,7 @@ public final class RopeBlock extends Block implements SimpleWaterloggedBlock {
                 if (!player.getAbilities().instabuild) {
                     ItemDelivery.giveOrDrop(player, new ItemStack(HearthItems.ROPE));
                 }
-                level.playSound(null, pos, SoundEvents.WOOL_BREAK, SoundSource.BLOCKS, 0.8F, 1.0F);
+                level.playSound(null, pos, SoundEvents.WOOL.breakSound().orElseThrow(), SoundSource.BLOCKS, 0.8F, 1.0F);
             }
             return InteractionResult.SUCCESS;
         }
@@ -182,7 +182,7 @@ public final class RopeBlock extends Block implements SimpleWaterloggedBlock {
                     boolean waterlogged = level.getFluidState(cursor).getType() == Fluids.WATER;
                     BlockState placed = ((RopeBlock) HearthBlocks.ROPE).computeState(level, cursor, waterlogged);
                     level.setBlock(cursor, placed, Block.UPDATE_ALL);
-                    level.playSound(null, cursor, SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 0.8F, 1.0F);
+                    level.playSound(null, cursor, SoundEvents.WOOL.placeSound().orElseThrow(), SoundSource.BLOCKS, 0.8F, 1.0F);
                     if (player == null || !player.getAbilities().instabuild) {
                         stack.shrink(1);
                     }

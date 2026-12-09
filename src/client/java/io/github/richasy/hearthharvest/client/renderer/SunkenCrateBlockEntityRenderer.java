@@ -46,7 +46,7 @@ public final class SunkenCrateBlockEntityRenderer implements BlockEntityRenderer
     ) {
         BlockEntityRenderer.super.extractRenderState(entity, state, partialTick, cameraPos, crumblingOverlay);
         state.opening = entity.isOpening();
-        state.progress = Mth.clamp(
+        state.progress = Math.clamp(
             (entity.getOpeningTicks() + partialTick) / (float) SunkenCrateBlockEntity.UNBOXING_DURATION_TICKS,
             0.0F,
             1.0F

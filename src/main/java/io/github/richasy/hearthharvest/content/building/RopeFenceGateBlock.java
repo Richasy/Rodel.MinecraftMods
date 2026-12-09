@@ -6,7 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FenceGateBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.WoodType;
@@ -25,9 +25,9 @@ public final class RopeFenceGateBlock extends FenceGateBlock {
         super(
             new WoodType(
                 "hearthharvest_rope",
-                BlockSetType.OAK,
-                SoundType.WOOL,
-                SoundType.WOOL,
+                BlockSetType.DEFAULT_WOOD,
+                BlockSoundSets.WOOL,
+                BlockSoundSets.WOOL,
                 HearthSounds.BLOCK_ROPE_FENCE_GATE_CLOSE,
                 HearthSounds.BLOCK_ROPE_FENCE_GATE_OPEN
             ),

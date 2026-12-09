@@ -14,11 +14,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -135,14 +134,14 @@ public final class FishingReelHudOverlay {
         }
     }
 
-    private static void renderHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    private static void renderHud(GuiGraphicsExtractor graphics) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
             return;
         }
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
-        float partialTick = deltaTracker.getGameTimeDeltaPartialTick(true);
+        float partialTick = graphics.deltaTracker().getGameTimeDeltaPartialTick(true);
 
         if (FabricLoader.getInstance().isModLoaded("rodel_ui_runtime")) {
             io.github.richasy.hearthharvest.client.rodelui.RodelHearthBridge.renderFishingHud(
@@ -187,7 +186,7 @@ public final class FishingReelHudOverlay {
             graphics.fill(bx, by, bx + cardW, by + cardH, 0xEA2B1B10);
             graphics.outline(bx, by, cardW, cardH, border);
             graphics.outline(bx + 1, by + 1, cardW - 2, cardH - 2, 0x55E8C27A);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, HUD_TEXTURE, bx + 4, by + 4, 36.0F, 56.0F, 10, 10, HUD_TEX_SIZE, HUD_TEX_SIZE);
+            graphics.blit(GuiPipeline.TEXTURED, HUD_TEXTURE, bx + 4, by + 4, 36.0F, 56.0F, 10, 10, HUD_TEX_SIZE, HUD_TEX_SIZE);
             graphics.text(mc.font, cue, bx + 17, by + 5, 0xFFFFEB99, true);
             return;
         }
@@ -195,30 +194,30 @@ public final class FishingReelHudOverlay {
         // Unified 30x96 handcrafted Bamboo-Copper gauge right of crosshair
         int frameX = cx + 18;
         int frameY = cy - 48;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, HUD_TEXTURE, frameX, frameY, 0.0F, 0.0F, 30, 96, HUD_TEX_SIZE, HUD_TEX_SIZE);
+        graphics.blit(GuiPipeline.TEXTURED, HUD_TEXTURE, frameX, frameY, 0.0F, 0.0F, 30, 96, HUD_TEX_SIZE, HUD_TEX_SIZE);
 
         int wellX = frameX + 3;
         int wellY = frameY + 8;
         int wellH = 80;
 
-        float fishNorm = Mth.clamp(reel.fishPos(), 0.0F, 1.0F);
-        float barNorm = Mth.clamp(reel.barPos(), 0.0F, 1.0F);
-        float barWidthNorm = Mth.clamp(reel.barWidth(), 0.08F, 0.95F);
+        float fishNorm = Math.clamp(reel.fishPos(), 0.0F, 1.0F);
+        float barNorm = Math.clamp(reel.barPos(), 0.0F, 1.0F);
+        float barWidthNorm = Math.clamp(reel.barWidth(), 0.08F, 0.95F);
         boolean catching = Math.abs(fishNorm - barNorm) <= barWidthNorm * 0.5F + 0.025F;
 
         // 3-slice translucent catch zone bar (jade-emerald + gold brackets when locked, muted amber-terracotta when missed)
         int barPxH = Math.max(10, Math.round(barWidthNorm * (wellH - 2)));
         float barCenterY = wellY + wellH - barNorm * wellH;
-        int barTop = Mth.clamp(Math.round(barCenterY - barPxH * 0.5F), wellY + 1, wellY + wellH - barPxH - 1);
+        int barTop = Math.clamp(Math.round(barCenterY - barPxH * 0.5F), wellY + 1, wellY + wellH - barPxH - 1);
         int barBot = barTop + barPxH;
         float barU = catching ? 36.0F : 54.0F;
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, HUD_TEXTURE, wellX + 1, barTop, barU, 0.0F, 14, 3, HUD_TEX_SIZE, HUD_TEX_SIZE);
+        graphics.blit(GuiPipeline.TEXTURED, HUD_TEXTURE, wellX + 1, barTop, barU, 0.0F, 14, 3, HUD_TEX_SIZE, HUD_TEX_SIZE);
         for (int my = barTop + 3; my < barBot - 3; my += 10) {
             int segH = Math.min(10, (barBot - 3) - my);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, HUD_TEXTURE, wellX + 1, my, barU, 3.0F, 14, segH, HUD_TEX_SIZE, HUD_TEX_SIZE);
+            graphics.blit(GuiPipeline.TEXTURED, HUD_TEXTURE, wellX + 1, my, barU, 3.0F, 14, segH, HUD_TEX_SIZE, HUD_TEX_SIZE);
         }
-        graphics.blit(RenderPipelines.GUI_TEXTURED, HUD_TEXTURE, wellX + 1, barBot - 3, barU, 13.0F, 14, 3, HUD_TEX_SIZE, HUD_TEX_SIZE);
+        graphics.blit(GuiPipeline.TEXTURED, HUD_TEXTURE, wellX + 1, barBot - 3, barU, 13.0F, 14, 3, HUD_TEX_SIZE, HUD_TEX_SIZE);
 
         // Subtle rising sparkle glints inside the catch zone while catching
         if (catching && barPxH >= 12) {
@@ -231,14 +230,14 @@ public final class FishingReelHudOverlay {
 
         // Crisp pixel-art Treasure Chest + live capture progress bar
         if (reel.hasTreasure() && !reel.treasureCaptured()) {
-            float tNorm = Mth.clamp(reel.treasurePos(), 0.08F, 0.92F);
+            float tNorm = Math.clamp(reel.treasurePos(), 0.08F, 0.92F);
             int chestCenterY = wellY + wellH - Math.round(tNorm * wellH);
             int chestX = wellX + 2;
-            int chestY = Mth.clamp(chestCenterY - 5, wellY + 1, wellY + wellH - 13);
-            float tProg = Mth.clamp(reel.treasureProgress(), 0.0F, 1.0F);
+            int chestY = Math.clamp(chestCenterY - 5, wellY + 1, wellY + wellH - 13);
+            float tProg = Math.clamp(reel.treasureProgress(), 0.0F, 1.0F);
             boolean onTreasure = Math.abs(tNorm - barNorm) <= barWidthNorm * 0.5F + 0.03F || tProg > 0.01F;
             float chestU = (onTreasure && (((int) (time * 0.25F)) & 1) == 0) ? 54.0F : 36.0F;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, HUD_TEXTURE, chestX, chestY, chestU, 40.0F, 12, 10, HUD_TEX_SIZE, HUD_TEX_SIZE);
+            graphics.blit(GuiPipeline.TEXTURED, HUD_TEXTURE, chestX, chestY, chestU, 40.0F, 12, 10, HUD_TEX_SIZE, HUD_TEX_SIZE);
 
             if (tProg > 0.01F || onTreasure) {
                 int tBarY = chestY + 10;
@@ -251,18 +250,18 @@ public final class FishingReelHudOverlay {
         }
 
         // Crisp high-contrast golden-coral pixel fish with animated tail wag
-        int fishCenterY = wellY + wellH - Math.round(Mth.clamp(fishNorm, 0.06F, 0.94F) * wellH);
-        int fishY = Mth.clamp(fishCenterY - 5, wellY + 1, wellY + wellH - 11);
+        int fishCenterY = wellY + wellH - Math.round(Math.clamp(fishNorm, 0.06F, 0.94F) * wellH);
+        int fishY = Math.clamp(fishCenterY - 5, wellY + 1, wellY + wellH - 11);
         float wagDivisor = catching ? 7.0F : 4.0F;
         float fishU = ((((int) (time / wagDivisor)) & 1) == 0) ? 36.0F : 54.0F;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, HUD_TEXTURE, wellX + 1, fishY, fishU, 24.0F, 14, 10, HUD_TEX_SIZE, HUD_TEX_SIZE);
+        graphics.blit(GuiPipeline.TEXTURED, HUD_TEXTURE, wellX + 1, fishY, fishU, 24.0F, 14, 10, HUD_TEX_SIZE, HUD_TEX_SIZE);
 
         // Integrated vertical progress meter inside the right channel (x=22..26, y=8..87)
         int progX = frameX + 23;
         int progW = 3;
         int progTop = frameY + 9;
         int progInnerH = wellH - 2;
-        float progress = Mth.clamp(reel.progress(), 0.0F, 1.0F);
+        float progress = Math.clamp(reel.progress(), 0.0F, 1.0F);
         int fillH = Math.round(progress * progInnerH);
         if (fillH > 0) {
             int fillBottom = progTop + progInnerH;
@@ -298,8 +297,8 @@ public final class FishingReelHudOverlay {
         int x = (screenWidth - cardW) / 2;
 
         float elapsed = (REVEAL_DURATION_TICKS - revealToastTicks) + partialTick;
-        float slideIn = Mth.clamp(elapsed / 8.0F, 0.0F, 1.0F);
-        float fadeOut = Mth.clamp((revealToastTicks - partialTick) / 12.0F, 0.0F, 1.0F);
+        float slideIn = Math.clamp(elapsed / 8.0F, 0.0F, 1.0F);
+        float fadeOut = Math.clamp((revealToastTicks - partialTick) / 12.0F, 0.0F, 1.0F);
         float eased = 1.0F - (1.0F - slideIn) * (1.0F - slideIn);
         int bossOffset = vanillaBossBarOffsetGuiPx(mc, screenHeight);
         float targetY = 14.0F + bossOffset + (bossOffset > 0 ? 4.0F : 0.0F);
@@ -367,7 +366,7 @@ public final class FishingReelHudOverlay {
     }
 
     private static int lerpRgb(int a, int b, float t) {
-        float clamped = Mth.clamp(t, 0.0F, 1.0F);
+        float clamped = Math.clamp(t, 0.0F, 1.0F);
         int ar = (a >> 16) & 0xFF;
         int ag = (a >> 8) & 0xFF;
         int ab = a & 0xFF;

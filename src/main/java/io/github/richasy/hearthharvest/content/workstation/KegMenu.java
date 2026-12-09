@@ -37,7 +37,7 @@ public final class KegMenu extends AbstractContainerMenu {
         for (int row = 0; row < 2; row++) {
             for (int col = 0; col < 2; col++) {
                 final int inputIndex = row * 2 + col;
-                addSlot(new Slot(container, inputIndex, 34 + col * 18, 17 + row * 18) {
+                addSlot(new Slot(container, inputIndex, 34 + col * 18, 17 + row * 18, Slot.Section.CONTAINER) {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         return isInputSlotAccepting(inputIndex, stack);
@@ -47,10 +47,10 @@ public final class KegMenu extends AbstractContainerMenu {
         }
 
         // Base fluid / starter liquid slot (slot 4)
-        addSlot(new Slot(container, KegBlockEntity.FLUID_SLOT, 74, 26));
+        addSlot(new Slot(container, KegBlockEntity.FLUID_SLOT, 74, 26, Slot.Section.CONTAINER));
 
         // Fermented brew display slot (slot 5) — read-only preview
-        addSlot(new Slot(container, KegBlockEntity.BREW_SLOT, 128, 22) {
+        addSlot(new Slot(container, KegBlockEntity.BREW_SLOT, 128, 22, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;
@@ -63,10 +63,10 @@ public final class KegMenu extends AbstractContainerMenu {
         });
 
         // Serving vessel input slot (slot 6)
-        addSlot(new Slot(container, KegBlockEntity.CONTAINER_SLOT, 96, 55));
+        addSlot(new Slot(container, KegBlockEntity.CONTAINER_SLOT, 96, 55, Slot.Section.CONTAINER));
 
         // Served output slot (slot 7)
-        addSlot(new Slot(container, KegBlockEntity.OUTPUT_SLOT, 128, 55) {
+        addSlot(new Slot(container, KegBlockEntity.OUTPUT_SLOT, 128, 55, Slot.Section.CONTAINER) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return false;

@@ -76,7 +76,7 @@ public final class CuttingBoardBlock extends BaseEntityBlock implements SimpleWa
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     @Override
@@ -121,7 +121,7 @@ public final class CuttingBoardBlock extends BaseEntityBlock implements SimpleWa
                 boolean carve = player.isShiftKeyDown();
                 if (!level.isClientSide()) {
                     board.placeItem(player.getAbilities().instabuild ? stack.copyWithCount(1) : stack.split(1), carve);
-                    level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.8F, 1.0F);
+                    level.playSound(null, pos, SoundEvents.WOOD.placeSound().orElseThrow(), SoundSource.BLOCKS, 0.8F, 1.0F);
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -142,7 +142,7 @@ public final class CuttingBoardBlock extends BaseEntityBlock implements SimpleWa
                 if (!player.getAbilities().instabuild) {
                     ItemDelivery.giveOrDrop(player, removed);
                 }
-                level.playSound(null, pos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.7F, 1.0F);
+                level.playSound(null, pos, SoundEvents.WOOD.hitSound().orElseThrow(), SoundSource.BLOCKS, 0.7F, 1.0F);
             }
             return InteractionResult.SUCCESS;
         }

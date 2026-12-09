@@ -4,6 +4,7 @@ import io.github.richasy.hearthharvest.api.fishing.RodTackleSpec;
 import io.github.richasy.hearthharvest.api.tag.HearthTags;
 import io.github.richasy.hearthharvest.content.fishing.FishingItemHelper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentGetter;
@@ -312,7 +313,7 @@ public final class TackleBoxBlockEntity extends BlockEntity implements Container
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return saveCustomOnly(registries);
     }
 

@@ -10,6 +10,7 @@ import io.github.richasy.hearthharvest.content.fishing.FishingItemHelper;
 import io.github.richasy.hearthharvest.core.FishPondCalculator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
@@ -371,7 +372,7 @@ public final class AquacultureCageBlockEntity extends BlockEntity implements Wor
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return saveCustomOnly(registries);
     }
 

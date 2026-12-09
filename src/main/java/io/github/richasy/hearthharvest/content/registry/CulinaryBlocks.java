@@ -9,7 +9,7 @@ import io.github.richasy.hearthharvest.content.culinary.RiceRollMedleyBlock;
 import io.github.richasy.hearthharvest.content.culinary.UnripeCheeseWheelBlock;
 import io.github.richasy.hearthharvest.core.RegistryHelper;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -112,7 +112,7 @@ public final class CulinaryBlocks {
         return BlockBehaviour.Properties.of()
             .mapColor(MapColor.SAND)
             .strength(0.5F)
-            .sound(SoundType.WOOL)
+            .sound(BlockSoundSets.WOOL)
             .noOcclusion()
             .pushReaction(PushReaction.POPPED);
     }
@@ -121,7 +121,7 @@ public final class CulinaryBlocks {
         return BlockBehaviour.Properties.of()
             .mapColor(MapColor.TERRACOTTA_WHITE)
             .strength(0.5F)
-            .sound(SoundType.WOOD)
+            .sound(BlockSoundSets.WOOD)
             .noOcclusion()
             .pushReaction(PushReaction.POPPED);
     }

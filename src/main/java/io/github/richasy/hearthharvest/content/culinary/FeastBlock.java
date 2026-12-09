@@ -128,7 +128,7 @@ public class FeastBlock extends Block {
         int servings = state.getValue(getServingsProperty());
         if (servings == 0) {
             if (!level.isClientSide()) {
-                level.playSound(null, pos, SoundEvents.WOOD_BREAK, SoundSource.PLAYERS, 0.8F, 0.8F);
+                level.playSound(null, pos, SoundEvents.WOOD.breakSound().orElseThrow(), SoundSource.PLAYERS, 0.8F, 0.8F);
                 if (hasLeftovers) {
                     Block.popResource(level, pos, new ItemStack(Items.BOWL));
                 }

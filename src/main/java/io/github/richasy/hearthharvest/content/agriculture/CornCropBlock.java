@@ -175,7 +175,7 @@ public final class CornCropBlock extends VegetationBlock implements Bonemealable
             }
             serverLevel.setBlock(upperPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             serverLevel.setBlock(lowerPos, defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER).setValue(AGE, 0), Block.UPDATE_ALL);
-            serverLevel.playSound(null, lowerPos, SoundEvents.CROP_BREAK, SoundSource.BLOCKS, 0.9F, 1.0F + random.nextFloat() * 0.15F);
+            serverLevel.playSound(null, lowerPos, SoundEvents.CROP.breakSound().orElseThrow(), SoundSource.BLOCKS, 0.9F, 1.0F + random.nextFloat() * 0.15F);
         }
         return true;
     }

@@ -51,8 +51,8 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:6.0.1')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    clientCompileOnly "io.github.richasy:rodel-minecraft-ui-core:0.1.0+26.3"
-    clientCompileOnly "io.github.richasy:rodel-minecraft-ui-runtime:0.1.0+26.3"
+    clientCompileOnly "io.github.richasy:rodel-minecraft-ui-core:0.1.0+26.4"
+    clientCompileOnly "io.github.richasy:rodel-minecraft-ui-runtime:0.1.0+26.4"
 }
 
 test {
@@ -75,6 +75,7 @@ tasks.named('runClientGameTest') {
 
 loom.runConfigs.named('clientGameTest') {
     runDirectory = layout.buildDirectory.dir('run/clientGameTest').get().asFile
+    programArgs '--width', '1280', '--height', '800'
 }
 
 sourceSets {

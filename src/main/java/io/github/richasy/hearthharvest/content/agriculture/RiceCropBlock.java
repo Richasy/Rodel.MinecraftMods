@@ -76,7 +76,7 @@ public final class RiceCropBlock extends VegetationBlock implements Bonemealable
 
     @Override
     protected FluidState getFluidState(BlockState state) {
-        return Fluids.WATER.getSource(false);
+        return Fluids.WATER.getSource();
     }
 
     @Override

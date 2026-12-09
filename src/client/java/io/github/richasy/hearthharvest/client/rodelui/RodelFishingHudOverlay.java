@@ -30,7 +30,7 @@ import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
 import io.github.richasy.rodel.ui.mc.render.RodelItemSlotRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -267,8 +267,8 @@ final class RodelFishingHudOverlay {
         float bannerOpacity = 1f;
         if (showReveal) {
             float elapsed = (revealDurationTicks - revealToastTicks) + partialTick;
-            float slideIn = Mth.clamp(elapsed / 8.0F, 0.0F, 1.0F);
-            float fadeOut = Mth.clamp((revealToastTicks - partialTick) / 12.0F, 0.0F, 1.0F);
+            float slideIn = Math.clamp(elapsed / 8.0F, 0.0F, 1.0F);
+            float fadeOut = Math.clamp((revealToastTicks - partialTick) / 12.0F, 0.0F, 1.0F);
             float eased = 1.0F - (1.0F - slideIn) * (1.0F - slideIn);
             bannerOpacity = fadeOut;
 
@@ -347,7 +347,7 @@ final class RodelFishingHudOverlay {
                     }
                     int bx = Math.round(bobberGui.x() + (bobberGui.width() - 10f) * 0.5f);
                     int by = Math.round(bobberGui.y() + (bobberGui.height() - 10f) * 0.5f);
-                    graphics.blit(RenderPipelines.GUI_TEXTURED, HUD_TEXTURE, bx, by, 36.0F, 56.0F, 10, 10, HUD_TEX_SIZE, HUD_TEX_SIZE);
+                    graphics.blit(GuiPipeline.TEXTURED, HUD_TEXTURE, bx, by, 36.0F, 56.0F, 10, 10, HUD_TEX_SIZE, HUD_TEX_SIZE);
                 }
             }
         }
@@ -367,20 +367,20 @@ final class RodelFishingHudOverlay {
         float time = (mc.player != null ? mc.player.tickCount : 0) + partialTick;
         float innerTop = wellGui.y() + 2f;
         float innerH = Math.max(24f, wellGui.height() - 4f);
-        float fishNorm = Mth.clamp(reel.fishPos(), 0.0F, 1.0F);
-        float barNorm = Mth.clamp(reel.barPos(), 0.0F, 1.0F);
-        float barWidthNorm = Mth.clamp(reel.barWidth(), 0.08F, 0.95F);
+        float fishNorm = Math.clamp(reel.fishPos(), 0.0F, 1.0F);
+        float barNorm = Math.clamp(reel.barPos(), 0.0F, 1.0F);
+        float barWidthNorm = Math.clamp(reel.barWidth(), 0.08F, 0.95F);
         boolean catching = Math.abs(fishNorm - barNorm) <= barWidthNorm * 0.5F + 0.025F;
 
         if (reel.hasTreasure() && !reel.treasureCaptured()) {
-            float tNorm = Mth.clamp(reel.treasurePos(), 0.08F, 0.92F);
+            float tNorm = Math.clamp(reel.treasurePos(), 0.08F, 0.92F);
             int chestCenterY = Math.round(innerTop + innerH - tNorm * innerH);
             int chestX = Math.round(wellGui.x() + (wellGui.width() - 12f) * 0.5f);
-            int chestY = Math.round(Mth.clamp(chestCenterY - 5f, innerTop + 1f, innerTop + innerH - 14f));
-            float tProg = Mth.clamp(reel.treasureProgress(), 0.0F, 1.0F);
+            int chestY = Math.round(Math.clamp(chestCenterY - 5f, innerTop + 1f, innerTop + innerH - 14f));
+            float tProg = Math.clamp(reel.treasureProgress(), 0.0F, 1.0F);
             boolean onTreasure = Math.abs(tNorm - barNorm) <= barWidthNorm * 0.5F + 0.03F || tProg > 0.01F;
             float chestU = (onTreasure && (((int) (time * 0.25F)) & 1) == 0) ? 54.0F : 36.0F;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, HUD_TEXTURE, chestX, chestY, chestU, 40.0F, 12, 10, HUD_TEX_SIZE, HUD_TEX_SIZE);
+            graphics.blit(GuiPipeline.TEXTURED, HUD_TEXTURE, chestX, chestY, chestU, 40.0F, 12, 10, HUD_TEX_SIZE, HUD_TEX_SIZE);
 
             if (tProg > 0.01F || onTreasure) {
                 int tBarY = chestY + 11;
@@ -392,12 +392,12 @@ final class RodelFishingHudOverlay {
             }
         }
 
-        int fishCenterY = Math.round(innerTop + innerH - Mth.clamp(fishNorm, 0.06F, 0.94F) * innerH);
+        int fishCenterY = Math.round(innerTop + innerH - Math.clamp(fishNorm, 0.06F, 0.94F) * innerH);
         int fishX = Math.round(wellGui.x() + (wellGui.width() - 14f) * 0.5f);
-        int fishY = Math.round(Mth.clamp(fishCenterY - 5f, innerTop + 1f, innerTop + innerH - 11f));
+        int fishY = Math.round(Math.clamp(fishCenterY - 5f, innerTop + 1f, innerTop + innerH - 11f));
         float wagDivisor = catching ? 7.0F : 4.0F;
         float fishU = ((((int) (time / wagDivisor)) & 1) == 0) ? 36.0F : 54.0F;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, HUD_TEXTURE, fishX, fishY, fishU, 24.0F, 14, 10, HUD_TEX_SIZE, HUD_TEX_SIZE);
+        graphics.blit(GuiPipeline.TEXTURED, HUD_TEXTURE, fishX, fishY, fishU, 24.0F, 14, 10, HUD_TEX_SIZE, HUD_TEX_SIZE);
     }
 
     private static int revealAuraPrimary(UiTheme theme) {
@@ -511,10 +511,10 @@ final class RodelFishingHudOverlay {
         private float animTime;
 
         void update(FishingNetworking.ReelStatePayload reel, float animTime) {
-            this.fishPos = Mth.clamp(reel.fishPos(), 0.0f, 1.0f);
-            this.barPos = Mth.clamp(reel.barPos(), 0.0f, 1.0f);
-            this.barWidth = Mth.clamp(reel.barWidth(), 0.08f, 0.95f);
-            this.progress = Mth.clamp(reel.progress(), 0.0f, 1.0f);
+            this.fishPos = Math.clamp(reel.fishPos(), 0.0f, 1.0f);
+            this.barPos = Math.clamp(reel.barPos(), 0.0f, 1.0f);
+            this.barWidth = Math.clamp(reel.barWidth(), 0.08f, 0.95f);
+            this.progress = Math.clamp(reel.progress(), 0.0f, 1.0f);
             this.animTime = animTime;
             markVisualDirty();
         }
@@ -560,7 +560,7 @@ final class RodelFishingHudOverlay {
             float innerH = Math.max(8f, well.height() - 4f);
             float barH = Math.max(16f, barWidth * innerH);
             float barCenterY = innerTop + innerH - barPos * innerH;
-            float barTop = Mth.clamp(barCenterY - barH * 0.5f, innerTop, innerTop + innerH - barH);
+            float barTop = Math.clamp(barCenterY - barH * 0.5f, innerTop, innerTop + innerH - barH);
 
             int zoneCol = catching ? cp.emeraldJade() : cp.copperWarm();
             int zoneBorder = catching ? sem.success() : cp.brassGold();

@@ -412,7 +412,7 @@ public final class RodelKettleScreen extends RodelSpatialContainerScreen<KettleM
             graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
             return true;
         }
-        Slot hovered = this.hoveredSlot;
+        Slot hovered = hitTestSpatialSlot(mouseX, mouseY);
         Component lockTip = RodelHearthUi.lockedEmptySlotTooltip(
             hovered, KettleBlockEntity.INPUT_SLOTS, menu::isSlotLocked, menu::getSlotFilterStack
         );

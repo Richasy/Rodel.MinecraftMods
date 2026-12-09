@@ -154,7 +154,7 @@ public final class RightClickHarvestHandler {
             }
         }
         level.setBlock(pos, replantedState, Block.UPDATE_ALL);
-        level.playSound(null, pos, SoundEvents.CROP_BREAK, SoundSource.BLOCKS, 0.85F, 1.0F + level.getRandom().nextFloat() * 0.15F);
+        level.playSound(null, pos, SoundEvents.CROP.breakSound().orElseThrow(), SoundSource.BLOCKS, 0.85F, 1.0F + level.getRandom().nextFloat() * 0.15F);
     }
 
     private static @Nullable Item seedForCrop(CropBlock crop, BlockState state, Level level, BlockPos pos) {
