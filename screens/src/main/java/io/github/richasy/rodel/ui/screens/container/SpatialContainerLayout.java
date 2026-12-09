@@ -1089,8 +1089,39 @@ public final class SpatialContainerLayout {
         float baseSlotGap,
         float baseGridPadLeft
     ) {
+        return solveCreativeStudio(
+            viewportW,
+            viewportH,
+            kind,
+            baseLeftW,
+            baseRightW,
+            baseMainH,
+            baseQuickbarH,
+            baseModuleGap,
+            baseSlotSize,
+            baseSlotGap,
+            baseGridPadLeft,
+            0f
+        );
+    }
+
+    public static SpatialContainerLayout solveCreativeStudio(
+        float viewportW,
+        float viewportH,
+        ContainerKind kind,
+        float baseLeftW,
+        float baseRightW,
+        float baseMainH,
+        float baseQuickbarH,
+        float baseModuleGap,
+        float baseSlotSize,
+        float baseSlotGap,
+        float baseGridPadLeft,
+        float reservedRightLogical
+    ) {
         float safeW = Math.max(320f, viewportW);
         float safeH = Math.max(240f, viewportH);
+        float rightReserve = Math.max(0f, reservedRightLogical);
         boolean hasLeft = baseLeftW > 0f;
         boolean hasQuickbar = baseQuickbarH > 0f;
         float baseWingGap = hasLeft ? 20f : 0f;
@@ -1099,8 +1130,9 @@ public final class SpatialContainerLayout {
         float baseTotalH = BASE_HEADER_H + BASE_HEADER_GAP + baseContentH;
 
         float marginX = Math.max(16f, Math.min(44f, safeW * 0.035f));
+        float effectiveRightMargin = rightReserve > 0f ? Math.max(marginX, rightReserve) : marginX;
         float marginY = Math.max(12f, Math.min(34f, safeH * 0.03f));
-        float availW = Math.max(280f, safeW - marginX * 2f);
+        float availW = Math.max(280f, safeW - marginX - effectiveRightMargin);
         float availH = Math.max(200f, safeH - marginY * 2f);
 
         float s = Math.min(1.0f, Math.min(availW / baseTotalW, availH / baseTotalH));
@@ -1114,7 +1146,10 @@ public final class SpatialContainerLayout {
         float totalW = leftW + wingGap + rightW;
         float contentH = snap(baseContentH * s);
         float totalH = headerH + headerGap + contentH;
-        float originX = snap((safeW - totalW) * 0.5f);
+        float usableW = Math.max(totalW, safeW - (rightReserve > 0f ? effectiveRightMargin : 0f));
+        float originX = rightReserve > 0f
+            ? snap(marginX + Math.max(0f, (usableW - marginX - totalW) * 0.5f))
+            : snap((safeW - totalW) * 0.5f);
         float originY = snap((safeH - totalH) * 0.5f);
 
         Rect studioBounds = new Rect(originX, originY, totalW, totalH);

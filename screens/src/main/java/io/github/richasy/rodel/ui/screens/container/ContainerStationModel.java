@@ -405,12 +405,45 @@ public sealed interface ContainerStationModel permits
         float scrollFraction,
         boolean destroyHovered,
         String helperBannerText,
-        java.util.List<CreativeTabEntry> tabs
+        java.util.List<CreativeTabEntry> tabs,
+        boolean canScrollTabs,
+        float tabScrollFraction
     ) implements ContainerStationModel {
+        public Creative(
+            CreativeTabMode tabMode,
+            String activeTabTitle,
+            int selectedTabIndex,
+            int hoveredTabIndex,
+            int totalItems,
+            int visibleCategorySeparatorIndex,
+            boolean canScroll,
+            float scrollFraction,
+            boolean destroyHovered,
+            String helperBannerText,
+            java.util.List<CreativeTabEntry> tabs
+        ) {
+            this(
+                tabMode,
+                activeTabTitle,
+                selectedTabIndex,
+                hoveredTabIndex,
+                totalItems,
+                visibleCategorySeparatorIndex,
+                canScroll,
+                scrollFraction,
+                destroyHovered,
+                helperBannerText,
+                tabs,
+                false,
+                0f
+            );
+        }
+
         public Creative {
             tabMode = tabMode != null ? tabMode : CreativeTabMode.CATEGORY;
             activeTabTitle = activeTabTitle != null ? activeTabTitle : "";
             scrollFraction = Math.max(0f, Math.min(1f, scrollFraction));
+            tabScrollFraction = Math.max(0f, Math.min(1f, tabScrollFraction));
             helperBannerText = helperBannerText != null ? helperBannerText : "";
             tabs = tabs != null ? java.util.List.copyOf(tabs) : java.util.List.of();
         }

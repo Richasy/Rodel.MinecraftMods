@@ -2425,64 +2425,60 @@ public final class ContainerStationPainter {
             );
 
             int sepIdx = creative.visibleCategorySeparatorIndex();
-            for (int i = 0; i < creative.tabs().size() && i < geom.interactiveRects().size(); i++) {
-                ContainerStationModel.CreativeTabEntry tab = creative.tabs().get(i);
+            int tabLimit = Math.min(creative.tabs().size(), geom.interactiveRects().size());
+            int clampedSep = (sepIdx > 0 && sepIdx < tabLimit) ? sepIdx : 0;
+            Rect catClip = geom.secondaryScrollViewportRect();
+
+            // 1. Pinned top utility rows (Search / Survival Inventory / Saved Hotbars)
+            for (int i = 0; i < clampedSep; i++) {
                 Rect row = geom.interactive(i);
                 if (row.isEmpty()) {
                     continue;
                 }
-                if (sepIdx > 0 && i == sepIdx) {
-                    ContainerChromePainter.emitFlat(
-                        canvas,
-                        new Rect(rail.x() + 12f * s, row.y() - 5f * s, rail.width() - 24f * s, 1f),
-                        r,
-                        ContainerChromePainter.dividerColor(theme)
-                    );
-                }
-                int bg;
-                int border;
-                float borderW = 1.0f;
-                if (theme.isHighContrast()) {
-                    bg = tab.selected() ? ColorUtil.withAlpha(theme.focus(), 0.24f) : theme.hud().slotFill();
-                    border = (tab.selected() || tab.hovered()) ? theme.focus() : theme.edge();
-                    borderW = (tab.selected() || tab.hovered()) ? 2.0f : 1.0f;
-                } else if (tab.selected()) {
-                    bg = ColorUtil.withAlpha(
-                        ColorUtil.lerp(theme.surface(), accent, 0.20f),
-                        theme.isLight() ? 0.92f : 0.88f
-                    );
-                    border = ColorUtil.withAlpha(accent, 0.85f);
-                    borderW = 1.0f;
-                } else if (tab.hovered()) {
-                    bg = ColorUtil.withAlpha(theme.surfaceHover(), theme.isLight() ? 0.84f : 0.78f);
-                    border = ColorUtil.withAlpha(theme.edge(), 0.56f);
-                } else {
-                    bg = ColorUtil.withAlpha(theme.hud().slotFill(), theme.isLight() ? 0.36f : 0.32f);
-                    border = ColorUtil.withAlpha(theme.edge(), 0.18f);
-                }
-                canvas.surface(row, r, bg, bg, borderW, border, BevelStyle.FLAT, 0, 0, 0);
-                if (tab.selected()) {
-                    ContainerChromePainter.emitFlat(
-                        canvas,
-                        new Rect(row.x(), row.y(), 3f, row.height()),
-                        r,
-                        theme.isHighContrast() ? theme.focus() : accent
-                    );
-                }
-                if (allowReveal) {
-                    ContainerChromePainter.emitSlotReveal(canvas, theme, row, px, py, revealBase, tab.hovered());
-                }
-                // Tab display name (shifted right of the 32x32 logical 3D tab icon rendered in Stratum 3)
-                float textX = row.x() + 42f * s;
-                ContainerChromePainter.drawTextBox(
+                paintCreativeTabRow(canvas, ctx, theme, creative.tabs().get(i), row, accent, revealBase, allowReveal, px, py, s, r);
+            }
+
+            // 2. Crisp separator rule between pinned utilities and scrollable category catalog
+            if (clampedSep > 0 && !catClip.isEmpty()) {
+                ContainerChromePainter.emitFlat(
                     canvas,
-                    ctx,
-                    tab.label(),
-                    new Rect(textX, row.y(), Math.max(20f, row.right() - textX - 8f * s), row.height()),
-                    tab.selected() ? FontRole.UI_SEMIBOLD : FontRole.UI_REGULAR,
-                    11.5f * s,
-                    tab.selected() ? theme.ink() : (tab.hovered() ? theme.ink() : theme.muted()),
-                    DrawCommand.TextAlign.LEFT
+                    new Rect(rail.x() + 12f * s, catClip.y() - 5f * s, rail.width() - 24f * s, 1f),
+                    r,
+                    ContainerChromePainter.dividerColor(theme)
+                );
+            }
+
+            // 3. Clipped scrollable category list (handles 10..100+ modded tabs cleanly)
+            boolean clipActive = !catClip.isEmpty();
+            if (clipActive) {
+                canvas.pushClip(catClip);
+            }
+            try {
+                for (int i = clampedSep; i < tabLimit; i++) {
+                    Rect row = geom.interactive(i);
+                    if (row.isEmpty()) {
+                        continue;
+                    }
+                    if (clipActive && (row.bottom() <= catClip.y() || row.y() >= catClip.bottom())) {
+                        continue;
+                    }
+                    paintCreativeTabRow(canvas, ctx, theme, creative.tabs().get(i), row, accent, revealBase, allowReveal, px, py, s, r);
+                }
+            } finally {
+                if (clipActive) {
+                    canvas.popClip();
+                }
+            }
+
+            // 4. Sleek vertical scrollbar on the category rail when modded tabs overflow viewport
+            if (creative.canScrollTabs() && !geom.secondaryScrollTrackRect().isEmpty()) {
+                paintScrollbar(
+                    canvas,
+                    theme,
+                    geom.secondaryScrollTrackRect(),
+                    geom.secondaryScrollThumbRect(),
+                    true,
+                    accent
                 );
             }
         }
@@ -2672,5 +2668,66 @@ public final class ContainerStationPainter {
                 s
             );
         }
+    }
+
+    private static void paintCreativeTabRow(
+        SceneCanvas canvas,
+        UiContext ctx,
+        UiTheme theme,
+        ContainerStationModel.CreativeTabEntry tab,
+        Rect row,
+        int accent,
+        int revealBase,
+        boolean allowReveal,
+        float px,
+        float py,
+        float s,
+        float r
+    ) {
+        int bg;
+        int border;
+        float borderW = 1.0f;
+        if (theme.isHighContrast()) {
+            bg = tab.selected() ? ColorUtil.withAlpha(theme.focus(), 0.24f) : theme.hud().slotFill();
+            border = (tab.selected() || tab.hovered()) ? theme.focus() : theme.edge();
+            borderW = (tab.selected() || tab.hovered()) ? 2.0f : 1.0f;
+        } else if (tab.selected()) {
+            bg = ColorUtil.withAlpha(
+                ColorUtil.lerp(theme.surface(), accent, 0.20f),
+                theme.isLight() ? 0.92f : 0.88f
+            );
+            border = ColorUtil.withAlpha(accent, 0.85f);
+            borderW = 1.0f;
+        } else if (tab.hovered()) {
+            bg = ColorUtil.withAlpha(theme.surfaceHover(), theme.isLight() ? 0.84f : 0.78f);
+            border = ColorUtil.withAlpha(theme.edge(), 0.56f);
+        } else {
+            bg = ColorUtil.withAlpha(theme.hud().slotFill(), theme.isLight() ? 0.36f : 0.32f);
+            border = ColorUtil.withAlpha(theme.edge(), 0.18f);
+        }
+        canvas.surface(row, r, bg, bg, borderW, border, BevelStyle.FLAT, 0, 0, 0);
+        if (tab.selected()) {
+            ContainerChromePainter.emitFlat(
+                canvas,
+                new Rect(row.x(), row.y(), 3f, row.height()),
+                r,
+                theme.isHighContrast() ? theme.focus() : accent
+            );
+        }
+        if (allowReveal) {
+            ContainerChromePainter.emitSlotReveal(canvas, theme, row, px, py, revealBase, tab.hovered());
+        }
+        // Tab display name (shifted cleanly right of the 32x32 logical native 3D tab icon)
+        float textX = row.x() + Math.max(40f, 42f * s);
+        ContainerChromePainter.drawTextBox(
+            canvas,
+            ctx,
+            tab.label(),
+            new Rect(textX, row.y(), Math.max(20f, row.right() - textX - 8f * s), row.height()),
+            tab.selected() ? FontRole.UI_SEMIBOLD : FontRole.UI_REGULAR,
+            Math.max(11f, 11.5f * s),
+            tab.selected() ? theme.ink() : (tab.hovered() ? theme.ink() : theme.muted()),
+            DrawCommand.TextAlign.LEFT
+        );
     }
 }

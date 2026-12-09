@@ -1630,40 +1630,110 @@ public final class StationLayoutSolver {
         boolean canScroll,
         float scrollFraction
     ) {
+        return solveCreative(
+            viewportW,
+            viewportH,
+            tabCount,
+            categorySeparatorIndex,
+            inventoryMode,
+            searchMode,
+            canScroll,
+            scrollFraction,
+            0f,
+            0f
+        );
+    }
+
+    /**
+     * Solves full-canvas Spatial Studio layout for Creative Mode with an independently scrollable
+     * multi-mod category rail (pinned top utility tabs + clipped scrollable category list) and
+     * optional right-edge companion dock reservation.
+     */
+    public static StationLayoutGeometry solveCreative(
+        float viewportW,
+        float viewportH,
+        int tabCount,
+        int categorySeparatorIndex,
+        boolean inventoryMode,
+        boolean searchMode,
+        boolean canScroll,
+        float scrollFraction,
+        float tabScrollFraction,
+        float reservedRightLogical
+    ) {
         SpatialContainerLayout base = SpatialContainerLayout.solveCreativeStudio(
             viewportW,
             viewportH,
             ContainerKind.CREATIVE,
             244f,
             636f,
-            468f,
+            454f,
             86f,
             14f,
             52f,
             6f,
-            42f
+            42f,
+            reservedRightLogical
         );
 
         float s = base.scale();
         Rect rail = base.leftWingRect();
         int safeTabs = Math.max(1, tabCount);
+        int sepIdx = (categorySeparatorIndex > 0 && categorySeparatorIndex < safeTabs)
+            ? categorySeparatorIndex
+            : 0;
         List<Rect> tabRects = new ArrayList<>(safeTabs);
+        Rect tabRailViewport = Rect.ZERO;
+        Rect tabRailTrack = Rect.ZERO;
+        Rect tabRailThumb = Rect.ZERO;
         if (!rail.isEmpty()) {
             float padX = snap(10f * s);
             float topY = rail.y() + snap(38f * s);
             float bottomPad = snap(10f * s);
-            boolean hasSep = categorySeparatorIndex > 0 && categorySeparatorIndex < safeTabs;
+            boolean hasSep = sepIdx > 0;
             float sepGap = hasSep ? snap(10f * s) : 0f;
-            float availH = Math.max(100f, rail.bottom() - bottomPad - topY - sepGap);
             float rowGap = snap(3f * s);
-            float rowH = snap(Math.min(35f * s, (availH - rowGap * (safeTabs - 1)) / safeTabs));
+            // Keep every tab row >= 34 logical px so native 16x16 GUI-px (32x32 logical) item
+            // icons never touch or overlap vertically across 14..100+ modded creative tabs.
+            float rowH = Math.max(34f, snap(35f * s));
+            float fullRowW = Math.max(40f, rail.width() - padX * 2f);
+
             float curY = topY;
-            for (int i = 0; i < safeTabs; i++) {
-                if (hasSep && i == categorySeparatorIndex) {
-                    curY += sepGap;
-                }
-                tabRects.add(new Rect(rail.x() + padX, curY, rail.width() - padX * 2f, rowH));
+            for (int i = 0; i < sepIdx; i++) {
+                tabRects.add(new Rect(rail.x() + padX, curY, fullRowW, rowH));
                 curY += rowH + rowGap;
+            }
+            if (hasSep) {
+                curY += sepGap - rowGap;
+            }
+
+            float catTopY = curY;
+            float catClipH = Math.max(rowH, rail.bottom() - bottomPad - catTopY);
+            int catCount = Math.max(0, safeTabs - sepIdx);
+            float catContentH = catCount > 0
+                ? (catCount * rowH + Math.max(0, catCount - 1) * rowGap)
+                : 0f;
+            boolean tabsNeedScroll = catContentH > catClipH + 0.5f;
+
+            float trackW = tabsNeedScroll ? Math.max(6f, snap(7f * s)) : 0f;
+            float trackGap = tabsNeedScroll ? Math.max(5f, snap(6f * s)) : 0f;
+            float catRowW = Math.max(40f, fullRowW - trackW - trackGap);
+            tabRailViewport = new Rect(rail.x() + padX, catTopY, catRowW, catClipH);
+
+            float maxTabScroll = Math.max(0f, catContentH - catClipH);
+            float clampedTabFrac = Math.max(0f, Math.min(1f, tabScrollFraction));
+            float tabScrollPx = tabsNeedScroll ? snap(clampedTabFrac * maxTabScroll) : 0f;
+
+            for (int i = sepIdx; i < safeTabs; i++) {
+                int rel = i - sepIdx;
+                float rowY = catTopY + rel * (rowH + rowGap) - tabScrollPx;
+                tabRects.add(new Rect(rail.x() + padX, rowY, catRowW, rowH));
+            }
+            if (tabsNeedScroll) {
+                float trackX = rail.x() + padX + catRowW + trackGap;
+                tabRailTrack = new Rect(trackX, catTopY, trackW, catClipH);
+                float visibleFrac = Math.max(0.10f, Math.min(0.92f, catClipH / Math.max(1f, catContentH)));
+                tabRailThumb = computeScrollThumb(tabRailTrack, true, clampedTabFrac, visibleFrac);
             }
         }
 
@@ -1693,11 +1763,11 @@ public final class StationLayoutSolver {
                 infoRect = new Rect(gridStartX, barTop, row9W, barH);
             }
 
-            float gridTop = barTop + barH + snap(18f * s);
-            float rowGapY = snap(10f * s);
+            float gridTop = barTop + barH + snap(14f * s);
+            float rowGapY = snap(12f * s);
             float gridH = slotSz * 5f + rowGapY * 4f;
             float availH = Math.max(gridH, main.bottom() - snap(16f * s) - gridTop);
-            float startY = gridTop + snap((availH - gridH) * 0.45f);
+            float startY = gridTop + snap((availH - gridH) * 0.35f);
             for (int r = 0; r < 5; r++) {
                 for (int c = 0; c < 9; c++) {
                     stationSlots.add(new Rect(
@@ -1785,8 +1855,38 @@ public final class StationLayoutSolver {
             Rect.ZERO,
             destroyRect,
             tabRects,
-            List.of()
+            List.of(),
+            tabRailViewport,
+            tabRailTrack,
+            tabRailThumb
         );
+    }
+
+    /**
+     * Computes the maximum vertical scroll travel (in logical pixels) for the Creative category
+     * navigation rail, returning {@code 0f} when every category fits without scrolling.
+     */
+    public static float computeCreativeMaxTabScroll(
+        StationLayoutGeometry geometry,
+        int tabCount,
+        int categorySeparatorIndex
+    ) {
+        if (geometry == null || geometry.secondaryScrollViewportRect().isEmpty()) {
+            return 0f;
+        }
+        int safeTabs = Math.max(1, tabCount);
+        int sepIdx = (categorySeparatorIndex > 0 && categorySeparatorIndex < safeTabs)
+            ? categorySeparatorIndex
+            : 0;
+        int catCount = Math.max(0, safeTabs - sepIdx);
+        if (catCount <= 0) {
+            return 0f;
+        }
+        float s = geometry.base().scale();
+        float rowGap = snap(3f * s);
+        float rowH = Math.max(34f, snap(35f * s));
+        float catContentH = catCount * rowH + Math.max(0, catCount - 1) * rowGap;
+        return Math.max(0f, catContentH - geometry.secondaryScrollViewportRect().height());
     }
 
     static Rect computeScrollThumb(Rect track, boolean canScroll, float scrollFraction, float minFrac) {

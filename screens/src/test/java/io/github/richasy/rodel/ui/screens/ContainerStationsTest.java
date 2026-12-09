@@ -502,5 +502,53 @@ final class ContainerStationsTest {
                 "12 / 27"
             )
         ), "CreativeInventory");
+
+        // Multi-modpack stress test: 50 creative tabs on 1280x673 (4K maximized @ guiScale 6) + JEI right dock
+        List<ContainerStationModel.CreativeTabEntry> moddedTabs = new ArrayList<>(50);
+        moddedTabs.add(new ContainerStationModel.CreativeTabEntry(0, "Search", ContainerStationModel.Creative.CreativeTabMode.SEARCH, false, false));
+        moddedTabs.add(new ContainerStationModel.CreativeTabEntry(1, "Survival Inventory", ContainerStationModel.Creative.CreativeTabMode.INVENTORY, false, false));
+        moddedTabs.add(new ContainerStationModel.CreativeTabEntry(2, "Saved Hotbars", ContainerStationModel.Creative.CreativeTabMode.HOTBAR, false, false));
+        for (int i = 3; i < 50; i++) {
+            moddedTabs.add(new ContainerStationModel.CreativeTabEntry(
+                i, "Mod Tab " + i, ContainerStationModel.Creative.CreativeTabMode.CATEGORY, i == 3, false
+            ));
+        }
+        StationLayoutGeometry moddedGeom = StationLayoutSolver.solveCreative(
+            1280f, 673f, 50, 3, false, false, true, 0.0f, 0.5f, 256f
+        );
+        assertEquals(50, moddedGeom.interactiveRects().size());
+        assertFalse(moddedGeom.secondaryScrollViewportRect().isEmpty(), "50 tabs must define a clipped category viewport");
+        assertFalse(moddedGeom.secondaryScrollTrackRect().isEmpty(), "50 tabs must expose a category rail scrollbar");
+        assertTrue(StationLayoutSolver.computeCreativeMaxTabScroll(moddedGeom, 50, 3) > 0f);
+        assertTrue(
+            moddedGeom.base().studioBounds().right() <= 1280f - 256f + 1f,
+            "Creative studio must stay clear of active JEI right dock: " + moddedGeom.base().studioBounds()
+        );
+        for (int i = 0; i < 50; i++) {
+            assertTrue(
+                moddedGeom.interactive(i).height() >= 34f,
+                "Tab row " + i + " must remain >= 34 logical px tall so 32px icons never overlap: " + moddedGeom.interactive(i)
+            );
+        }
+        for (int i = 4; i < 50; i++) {
+            assertTrue(
+                moddedGeom.interactive(i).y() >= moddedGeom.interactive(i - 1).bottom() + 1f,
+                "Adjacent category tab rows must never overlap vertically at index " + i
+            );
+        }
+        renderAllThemes(new ContainerChromeState(
+            ContainerKind.CREATIVE, "Mod Tab 3", IconId.SPARKLE, moddedGeom.base(),
+            false, false, false, ContainerChromeState.PlayerTelemetry.EMPTY,
+            List.of(), SideCatalogState.HIDDEN, List.of(),
+            0f, 0f,
+            ContainerStationState.withHeaderMeta(
+                moddedGeom,
+                new ContainerStationModel.Creative(
+                    ContainerStationModel.Creative.CreativeTabMode.CATEGORY,
+                    "Mod Tab 3", 3, -1, 475, 3, true, 0.0f, false, "475 items", moddedTabs, true, 0.5f
+                ),
+                "475 items"
+            )
+        ), "CreativeMultiMod50");
     }
 }

@@ -27,8 +27,56 @@ public record StationLayoutGeometry(
     Rect cancelButtonRect,
     Rect destroySlotRect,
     List<Rect> interactiveRects,
-    List<Rect> secondaryInteractiveRects
+    List<Rect> secondaryInteractiveRects,
+    Rect secondaryScrollViewportRect,
+    Rect secondaryScrollTrackRect,
+    Rect secondaryScrollThumbRect
 ) {
+    public StationLayoutGeometry(
+        SpatialContainerLayout base,
+        List<Rect> stationSlotRects,
+        Rect primaryWidgetRect,
+        Rect secondaryWidgetRect,
+        Rect previewStageRect,
+        Rect previewPedestalRect,
+        Rect progressPrimaryRect,
+        Rect progressSecondaryRect,
+        Rect arrowRect,
+        Rect infoReadoutRect,
+        Rect capacityBarRect,
+        Rect scrollbarTrackRect,
+        Rect scrollbarThumbRect,
+        Rect confirmButtonRect,
+        Rect cancelButtonRect,
+        Rect destroySlotRect,
+        List<Rect> interactiveRects,
+        List<Rect> secondaryInteractiveRects
+    ) {
+        this(
+            base,
+            stationSlotRects,
+            primaryWidgetRect,
+            secondaryWidgetRect,
+            previewStageRect,
+            previewPedestalRect,
+            progressPrimaryRect,
+            progressSecondaryRect,
+            arrowRect,
+            infoReadoutRect,
+            capacityBarRect,
+            scrollbarTrackRect,
+            scrollbarThumbRect,
+            confirmButtonRect,
+            cancelButtonRect,
+            destroySlotRect,
+            interactiveRects,
+            secondaryInteractiveRects,
+            Rect.ZERO,
+            Rect.ZERO,
+            Rect.ZERO
+        );
+    }
+
     public static final StationLayoutGeometry EMPTY = new StationLayoutGeometry(
         SpatialContainerLayout.EMPTY,
         List.of(),
@@ -47,7 +95,10 @@ public record StationLayoutGeometry(
         Rect.ZERO,
         Rect.ZERO,
         List.of(),
-        List.of()
+        List.of(),
+        Rect.ZERO,
+        Rect.ZERO,
+        Rect.ZERO
     );
 
     public StationLayoutGeometry {
@@ -71,6 +122,9 @@ public record StationLayoutGeometry(
         secondaryInteractiveRects = secondaryInteractiveRects != null
             ? List.copyOf(secondaryInteractiveRects)
             : List.of();
+        secondaryScrollViewportRect = secondaryScrollViewportRect != null ? secondaryScrollViewportRect : Rect.ZERO;
+        secondaryScrollTrackRect = secondaryScrollTrackRect != null ? secondaryScrollTrackRect : Rect.ZERO;
+        secondaryScrollThumbRect = secondaryScrollThumbRect != null ? secondaryScrollThumbRect : Rect.ZERO;
     }
 
     public Rect stationSlot(int index) {
@@ -119,7 +173,10 @@ public record StationLayoutGeometry(
             SpatialContainerLayout.shiftRectX(cancelButtonRect, dx),
             SpatialContainerLayout.shiftRectX(destroySlotRect, dx),
             SpatialContainerLayout.shiftRectsX(interactiveRects, dx),
-            SpatialContainerLayout.shiftRectsX(secondaryInteractiveRects, dx)
+            SpatialContainerLayout.shiftRectsX(secondaryInteractiveRects, dx),
+            SpatialContainerLayout.shiftRectX(secondaryScrollViewportRect, dx),
+            SpatialContainerLayout.shiftRectX(secondaryScrollTrackRect, dx),
+            SpatialContainerLayout.shiftRectX(secondaryScrollThumbRect, dx)
         );
     }
 }

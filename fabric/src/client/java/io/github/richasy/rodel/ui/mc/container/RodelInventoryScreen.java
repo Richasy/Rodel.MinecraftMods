@@ -326,7 +326,7 @@ public final class RodelInventoryScreen extends InventoryScreen
             activeSlotRectsGui,
             this.catalogProvider,
             () -> {
-                if (this.minecraft.player != null && !layout.characterStageRect().isEmpty()) {
+                if (!catalogOpen && this.minecraft.player != null && !layout.characterStageRect().isEmpty()) {
                     Rect stageGui = containerHost.toScreenSlotRectGui(SpatialContainerLayout.toGuiRect(layout.characterStageRect()));
                     Rect pedGui = containerHost.toScreenSlotRectGui(SpatialContainerLayout.toGuiRect(layout.characterPedestalRect()));
                     int x0 = Math.round(stageGui.x());
