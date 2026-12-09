@@ -26,7 +26,9 @@ public final class OptimizeWorldView {
 
     public static Box compose(OptimizeWorldState state, float logicalWidth, float logicalHeight) {
         boolean compact = logicalWidth < 640f;
-        float maxPanelW = compact ? Math.max(300f, logicalWidth - 32f) : 540f;
+        float maxPanelW = compact
+            ? Math.max(300f, logicalWidth - 32f)
+            : Math.min(540f, Math.max(320f, logicalWidth - 48f));
         OptimizeWorldStrings strings = state.strings();
 
         Box root = Ui.box()
@@ -127,6 +129,7 @@ public final class OptimizeWorldView {
         Box body = Ui.column()
             .id("optimize-world-body")
             .widthPercent(1f)
+            .shrink(0f)
             .padding(20f, 18f, 20f, 18f)
             .gap(12f)
             .children(statusRow, progressBar, counterLabel, metricsRow);
@@ -143,6 +146,7 @@ public final class OptimizeWorldView {
         Box footer = Ui.row()
             .id("optimize-world-footer")
             .widthPercent(1f)
+            .shrink(0f)
             .padding(20f, 14f, 20f, 14f)
             .gap(10f)
             .alignItems(FlexAlign.CENTER)
@@ -177,9 +181,7 @@ public final class OptimizeWorldView {
             .borderAlpha(0.82f)
             .popoverHighContrast(true)
             .id("optimize-world-panel")
-            .widthPercent(1f)
-            .minWidth(Math.min(340f, maxPanelW))
-            .maxWidth(maxPanelW)
+            .width(maxPanelW)
             .children(header, hairline(), body, hairline(), footer);
 
         scrimStage.children(panel);

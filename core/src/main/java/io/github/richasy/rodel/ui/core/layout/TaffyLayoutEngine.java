@@ -5,14 +5,18 @@ import dev.vfyjxf.taffy.geometry.TaffySize;
 import dev.vfyjxf.taffy.style.AvailableSpace;
 import dev.vfyjxf.taffy.style.Overflow;
 import dev.vfyjxf.taffy.style.TaffyDimension;
+import dev.vfyjxf.taffy.style.TaffyPosition;
 import dev.vfyjxf.taffy.style.TaffyStyle;
 import dev.vfyjxf.taffy.tree.Layout;
 import dev.vfyjxf.taffy.tree.NodeId;
 import dev.vfyjxf.taffy.tree.TaffyTree;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
+import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.List;
 
 /**
  * Synchronizes a {@link UiNode} tree into {@link TaffyTree}, computes CSS Flexbox/Grid geometry,
@@ -21,9 +25,11 @@ import java.util.IdentityHashMap;
 public final class TaffyLayoutEngine {
     private static final float POPUP_VIEWPORT_MARGIN = 8f;
     private static final float MODAL_VIEWPORT_MARGIN = 16f;
+    private static final int MAX_CLAMP_STABILIZATION_PASSES = 4;
 
     private final TaffyTree tree = new TaffyTree();
     private final IdentityHashMap<UiNode<?>, NodeId> nodeIds = new IdentityHashMap<>();
+    private final List<NodeId> boundedPercentNodes = new ArrayList<>();
 
     public TaffyLayoutEngine() {
         tree.enableRounding();
@@ -32,12 +38,13 @@ public final class TaffyLayoutEngine {
     public void compute(UiNode<?> root, float viewportWidth, float viewportHeight, TextMeasurer measurer) {
         tree.clear();
         nodeIds.clear();
+        boundedPercentNodes.clear();
         NodeId rootId = buildNode(root, measurer);
         TaffySize<AvailableSpace> available = new TaffySize<>(
             AvailableSpace.definite(Math.max(0f, viewportWidth)),
             AvailableSpace.definite(Math.max(0f, viewportHeight))
         );
-        tree.computeLayout(rootId, available);
+        computeWithClampStabilization(rootId, available);
         applyBounds(root, 0f, 0f);
     }
 
@@ -48,6 +55,7 @@ public final class TaffyLayoutEngine {
     public void computeOverlay(OverlayEntry entry, float viewportWidth, float viewportHeight, TextMeasurer measurer) {
         tree.clear();
         nodeIds.clear();
+        boundedPercentNodes.clear();
         UiNode<?> content = entry.content();
         float safeWidth = Math.max(0f, viewportWidth);
         float safeHeight = Math.max(0f, viewportHeight);
@@ -81,7 +89,7 @@ public final class TaffyLayoutEngine {
         AvailableSpace availH = effectiveStyle.size.height.isPercent()
             ? AvailableSpace.definite(maxH)
             : AvailableSpace.maxContent();
-        tree.computeLayout(rootId, new TaffySize<>(availW, availH));
+        computeWithClampStabilization(rootId, new TaffySize<>(availW, availH));
 
         Layout rootLayout = tree.getLayout(rootId);
         float contentW = rootLayout.size().width;
@@ -134,6 +142,17 @@ public final class TaffyLayoutEngine {
             resolvedStyle = nodeStyle.copy();
             resolvedStyle.overflow = new TaffyPoint<>(Overflow.HIDDEN, Overflow.HIDDEN);
         }
+        TaffyDimension clampedW = clampLengthDimension(resolvedStyle.size.width, resolvedStyle.minSize.width, resolvedStyle.maxSize.width);
+        TaffyDimension clampedH = clampLengthDimension(resolvedStyle.size.height, resolvedStyle.minSize.height, resolvedStyle.maxSize.height);
+        if (clampedW != null || clampedH != null) {
+            if (resolvedStyle == nodeStyle) {
+                resolvedStyle = nodeStyle.copy();
+            }
+            resolvedStyle.size = new TaffySize<>(
+                clampedW != null ? clampedW : resolvedStyle.size.width,
+                clampedH != null ? clampedH : resolvedStyle.size.height
+            );
+        }
         NodeId id;
         if (node.children().isEmpty()) {
             if (node.hasIntrinsicMeasure()) {
@@ -166,7 +185,119 @@ public final class TaffyLayoutEngine {
             id = tree.newWithChildren(resolvedStyle, childIds);
         }
         nodeIds.put(node, id);
+        if (isBoundedPercentNode(resolvedStyle)) {
+            boundedPercentNodes.add(id);
+        }
         return id;
+    }
+
+    /**
+     * Works around an upstream taffy-java 1.1.5 bug in {@code FlexboxComputer.determineFlexBaseSize}
+     * where an item's percentage cross-size (e.g. {@code widthPercent(1f)} paired with
+     * {@code maxWidth(M)}) is forwarded unclamped as {@code knownDimensions} while measuring the
+     * item's flex base main-size. When wrapping descendants measure at the wider unclamped width,
+     * the container locks onto an undersized height and bottom children overflow outside its border.
+     * Pinning any clamped percentage dimension in the transient Taffy tree to its resolved clamped
+     * length and re-running layout restores exact CSS Flexbox sizing without mutating node styles.
+     */
+    private void computeWithClampStabilization(NodeId rootId, TaffySize<AvailableSpace> available) {
+        tree.computeLayout(rootId, available);
+        if (boundedPercentNodes.isEmpty()) {
+            return;
+        }
+        for (int pass = 0; pass < MAX_CLAMP_STABILIZATION_PASSES; pass++) {
+            boolean updated = false;
+            for (NodeId id : boundedPercentNodes) {
+                TaffyStyle style = tree.getStyle(id);
+                NodeId parentId = tree.getParent(id);
+                float parentW;
+                float parentH;
+                if (parentId != null) {
+                    Layout parentLayout = tree.getLayout(parentId);
+                    parentW = Math.max(0f, parentLayout.contentBoxWidth());
+                    parentH = Math.max(0f, parentLayout.contentBoxHeight());
+                } else {
+                    parentW = available.width.isDefinite() ? available.width.getValue() : Float.NaN;
+                    parentH = available.height.isDefinite() ? available.height.getValue() : Float.NaN;
+                }
+                TaffyDimension nextW = resolveClampedPercent(style.size.width, style.minSize.width, style.maxSize.width, parentW);
+                TaffyDimension nextH = resolveClampedPercent(style.size.height, style.minSize.height, style.maxSize.height, parentH);
+                if (nextW != null || nextH != null) {
+                    TaffyStyle patched = style.copy();
+                    patched.size = new TaffySize<>(
+                        nextW != null ? nextW : style.size.width,
+                        nextH != null ? nextH : style.size.height
+                    );
+                    tree.setStyle(id, patched);
+                    updated = true;
+                }
+            }
+            if (!updated) {
+                break;
+            }
+            tree.computeLayout(rootId, available);
+        }
+    }
+
+    private static boolean isBoundedPercentNode(TaffyStyle style) {
+        if (style.position == TaffyPosition.ABSOLUTE) {
+            return false;
+        }
+        boolean boundedW = style.size.width.isPercent()
+            && (!style.minSize.width.isAuto() || !style.maxSize.width.isAuto());
+        boolean boundedH = style.size.height.isPercent()
+            && (!style.minSize.height.isAuto() || !style.maxSize.height.isAuto());
+        return boundedW || boundedH;
+    }
+
+    private static @Nullable TaffyDimension clampLengthDimension(TaffyDimension size, TaffyDimension minSize, TaffyDimension maxSize) {
+        if (!size.isLength()) {
+            return null;
+        }
+        float raw = size.getValue();
+        float clamped = raw;
+        if (maxSize.isLength()) {
+            clamped = Math.min(clamped, maxSize.getValue());
+        }
+        if (minSize.isLength()) {
+            clamped = Math.max(clamped, minSize.getValue());
+        }
+        return Math.abs(clamped - raw) > 0.01f ? TaffyDimension.length(clamped) : null;
+    }
+
+    private static @Nullable TaffyDimension resolveClampedPercent(
+        TaffyDimension size,
+        TaffyDimension minSize,
+        TaffyDimension maxSize,
+        float parentBasis
+    ) {
+        if (!size.isPercent() || Float.isNaN(parentBasis)) {
+            return null;
+        }
+        float unclamped = parentBasis * size.getValue();
+        float clamped = unclamped;
+        float maxPx = resolveBound(maxSize, parentBasis);
+        if (!Float.isNaN(maxPx)) {
+            clamped = Math.min(clamped, maxPx);
+        }
+        float minPx = resolveBound(minSize, parentBasis);
+        if (!Float.isNaN(minPx)) {
+            clamped = Math.max(clamped, minPx);
+        }
+        if (Math.abs(clamped - unclamped) <= 0.5f) {
+            return null;
+        }
+        return TaffyDimension.length(clamped);
+    }
+
+    private static float resolveBound(TaffyDimension bound, float parentBasis) {
+        if (bound.isLength()) {
+            return bound.getValue();
+        }
+        if (bound.isPercent() && !Float.isNaN(parentBasis)) {
+            return parentBasis * bound.getValue();
+        }
+        return Float.NaN;
     }
 
     private void applyBounds(UiNode<?> node, float parentX, float parentY) {

@@ -2,6 +2,8 @@ package io.github.richasy.rodel.ui.core;
 
 import io.github.richasy.rodel.ui.core.input.InputMode;
 import io.github.richasy.rodel.ui.core.input.KeyCode;
+import io.github.richasy.rodel.ui.core.layout.FlexAlign;
+import io.github.richasy.rodel.ui.core.layout.Justify;
 import io.github.richasy.rodel.ui.core.layout.UiRoot;
 import io.github.richasy.rodel.ui.core.motion.Easing;
 import io.github.richasy.rodel.ui.core.motion.SpringMotion;
@@ -9,8 +11,10 @@ import io.github.richasy.rodel.ui.core.motion.SpringSpec;
 import io.github.richasy.rodel.ui.core.motion.ThemeTransition;
 import io.github.richasy.rodel.ui.core.motion.TweenMotion;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
+import io.github.richasy.rodel.ui.core.scene.FontRole;
 import io.github.richasy.rodel.ui.core.scene.IconId;
 import io.github.richasy.rodel.ui.core.scene.RecordingCanvas;
+import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.core.scene.TextMeasurer;
 import io.github.richasy.rodel.ui.core.state.Signal;
 import io.github.richasy.rodel.ui.core.theme.RodelThemes;
@@ -266,5 +270,87 @@ final class CoreFrameworkTest {
         transition.transitionTo(RodelThemes.HIGH_CONTRAST, 0.3f, false);
         assertFalse(transition.isActive());
         assertEquals(RodelThemes.HIGH_CONTRAST, transition.current());
+    }
+
+    @Test
+    void widthPercentWithMaxWidthStabilizesWrappedChildHeightWithoutBottomOverflow() {
+        TextMeasurer cjkMeasurer = new TextMeasurer() {
+            @Override
+            public float measureWidth(String text, FontRole role, float size) {
+                float width = 0f;
+                for (int i = 0; i < text.length(); i++) {
+                    width += text.charAt(i) > 0x7F ? size : size * 0.55f;
+                }
+                return width;
+            }
+
+            @Override
+            public float lineHeight(FontRole role, float size) {
+                return size * 1.25f;
+            }
+        };
+
+        String wrappedCopy = "此世界使用了实验性设置，这些设置可能会在未来停止运作。我们无法保证此世界能正常加载或运作。务必谨慎！";
+        Box body = Ui.column()
+            .id("body")
+            .widthPercent(1f)
+            .padding(20f, 16f, 20f, 16f)
+            .children(Ui.paragraph(wrappedCopy).id("copy").fontSize(13.5f));
+        BevelButton primaryBtn = Ui.button("Backup & Load").id("btn-primary").grow(1f).minWidth(0f).height(38f);
+        BevelButton cancelBtn = Ui.button("Cancel").id("btn-cancel").grow(1f).minWidth(0f).height(38f);
+        Box footer = Ui.row()
+            .id("footer")
+            .widthPercent(1f)
+            .shrink(0f)
+            .padding(20f, 14f, 20f, 14f)
+            .gap(10f)
+            .alignItems(FlexAlign.CENTER)
+            .children(primaryBtn, cancelBtn);
+        Box panel = Ui.column()
+            .id("panel")
+            .widthPercent(1f)
+            .minWidth(340f)
+            .maxWidth(582f)
+            .children(
+                Ui.box().id("header").widthPercent(1f).height(56f).shrink(0f),
+                body,
+                footer
+            );
+        Box stage = Ui.column()
+            .fillSize()
+            .alignItems(FlexAlign.CENTER)
+            .justifyContent(Justify.CENTER)
+            .padding(24f)
+            .children(panel);
+
+        UiRoot ui = new UiRoot(stage);
+        ui.setTheme(RodelThemes.DARK);
+        RecordingCanvas canvas = new RecordingCanvas();
+
+        // Wide viewport clamps panel to 582px: panel height must include all wrapped lines + footer + bottom padding.
+        ui.render(canvas, 1280f, 720f, 0.016f, cjkMeasurer);
+        Rect widePanel = panel.bounds();
+        Rect wideFooter = footer.bounds();
+        assertEquals(582f, widePanel.width(), 0.5f);
+        assertEquals(widePanel.bottom(), wideFooter.bottom(), 0.5f, "Clamped panel must enclose footer without bottom overflow");
+        assertTrue(widePanel.bottom() - primaryBtn.bounds().bottom() >= 13.5f, "Footer bottom padding must remain intact");
+
+        // Resizing down below maxWidth must re-resolve percentage width without stale pinned dimensions.
+        ui.render(canvas, 440f, 720f, 0.016f, cjkMeasurer);
+        Rect midPanel = panel.bounds();
+        assertEquals(392f, midPanel.width(), 0.5f);
+        assertEquals(midPanel.bottom(), footer.bounds().bottom(), 0.5f, "Unclamped panel must enclose wrapped content and footer");
+
+        // Resizing down below minWidth exercises minWidth clamping and wraps the prose onto a third line.
+        ui.render(canvas, 380f, 720f, 0.016f, cjkMeasurer);
+        Rect minClampedPanel = panel.bounds();
+        assertEquals(340f, minClampedPanel.width(), 0.5f);
+        assertEquals(minClampedPanel.bottom(), footer.bounds().bottom(), 0.5f, "Min-clamped panel must enclose wrapped content and footer");
+        assertTrue(minClampedPanel.height() > widePanel.height(), "Narrower min-clamped panel must wrap taller than wide panel");
+
+        // Resizing back up restores exact clamped width and height.
+        ui.render(canvas, 1280f, 720f, 0.016f, cjkMeasurer);
+        assertEquals(582f, panel.bounds().width(), 0.5f);
+        assertEquals(panel.bounds().bottom(), footer.bounds().bottom(), 0.5f);
     }
 }

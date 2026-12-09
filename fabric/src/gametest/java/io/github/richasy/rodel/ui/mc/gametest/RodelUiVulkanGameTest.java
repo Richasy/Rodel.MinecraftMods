@@ -31,6 +31,7 @@ import io.github.richasy.rodel.ui.core.widget.Ui;
 import io.github.richasy.rodel.ui.mc.adapter.RodelAbuseReportScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelAccessibilityOnboardingScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelAdvancementsScreen;
+import io.github.richasy.rodel.ui.mc.adapter.RodelBackupConfirmScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelChatSelectionScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelCodeOfConductScreen;
 import io.github.richasy.rodel.ui.mc.adapter.RodelConfirmScreen;
@@ -119,6 +120,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.components.PopupScreen;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
+import net.minecraft.client.gui.screens.BackupConfirmScreen;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.CreditsAndAttributionScreen;
 import net.minecraft.client.gui.screens.DatapackLoadFailureScreen;
@@ -2983,6 +2985,67 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.waitTicks(6);
         if (bannerCloseCalls.get() != 1) {
             throw new AssertionError("Expected PopupScreen onClose callback to fire once on Escape, got: " + bannerCloseCalls.get());
+        }
+
+        // 2b. BackupConfirmScreen -> RodelBackupConfirmScreen (multi-line CJK prose + 3 equal buttons enclosed inside panel)
+        var backupCancelCalls = new java.util.concurrent.atomic.AtomicInteger();
+        context.runOnClient(mc -> {
+            RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
+            Screen bg = mc.gui.screen();
+            mc.gui.setScreen(new BackupConfirmScreen(
+                () -> {
+                    backupCancelCalls.incrementAndGet();
+                    mc.gui.setScreen(bg);
+                },
+                (backup, eraseCache) -> mc.gui.setScreen(bg),
+                Component.literal("你确定要加载此世界吗？"),
+                Component.literal("此世界使用了实验性设置，这些设置可能会在未来停止运作。我们无法保证此世界能正常加载或运作。务必谨慎！"),
+                Component.literal("创建备份并加载"),
+                false
+            ));
+        });
+        context.waitForScreen(RodelBackupConfirmScreen.class);
+        context.waitTicks(10);
+        context.runOnClient(mc -> {
+            RodelBackupConfirmScreen bs = (RodelBackupConfirmScreen) mc.gui.screen();
+            Rect panel = bs.uiRoot().findById("backup-confirm-panel").bounds();
+            Rect footer = bs.uiRoot().findById("backup-confirm-footer").bounds();
+            Rect backupBtn = bs.uiRoot().findById("backup-confirm-backup").bounds();
+            Rect skipBtn = bs.uiRoot().findById("backup-confirm-skip").bounds();
+            Rect cancelBtn = bs.uiRoot().findById("backup-confirm-cancel").bounds();
+            if (footer.bottom() > panel.bottom() + 0.5f) {
+                throw new AssertionError("BackupConfirm footer overflowed panel: footer=" + footer + " panel=" + panel);
+            }
+            if (panel.bottom() - backupBtn.bottom() < 13.5f
+                || panel.bottom() - skipBtn.bottom() < 13.5f
+                || panel.bottom() - cancelBtn.bottom() < 13.5f) {
+                throw new AssertionError("BackupConfirm buttons lacked bottom padding inside panel: panel=" + panel + " btn=" + backupBtn);
+            }
+            if (Math.abs(backupBtn.y() - cancelBtn.y()) > 0.5f) {
+                throw new AssertionError("Expected 3 desktop buttons on a single row: backup=" + backupBtn + " cancel=" + cancelBtn);
+            }
+        });
+        LOGGER.info("Captured: {}", context.takeScreenshot("pdc_" + tag + "_05b_backup_confirm_dark"));
+
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.LIGHT));
+        context.waitTicks(8);
+        LOGGER.info("Captured: {}", context.takeScreenshot("pdc_" + tag + "_05c_backup_confirm_light"));
+
+        context.runOnClient(mc -> RodelUiConfig.get().setThemeMode(ThemeMode.DARK));
+        context.waitTicks(4);
+        Rect backupCancelBounds = context.computeOnClient(mc ->
+            ((RodelBackupConfirmScreen) mc.gui.screen()).uiRoot().findById("backup-confirm-cancel").bounds()
+        );
+        context.getInput().setCursorPos(
+            (backupCancelBounds.x() + backupCancelBounds.width() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleX,
+            (backupCancelBounds.y() + backupCancelBounds.height() * 0.5) * RodelTitleScreen.DESIGN_SCALE * scaleY
+        );
+        context.waitTicks(4);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+        context.waitForScreen(RodelTitleScreen.class);
+        context.waitTicks(6);
+        if (backupCancelCalls.get() != 1) {
+            throw new AssertionError("Expected BackupConfirmScreen Cancel click to fire once, got: " + backupCancelCalls.get());
         }
 
         // 3. Create live world to verify standalone DeathScreen.TitleConfirmScreen + post-setScreen setDelay(20)

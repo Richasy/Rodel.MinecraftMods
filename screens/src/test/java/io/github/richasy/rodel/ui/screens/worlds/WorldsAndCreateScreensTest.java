@@ -1053,6 +1053,12 @@ final class WorldsAndCreateScreensTest {
         optUi.setTheme(RodelThemes.DARK);
         optState.updateProgress("Upgrading…", 0.5f, 40, 10, 100, false);
         optUi.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        Rect optPanelRect = optUi.findById("optimize-world-panel").bounds();
+        Rect optFooterRect = optUi.findById("optimize-world-footer").bounds();
+        assertTrue(
+            optFooterRect.bottom() <= optPanelRect.bottom() + 0.5f,
+            "OptimizeWorldView footer must stay strictly inside panel bounds"
+        );
         assertInstanceOf(BevelButton.class, optUi.findById("optimize-world-cancel")).triggerClick();
         assertEquals(1, optCancelled.get());
 
@@ -1066,6 +1072,21 @@ final class WorldsAndCreateScreensTest {
         UiRoot bcUi = new UiRoot(bcRoot);
         bcUi.setTheme(RodelThemes.DARK);
         bcUi.render(canvas, 1280f, 720f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+        Rect bcPanelRect = bcUi.findById("backup-confirm-panel").bounds();
+        Rect bcFooterRect = bcUi.findById("backup-confirm-footer").bounds();
+        Rect backupBtnRect = bcUi.findById("backup-confirm-backup").bounds();
+        Rect skipBtnRect = bcUi.findById("backup-confirm-skip").bounds();
+        Rect cancelBtnRect = bcUi.findById("backup-confirm-cancel").bounds();
+        assertEquals(backupBtnRect.y(), skipBtnRect.y(), 0.5f, "BackupConfirm 3 buttons must share one row on desktop");
+        assertEquals(backupBtnRect.y(), cancelBtnRect.y(), 0.5f, "BackupConfirm cancel button must sit on the same row on desktop");
+        assertEquals(backupBtnRect.height(), skipBtnRect.height(), 0.5f, "BackupConfirm buttons must share equal height");
+        assertEquals(backupBtnRect.height(), cancelBtnRect.height(), 0.5f, "BackupConfirm cancel button must share equal height");
+        assertEquals(backupBtnRect.width(), skipBtnRect.width(), 0.5f, "BackupConfirm 3 buttons must split footer equally in thirds");
+        assertEquals(backupBtnRect.width(), cancelBtnRect.width(), 0.5f, "BackupConfirm cancel button must match equal one-third width");
+        assertTrue(backupBtnRect.right() < skipBtnRect.x(), "Backup button must precede skip button left-to-right");
+        assertTrue(skipBtnRect.right() < cancelBtnRect.x(), "Skip button must precede cancel button left-to-right");
+        assertTrue(bcFooterRect.bottom() <= bcPanelRect.bottom() + 0.5f, "BackupConfirm footer must not overflow panel bottom");
+        assertTrue(bcPanelRect.bottom() - backupBtnRect.bottom() >= 13.5f, "BackupConfirm buttons must retain bottom padding inside panel");
         assertInstanceOf(Checkbox.class, bcUi.findById("backup-confirm-erase-cache")).toggle();
         assertInstanceOf(EditorialButton.class, bcUi.findById("backup-confirm-backup")).triggerClick();
         assertEquals("true:true", backupDecision.get());
@@ -1085,5 +1106,72 @@ final class WorldsAndCreateScreensTest {
         assertInstanceOf(ToggleSwitch.class, expUi.findById("experiment-toggle-trade_rebalance")).toggle();
         assertInstanceOf(EditorialButton.class, expUi.findById("experiments-done")).triggerClick();
         assertEquals(true, expResult.get().get("trade_rebalance"));
+    }
+
+    @Test
+    void backupConfirmViewNeverOverflowsBottomBorderWithMultiLineCjkDescriptionsAcrossViewports() {
+        TextMeasurer cjkMeasurer = new TextMeasurer() {
+            @Override
+            public float measureWidth(String text, FontRole role, float size) {
+                float width = 0f;
+                for (int i = 0; i < text.length(); i++) {
+                    width += text.charAt(i) > 0x7F ? size : size * 0.55f;
+                }
+                return width;
+            }
+
+            @Override
+            public float lineHeight(FontRole role, float size) {
+                return size * 1.25f;
+            }
+        };
+
+        String experimentalWarning = "此世界使用了实验性设置，这些设置可能会在未来停止运作。我们无法保证此世界能正常加载或运作。务必谨慎！";
+        String[] descriptions = {
+            experimentalWarning,
+            experimentalWarning + "\n" + experimentalWarning + experimentalWarning
+        };
+        float[][] viewports = {{1280f, 720f}, {960f, 540f}, {480f, 640f}};
+
+        for (String description : descriptions) {
+            for (boolean promptErase : new boolean[] {false, true}) {
+                for (float[] viewport : viewports) {
+                    BackupConfirmState state = new BackupConfirmState(
+                        "你确定要加载此世界吗？",
+                        description,
+                        "创建备份并加载",
+                        "我知道我在做什么！",
+                        "取消",
+                        promptErase,
+                        "清除缓存数据",
+                        null,
+                        null
+                    );
+                    Box root = BackupConfirmView.compose(state, viewport[0], viewport[1]);
+                    UiRoot ui = new UiRoot(root);
+                    ui.setTheme(RodelThemes.DARK);
+                    RecordingCanvas canvas = new RecordingCanvas();
+                    ui.render(canvas, viewport[0], viewport[1], 0.016f, cjkMeasurer);
+
+                    Rect panel = ui.findById("backup-confirm-panel").bounds();
+                    Rect body = ui.findById("backup-confirm-body").bounds();
+                    Rect footer = ui.findById("backup-confirm-footer").bounds();
+                    Rect backupBtn = ui.findById("backup-confirm-backup").bounds();
+                    Rect skipBtn = ui.findById("backup-confirm-skip").bounds();
+                    Rect cancelBtn = ui.findById("backup-confirm-cancel").bounds();
+
+                    assertEquals(panel.bottom(), footer.bottom(), 0.5f, "Footer bottom must flush-align with panel bottom");
+                    assertTrue(body.bottom() <= footer.y() + 1.5f, "Body must never overlap footer");
+                    assertTrue(panel.bottom() - backupBtn.bottom() >= 13.5f, "Backup button must sit inside panel with 14px bottom padding");
+                    assertTrue(panel.bottom() - skipBtn.bottom() >= 13.5f, "Skip button must sit inside panel with 14px bottom padding");
+                    assertTrue(panel.bottom() - cancelBtn.bottom() >= 13.5f, "Cancel button must sit inside panel with 14px bottom padding");
+                    if (viewport[0] >= 640f) {
+                        assertEquals(backupBtn.y(), cancelBtn.y(), 0.5f, "Desktop viewport keeps all 3 buttons on one row");
+                    } else {
+                        assertTrue(cancelBtn.y() > backupBtn.bottom(), "Compact viewport stacks cancel button cleanly below primary row");
+                    }
+                }
+            }
+        }
     }
 }
