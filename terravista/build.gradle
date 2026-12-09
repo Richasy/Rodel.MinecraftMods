@@ -53,7 +53,7 @@ sourceSets {
         runtimeClasspath = output + compileClasspath
     }
     reference {
-        java.srcDir layout.buildDirectory.dir('reference\\src')
+        java.srcDir layout.buildDirectory.dir('reference/src')
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
         runtimeClasspath = output + compileClasspath
     }
@@ -71,7 +71,7 @@ tasks.register('generateUpstreamPresets', JavaExec) {
     dependsOn toolsClasses
     classpath = sourceSets.tools.runtimeClasspath
     mainClass = 'dev.richasy.terravista.tools.PresetExporter'
-    args layout.projectDirectory.dir('src\\main\\resources').asFile.absolutePath
+    args layout.projectDirectory.dir('src/main/resources').asFile.absolutePath
 }
 
 tasks.register('generateReferenceFixtures', JavaExec) {
@@ -138,7 +138,7 @@ tasks.named('processGametestResources') {
     }
 }
 loom.runConfigs.named('gameTest') {
-    runDir project.findProperty('gameTestRunDir') ?: 'build\\run\\fullPortGameTest'
+    runDir project.findProperty('gameTestRunDir') ?: 'build/run/fullPortGameTest'
     vmArg '-Dfabric.noGui=true'
     vmArg '-XX:ActiveProcessorCount=4'
     vmArg '-Xmx4G'

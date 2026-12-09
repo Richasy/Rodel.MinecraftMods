@@ -1,4 +1,4 @@
-import io.github.richasy.rodel.build.GenerateCatalogTask
+import io.github.richasy.rodel.gradle.GenerateCatalogTask
 
 allprojects {
     repositories {
