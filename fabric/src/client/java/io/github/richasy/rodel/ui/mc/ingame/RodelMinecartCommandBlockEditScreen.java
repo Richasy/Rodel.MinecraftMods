@@ -166,12 +166,14 @@ public final class RodelMinecartCommandBlockEditScreen extends MinecartCommandBl
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered via InGameFocusVeil + InGameOrnamentSlab.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (minecraft != null) {
             support.render(
                 minecraft,

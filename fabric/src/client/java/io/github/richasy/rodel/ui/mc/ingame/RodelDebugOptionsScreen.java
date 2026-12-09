@@ -9,8 +9,9 @@ import io.github.richasy.rodel.ui.screens.ingame.DebugOptionsState.DebugEntryIte
 import io.github.richasy.rodel.ui.screens.ingame.DebugOptionsState.EntryStatus;
 import io.github.richasy.rodel.ui.screens.ingame.DebugOptionsState.ProfileOption;
 import io.github.richasy.rodel.ui.screens.ingame.DebugOptionsView;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.components.debug.DebugScreenProfile;
@@ -23,6 +24,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import org.jspecify.annotations.Nullable;
 
@@ -38,9 +40,10 @@ import java.util.Map;
  */
 public final class RodelDebugOptionsScreen extends DebugOptionsScreen {
     private static final float DESIGN_SCALE = RodelScreenHost.DESIGN_SCALE;
-    private static final Comparator<Map.Entry<Identifier, DebugScreenEntry>> ENTRY_ORDER =
-        Comparator.<Map.Entry<Identifier, DebugScreenEntry>>comparingDouble(e -> e.getValue().category().sortKey())
-            .thenComparing(Map.Entry::getKey);
+    private static final Comparator<Map.Entry<ResourceKey<DebugScreenEntry>, DebugScreenEntry>> ENTRY_ORDER =
+        Comparator.<Map.Entry<ResourceKey<DebugScreenEntry>, DebugScreenEntry>>comparingDouble(
+            e -> e.getValue().category().sortKey()
+        ).thenComparing(e -> e.getKey().identifier());
 
     private final RodelScreenHost host = new RodelScreenHost();
     private @Nullable DebugOptionsState state;
@@ -122,7 +125,7 @@ public final class RodelDebugOptionsScreen extends DebugOptionsScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // World remains alive behind InGameFocusVeil + sealed frosted glass workbench.
     }
 
@@ -132,7 +135,9 @@ public final class RodelDebugOptionsScreen extends DebugOptionsScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         host.render(
             minecraft,
             font,
@@ -252,8 +257,9 @@ public final class RodelDebugOptionsScreen extends DebugOptionsScreen {
         if (id == null) {
             return;
         }
+        ResourceKey<DebugScreenEntry> key = ResourceKey.create(ClientRegistries.DEBUG_SCREEN_ENTRY, id);
         playClick();
-        minecraft.debugEntries.setStatus(id, toVanillaStatus(status));
+        minecraft.debugEntries.setStatus(key, toVanillaStatus(status));
         minecraft.debugEntries.save();
         lastSyncedVersion = minecraft.debugEntries.getCurrentlyEnabledVersion();
         if (state != null && view != null) {
@@ -278,16 +284,19 @@ public final class RodelDebugOptionsScreen extends DebugOptionsScreen {
     }
 
     private List<DebugEntryItem> captureEntries() {
-        List<Map.Entry<Identifier, DebugScreenEntry>> sorted = new ArrayList<>(DebugScreenEntries.allEntries().entrySet());
+        List<Map.Entry<ResourceKey<DebugScreenEntry>, DebugScreenEntry>> sorted = new ArrayList<>(
+            BuiltInClientRegistries.DEBUG_SCREEN_ENTRY.entrySet()
+        );
         sorted.sort(ENTRY_ORDER);
         boolean reduced = minecraft != null && minecraft.showOnlyReducedInfo();
 
         List<DebugEntryItem> out = new ArrayList<>(sorted.size());
-        for (Map.Entry<Identifier, DebugScreenEntry> entry : sorted) {
-            Identifier id = entry.getKey();
+        for (Map.Entry<ResourceKey<DebugScreenEntry>, DebugScreenEntry> entry : sorted) {
+            ResourceKey<DebugScreenEntry> key = entry.getKey();
+            Identifier id = key.identifier();
             DebugScreenEntry def = entry.getValue();
             DebugScreenEntryStatus st = minecraft != null && minecraft.debugEntries != null
-                ? minecraft.debugEntries.getStatus(id)
+                ? minecraft.debugEntries.getStatus(key)
                 : DebugScreenEntryStatus.NEVER;
             out.add(new DebugEntryItem(
                 id.toString(),
@@ -322,7 +331,7 @@ public final class RodelDebugOptionsScreen extends DebugOptionsScreen {
 
     private void playClick() {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
     }
 

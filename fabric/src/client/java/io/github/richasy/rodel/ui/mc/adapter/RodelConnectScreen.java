@@ -94,7 +94,9 @@ public final class RodelConnectScreen extends ConnectScreen implements Fullscree
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (isHighContrast()) {
             graphics.fill(0, 0, width, height, RodelThemes.HIGH_CONTRAST.surface());
             return;
@@ -110,13 +112,15 @@ public final class RodelConnectScreen extends ConnectScreen implements Fullscree
                     preferredThemeMode() == ThemeMode.LIGHT
                 );
             } else {
-                extractPanorama(graphics, partialTick);
+                extractPanorama(graphics);
             }
         }
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         long now = Util.getMillis();
         if (now - lastNarrationMs > NARRATION_DELAY_MS) {
             lastNarrationMs = now;
@@ -249,7 +253,7 @@ public final class RodelConnectScreen extends ConnectScreen implements Fullscree
 
     private void playClickSound() {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
     }
 }

@@ -101,7 +101,7 @@ public abstract class RodelScreen extends Screen implements RodelTooltipStyleMar
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         if (RodelScreenHost.isHighContrast(minecraft)) {
             graphics.fill(0, 0, width, height, RodelThemes.HIGH_CONTRAST.surface());
             return;
@@ -109,19 +109,19 @@ public abstract class RodelScreen extends Screen implements RodelTooltipStyleMar
         if (minecraft != null && minecraft.level != null && transparentInGameBackground()) {
             return;
         }
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        super.extractBackground(graphics);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         host.render(
             minecraft,
             font,
             graphics,
             width,
             height,
-            mouseX,
-            mouseY,
+            graphics.mouseX(),
+            graphics.mouseY(),
             themeMode(),
             this::inspectorTelemetry,
             (w, h) -> {

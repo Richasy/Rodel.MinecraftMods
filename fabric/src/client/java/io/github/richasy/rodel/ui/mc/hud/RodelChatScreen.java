@@ -45,12 +45,14 @@ public final class RodelChatScreen extends ChatScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Keep the live 3D Minecraft world unobstructed behind localized frosted chat panels.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (minecraft != null) {
             support.render(minecraft, font, graphics, width, height, mouseX, mouseY);
         }

@@ -1,6 +1,8 @@
 package io.github.richasy.rodel.ui.mc.render;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
@@ -8,11 +10,11 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -67,11 +69,12 @@ public final class TitlePipelines {
         .withCull(false)
         .build();
 
-    public static final RenderPipeline BACKDROP_VISTA = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+    public static final RenderPipeline BACKDROP_VISTA = RenderPipeline.builder()
         .withLocation(RodelPipelines.id("pipeline/backdrop_vista"))
         .withBindGroupLayout(BACKDROP_LAYOUT)
-        .withVertexShader(Identifier.withDefaultNamespace("core/screenquad"))
+        .withVertexShader(Identifier.withDefaultNamespace("core/screentriangle"))
         .withFragmentShader(RodelPipelines.id("core/rodel_backdrop"))
+        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
         .withColorTargetState(ColorTargetState.DEFAULT)
         .withCull(false)
         .build();
@@ -102,6 +105,10 @@ public final class TitlePipelines {
         .withCull(false)
         .build();
 
+    public static final GuiPipeline ATMOSPHERE_GUI = GuiPipeline.of(() -> ATMOSPHERE);
+    public static final GuiPipeline END_COSMOS_GUI = GuiPipeline.of(() -> END_COSMOS);
+    public static final GuiPipeline POSTER_RESOLVE_GUI = GuiPipeline.of(() -> POSTER_RESOLVE);
+
     private static boolean checked;
     private static boolean backdropAvailable;
     private static boolean atmosphereAvailable;
@@ -116,20 +123,22 @@ public final class TitlePipelines {
             return;
         }
         checked = true;
-        backdropAvailable = probe(BACKDROP_VISTA);
-        atmosphereAvailable = probe(ATMOSPHERE);
-        endCosmosAvailable = probe(END_COSMOS);
-        poster3dAvailable = probe(POSTER_3D);
-        posterResolveAvailable = probe(POSTER_RESOLVE);
+        RenderPassLayout.Subpass colorOnly = RenderPassLayouts.COLOR_ONLY.subpass(0);
+        RenderPassLayout.Subpass colorDepth = RenderPassLayouts.COLOR_DEPTH.subpass(0);
+        backdropAvailable = probe(BACKDROP_VISTA, colorOnly);
+        atmosphereAvailable = probe(ATMOSPHERE, colorOnly);
+        endCosmosAvailable = probe(END_COSMOS, colorOnly);
+        poster3dAvailable = probe(POSTER_3D, colorDepth);
+        posterResolveAvailable = probe(POSTER_RESOLVE, colorOnly);
         LOGGER.info(
             "Rodel UI title-overhaul pipelines compiled (backdrop={}, atmosphere={}, endCosmos={}, poster3d={}, posterResolve={})",
             backdropAvailable, atmosphereAvailable, endCosmosAvailable, poster3dAvailable, posterResolveAvailable
         );
     }
 
-    private static boolean probe(RenderPipeline pipeline) {
+    private static boolean probe(RenderPipeline pipeline, RenderPassLayout.Subpass subpass) {
         try {
-            return RenderSystem.getCompiledPipelineNullable(pipeline) != null;
+            return RenderSystem.getCompiledPipelineNullable(pipeline, subpass) != null;
         } catch (RuntimeException e) {
             LOGGER.warn("Title pipeline {} failed to compile", pipeline.getLocation(), e);
             return false;

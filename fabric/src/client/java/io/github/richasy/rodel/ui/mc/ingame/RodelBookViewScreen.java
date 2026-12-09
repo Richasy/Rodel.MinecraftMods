@@ -158,12 +158,14 @@ public final class RodelBookViewScreen extends BookViewScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered cleanly via InGameFocusVeil + InGameOrnamentSlab.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         host.render(
             minecraft,
             font,
@@ -257,7 +259,7 @@ public final class RodelBookViewScreen extends BookViewScreen {
 
     private void playPageTurn() {
         if (minecraft != null && this.playTurnSound) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN));
         }
     }
 

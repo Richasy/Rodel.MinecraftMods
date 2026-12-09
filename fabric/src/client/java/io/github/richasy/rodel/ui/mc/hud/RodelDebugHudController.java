@@ -15,8 +15,12 @@ import io.github.richasy.rodel.ui.screens.hud.DebugHudState;
 import io.github.richasy.rodel.ui.screens.hud.DebugHudView;
 import io.github.richasy.rodel.ui.screens.hud.HudView;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.DebugScreenOverlay;
+import net.minecraft.client.gui.components.debug.DebugCustomRenderer;
+import net.minecraft.client.gui.components.debug.DebugFact;
+import net.minecraft.client.gui.components.debug.DebugGroup;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
@@ -24,9 +28,8 @@ import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.debug.DebugOptionsScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ChunkLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.debugchart.LocalSampleLogger;
 import net.minecraft.util.debugchart.TpsDebugDimensions;
 import net.minecraft.util.profiling.ProfileResults;
@@ -45,6 +48,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -123,7 +127,7 @@ public final class RodelDebugHudController {
         if (override != null) {
             nextState = override;
         } else {
-            Collection<Identifier> enabled = mc.debugEntries.getCurrentlyEnabled();
+            Collection<ResourceKey<DebugScreenEntry>> enabled = mc.debugEntries.getCurrentlyEnabled();
             if (enabled.isEmpty()
                 && !overlay.showFpsCharts()
                 && !overlay.showNetworkCharts()
@@ -186,7 +190,8 @@ public final class RodelDebugHudController {
                     graphics.guiHeight() / 2,
                     4,
                     1,
-                    statusView
+                    statusView,
+                    true
                 );
             }
         }
@@ -238,8 +243,8 @@ public final class RodelDebugHudController {
                 );
                 // Draw crisp 1px live (blockLight, skyLight) texel reticle directly over the lightmap.
                 int reticleColor = palette != null ? palette.lightmapReticle() : 0xFFF4DE9B;
-                int bl = Mth.clamp(state.lightmapCard().blockLight(), 0, 15);
-                int sl = Mth.clamp(state.lightmapCard().skyLight(), 0, 15);
+                int bl = Math.clamp(state.lightmapCard().blockLight(), 0, 15);
+                int sl = Math.clamp(state.lightmapCard().skyLight(), 0, 15);
                 float cellW = Math.max(1f, (x1 - x0) / 16f);
                 float cellH = Math.max(1f, (y1 - y0) / 16f);
                 int rx0 = Math.round(x0 + bl * cellW);
@@ -286,7 +291,7 @@ public final class RodelDebugHudController {
     private DebugHudState captureLiveState(
         Minecraft mc,
         DebugScreenOverlay overlay,
-        Collection<Identifier> enabledIds
+        Collection<ResourceKey<DebugScreenEntry>> enabledIds
     ) {
         // Refresh cached chunk references exactly like vanilla DebugScreenOverlay.
         Entity camera = mc.getCameraEntity();
@@ -303,11 +308,11 @@ public final class RodelDebugHudController {
         boolean reducedInfo = mc.showOnlyReducedInfo();
         boolean fullOverlay = mc.debugEntries.isOverlayVisible();
 
-        Map<Identifier, List<String>> capturedByEntry = new LinkedHashMap<>();
+        Map<ResourceKey<DebugScreenEntry>, List<String>> capturedByEntry = new LinkedHashMap<>();
         List<String> compactLines = new ArrayList<>();
 
-        for (Identifier id : enabledIds) {
-            DebugScreenEntry entry = DebugScreenEntries.getEntry(id);
+        for (ResourceKey<DebugScreenEntry> id : enabledIds) {
+            DebugScreenEntry entry = BuiltInClientRegistries.DEBUG_SCREEN_ENTRY.getValue(id);
             if (entry == null || !entry.isAllowed(reducedInfo)) {
                 continue;
             }
@@ -321,14 +326,7 @@ public final class RodelDebugHudController {
                 }
 
                 @Override
-                public void addLine(String line) {
-                    if (line != null && !line.isBlank()) {
-                        bucket.add(line);
-                    }
-                }
-
-                @Override
-                public void addToGroup(Identifier groupId, Collection<String> lines) {
+                public void addToGroup(DebugGroup group, Collection<String> lines) {
                     if (lines != null) {
                         for (String l : lines) {
                             if (l != null && !l.isBlank()) {
@@ -339,10 +337,28 @@ public final class RodelDebugHudController {
                 }
 
                 @Override
-                public void addToGroup(Identifier groupId, String line) {
+                public void addToGroup(DebugGroup group, String line) {
                     if (line != null && !line.isBlank()) {
                         bucket.add(line);
                     }
+                }
+
+                @Override
+                public void addFactToGroup(DebugGroup group, String label, Consumer<DebugFact> factBuilder) {
+                    if (factBuilder == null) {
+                        return;
+                    }
+                    DebugFact fact = new DebugFact();
+                    factBuilder.accept(fact);
+                    String value = fact.result().getString();
+                    if (value != null && !value.isBlank()) {
+                        bucket.add(label != null && !label.isBlank() ? (label + ": " + value) : value);
+                    }
+                }
+
+                @Override
+                public void addToGroup(DebugGroup group, DebugCustomRenderer renderer) {
+                    // Custom canvas debug renderers are rendered by vanilla overlay when applicable.
                 }
             };
             entry.display(taggingDisplayer, level, clientChunk, serverChunk);
@@ -417,7 +433,7 @@ public final class RodelDebugHudController {
     }
 
     private static void buildGroupedCards(
-        Map<Identifier, List<String>> captured,
+        Map<ResourceKey<DebugScreenEntry>, List<String>> captured,
         List<DebugHudState.DebugCard> leftOut,
         List<DebugHudState.DebugCard> rightOut
     ) {
@@ -430,8 +446,8 @@ public final class RodelDebugHudController {
         int targetTagCount = 0;
         int targetOverflowTags = 0;
 
-        for (Map.Entry<Identifier, List<String>> entry : captured.entrySet()) {
-            Identifier id = entry.getKey();
+        for (Map.Entry<ResourceKey<DebugScreenEntry>, List<String>> entry : captured.entrySet()) {
+            ResourceKey<DebugScreenEntry> id = entry.getKey();
             DebugHudState.GroupId group = classifyEntry(id);
             List<DebugHudState.MetricRow> targetRows = rowsByGroup.get(group);
             boolean isTagEntry = DebugScreenEntries.LOOKING_AT_BLOCK_TAGS.equals(id)
@@ -496,8 +512,8 @@ public final class RodelDebugHudController {
         out.add(new DebugHudState.DebugCard(group, title, icon, axisStrip, rows, overflowTags));
     }
 
-    private static DebugHudState.GroupId classifyEntry(Identifier id) {
-        if (!"minecraft".equals(id.getNamespace())) {
+    private static DebugHudState.GroupId classifyEntry(ResourceKey<DebugScreenEntry> id) {
+        if (!"minecraft".equals(id.identifier().getNamespace())) {
             return DebugHudState.GroupId.EXTENSIONS;
         }
         if (DebugScreenEntries.GAME_VERSION.equals(id)
@@ -540,7 +556,7 @@ public final class RodelDebugHudController {
         return DebugHudState.GroupId.WORLD_ENGINE;
     }
 
-    private static DebugHudState.MetricRow parseMetricRow(Identifier id, String raw) {
+    private static DebugHudState.MetricRow parseMetricRow(ResourceKey<DebugScreenEntry> id, String raw) {
         String cleaned = stripFormattingCodes(raw).trim();
         String label = "";
         String value = cleaned;
@@ -559,8 +575,8 @@ public final class RodelDebugHudController {
         } else if (colon > 0 && colon < cleaned.length() - 1 && !cleaned.startsWith("#minecraft:") && !cleaned.startsWith("minecraft:")) {
             label = cleaned.substring(0, colon).trim();
             value = cleaned.substring(colon + 1).trim();
-        } else if (!"minecraft".equals(id.getNamespace())) {
-            label = id.getNamespace().toUpperCase(Locale.ROOT);
+        } else if (!"minecraft".equals(id.identifier().getNamespace())) {
+            label = id.identifier().getNamespace().toUpperCase(Locale.ROOT);
         }
 
         DebugHudState.ValueTone tone = DebugHudState.ValueTone.NORMAL;
@@ -581,7 +597,7 @@ public final class RodelDebugHudController {
             Matcher pm = PERCENT_PATTERN.matcher(cleaned);
             if (pm.find()) {
                 int pct = Integer.parseInt(pm.group(1));
-                progress = Mth.clamp(pct / 100f, 0f, 1f);
+                progress = Math.clamp(pct / 100f, 0f, 1f);
                 if (pct >= 85) {
                     tone = DebugHudState.ValueTone.CRITICAL;
                 } else if (pct >= 70) {
@@ -633,7 +649,7 @@ public final class RodelDebugHudController {
             minMs = Math.min(minMs, ms);
             maxMs = Math.max(maxMs, ms);
             sumMs += ms;
-            float ratio = (float) Mth.clamp(ms / topMs, 0.03, 1.0);
+            float ratio = (float) Math.clamp(ms / topMs, 0.03, 1.0);
             DebugHudState.ValueTone tone = ms > 33.3
                 ? DebugHudState.ValueTone.CRITICAL
                 : (ms > 16.7 ? DebugHudState.ValueTone.WARNING : DebugHudState.ValueTone.NORMAL);
@@ -682,15 +698,15 @@ public final class RodelDebugHudController {
             minMs = Math.min(minMs, activeMs);
             maxMs = Math.max(maxMs, activeMs);
             sumMs += activeMs;
-            float rTick = (float) Mth.clamp(tickMs / ceilingMs, 0.0, 1.0);
-            float rTasks = (float) Mth.clamp(tasksMs / ceilingMs, 0.0, 1.0);
-            float rOther = (float) Mth.clamp(otherMs / ceilingMs, 0.0, 1.0);
-            float rIdle = (float) Mth.clamp(idleMs / ceilingMs, 0.0, 1.0);
+            float rTick = (float) Math.clamp(tickMs / ceilingMs, 0.0, 1.0);
+            float rTasks = (float) Math.clamp(tasksMs / ceilingMs, 0.0, 1.0);
+            float rOther = (float) Math.clamp(otherMs / ceilingMs, 0.0, 1.0);
+            float rIdle = (float) Math.clamp(idleMs / ceilingMs, 0.0, 1.0);
             DebugHudState.ValueTone tone = activeMs > targetMspt
                 ? DebugHudState.ValueTone.CRITICAL
                 : (activeMs > targetMspt * 0.8 ? DebugHudState.ValueTone.WARNING : DebugHudState.ValueTone.NORMAL);
             samples.add(new DebugHudState.ChartSample(
-                (float) Mth.clamp(activeMs / ceilingMs, 0.02, 1.0),
+                (float) Math.clamp(activeMs / ceilingMs, 0.02, 1.0),
                 tone,
                 rTick,
                 rTasks,
@@ -737,7 +753,7 @@ public final class RodelDebugHudController {
             sumB += bytesPerSec;
             // Log10 scale from 1 KiB/s (10^3) to 1 MiB/s (10^6)
             double logVal = bytesPerSec <= 1024.0 ? 0.0 : (Math.log10(bytesPerSec / 1024.0) / 3.0);
-            float ratio = (float) Mth.clamp(logVal, 0.04, 1.0);
+            float ratio = (float) Math.clamp(logVal, 0.04, 1.0);
             DebugHudState.ValueTone tone = bytesPerSec > 512_000.0
                 ? DebugHudState.ValueTone.WARNING
                 : DebugHudState.ValueTone.PRIMARY;
@@ -776,7 +792,7 @@ public final class RodelDebugHudController {
             minP = Math.min(minP, ping);
             maxP = Math.max(maxP, ping);
             sumP += ping;
-            float ratio = Mth.clamp(ping / 500f, 0.03f, 1.0f);
+            float ratio = Math.clamp(ping / 500f, 0.03f, 1.0f);
             DebugHudState.ValueTone tone = ping > 180L
                 ? DebugHudState.ValueTone.CRITICAL
                 : (ping > 80L ? DebugHudState.ValueTone.WARNING : DebugHudState.ValueTone.NORMAL);

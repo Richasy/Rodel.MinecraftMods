@@ -3,49 +3,85 @@ package io.github.richasy.rodel.ui.mc.adapter;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.screens.reporting.ReportPlayerState;
 import io.github.richasy.rodel.ui.screens.reporting.ReportPlayerView;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.reporting.ChatReportScreen;
-import net.minecraft.client.gui.screens.reporting.NameReportScreen;
 import net.minecraft.client.gui.screens.reporting.ReportPlayerScreen;
-import net.minecraft.client.gui.screens.reporting.SkinReportScreen;
-import net.minecraft.client.gui.screens.social.PlayerEntry;
 import net.minecraft.client.multiplayer.chat.report.ReportingContext;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.player.PlayerSkin;
 import org.jspecify.annotations.Nullable;
+
+import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Architectural player-report type picker replacing vanilla {@link ReportPlayerScreen}.
  */
 public final class RodelReportPlayerScreen extends RodelBackdropScreen {
     private final @Nullable Screen lastScreen;
-    private final ReportingContext context;
-    private final PlayerEntry player;
-    private final boolean chatDisabledOrBlocked;
+    private final String playerName;
+    private final Button chatButton;
+    private final Button skinButton;
+    private final Button nameButton;
     private @Nullable ReportPlayerState state;
     private boolean shortcutsRegistered;
 
     private RodelReportPlayerScreen(
         @Nullable Screen lastScreen,
-        ReportingContext context,
-        PlayerEntry player,
-        boolean chatDisabledOrBlocked
+        String playerName,
+        Button chatButton,
+        Button skinButton,
+        Button nameButton
     ) {
         super(Component.translatable("gui.abuseReport.title"));
         this.lastScreen = lastScreen;
-        this.context = context;
-        this.player = player;
-        this.chatDisabledOrBlocked = chatDisabledOrBlocked;
+        this.playerName = playerName != null ? playerName : "";
+        this.chatButton = chatButton;
+        this.skinButton = skinButton;
+        this.nameButton = nameButton;
     }
 
     public static RodelReportPlayerScreen fromVanilla(ReportPlayerScreen vanilla) {
         return new RodelReportPlayerScreen(
             vanilla.lastScreen,
-            vanilla.context,
-            vanilla.player,
-            vanilla.chatDisabledOrBlocked
+            "",
+            vanilla.chatButton,
+            vanilla.skinButton,
+            vanilla.nameButton
+        );
+    }
+
+    public static RodelReportPlayerScreen forPlayer(
+        @Nullable Screen lastScreen,
+        ReportingContext context,
+        UUID playerId,
+        String playerName,
+        Supplier<PlayerSkin> skinGetter,
+        boolean skinReportable,
+        boolean chatDisabledOrBlocked,
+        boolean chatReportable,
+        boolean hasRecentMessages
+    ) {
+        ReportPlayerScreen delegate = new ReportPlayerScreen(
+            lastScreen,
+            context,
+            playerId,
+            playerName,
+            skinGetter,
+            skinReportable,
+            chatDisabledOrBlocked,
+            chatReportable,
+            hasRecentMessages
+        );
+        return new RodelReportPlayerScreen(
+            lastScreen,
+            playerName,
+            delegate.chatButton,
+            delegate.skinButton,
+            delegate.nameButton
         );
     }
 
@@ -97,27 +133,19 @@ public final class RodelReportPlayerScreen extends RodelBackdropScreen {
     }
 
     private ReportPlayerState buildState() {
-        boolean chatEnabled = true;
-        String chatDisabledReason = null;
-        if (chatDisabledOrBlocked) {
-            chatEnabled = false;
-            chatDisabledReason = Component.translatable("gui.socialInteractions.tooltip.report.chat_disabled_or_blocked").getString();
-        } else if (!player.isChatReportable()) {
-            chatEnabled = false;
-            chatDisabledReason = Component.translatable("gui.socialInteractions.tooltip.report.not_reportable").getString();
-        } else if (!player.hasRecentMessages()) {
-            chatEnabled = false;
-            chatDisabledReason = Component.translatable(
-                "gui.socialInteractions.tooltip.report.no_messages",
-                player.getPlayerName()
-            ).getString();
-        }
+        boolean chatEnabled = chatButton.active;
+        String chatDisabledReason = chatEnabled
+            ? null
+            : OptionInstanceAdapter.extractTooltipText(chatButton.tooltip != null ? chatButton.tooltip.get() : null);
+        String targetLabel = !playerName.isBlank()
+            ? playerName
+            : cleanCaption(Component.translatable("gui.abuseReport.title").getString());
 
         return new ReportPlayerState(
             Component.translatable("rodel_ui.report.eyebrow").getString(),
             cleanCaption(Component.translatable("gui.abuseReport.title").getString()),
             cleanCaption(Component.translatable("gui.abuseReport.message").getString()),
-            player.getPlayerName(),
+            targetLabel,
             Component.translatable("rodel_ui.report.target_subtitle").getString(),
             Component.translatable("gui.abuseReport.type.chat").getString(),
             Component.translatable("rodel_ui.report.type.chat_desc").getString(),
@@ -130,24 +158,20 @@ public final class RodelReportPlayerScreen extends RodelBackdropScreen {
             CommonComponents.GUI_CANCEL.getString(),
             () -> {
                 playClickSound();
-                if (minecraft != null) {
-                    minecraft.gui.setScreen(new ChatReportScreen(lastScreen, context, player.getPlayerId()));
+                if (chatButton.active && chatButton.onPress != null) {
+                    chatButton.onPress.onPress(chatButton);
                 }
             },
             () -> {
                 playClickSound();
-                if (minecraft != null) {
-                    minecraft.gui.setScreen(
-                        new SkinReportScreen(lastScreen, context, player.getPlayerId(), player.getSkinGetter())
-                    );
+                if (skinButton.active && skinButton.onPress != null) {
+                    skinButton.onPress.onPress(skinButton);
                 }
             },
             () -> {
                 playClickSound();
-                if (minecraft != null) {
-                    minecraft.gui.setScreen(
-                        new NameReportScreen(lastScreen, context, player.getPlayerId(), player.getPlayerName())
-                    );
+                if (nameButton.active && nameButton.onPress != null) {
+                    nameButton.onPress.onPress(nameButton);
                 }
             },
             this::onClose
@@ -156,7 +180,7 @@ public final class RodelReportPlayerScreen extends RodelBackdropScreen {
 
     private void playClickSound() {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
     }
 }

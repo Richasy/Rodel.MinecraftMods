@@ -111,22 +111,21 @@ public final class RodelHopperScreen extends HopperScreen
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered inside extractRenderState via RodelContainerHost.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         if (this.minecraft == null) {
             return;
         }
         StationLayoutGeometry geom = refreshLayout();
 
-        Slot previousHovered = this.hoveredSlot;
-        this.hoveredSlot = this.getHoveredSlot(mouseX, mouseY);
-        if (previousHovered != null && previousHovered != this.hoveredSlot) {
-            this.onStopHovering(previousHovered);
-        }
+        Slot hoveredSlot = containerHost.updateHoveredSlot(this, activeSlotRectsGui);
 
         ContainerStrings strings = RodelContainerHost.buildLocalizedStrings();
         ContainerStationStrings stationStrings = RodelContainerHost.buildLocalizedStationStrings();
@@ -212,9 +211,7 @@ public final class RodelHopperScreen extends HopperScreen
             null,
             () -> RodelContainerScreenSupport.renderInjectedModWidgets(this, graphics, mouseX, mouseY, partialTick, List.of()),
             () -> {
-                if (this.hoveredSlot != null) {
-                    this.extractTooltip(graphics, mouseX, mouseY);
-                }
+                RodelContainerScreenSupport.extractHoveredSlotTooltip(this.minecraft, this, graphics, hoveredSlot, mouseX, mouseY);
             }
         );
     }
@@ -231,11 +228,11 @@ public final class RodelHopperScreen extends HopperScreen
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int leftPos, int topPos) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         if (containerHost.containsAnyChrome(mouseX, mouseY)) {
             return false;
         }
-        return super.hasClickedOutside(mouseX, mouseY, leftPos, topPos);
+        return super.hasClickedOutside(mouseX, mouseY);
     }
 
     @Override

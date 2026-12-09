@@ -11,8 +11,8 @@ import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
 import io.github.richasy.rodel.ui.mc.font.RodelFonts;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
@@ -451,7 +451,7 @@ public final class RenderPearlCanvas implements SceneCanvas {
         int regionW = Math.round((tex.u1() - tex.u0()) * uvScale);
         int regionH = Math.round((tex.v1() - tex.v0()) * uvScale);
         graphics.blit(
-            RenderPipelines.GUI_TEXTURED,
+            GuiPipeline.TEXTURED,
             location,
             x,
             y,

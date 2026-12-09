@@ -29,6 +29,8 @@ import io.github.richasy.rodel.ui.mc.render.RodelItemSlotRenderer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -86,6 +88,7 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
 
     private int lastBuiltGuiWidth = -1;
     private int lastBuiltGuiHeight = -1;
+    private @Nullable SlotWidget lastHoveredSlotWidget;
 
     protected RodelSpatialContainerScreen(T menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -395,6 +398,7 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
                 )
             );
         }
+        RodelItemSlotRenderer.syncSlotWidgetBounds(this, activeSlotRectsGui);
     }
 
     private static boolean isNodeEffectivelyVisible(UiNode<?> node) {
@@ -447,15 +451,18 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered inside extractRenderState via RodelScreenHost.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         if (this.minecraft == null) {
             return;
         }
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         if (this.width != lastBuiltGuiWidth || this.height != lastBuiltGuiHeight) {
             rebuildTree();
         }
@@ -468,15 +475,16 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
         refreshActiveSlotRectsGui();
 
         AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) this;
-        Slot prevHovered = acc.rodelRuntime$hoveredSlot();
-        Slot nextHovered = acc.rodelRuntime$getHoveredSlot(mouseX, mouseY);
-        acc.rodelRuntime$setHoveredSlot(nextHovered);
-        if (prevHovered != null && prevHovered != nextHovered) {
-            acc.rodelRuntime$onStopHovering(prevHovered);
+        SlotWidget prevHoveredWidget = lastHoveredSlotWidget;
+        Slot nextHovered = hitTestSpatialSlot(mouseX, mouseY);
+        SlotWidget nextHoveredWidget = RodelItemSlotRenderer.findSlotWidget(this, nextHovered);
+        lastHoveredSlotWidget = nextHoveredWidget;
+        if (prevHoveredWidget != null && prevHoveredWidget != nextHoveredWidget) {
+            prevHoveredWidget.onStopHovering();
         }
 
         boolean quickCrafting = acc.rodelRuntime$isQuickCrafting();
-        Set<Slot> quickCraftSlots = acc.rodelRuntime$quickCraftSlots();
+        Set<SlotWidget> quickCraftSlots = acc.rodelRuntime$quickCraftSlots();
         int selectedHotbar = this.minecraft.player != null
             ? this.minecraft.player.getInventory().getSelectedSlot()
             : -1;
@@ -487,7 +495,11 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
             well.highlightable(slot.isHighlightable());
             well.hasItem(slot.hasItem());
             well.slotHovered(slot == nextHovered);
-            well.quickCraftTarget(quickCrafting && quickCraftSlots.size() > 1 && quickCraftSlots.contains(slot));
+            well.quickCraftTarget(
+                quickCrafting
+                    && quickCraftSlots.size() > 1
+                    && RodelItemSlotRenderer.containsQuickCraftSlot(quickCraftSlots, slot)
+            );
             if (b.hotbarIndex >= 0) {
                 well.selectedHotbar(b.hotbarIndex == selectedHotbar);
             }
@@ -531,8 +543,11 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
 
         // Render any third-party mod widgets injected onto the screen.
         for (GuiEventListener child : this.children()) {
+            if (child instanceof SlotGroup) {
+                continue;
+            }
             if (child instanceof Renderable renderable) {
-                renderable.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                renderable.extractRenderState(graphics);
             }
         }
 
@@ -587,12 +602,12 @@ public abstract class RodelSpatialContainerScreen<T extends AbstractContainerMen
 
         // Stratum 6: Custom tooltips or native slot item tooltip.
         if (!renderCustomTooltip(graphics, mouseX, mouseY) && nextHovered != null) {
-            this.extractTooltip(graphics, mouseX, mouseY);
+            RodelItemSlotRenderer.extractSlotTooltip(this.minecraft, this, graphics, nextHovered, mouseX, mouseY);
         }
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int leftPos, int topPos) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         return !isPointInsideChrome(mouseX, mouseY);
     }
 

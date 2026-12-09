@@ -70,55 +70,55 @@ public final class RodelHudRegistrar {
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.ARMOR_BAR,
             STATUS_HEIGHT_LEFT_ID,
-            (graphics, deltaTracker) -> {}
+            graphics -> {}
         );
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.AIR_BAR,
             STATUS_HEIGHT_RIGHT_ID,
-            (graphics, deltaTracker) -> {}
+            graphics -> {}
         );
 
         for (Identifier vanillaId : REPLACED_VANILLA_ELEMENTS) {
-            HudElementRegistry.replaceElement(vanillaId, original -> (graphics, deltaTracker) -> {
+            HudElementRegistry.replaceElement(vanillaId, original -> graphics -> {
                 if (!controller.shouldSuppressVanilla(vanillaId)) {
-                    original.extractRenderState(graphics, deltaTracker);
+                    original.extractRenderState(graphics);
                 }
             });
         }
 
         RodelHudBatch1Controller batch1 = RodelHudBatch1Controller.get();
-        HudElementRegistry.replaceElement(VanillaHudElements.SPECTATOR_MENU, original -> (graphics, deltaTracker) -> {
-            if (!batch1.renderSpectatorMenu(graphics, deltaTracker)) {
-                original.extractRenderState(graphics, deltaTracker);
+        HudElementRegistry.replaceElement(VanillaHudElements.SPECTATOR_MENU, original -> graphics -> {
+            if (!batch1.renderSpectatorMenu(graphics, graphics.deltaTracker())) {
+                original.extractRenderState(graphics);
             }
         });
-        HudElementRegistry.replaceElement(VanillaHudElements.SPECTATOR_TOOLTIP, original -> (graphics, deltaTracker) -> {
-            if (!batch1.renderSpectatorTooltip(graphics, deltaTracker)) {
-                original.extractRenderState(graphics, deltaTracker);
+        HudElementRegistry.replaceElement(VanillaHudElements.SPECTATOR_TOOLTIP, original -> graphics -> {
+            if (!batch1.renderSpectatorTooltip(graphics, graphics.deltaTracker())) {
+                original.extractRenderState(graphics);
             }
         });
-        HudElementRegistry.replaceElement(VanillaHudElements.SUBTITLES, original -> (graphics, deltaTracker) -> {
-            if (!batch1.renderSubtitles(graphics, deltaTracker)) {
-                original.extractRenderState(graphics, deltaTracker);
+        HudElementRegistry.replaceElement(VanillaHudElements.SUBTITLES, original -> graphics -> {
+            if (!batch1.renderSubtitles(graphics, graphics.deltaTracker())) {
+                original.extractRenderState(graphics);
             }
         });
-        HudElementRegistry.replaceElement(VanillaHudElements.DEMO_TIMER, original -> (graphics, deltaTracker) -> {
-            if (!batch1.renderDemoTimer(graphics, deltaTracker)) {
-                original.extractRenderState(graphics, deltaTracker);
+        HudElementRegistry.replaceElement(VanillaHudElements.DEMO_TIMER, original -> graphics -> {
+            if (!batch1.renderDemoTimer(graphics, graphics.deltaTracker())) {
+                original.extractRenderState(graphics);
             }
         });
 
         RodelHudBatch2Controller batch2 = RodelHudBatch2Controller.get();
-        HudElementRegistry.replaceElement(VanillaHudElements.PLAYER_LIST, original -> (graphics, deltaTracker) -> {
-            if (!batch2.renderTabList(graphics, deltaTracker)) {
-                original.extractRenderState(graphics, deltaTracker);
+        HudElementRegistry.replaceElement(VanillaHudElements.PLAYER_LIST, original -> graphics -> {
+            if (!batch2.renderTabList(graphics, graphics.deltaTracker())) {
+                original.extractRenderState(graphics);
             }
         });
 
         RodelChatHudController chatController = RodelChatHudController.get();
-        HudElementRegistry.replaceElement(VanillaHudElements.CHAT, original -> (graphics, deltaTracker) -> {
-            if (!chatController.renderUnfocusedChat(graphics, deltaTracker)) {
-                original.extractRenderState(graphics, deltaTracker);
+        HudElementRegistry.replaceElement(VanillaHudElements.CHAT, original -> graphics -> {
+            if (!chatController.renderUnfocusedChat(graphics, graphics.deltaTracker())) {
+                original.extractRenderState(graphics);
             }
         });
 

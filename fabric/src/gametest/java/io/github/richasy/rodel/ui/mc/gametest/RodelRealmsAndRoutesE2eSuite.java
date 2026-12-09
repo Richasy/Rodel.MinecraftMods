@@ -660,14 +660,14 @@ final class RodelRealmsAndRoutesE2eSuite {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
             boolean light = RodelUiConfig.get().preferredThemeMode() == ThemeMode.LIGHT;
             graphics.fill(0, 0, width, height, light ? 0xFFE6EDF5 : 0xFF14181F);
             int ix = width / 2 - 70;
             int iy = height / 2 - 10;
             graphics.fill(ix, iy, ix + 140, iy + 20, light ? 0xFFFFFFFF : 0xFF222833);
             if (overlay != null) {
-                overlay.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                overlay.extractRenderState(graphics);
             }
         }
     }
@@ -703,11 +703,11 @@ final class RodelRealmsAndRoutesE2eSuite {
         }
 
         @Override
-        public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor graphics) {
             boolean light = RodelUiConfig.get().preferredThemeMode() == ThemeMode.LIGHT;
             graphics.fill(0, 0, width, height, light ? 0xFFE6EDF5 : 0xFF14181F);
             if (!components.isEmpty()) {
-                graphics.tooltip(font, components, width / 2 - 60, height / 2 - 20, DefaultTooltipPositioner.INSTANCE, null, false);
+                graphics.tooltip(font, components, width / 2 - 60, height / 2 - 20, DefaultTooltipPositioner.INSTANCE, null, 0);
             }
         }
     }

@@ -60,9 +60,6 @@ public abstract class IMEPreeditOverlayMixin {
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void rodelUi$renderArchitecturalPreedit(
         GuiGraphicsExtractor graphics,
-        int mouseX,
-        int mouseY,
-        float partialTick,
         CallbackInfo ci
     ) {
         if (RodelImePreeditRenderer.shouldStyle()) {

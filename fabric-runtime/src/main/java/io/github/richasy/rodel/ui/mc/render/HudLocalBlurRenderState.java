@@ -2,12 +2,12 @@ package io.github.richasy.rodel.ui.mc.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
@@ -149,8 +149,8 @@ public final class HudLocalBlurRenderState implements GuiElementRenderState {
     }
 
     @Override
-    public RenderPipeline pipeline() {
-        return RodelPipelines.HUD_LOCAL_BLUR;
+    public GuiPipeline pipeline() {
+        return RodelPipelines.HUD_LOCAL_BLUR_GUI;
     }
 
     @Override

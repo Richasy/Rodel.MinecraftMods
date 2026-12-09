@@ -16,7 +16,6 @@ import io.github.richasy.rodel.ui.mc.api.PublishedHudFrame;
 import io.github.richasy.rodel.ui.mc.api.RodelHudHost;
 import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
@@ -118,7 +117,7 @@ public final class LiveWorldMapHudOverlay {
         mounted = true;
     }
 
-    public static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public static void extract(GuiGraphicsExtractor graphics) {
         Minecraft mc = Minecraft.getInstance();
         if (!isVisibleNow(mc)) {
             return;
@@ -134,7 +133,7 @@ public final class LiveWorldMapHudOverlay {
         boolean highContrast = theme.isHighContrast();
         boolean lightTheme = theme.isLight();
 
-        float partial = deltaTracker.getGameTimeDeltaPartialTick(false);
+        float partial = graphics.deltaTracker().getGameTimeDeltaPartialTick(false);
         double px = player.getPosition(partial).x;
         double py = player.getPosition(partial).y;
         double pz = player.getPosition(partial).z;

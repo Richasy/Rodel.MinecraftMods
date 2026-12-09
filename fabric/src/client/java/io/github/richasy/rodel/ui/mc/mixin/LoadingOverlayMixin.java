@@ -6,7 +6,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.server.packs.resources.ReloadInstance;
-import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -45,9 +44,6 @@ public abstract class LoadingOverlayMixin {
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void rodelUi$extractArchitecturalSplash(
         GuiGraphicsExtractor graphics,
-        int mouseX,
-        int mouseY,
-        float partialTick,
         CallbackInfo ci
     ) {
         if (!RodelOverhaulConfig.get().edgePolishEnabled()) {
@@ -61,14 +57,14 @@ public abstract class LoadingOverlayMixin {
         float fadeInProgress = this.fadeInStart > -1L ? (float) (now - this.fadeInStart) / 500.0F : -1.0F;
 
         float actual = this.reload.getActualProgress();
-        this.currentProgress = Mth.clamp(this.currentProgress * 0.95F + actual * 0.050000012F, 0.0F, 1.0F);
+        this.currentProgress = Math.clamp(this.currentProgress * 0.95F + actual * 0.050000012F, 0.0F, 1.0F);
 
         RodelLoadingOverlayRenderer.render(
             this.minecraft,
             graphics,
-            mouseX,
-            mouseY,
-            partialTick,
+            graphics.mouseX(),
+            graphics.mouseY(),
+            graphics.partialTicks(),
             this.fadeIn,
             fadeInProgress,
             fadeOut,

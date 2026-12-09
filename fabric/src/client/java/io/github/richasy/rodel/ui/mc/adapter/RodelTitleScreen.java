@@ -256,7 +256,7 @@ public final class RodelTitleScreen extends TitleScreen {
         side.add(new TitleAction("friends", cleanCaption(Component.translatable("gui.friends.open").getString()),
             IconId.PEOPLE, false, true, null, () -> {
                 playClickSound();
-                OnlineOptionsScreen.confirmFriendsListEnabled(minecraft, () -> minecraft.gui.setScreen(new FriendsOverlayScreen(this)), this);
+                OnlineOptionsScreen.confirmFriendsListEnabled(minecraft, () -> minecraft.gui.setScreen(new FriendsOverlayScreen(minecraft, this)), this);
             }));
         side.add(new TitleAction("options", cleanCaption(Component.translatable("menu.options").getString()),
             IconId.SETTINGS, false, true, null, () -> openScreen(new OptionsScreen(this, minecraft.options))));
@@ -377,7 +377,7 @@ public final class RodelTitleScreen extends TitleScreen {
 
     private void playClickSound() {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
     }
 
@@ -393,15 +393,17 @@ public final class RodelTitleScreen extends TitleScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {}
+    public void extractBackground(GuiGraphicsExtractor graphics) {}
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (state == null) {
             init();
         }
         if (!isHighContrast() && !usesStylizedBackdrop()) {
-            extractPanorama(graphics, partialTick);
+            extractPanorama(graphics);
         }
 
         host.render(

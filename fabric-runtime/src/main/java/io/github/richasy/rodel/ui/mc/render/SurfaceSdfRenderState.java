@@ -1,10 +1,10 @@
 package io.github.richasy.rodel.ui.mc.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import io.github.richasy.rodel.ui.core.scene.BevelStyle;
 import io.github.richasy.rodel.ui.core.scene.DrawCommand;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
@@ -108,8 +108,8 @@ public final class SurfaceSdfRenderState implements GuiElementRenderState {
     }
 
     @Override
-    public RenderPipeline pipeline() {
-        return RodelPipelines.SURFACE_SDF;
+    public GuiPipeline pipeline() {
+        return RodelPipelines.SURFACE_SDF_GUI;
     }
 
     @Override

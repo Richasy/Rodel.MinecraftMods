@@ -1,6 +1,8 @@
 package io.github.richasy.rodel.ui.mc.render.diorama;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
@@ -8,11 +10,12 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -74,6 +77,8 @@ public final class DioramaPipelines {
         .withCull(false)
         .build();
 
+    public static final GuiPipeline DIORAMA_RESOLVE_GUI = GuiPipeline.of(() -> DIORAMA_RESOLVE);
+
     private static boolean checked;
     private static boolean opaqueAvailable;
     private static boolean translucentAvailable;
@@ -86,18 +91,20 @@ public final class DioramaPipelines {
             return;
         }
         checked = true;
-        opaqueAvailable = probe(DIORAMA_3D_OPAQUE);
-        translucentAvailable = probe(DIORAMA_3D_TRANSLUCENT);
-        resolveAvailable = probe(DIORAMA_RESOLVE);
+        RenderPassLayout.Subpass colorDepth = RenderPassLayouts.COLOR_DEPTH.subpass(0);
+        RenderPassLayout.Subpass colorOnly = RenderPassLayouts.COLOR_ONLY.subpass(0);
+        opaqueAvailable = probe(DIORAMA_3D_OPAQUE, colorDepth);
+        translucentAvailable = probe(DIORAMA_3D_TRANSLUCENT, colorDepth);
+        resolveAvailable = probe(DIORAMA_RESOLVE, colorOnly);
         LOGGER.info(
             "Rodel UI 3D diorama pipelines compiled (opaque={}, translucent={}, resolve={})",
             opaqueAvailable, translucentAvailable, resolveAvailable
         );
     }
 
-    private static boolean probe(RenderPipeline pipeline) {
+    private static boolean probe(RenderPipeline pipeline, RenderPassLayout.Subpass subpass) {
         try {
-            return RenderSystem.getCompiledPipelineNullable(pipeline) != null;
+            return RenderSystem.getCompiledPipelineNullable(pipeline, subpass) != null;
         } catch (RuntimeException e) {
             LOGGER.warn("Diorama pipeline {} failed to compile", pipeline.getLocation(), e);
             return false;

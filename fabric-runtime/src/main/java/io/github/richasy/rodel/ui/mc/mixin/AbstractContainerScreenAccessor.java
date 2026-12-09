@@ -1,12 +1,14 @@
 package io.github.richasy.rodel.ui.mc.mixin;
 
+import net.minecraft.client.gui.components.inventory.SlotGroup;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -15,17 +17,14 @@ import java.util.Set;
  */
 @Mixin(AbstractContainerScreen.class)
 public interface AbstractContainerScreenAccessor {
-    @Accessor("hoveredSlot")
-    @Nullable Slot rodelRuntime$hoveredSlot();
-
-    @Accessor("hoveredSlot")
-    void rodelRuntime$setHoveredSlot(@Nullable Slot slot);
+    @Accessor("slotGroups")
+    List<SlotGroup> rodelRuntime$slotGroups();
 
     @Accessor("isQuickCrafting")
     boolean rodelRuntime$isQuickCrafting();
 
     @Accessor("quickCraftSlots")
-    Set<Slot> rodelRuntime$quickCraftSlots();
+    Set<SlotWidget> rodelRuntime$quickCraftSlots();
 
     @Accessor("quickCraftingType")
     int rodelRuntime$quickCraftingType();
@@ -37,8 +36,5 @@ public interface AbstractContainerScreenAccessor {
     void rodelRuntime$recalculateQuickCraftRemaining();
 
     @Invoker("getHoveredSlot")
-    @Nullable Slot rodelRuntime$getHoveredSlot(double mouseX, double mouseY);
-
-    @Invoker("onStopHovering")
-    void rodelRuntime$onStopHovering(Slot slot);
+    @Nullable SlotWidget rodelRuntime$getHoveredSlot();
 }

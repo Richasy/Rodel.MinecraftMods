@@ -6,7 +6,6 @@ import io.github.richasy.rodel.ui.mc.api.RodelScreenHost;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import io.github.richasy.rodel.ui.screens.ingame.TestInstanceBlockState;
 import io.github.richasy.rodel.ui.screens.ingame.TestInstanceBlockView;
-import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.TestInstanceBlockEditScreen;
 import net.minecraft.client.input.CharacterEvent;
@@ -21,7 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundTestInstanceBlockActionPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.Mth;
+import net.minecraft.util.DevUtil;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.TestInstanceBlockEntity;
 import org.jspecify.annotations.Nullable;
@@ -93,7 +92,7 @@ public final class RodelTestInstanceBlockEditScreen extends TestInstanceBlockEdi
                 .orElse("");
             this.state = new TestInstanceBlockState(
                 strings,
-                SharedConstants.IS_RUNNING_IN_IDE,
+                DevUtil.IS_RUNNING_IN_IDE,
                 initialId,
                 Identifier.tryParse(initialId) != null,
                 initialStatus,
@@ -238,12 +237,14 @@ public final class RodelTestInstanceBlockEditScreen extends TestInstanceBlockEdi
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered via InGameFocusVeil + InGameOrnamentSlab.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         host.render(
             minecraft,
             font,
@@ -336,7 +337,7 @@ public final class RodelTestInstanceBlockEditScreen extends TestInstanceBlockEdi
 
     private static int parseSize(String raw) {
         try {
-            return Mth.clamp(Integer.parseInt(raw.trim()), 1, 48);
+            return Math.clamp(Integer.parseInt(raw.trim()), 1, 48);
         } catch (NumberFormatException ignored) {
             return 1;
         }

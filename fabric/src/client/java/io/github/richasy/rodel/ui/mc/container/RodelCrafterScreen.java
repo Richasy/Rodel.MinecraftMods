@@ -19,6 +19,7 @@ import io.github.richasy.rodel.ui.screens.container.SpatialContainerLayout;
 import io.github.richasy.rodel.ui.screens.container.StationLayoutGeometry;
 import io.github.richasy.rodel.ui.screens.container.StationLayoutSolver;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.inventory.CrafterSlotWidget;
 import net.minecraft.client.gui.screens.inventory.CrafterScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -126,25 +127,24 @@ public final class RodelCrafterScreen extends CrafterScreen
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered inside extractRenderState via RodelContainerHost.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         if (this.minecraft == null) {
             return;
         }
         StationLayoutGeometry geom = refreshLayout();
 
-        Slot previousHovered = this.hoveredSlot;
-        this.hoveredSlot = this.getHoveredSlot(mouseX, mouseY);
-        if (previousHovered != null && previousHovered != this.hoveredSlot) {
-            this.onStopHovering(previousHovered);
-        }
+        Slot hoveredSlot = containerHost.updateHoveredSlot(this, activeSlotRectsGui);
 
-        if (this.hoveredSlot instanceof CrafterSlot
-            && !this.hoveredSlot.hasItem()
+        if (hoveredSlot instanceof CrafterSlot
+            && !hoveredSlot.hasItem()
             && this.menu.getCarried().isEmpty()
             && this.minecraft.player != null
             && !this.minecraft.player.isSpectator()
@@ -260,17 +260,20 @@ public final class RodelCrafterScreen extends CrafterScreen
             null,
             () -> RodelContainerScreenSupport.renderInjectedModWidgets(this, graphics, mouseX, mouseY, partialTick, List.of()),
             () -> {
-                if (this.hoveredSlot instanceof CrafterSlot
-                    && !this.menu.isSlotDisabled(this.hoveredSlot.index)
+                if (hoveredSlot instanceof CrafterSlot
+                    && !this.menu.isSlotDisabled(hoveredSlot.index)
                     && this.menu.getCarried().isEmpty()
-                    && !this.hoveredSlot.hasItem()
+                    && !hoveredSlot.hasItem()
                     && this.minecraft.player != null
                     && !this.minecraft.player.isSpectator()
                 ) {
-                    graphics.setTooltipForNextFrame(this.font, CrafterScreen.DISABLED_SLOT_TOOLTIP, mouseX, mouseY);
-                } else if (this.hoveredSlot != null) {
-                    this.extractTooltip(graphics, mouseX, mouseY);
-                }
+                    graphics.setTooltipForNextFrame(
+                        this.font,
+                        CrafterSlotWidget.TOGGLABLE_SLOT_TOOLTIP.toCharSequence(this.minecraft),
+                        mouseX,
+                        mouseY
+                    );
+                } else RodelContainerScreenSupport.extractHoveredSlotTooltip(this.minecraft, this, graphics, hoveredSlot, mouseX, mouseY);
             }
         );
     }
@@ -287,11 +290,11 @@ public final class RodelCrafterScreen extends CrafterScreen
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int leftPos, int topPos) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         if (containerHost.containsAnyChrome(mouseX, mouseY)) {
             return false;
         }
-        return super.hasClickedOutside(mouseX, mouseY, leftPos, topPos);
+        return super.hasClickedOutside(mouseX, mouseY);
     }
 
     @Override

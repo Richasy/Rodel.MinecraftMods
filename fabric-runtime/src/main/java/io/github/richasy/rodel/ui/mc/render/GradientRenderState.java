@@ -1,17 +1,16 @@
 package io.github.richasy.rodel.ui.mc.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 
 /**
- * Supports both vertical and horizontal 4-corner linear gradient fills on vanilla {@link RenderPipelines#GUI}.
+ * Supports both vertical and horizontal 4-corner linear gradient fills on vanilla {@link GuiPipeline#DEFAULT}.
  */
 public final class GradientRenderState implements GuiElementRenderState {
     private final Matrix3x2f pose;
@@ -67,8 +66,8 @@ public final class GradientRenderState implements GuiElementRenderState {
     }
 
     @Override
-    public RenderPipeline pipeline() {
-        return RenderPipelines.GUI;
+    public GuiPipeline pipeline() {
+        return GuiPipeline.DEFAULT;
     }
 
     @Override

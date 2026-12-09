@@ -2,14 +2,13 @@ package io.github.richasy.rodel.worldmap.mc;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.mc.render.SurfaceSdfRenderState;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
@@ -64,8 +63,8 @@ public final class WorldMapBlitState implements GuiElementRenderState {
     }
 
     @Override
-    public RenderPipeline pipeline() {
-        return WorldMapPipelines.resolveAvailable() ? WorldMapPipelines.WORLDMAP_RESOLVE_FULLSCREEN : RenderPipelines.GUI_TEXTURED;
+    public GuiPipeline pipeline() {
+        return WorldMapPipelines.resolveAvailable() ? WorldMapPipelines.WORLDMAP_RESOLVE_FULLSCREEN_GUI : GuiPipeline.TEXTURED;
     }
 
     @Override

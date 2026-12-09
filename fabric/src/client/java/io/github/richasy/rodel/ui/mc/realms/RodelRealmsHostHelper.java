@@ -60,7 +60,7 @@ public final class RodelRealmsHostHelper {
 
     public static void playClickSound(@Nullable Minecraft minecraft) {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
     }
 

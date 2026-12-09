@@ -39,7 +39,6 @@ import net.minecraft.world.level.storage.LevelStorageException;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.LevelSummary;
 import net.minecraft.world.level.validation.ContentValidationException;
-import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -403,14 +402,13 @@ public final class RodelSelectWorldScreen extends RodelBackdropScreen {
                 LinkOption.NOFOLLOW_LINKS
             );
             if (attrs.isSymbolicLink()) {
-                List<ForbiddenSymlinkInfo> issues = minecraft.directoryValidator().validateSymlink(iconFile);
-                if (!issues.isEmpty()) {
-                    LOGGER.warn("{}", ContentValidationException.getMessage(iconFile, issues));
-                    return null;
-                }
+                minecraft.directoryValidator().validateAndResolveLink(iconFile, attrs);
                 attrs = Files.readAttributes(iconFile, BasicFileAttributes.class);
             }
             return attrs.isRegularFile() ? iconFile : null;
+        } catch (ContentValidationException e) {
+            LOGGER.warn("{}", e.getMessage());
+            return null;
         } catch (NoSuchFileException ignored) {
             return null;
         } catch (IOException e) {

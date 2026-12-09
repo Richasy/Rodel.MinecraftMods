@@ -145,17 +145,17 @@ public final class RodelWorldMapClient implements ClientModInitializer {
                 }
             }
         ));
-        HudElementRegistry.replaceElement(VanillaHudElements.MOB_EFFECTS, original -> (graphics, deltaTracker) -> {
+        HudElementRegistry.replaceElement(VanillaHudElements.MOB_EFFECTS, original -> graphics -> {
             int offset = RodelUiExtensions.isRodelHudActive()
                 ? 0
                 : LiveWorldMapHudOverlay.reservedTopRightGuiHeight(Minecraft.getInstance());
             if (offset > 0) {
                 graphics.pose().pushMatrix();
                 graphics.pose().translate(0f, (float) offset);
-                original.extractRenderState(graphics, deltaTracker);
+                original.extractRenderState(graphics);
                 graphics.pose().popMatrix();
             } else {
-                original.extractRenderState(graphics, deltaTracker);
+                original.extractRenderState(graphics);
             }
         });
 

@@ -99,6 +99,7 @@ public final class RodelLoomScreen extends LoomScreen
     @Override
     protected void init() {
         super.init();
+        RodelContainerScreenSupport.parkScrollableLayout(this.recipeArea);
         refreshLayout();
         if (this.minecraft != null) {
             containerHost.attach(this.minecraft, this.width, this.height, null, null, null, null, null);
@@ -118,7 +119,7 @@ public final class RodelLoomScreen extends LoomScreen
     }
 
     private boolean canScrollPatterns() {
-        return this.displayPatterns && offscreenRows() > 0;
+        return this.showingPatterns && offscreenRows() > 0;
     }
 
     private void syncScrollState() {
@@ -127,7 +128,7 @@ public final class RodelLoomScreen extends LoomScreen
             rodelStartRow = 0;
             return;
         }
-        rodelScrollOffs = Mth.clamp(rodelScrollOffs, 0f, 1f);
+        rodelScrollOffs = Math.clamp(rodelScrollOffs, 0f, 1f);
         rodelStartRow = Math.round(rodelScrollOffs * offscreenRows());
     }
 
@@ -135,7 +136,7 @@ public final class RodelLoomScreen extends LoomScreen
         if (canScrollPatterns() && activeGeometry.scrollbarTrackRect().contains(logicalX, logicalY)) {
             return true;
         }
-        if (!this.displayPatterns) {
+        if (!this.showingPatterns) {
             return false;
         }
         int total = this.menu.getSelectablePatterns().size();
@@ -157,7 +158,7 @@ public final class RodelLoomScreen extends LoomScreen
             updateScrollFromLogicalY(logicalY);
             return true;
         }
-        if (!this.displayPatterns) {
+        if (!this.showingPatterns) {
             return false;
         }
         int total = this.menu.getSelectablePatterns().size();
@@ -166,7 +167,7 @@ public final class RodelLoomScreen extends LoomScreen
             int patIdx = baseIdx + i;
             if (patIdx < total && activeGeometry.interactive(i).contains(logicalX, logicalY)) {
                 if (this.menu.clickMenuButton(this.minecraft.player, patIdx)) {
-                    this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_LOOM_SELECT_PATTERN, 1.0f));
+                    this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_LOOM_SELECT_PATTERN));
                     this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, patIdx);
                 }
                 return true;
@@ -180,7 +181,7 @@ public final class RodelLoomScreen extends LoomScreen
         if (track.isEmpty() || !canScrollPatterns()) {
             return;
         }
-        rodelScrollOffs = Mth.clamp((logicalY - track.y()) / Math.max(1f, track.height()), 0f, 1f);
+        rodelScrollOffs = Math.clamp((logicalY - track.y()) / Math.max(1f, track.height()), 0f, 1f);
         syncScrollState();
     }
 
@@ -209,22 +210,22 @@ public final class RodelLoomScreen extends LoomScreen
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered inside extractRenderState via RodelContainerHost.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         if (this.minecraft == null) {
             return;
         }
+        RodelContainerScreenSupport.parkScrollableLayout(this.recipeArea);
         StationLayoutGeometry geom = refreshLayout();
 
-        Slot previousHovered = this.hoveredSlot;
-        this.hoveredSlot = this.getHoveredSlot(mouseX, mouseY);
-        if (previousHovered != null && previousHovered != this.hoveredSlot) {
-            this.onStopHovering(previousHovered);
-        }
+        Slot hoveredSlot = containerHost.updateHoveredSlot(this, activeSlotRectsGui);
 
         ContainerStrings strings = RodelContainerHost.buildLocalizedStrings();
         ContainerStationStrings stationStrings = RodelContainerHost.buildLocalizedStationStrings();
@@ -259,7 +260,7 @@ public final class RodelLoomScreen extends LoomScreen
         List<Holder<BannerPattern>> patterns = this.menu.getSelectablePatterns();
         int baseIdx = rodelStartRow * COLS;
         int hoveredTile = -1;
-        if (this.displayPatterns) {
+        if (this.showingPatterns) {
             for (int i = 0; i < geom.interactiveRects().size(); i++) {
                 if (baseIdx + i < patterns.size() && geom.interactive(i).contains(layoutPointerX, layoutPointerY)) {
                     hoveredTile = i;
@@ -280,7 +281,7 @@ public final class RodelLoomScreen extends LoomScreen
             rodelStartRow,
             COLS * VISIBLE_ROWS,
             hoveredTile,
-            this.displayPatterns,
+            this.showingPatterns,
             this.hasMaxPatterns,
             hasPreview,
             !resultStack.isEmpty(),
@@ -325,8 +326,8 @@ public final class RodelLoomScreen extends LoomScreen
             () -> renderPatternGridPreviews(graphics, geom, patterns),
             () -> RodelContainerScreenSupport.renderInjectedModWidgets(this, graphics, mouseX, mouseY, partialTick, List.of()),
             () -> {
-                if (this.hoveredSlot != null) {
-                    this.extractTooltip(graphics, mouseX, mouseY);
+                if (hoveredSlot != null) {
+                    RodelContainerScreenSupport.extractHoveredSlotTooltip(this.minecraft, this, graphics, hoveredSlot, mouseX, mouseY);
                 } else if (hoveredTileIndex >= 0 && this.menu.getCarried().isEmpty()) {
                     int patIdx = baseIdx + hoveredTileIndex;
                     if (patIdx < patterns.size()) {
@@ -377,7 +378,7 @@ public final class RodelLoomScreen extends LoomScreen
         StationLayoutGeometry geom,
         List<Holder<BannerPattern>> patterns
     ) {
-        if (this.flag == null || !this.displayPatterns || patterns.isEmpty()) {
+        if (this.flag == null || !this.showingPatterns || patterns.isEmpty()) {
             return;
         }
         DyeColor previewDye = activeDyeColor();
@@ -444,7 +445,7 @@ public final class RodelLoomScreen extends LoomScreen
         float ly = containerHost.toLayoutLogicalY(mouseY);
         if (canScrollPatterns() && activeGeometry.base().leftWingRect().contains(lx, ly)) {
             int off = Math.max(1, offscreenRows());
-            rodelScrollOffs = Mth.clamp(rodelScrollOffs - (float) (scrollY / off), 0f, 1f);
+            rodelScrollOffs = Math.clamp(rodelScrollOffs - (float) (scrollY / off), 0f, 1f);
             syncScrollState();
             return true;
         }
@@ -452,11 +453,11 @@ public final class RodelLoomScreen extends LoomScreen
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int leftPos, int topPos) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         if (containerHost.containsAnyChrome(mouseX, mouseY)) {
             return false;
         }
-        return super.hasClickedOutside(mouseX, mouseY, leftPos, topPos);
+        return super.hasClickedOutside(mouseX, mouseY);
     }
 
     @Override

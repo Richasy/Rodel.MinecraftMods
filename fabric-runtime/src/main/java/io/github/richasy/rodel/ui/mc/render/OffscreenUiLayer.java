@@ -1,6 +1,7 @@
 package io.github.richasy.rodel.ui.mc.render;
 
 import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
@@ -8,18 +9,19 @@ import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.state.gui.GlyphRenderState;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
@@ -61,7 +63,7 @@ public final class OffscreenUiLayer implements AutoCloseable {
     );
     private static final Comparator<GuiElementRenderState> ELEMENT_SORT_COMPARATOR = Comparator
         .comparing(GuiElementRenderState::scissorArea, SCISSOR_COMPARATOR)
-        .thenComparing(GuiElementRenderState::pipeline, Comparator.comparing(RenderPipeline::getSortKey))
+        .thenComparing(GuiElementRenderState::pipeline, Comparator.comparing(GuiPipeline::getSortKey))
         .thenComparing(GuiElementRenderState::textureSetup, TEXTURE_COMPARATOR);
 
     private static final Object REGISTRY_LOCK = new Object();
@@ -329,6 +331,7 @@ public final class OffscreenUiLayer implements AutoCloseable {
                 // Load-op clear initializes the newly allocated target to transparent black.
                 RenderPass clearPass = device.createCommandEncoder().createRenderPass(
                     () -> "rodel_offscreen_ui_clear_" + label,
+                    RenderPassLayouts.COLOR_ONLY,
                     targetView,
                     Optional.of(GuiRenderer.CLEAR_COLOR)
                 );
@@ -395,6 +398,7 @@ public final class OffscreenUiLayer implements AutoCloseable {
             CommandEncoder encoder = device.createCommandEncoder();
             try (RenderPass pass = encoder.createRenderPass(
                 () -> "rodel_offscreen_ui_" + label,
+                RenderPassLayouts.COLOR_ONLY,
                 view,
                 Optional.of(GuiRenderer.CLEAR_COLOR)
             )) {
@@ -470,7 +474,7 @@ public final class OffscreenUiLayer implements AutoCloseable {
     }
 
     private void addElementToMesh(GuiElementRenderState element) {
-        RenderPipeline pipeline = element.pipeline();
+        RenderPipeline pipeline = element.pipeline().pipeline();
         TextureSetup textureSetup = element.textureSetup();
         ScreenRectangle scissorArea = element.scissorArea();
         if (previousDraw == null
@@ -495,7 +499,7 @@ public final class OffscreenUiLayer implements AutoCloseable {
         if (info == null || info.indexCount() <= 0) {
             return;
         }
-        CompiledRenderPipeline compiled = RenderSystem.getCompiledPipelineNullable(batch.pipeline());
+        CompiledRenderPipeline compiled = RenderSystem.getCompiledPipelineNullable(batch.pipeline(), pass.activeSubpass());
         if (compiled == null) {
             return;
         }

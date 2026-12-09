@@ -95,7 +95,9 @@ public final class RodelDeathScreen extends DeathScreen implements FullscreenFro
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (isHighContrast()) {
             graphics.fill(0, 0, width, height, RodelThemes.HIGH_CONTRAST.surface());
             return;
@@ -111,7 +113,7 @@ public final class RodelDeathScreen extends DeathScreen implements FullscreenFro
                     preferredThemeMode() == ThemeMode.LIGHT
                 );
             } else {
-                extractPanorama(graphics, partialTick);
+                extractPanorama(graphics);
             }
         }
         // When minecraft.level != null, leave background NO-OP so the live tilted 3D world breathes
@@ -119,7 +121,9 @@ public final class RodelDeathScreen extends DeathScreen implements FullscreenFro
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         host.render(
             minecraft,
             font,
@@ -309,7 +313,7 @@ public final class RodelDeathScreen extends DeathScreen implements FullscreenFro
 
     private void playClickSound() {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
     }
 

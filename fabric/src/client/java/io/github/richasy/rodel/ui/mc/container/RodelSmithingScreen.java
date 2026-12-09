@@ -116,22 +116,21 @@ public final class RodelSmithingScreen extends SmithingScreen
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered inside extractRenderState via RodelContainerHost.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         if (this.minecraft == null) {
             return;
         }
         StationLayoutGeometry geom = refreshLayout();
 
-        Slot previousHovered = this.hoveredSlot;
-        this.hoveredSlot = this.getHoveredSlot(mouseX, mouseY);
-        if (previousHovered != null && previousHovered != this.hoveredSlot) {
-            this.onStopHovering(previousHovered);
-        }
+        Slot hoveredSlot = containerHost.updateHoveredSlot(this, activeSlotRectsGui);
 
         ContainerStrings strings = RodelContainerHost.buildLocalizedStrings();
         ContainerStationStrings stationStrings = RodelContainerHost.buildLocalizedStationStrings();
@@ -168,7 +167,7 @@ public final class RodelSmithingScreen extends SmithingScreen
         boolean hasError = this.hasRecipeError();
         ItemStack resultStack = this.menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
         boolean hasOutput = !resultStack.isEmpty();
-        Optional<Component> onboardingTip = resolveOnboardingTooltip(hasError);
+        Optional<Component> onboardingTip = resolveOnboardingTooltip(hasError, hoveredSlot);
         String guidanceText = hasError
             ? SmithingScreen.ERROR_TOOLTIP.getString()
             : onboardingTip.map(Component::getString).orElse(stationStrings.smithingIdleHint());
@@ -215,10 +214,10 @@ public final class RodelSmithingScreen extends SmithingScreen
             null,
             () -> RodelContainerScreenSupport.renderInjectedModWidgets(this, graphics, mouseX, mouseY, partialTick, List.of()),
             () -> {
-                if (this.hoveredSlot != null && this.hoveredSlot.hasItem()) {
-                    this.extractTooltip(graphics, mouseX, mouseY);
+                if (hoveredSlot != null && hoveredSlot.hasItem()) {
+                    RodelContainerScreenSupport.extractHoveredSlotTooltip(this.minecraft, this, graphics, hoveredSlot, mouseX, mouseY);
                 } else {
-                    Optional<Component> tip = resolveOnboardingTooltip(hasError);
+                    Optional<Component> tip = resolveOnboardingTooltip(hasError, hoveredSlot);
                     tip.ifPresent(c -> graphics.setTooltipForNextFrame(this.font, this.font.split(c, 160), mouseX, mouseY));
                 }
             }
@@ -249,14 +248,14 @@ public final class RodelSmithingScreen extends SmithingScreen
         );
     }
 
-    private Optional<Component> resolveOnboardingTooltip(boolean hasError) {
-        if (hasError && this.hoveredSlot == null) {
+    private Optional<Component> resolveOnboardingTooltip(boolean hasError, @Nullable Slot hoveredSlot) {
+        if (hasError && hoveredSlot == null) {
             return Optional.empty();
         }
-        if (this.hoveredSlot == null || this.hoveredSlot.hasItem()) {
+        if (hoveredSlot == null || hoveredSlot.hasItem()) {
             return Optional.empty();
         }
-        int idx = this.hoveredSlot.index;
+        int idx = hoveredSlot.index;
         if (idx == SmithingMenu.TEMPLATE_SLOT) {
             return Optional.of(SmithingScreen.MISSING_TEMPLATE_TOOLTIP);
         }
@@ -284,11 +283,11 @@ public final class RodelSmithingScreen extends SmithingScreen
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int leftPos, int topPos) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         if (containerHost.containsAnyChrome(mouseX, mouseY)) {
             return false;
         }
-        return super.hasClickedOutside(mouseX, mouseY, leftPos, topPos);
+        return super.hasClickedOutside(mouseX, mouseY);
     }
 
     @Override

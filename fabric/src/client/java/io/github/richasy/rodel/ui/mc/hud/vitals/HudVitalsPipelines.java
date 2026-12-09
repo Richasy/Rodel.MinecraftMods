@@ -1,13 +1,14 @@
 package io.github.richasy.rodel.ui.mc.hud.vitals;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 import io.github.richasy.rodel.ui.mc.render.diorama.DioramaPipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -54,7 +55,10 @@ public final class HudVitalsPipelines {
 
     private static boolean probe(RenderPipeline pipeline) {
         try {
-            return RenderSystem.getCompiledPipelineNullable(pipeline) != null;
+            return RenderSystem.getCompiledPipelineNullable(
+                pipeline,
+                RenderPassLayouts.COLOR_ONLY.subpass(0)
+            ) != null;
         } catch (RuntimeException e) {
             LOGGER.warn("HUD vitals pipeline {} failed to compile", pipeline.getLocation(), e);
             return false;

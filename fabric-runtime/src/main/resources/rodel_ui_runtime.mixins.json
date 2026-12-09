@@ -12,7 +12,6 @@
     "ElytraModelMixin",
     "FontAtlasSamplingMixin",
     "GameRendererMixin",
-    "GlyphStitcherMixin",
     "GuiRendererMixin",
     "HumanoidModelMixin",
     "LevelExtractorMixin",

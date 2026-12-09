@@ -314,7 +314,7 @@ public final class RodelHudBatch1Controller {
                 return true;
             }
             float realtimeDelta = deltaTracker != null ? deltaTracker.getRealtimeDeltaTicks() : 1f;
-            float opacity = Mth.clamp(Mth.lerp(realtimeDelta, prev, cur), 0f, 1f);
+            float opacity = Math.clamp(Mth.lerp(realtimeDelta, prev, cur), 0f, 1f);
             if (opacity <= 0.01f) {
                 lastSavingState = SavingIndicatorView.State.EMPTY;
                 return true;
@@ -477,7 +477,7 @@ public final class RodelHudBatch1Controller {
                 continue;
             }
             int brightness = subtitle.getBrightness(candidate, multiplier);
-            float intensity = Mth.clamp(brightness / 255.0f, 0.25f, 1.0f);
+            float intensity = Math.clamp(brightness / 255.0f, 0.25f, 1.0f);
             Vec3 delta = candidate.location().subtract(pos);
             SubtitlesHudState.Direction dir = SubtitlesHudState.Direction.CENTER;
             if (delta.lengthSqr() > 1.0E-5) {

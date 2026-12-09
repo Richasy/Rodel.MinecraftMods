@@ -1,16 +1,17 @@
 package io.github.richasy.rodel.ui.mc.render;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -160,24 +161,35 @@ public final class RodelPipelines {
         .withCull(false)
         .build();
 
-    public static final RenderPipeline KAWASE_BLUR = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+    public static final RenderPipeline KAWASE_BLUR = RenderPipeline.builder()
         .withLocation(id("pipeline/kawase_blur"))
         .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
         .withBindGroupLayout(KAWASE_PARAMS_LAYOUT)
-        .withVertexShader(Identifier.withDefaultNamespace("core/screenquad"))
+        .withVertexShader(Identifier.withDefaultNamespace("core/screentriangle"))
         .withFragmentShader(id("core/rodel_kawase"))
+        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
         .withColorTargetState(ColorTargetState.DEFAULT)
         .withCull(false)
         .build();
 
-    public static final RenderPipeline PROGRESSIVE_BLUR = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+    public static final RenderPipeline PROGRESSIVE_BLUR = RenderPipeline.builder()
         .withLocation(id("pipeline/progressive_blur"))
         .withBindGroupLayout(PROGRESSIVE_BLUR_LAYOUT)
-        .withVertexShader(Identifier.withDefaultNamespace("core/screenquad"))
+        .withVertexShader(Identifier.withDefaultNamespace("core/screentriangle"))
         .withFragmentShader(id("core/rodel_progressive_blur"))
+        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
         .withColorTargetState(ColorTargetState.DEFAULT)
         .withCull(false)
         .build();
+
+    public static final GuiPipeline SURFACE_SDF_GUI = GuiPipeline.of(() -> SURFACE_SDF);
+    public static final GuiPipeline SHADOW_SDF_GUI = GuiPipeline.of(() -> SHADOW_SDF);
+    public static final GuiPipeline REVEAL_SDF_GUI = GuiPipeline.of(() -> REVEAL_SDF);
+    public static final GuiPipeline TEXT_FREETYPE_GUI = GuiPipeline.of(() -> TEXT_FREETYPE);
+    public static final GuiPipeline ACRYLIC_SDF_GUI = GuiPipeline.of(() -> ACRYLIC_SDF);
+    public static final GuiPipeline HUD_LOCAL_BLUR_GUI = GuiPipeline.of(() -> HUD_LOCAL_BLUR);
+    public static final GuiPipeline ICON_SDF_GUI = GuiPipeline.of(() -> ICON_SDF);
+    public static final GuiPipeline SURFACE_ORNAMENT_GUI = GuiPipeline.of(() -> SURFACE_ORNAMENT);
 
     private static boolean coreChecked;
     private static boolean sdfAvailable;
@@ -228,7 +240,7 @@ public final class RodelPipelines {
 
     private static boolean probe(RenderPipeline pipeline) {
         try {
-            return RenderSystem.getCompiledPipelineNullable(pipeline) != null;
+            return RenderSystem.getCompiledPipelineNullable(pipeline, RenderPassLayouts.COLOR_ONLY.subpass(0)) != null;
         } catch (RuntimeException e) {
             LOGGER.warn("Pipeline {} failed to compile", pipeline.getLocation(), e);
             return false;

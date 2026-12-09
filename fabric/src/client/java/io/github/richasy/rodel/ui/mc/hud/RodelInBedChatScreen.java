@@ -45,12 +45,14 @@ public final class RodelInBedChatScreen extends InBedChatScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Keep the live vanilla SLEEP darkening veil unobstructed behind localized frosted chat.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (minecraft != null) {
             support.render(minecraft, font, graphics, width, height, mouseX, mouseY);
         }

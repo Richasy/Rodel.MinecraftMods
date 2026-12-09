@@ -647,8 +647,8 @@ final class RodelContainersE2eSuite {
             if (!scr.isInputCaptured()) {
                 throw new AssertionError("Expected clicking Anvil rename input to capture SDL text input");
             }
-            scr.keyPressed(new KeyEvent(InputConstants.KEY_A, 0, InputConstants.MOD_CONTROL));
-            scr.keyPressed(new KeyEvent(InputConstants.KEY_BACKSPACE, 0, 0));
+            scr.keyPressed(new KeyEvent(InputConstants.KEY_A, 0, InputConstants.MOD_CONTROL, false));
+            scr.keyPressed(new KeyEvent(InputConstants.KEY_BACKSPACE, 0, 0, false));
             "霜之哀伤 Frost".codePoints().forEach(cp -> scr.charTyped(new CharacterEvent(cp)));
         });
         context.waitTicks(10);

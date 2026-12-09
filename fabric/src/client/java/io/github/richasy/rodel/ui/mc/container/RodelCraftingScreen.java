@@ -6,6 +6,7 @@ import io.github.richasy.rodel.ui.mc.api.ImmersiveScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelContainerScreenMarker;
 import io.github.richasy.rodel.ui.mc.api.RodelUiExtensions;
 import io.github.richasy.rodel.ui.mc.api.immersive.ImmersiveSceneProfile;
+import io.github.richasy.rodel.ui.mc.render.RodelItemSlotRenderer;
 import io.github.richasy.rodel.ui.screens.container.ContainerChromeState;
 import io.github.richasy.rodel.ui.screens.container.ContainerFramingMode;
 import io.github.richasy.rodel.ui.screens.container.ContainerKind;
@@ -17,6 +18,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -149,7 +151,7 @@ public final class RodelCraftingScreen extends CraftingScreen
                 && img.getWidth() == 20
                 && img.getHeight() == 18
             ) {
-                img.visible = false;
+                img.setVisible(false);
                 img.active = false;
                 this.hiddenVanillaRecipeButton = img;
                 break;
@@ -183,7 +185,7 @@ public final class RodelCraftingScreen extends CraftingScreen
             RodelContainerHost.activeRightDockReserveLogical(logicalW)
         );
         this.activeLayout = layout;
-        this.widthTooNarrow = layout.narrowCollapse();
+        this.recipeBookComponent.widthTooNarrow = layout.narrowCollapse();
         Rect studioGui = SpatialContainerLayout.toGuiRect(layout.studioBounds());
         this.leftPos = Math.round(studioGui.x());
         this.topPos = Math.round(studioGui.y());
@@ -230,12 +232,15 @@ public final class RodelCraftingScreen extends CraftingScreen
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered inside extractRenderState via RodelContainerHost.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         if (this.minecraft == null) {
             return;
         }
@@ -244,11 +249,7 @@ public final class RodelCraftingScreen extends CraftingScreen
         boolean hasCatalog = this.catalogProvider != null;
         boolean catalogOpen = hasCatalog && this.catalogProvider.isVisible();
 
-        Slot previousHovered = this.hoveredSlot;
-        this.hoveredSlot = this.getHoveredSlot(mouseX, mouseY);
-        if (previousHovered != null && previousHovered != this.hoveredSlot) {
-            this.onStopHovering(previousHovered);
-        }
+        Slot hoveredSlot = containerHost.updateHoveredSlot(this, activeSlotRectsGui);
 
         ContainerStrings strings = RodelContainerHost.buildLocalizedStrings();
         SideCatalogState catalogState = hasCatalog
@@ -268,7 +269,7 @@ public final class RodelCraftingScreen extends CraftingScreen
             BAG_SLOT_START,
             CraftingMenu.RESULT_SLOT
         );
-        List<ContainerSlotModel> slots = buildSlotModels(layout, telemetry.selectedHotbarSlot());
+        List<ContainerSlotModel> slots = buildSlotModels(layout, telemetry.selectedHotbarSlot(), hoveredSlot);
         boolean craftResultReady = !this.menu.slots.isEmpty() && this.menu.slots.get(CraftingMenu.RESULT_SLOT).hasItem();
 
         ContainerChromeState chromeState = new ContainerChromeState(
@@ -302,15 +303,13 @@ public final class RodelCraftingScreen extends CraftingScreen
             null,
             () -> renderInjectedModWidgets(graphics, mouseX, mouseY, partialTick),
             () -> {
-                if (this.hoveredSlot != null) {
-                    this.extractTooltip(graphics, mouseX, mouseY);
-                }
+                RodelContainerScreenSupport.extractHoveredSlotTooltip(this.minecraft, this, graphics, hoveredSlot, mouseX, mouseY);
                 if (this.catalogProvider != null) {
                     this.catalogProvider.renderTooltips(
                         graphics,
                         mouseX,
                         mouseY,
-                        this.hoveredSlot
+                        hoveredSlot
                     );
                 }
             }
@@ -319,7 +318,8 @@ public final class RodelCraftingScreen extends CraftingScreen
 
     private List<ContainerSlotModel> buildSlotModels(
         SpatialContainerLayout layout,
-        int selectedHotbarSlot
+        int selectedHotbarSlot,
+        @Nullable Slot hoveredSlot
     ) {
         List<ContainerSlotModel> list = new ArrayList<>(this.menu.slots.size());
         for (Slot slot : this.menu.slots) {
@@ -337,7 +337,7 @@ public final class RodelCraftingScreen extends CraftingScreen
             }
             boolean quickCraft = this.isQuickCrafting
                 && this.quickCraftSlots.size() > 1
-                && this.quickCraftSlots.contains(slot);
+                && RodelItemSlotRenderer.containsQuickCraftSlot(this.quickCraftSlots, slot);
             boolean isHotbar = slot.index >= HOTBAR_SLOT_START && slot.index < HOTBAR_SLOT_END;
             int hotbarIdx = isHotbar ? (slot.index - HOTBAR_SLOT_START) : -1;
             list.add(new ContainerSlotModel(
@@ -347,7 +347,7 @@ public final class RodelCraftingScreen extends CraftingScreen
                 slot.isActive(),
                 slot.isHighlightable(),
                 slot.hasItem(),
-                slot == this.hoveredSlot,
+                slot == hoveredSlot,
                 quickCraft,
                 false,
                 isHotbar && hotbarIdx == selectedHotbarSlot,
@@ -360,11 +360,14 @@ public final class RodelCraftingScreen extends CraftingScreen
 
     private void renderInjectedModWidgets(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         for (GuiEventListener child : this.children()) {
-            if (child == this.hiddenVanillaRecipeButton || child == this.recipeBookComponent) {
+            if (child instanceof SlotGroup
+                || child == this.hiddenVanillaRecipeButton
+                || child == this.recipeBookComponent
+            ) {
                 continue;
             }
             if (child instanceof Renderable renderable) {
-                renderable.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                renderable.extractRenderState(graphics);
             }
         }
     }
@@ -430,11 +433,11 @@ public final class RodelCraftingScreen extends CraftingScreen
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int leftPos, int topPos) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         if (containerHost.containsAnyChrome(mouseX, mouseY)) {
             return false;
         }
-        return super.hasClickedOutside(mouseX, mouseY, leftPos, topPos);
+        return super.hasClickedOutside(mouseX, mouseY);
     }
 
     @Override
@@ -469,7 +472,7 @@ public final class RodelCraftingScreen extends CraftingScreen
         if (this.minecraft != null
             && this.catalogProvider != null
             && !containerHost.capturesTextInput()
-            && this.catalogProvider.handleKeyPressed(this.minecraft, event, this.hoveredSlot)
+            && this.catalogProvider.handleKeyPressed(this.minecraft, event, containerHost.hoveredSlot())
         ) {
             return true;
         }

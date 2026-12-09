@@ -89,7 +89,7 @@ final class RodelSmeltingSupport<T extends AbstractFurnaceMenu> {
         this.hiddenVanillaRecipeButton = null;
         for (GuiEventListener child : screen.children()) {
             if (child instanceof ImageButton img && img.getWidth() == 20 && img.getHeight() == 18) {
-                img.visible = false;
+                img.setVisible(false);
                 img.active = false;
                 this.hiddenVanillaRecipeButton = img;
                 break;
@@ -156,7 +156,9 @@ final class RodelSmeltingSupport<T extends AbstractFurnaceMenu> {
             ImmersiveSceneProfile.WORKSTATION
         );
         this.activeGeometry = geom;
-        screen.widthTooNarrow = geom.base().narrowCollapse();
+        if (screen.recipeBookComponent != null) {
+            screen.recipeBookComponent.widthTooNarrow = geom.base().narrowCollapse();
+        }
         RodelContainerScreenSupport.syncScreenBounds(screen, geom.base());
 
         Map<Slot, Rect> map = new LinkedHashMap<>(screen.getMenu().slots.size());
@@ -191,6 +193,7 @@ final class RodelSmeltingSupport<T extends AbstractFurnaceMenu> {
             return;
         }
         StationLayoutGeometry geom = refreshLayout();
+        Slot hoveredSlot = containerHost.updateHoveredSlot(screen, activeSlotRectsGui);
         boolean hasCatalog = catalogProvider != null;
         boolean catalogOpen = hasCatalog && catalogProvider.isVisible();
 
@@ -311,7 +314,7 @@ final class RodelSmeltingSupport<T extends AbstractFurnaceMenu> {
             () -> {
                 tooltipHook.run();
                 if (catalogProvider != null) {
-                    catalogProvider.renderTooltips(graphics, mouseX, mouseY, screen.hoveredSlot);
+                    catalogProvider.renderTooltips(graphics, mouseX, mouseY, hoveredSlot);
                 }
             }
         );
@@ -382,7 +385,7 @@ final class RodelSmeltingSupport<T extends AbstractFurnaceMenu> {
         return mc != null
             && catalogProvider != null
             && !containerHost.capturesTextInput()
-            && catalogProvider.handleKeyPressed(mc, event, screen.hoveredSlot);
+            && catalogProvider.handleKeyPressed(mc, event, containerHost.hoveredSlot());
     }
 
     boolean keyReleased(KeyEvent event) {

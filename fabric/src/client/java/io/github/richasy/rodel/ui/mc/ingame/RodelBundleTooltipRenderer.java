@@ -225,7 +225,7 @@ public final class RodelBundleTooltipRenderer {
             y - 15,
             DefaultTooltipPositioner.INSTANCE,
             customStyle,
-            false
+            0
         );
     }
 
@@ -253,7 +253,7 @@ public final class RodelBundleTooltipRenderer {
             scissor
         );
 
-        int fillW = Mth.clamp(Mth.mulAndTruncate(weight, WIDTH_GUI - 2), 0, WIDTH_GUI - 2);
+        int fillW = Math.clamp(Mth.mulAndTruncate(weight, WIDTH_GUI - 2), 0, WIDTH_GUI - 2);
         if (fillW > 0) {
             int fillCol = full ? ig.bundleBarFull() : ig.bundleBarFill();
             Rect fillRect = new Rect(barX + 1f, barY + 1f, fillW, BAR_HEIGHT_GUI - 2f);

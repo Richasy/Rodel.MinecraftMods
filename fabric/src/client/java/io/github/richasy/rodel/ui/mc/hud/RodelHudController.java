@@ -160,7 +160,7 @@ public final class RodelHudController {
      * Synchronizes {@link HudState}, conditionally updates the cached foreground texture, and emits
      * real-time localized progressive blur pads underneath Minecraft's vignette.
      */
-    public void renderBackdropBlur(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public void renderBackdropBlur(GuiGraphicsExtractor graphics) {
         Minecraft mc = Minecraft.getInstance();
         if (!shouldRenderActiveHud(mc)) {
             currentFrame = PublishedHudFrame.EMPTY;
@@ -169,6 +169,7 @@ public final class RodelHudController {
         }
 
         ensureMounted();
+        DeltaTracker deltaTracker = graphics.deltaTracker();
         float partialTick = deltaTracker != null ? deltaTracker.getGameTimeDeltaPartialTick(false) : 0f;
         HudStrings strings = buildLocalizedStrings();
         HudState nextState = captureHudState(mc, partialTick);
@@ -194,7 +195,7 @@ public final class RodelHudController {
      * Blits the cached premultiplied-alpha HUD foreground and draws Stratum 3 native 3D hotbar
      * items plus Stratum 4 crisp stack counts, durability bars, and cooldown wipes.
      */
-    public void renderForegroundAndItems(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public void renderForegroundAndItems(GuiGraphicsExtractor graphics) {
         Minecraft mc = Minecraft.getInstance();
         if (!shouldRenderActiveHud(mc)) {
             return;
@@ -208,6 +209,7 @@ public final class RodelHudController {
 
         Player cameraPlayer = resolveCameraPlayer(mc);
         if (cameraPlayer != null && lastState.hotbar().visible()) {
+            DeltaTracker deltaTracker = graphics.deltaTracker();
             float partialTick = deltaTracker != null ? deltaTracker.getGameTimeDeltaPartialTick(false) : 0f;
             ThemeMode mode = host.uiRoot().theme() != null ? host.uiRoot().theme().mode() : ThemeMode.DARK;
             graphics.nextStratum();
@@ -630,6 +632,7 @@ public final class RodelHudController {
 
         int maxAir = Math.max(1, player.getMaxAirSupply());
         int air = Math.min(player.getAirSupply(), maxAir);
+        @SuppressWarnings("deprecation")
         boolean showAir = player.isEyeInFluid(FluidTags.WATER) || air < maxAir;
 
         return new HudState.VitalsData(
@@ -978,7 +981,7 @@ public final class RodelHudController {
         int overlayTime = accessor.rodel$overlayMessageTime();
         if (overlayMessage != null && overlayTime > 0) {
             float remaining = overlayTime - partialTick;
-            int alpha = Mth.clamp((int) (remaining * 255.0f / 20.0f), 0, 255);
+            int alpha = Math.clamp((int) (remaining * 255.0f / 20.0f), 0, 255);
             if (alpha > 8) {
                 actionBarText = overlayMessage.getString();
                 actionBarOpacity = alpha / 255.0f;
@@ -1003,7 +1006,7 @@ public final class RodelHudController {
             } else if (titleTime <= fadeOut) {
                 alpha = fadeOut > 0 ? (int) (remaining * 255.0f / fadeOut) : 0;
             }
-            alpha = Mth.clamp(alpha, 0, 255);
+            alpha = Math.clamp(alpha, 0, 255);
             if (alpha > 8) {
                 titleText = titleComp != null ? titleComp.getString() : "";
                 subtitleText = subtitleComp != null ? subtitleComp.getString() : "";

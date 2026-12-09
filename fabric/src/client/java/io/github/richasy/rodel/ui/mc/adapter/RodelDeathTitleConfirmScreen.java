@@ -15,6 +15,7 @@ import io.github.richasy.rodel.ui.screens.system.ConfirmDialogView;
 import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -45,6 +46,7 @@ public final class RodelDeathTitleConfirmScreen extends DeathScreen.TitleConfirm
     private boolean playedEntrance;
 
     private RodelDeathTitleConfirmScreen(
+        @Nullable Screen previousScreen,
         BooleanConsumer callback,
         Component title,
         Component message,
@@ -52,6 +54,7 @@ public final class RodelDeathTitleConfirmScreen extends DeathScreen.TitleConfirm
         Component noLabel
     ) {
         super(
+            previousScreen,
             callback != null ? callback : accepted -> {},
             title != null ? title : Component.translatable("deathScreen.quit.confirm"),
             message != null ? message : CommonComponents.EMPTY,
@@ -69,6 +72,7 @@ public final class RodelDeathTitleConfirmScreen extends DeathScreen.TitleConfirm
 
     public static RodelDeathTitleConfirmScreen fromVanilla(DeathScreen.TitleConfirmScreen vanilla) {
         RodelDeathTitleConfirmScreen screen = new RodelDeathTitleConfirmScreen(
+            vanilla.previousScreen,
             vanilla.callback,
             vanilla.getTitle(),
             vanilla.message,
@@ -153,7 +157,9 @@ public final class RodelDeathTitleConfirmScreen extends DeathScreen.TitleConfirm
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (isHighContrast()) {
             graphics.fill(0, 0, width, height, RodelThemes.HIGH_CONTRAST.surface());
             return;
@@ -169,13 +175,15 @@ public final class RodelDeathTitleConfirmScreen extends DeathScreen.TitleConfirm
                     preferredThemeMode() == ThemeMode.LIGHT
                 );
             } else {
-                extractPanorama(graphics, partialTick);
+                extractPanorama(graphics);
             }
         }
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (state == null) {
             init();
         }
@@ -285,7 +293,7 @@ public final class RodelDeathTitleConfirmScreen extends DeathScreen.TitleConfirm
 
     private void playClickSound() {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
     }
 }

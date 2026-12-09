@@ -2,13 +2,12 @@ package io.github.richasy.rodel.ui.mc.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
@@ -91,8 +90,8 @@ public final class OffscreenLayerBlitState implements GuiElementRenderState {
     }
 
     @Override
-    public RenderPipeline pipeline() {
-        return RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA;
+    public GuiPipeline pipeline() {
+        return GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA;
     }
 
     @Override

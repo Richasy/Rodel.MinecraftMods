@@ -4,54 +4,31 @@ import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.screens.system.HardwareWarningState;
 import io.github.richasy.rodel.ui.screens.system.HardwareWarningState.ActionOption;
 import io.github.richasy.rodel.ui.screens.system.HardwareWarningView;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.reporting.AbstractReportScreen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.reporting.DiscardReportWarningScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import org.jspecify.annotations.Nullable;
 
-import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Architectural 3-action confirmation screen replacing vanilla
- * {@link AbstractReportScreen.DiscardReportWarningScreen} when opened directly.
+ * {@link DiscardReportWarningScreen} when opened directly.
  */
 public final class RodelDiscardReportScreen extends RodelBackdropScreen {
-    private final @Nullable AbstractReportScreen<?> parentReport;
-    private final @Nullable Screen fallbackReturn;
+    private final DiscardReportWarningScreen vanilla;
     private @Nullable HardwareWarningState state;
 
-    private RodelDiscardReportScreen(
-        @Nullable AbstractReportScreen<?> parentReport,
-        @Nullable Screen fallbackReturn
-    ) {
-        super(Component.translatable("gui.abuseReport.discard.title"));
-        this.parentReport = parentReport;
-        this.fallbackReturn = fallbackReturn;
+    private RodelDiscardReportScreen(DiscardReportWarningScreen vanilla) {
+        super(vanilla.getTitle());
+        this.vanilla = vanilla;
     }
 
-    public static RodelDiscardReportScreen fromVanilla(Screen vanillaDiscard, @Nullable Screen currentScreen) {
-        AbstractReportScreen<?> outer = extractOuterReportScreen(vanillaDiscard);
-        if (outer == null && currentScreen instanceof AbstractReportScreen<?> reportScreen) {
-            outer = reportScreen;
-        }
-        return new RodelDiscardReportScreen(outer, currentScreen);
-    }
-
-    private static @Nullable AbstractReportScreen<?> extractOuterReportScreen(Screen screen) {
-        try {
-            Field outerField = screen.getClass().getDeclaredField("this$0");
-            outerField.setAccessible(true);
-            Object value = outerField.get(screen);
-            if (value instanceof AbstractReportScreen<?> reportScreen) {
-                return reportScreen;
-            }
-        } catch (ReflectiveOperationException ignored) {
-            // Fall back to currentScreen if synthetic field lookup is unavailable.
-        }
-        return null;
+    public static RodelDiscardReportScreen fromVanilla(DiscardReportWarningScreen vanillaDiscard) {
+        return new RodelDiscardReportScreen(vanillaDiscard);
     }
 
     @Override
@@ -81,51 +58,49 @@ public final class RodelDiscardReportScreen extends RodelBackdropScreen {
     }
 
     private HardwareWarningState buildState() {
-        List<ActionOption> actions = List.of(
-            new ActionOption(
+        List<ActionOption> actions = new ArrayList<>();
+        int[] index = {0};
+        if (vanilla.buttonBuilder != null) {
+            vanilla.buttonBuilder.accept((label, primary, onPress) -> {
+                Button stub = Button.builder(label, onPress).build();
+                int idx = index[0]++;
+                actions.add(new ActionOption(
+                    "action-" + idx,
+                    label != null ? label.getString() : "",
+                    primary,
+                    () -> {
+                        playClickSound();
+                        if (onPress != null) {
+                            onPress.onPress(stub);
+                        }
+                    }
+                ));
+                return stub;
+            });
+        }
+        if (actions.isEmpty()) {
+            actions.add(new ActionOption(
                 "return",
                 Component.translatable("gui.abuseReport.discard.return").getString(),
-                false,
-                () -> {
-                    playClickSound();
-                    if (minecraft != null) {
-                        minecraft.gui.setScreen(parentReport != null ? parentReport : fallbackReturn);
-                    }
-                }
-            ),
-            new ActionOption(
-                "draft",
-                Component.translatable("gui.abuseReport.discard.draft").getString(),
                 true,
                 () -> {
                     playClickSound();
-                    if (parentReport != null && parentReport.reportBuilder.hasContent()) {
-                        parentReport.reportingContext.setReportDraft(parentReport.reportBuilder.report().copy());
-                    }
                     if (minecraft != null) {
-                        minecraft.gui.setScreen(parentReport != null ? parentReport.lastScreen : null);
+                        minecraft.gui.setScreen(vanilla.lastScreen);
                     }
                 }
-            ),
-            new ActionOption(
-                "discard",
-                Component.translatable("gui.abuseReport.discard.discard").getString(),
-                false,
-                () -> {
-                    playClickSound();
-                    if (parentReport != null) {
-                        parentReport.reportingContext.setReportDraft(null);
-                    }
-                    if (minecraft != null) {
-                        minecraft.gui.setScreen(parentReport != null ? parentReport.lastScreen : null);
-                    }
-                }
-            )
-        );
+            ));
+        }
+        String titleStr = vanilla.getTitle() != null
+            ? cleanCaption(vanilla.getTitle().getString())
+            : cleanCaption(Component.translatable("gui.abuseReport.discard.title").getString());
+        String msgStr = vanilla.message != null
+            ? cleanCaption(vanilla.message.getString())
+            : cleanCaption(Component.translatable("gui.abuseReport.discard.content").getString());
         return new HardwareWarningState(
             Component.translatable("rodel_ui.report.eyebrow").getString(),
-            cleanCaption(Component.translatable("gui.abuseReport.discard.title").getString()),
-            cleanCaption(Component.translatable("gui.abuseReport.discard.content").getString()),
+            titleStr,
+            msgStr,
             List.of(),
             actions
         );
@@ -133,7 +108,7 @@ public final class RodelDiscardReportScreen extends RodelBackdropScreen {
 
     private void playClickSound() {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
     }
 }

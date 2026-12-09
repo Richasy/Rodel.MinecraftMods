@@ -72,22 +72,16 @@ public final class RodelSmokerScreen extends SmokerScreen
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered inside extractRenderState via RodelContainerHost.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        Slot previousHovered = this.hoveredSlot;
-        this.hoveredSlot = this.getHoveredSlot(mouseX, mouseY);
-        if (previousHovered != null && previousHovered != this.hoveredSlot) {
-            this.onStopHovering(previousHovered);
-        }
-        support.render(this.minecraft, graphics, mouseX, mouseY, partialTick, () -> {
-            if (this.hoveredSlot != null) {
-                this.extractTooltip(graphics, mouseX, mouseY);
-            }
-        });
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
+        support.render(this.minecraft, graphics, mouseX, mouseY, partialTick, () -> RodelContainerScreenSupport.extractHoveredSlotTooltip(this.minecraft, this, graphics, support.containerHost().hoveredSlot(), mouseX, mouseY));
     }
 
     @Override
@@ -112,11 +106,11 @@ public final class RodelSmokerScreen extends SmokerScreen
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int leftPos, int topPos) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         if (support.containsAnyChrome(mouseX, mouseY)) {
             return false;
         }
-        return super.hasClickedOutside(mouseX, mouseY, leftPos, topPos);
+        return super.hasClickedOutside(mouseX, mouseY);
     }
 
     @Override

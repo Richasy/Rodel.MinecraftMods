@@ -176,10 +176,10 @@ public final class ImmersiveCameraController {
 
         // Update gentle mouse parallax when a screen is open.
         if (currentScreen != null && mc.mouseHandler != null && mc.getWindow() != null) {
-            double winW = Math.max(1.0, mc.getWindow().getScreenWidth());
-            double winH = Math.max(1.0, mc.getWindow().getScreenHeight());
-            float nx = (float) ((mc.mouseHandler.xpos() / winW) * 2.0 - 1.0);
-            float ny = (float) ((mc.mouseHandler.ypos() / winH) * 2.0 - 1.0);
+            double winW = Math.max(1.0, mc.getWindow().getGuiScaledWidth());
+            double winH = Math.max(1.0, mc.getWindow().getGuiScaledHeight());
+            float nx = (float) ((mc.mouseHandler.getScaledXPos(mc.getWindow()) / winW) * 2.0 - 1.0);
+            float ny = (float) ((mc.mouseHandler.getScaledYPos(mc.getWindow()) / winH) * 2.0 - 1.0);
             math.updatePointerNormalized(nx, ny, dt);
         }
 

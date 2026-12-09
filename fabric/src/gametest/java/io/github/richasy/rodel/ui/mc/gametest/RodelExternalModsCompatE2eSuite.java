@@ -241,12 +241,12 @@ final class RodelExternalModsCompatE2eSuite {
             context.runOnClient(mc -> {
                 RodelChatScreen chat = (RodelChatScreen) mc.gui.screen();
                 chat.chatView().input().text("/rai 测试条件接入");
-                chat.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+                chat.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
                 check(mc.gui.screen() == chat, "Submitting /rai <msg> must keep RodelChatScreen open");
                 check(chat.chatView().input().text().isEmpty(), "Submitted /rai command must clear chat input");
                 // Bare /rai opens RodelAiChatScreen and must NOT be clobbered by RodelChatScreen closing.
                 chat.chatView().input().text("/rai");
-                chat.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+                chat.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
             });
             context.waitTicks(12);
             context.runOnClient(mc -> {

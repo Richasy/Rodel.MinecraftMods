@@ -1,7 +1,7 @@
 package io.github.richasy.rodel.ui.mc.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
@@ -67,8 +67,8 @@ public final class IconSdfRenderState implements GuiElementRenderState {
     }
 
     @Override
-    public RenderPipeline pipeline() {
-        return RodelPipelines.ICON_SDF;
+    public GuiPipeline pipeline() {
+        return RodelPipelines.ICON_SDF_GUI;
     }
 
     @Override

@@ -376,11 +376,9 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
             }
         }
         Tooltip holderTip = widget.tooltip != null ? widget.tooltip.get() : null;
-        if (holderTip != null && holderTip.message != null) {
-            String tipText = holderTip.message.getString().strip();
-            if (!tipText.isBlank()) {
-                return tipText;
-            }
+        String holderText = OptionInstanceAdapter.extractTooltipText(holderTip);
+        if (holderText != null && !holderText.isBlank()) {
+            return holderText;
         }
         if (widget instanceof CycleButton<?> cycle) {
             String supplied = queryCycleTooltip(cycle);
@@ -397,9 +395,7 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
         }
         try {
             Tooltip tip = cycle.tooltipSupplier.apply(cycle.getValue());
-            if (tip != null && tip.message != null) {
-                return tip.message.getString().strip();
-            }
+            return OptionInstanceAdapter.extractTooltipText(tip);
         } catch (Throwable ignored) {
             // Ignore optional tooltip supplier failures.
         }
@@ -482,7 +478,9 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (isHighContrast()) {
             graphics.fill(0, 0, width, height, RodelThemes.HIGH_CONTRAST.surface());
             return;
@@ -498,13 +496,15 @@ public final class RodelCreateWorldScreen extends CreateWorldScreen {
                     preferredThemeMode() == ThemeMode.LIGHT
                 );
             } else {
-                extractPanorama(graphics, partialTick);
+                extractPanorama(graphics);
             }
         }
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         host.render(
             minecraft,
             font,

@@ -14,14 +14,17 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.TabButton;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.recipebook.GhostSlots;
 import net.minecraft.client.gui.screens.recipebook.OverlayRecipeComponent;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookPage;
-import net.minecraft.client.gui.screens.recipebook.RecipeBookTabButton;
 import net.minecraft.client.gui.screens.recipebook.RecipeButton;
 import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.inventory.Slot;
@@ -49,13 +52,20 @@ public final class RodelRecipeBookBridge {
      * Counts how many category tabs Minecraft currently exposes for this container so
      * {@link SpatialContainerLayout} distributes the horizontal tab strip evenly.
      */
+    private static List<TabButton> tabButtons(@Nullable RecipeBookComponent<?> component) {
+        if (component == null || component.tabBar == null || component.tabBar.tabButtons == null) {
+            return List.of();
+        }
+        return component.tabBar.tabButtons;
+    }
+
     public static int visibleTabCount(@Nullable RecipeBookComponent<?> component) {
         if (component == null) {
             return 5;
         }
         int count = 0;
-        for (RecipeBookTabButton tab : component.tabButtons) {
-            if (tab.visible) {
+        for (TabButton tab : tabButtons(component)) {
+            if (tab.isVisible()) {
                 count++;
             }
         }
@@ -72,30 +82,31 @@ public final class RodelRecipeBookBridge {
         }
         component.magnifierIconPlacement = null;
         if (component.searchBox != null) {
-            component.searchBox.visible = false;
+            component.searchBox.setVisible(false);
             component.searchBox.active = false;
             component.searchBox.setFocused(false);
             component.searchBox.setPosition(PARKED_COORD, PARKED_COORD);
         }
         if (component.filterButton != null) {
-            component.filterButton.visible = false;
+            component.filterButton.setVisible(false);
             component.filterButton.active = false;
             component.filterButton.setPosition(PARKED_COORD, PARKED_COORD);
         }
         RecipeBookPage page = component.recipeBookPage;
         if (page != null) {
             if (page.forwardButton != null) {
-                page.forwardButton.visible = false;
+                page.forwardButton.setVisible(false);
                 page.forwardButton.active = false;
                 page.forwardButton.setPosition(PARKED_COORD, PARKED_COORD);
             }
             if (page.backButton != null) {
-                page.backButton.visible = false;
+                page.backButton.setVisible(false);
                 page.backButton.active = false;
                 page.backButton.setPosition(PARKED_COORD, PARKED_COORD);
             }
         }
-        for (RecipeBookTabButton tab : component.tabButtons) {
+        for (TabButton tab : tabButtons(component)) {
+            tab.setVisible(false);
             tab.setPosition(PARKED_COORD, PARKED_COORD);
         }
     }
@@ -122,16 +133,16 @@ public final class RodelRecipeBookBridge {
         }
 
         RecipeBookPage page = component.recipeBookPage;
-        OverlayRecipeComponent overlay = page.overlay;
+        OverlayRecipeComponent overlay = component.overlay;
         boolean overlayOpen = overlay != null && overlay.isVisible();
 
         List<SideCatalogState.CatalogTab> tabs = new ArrayList<>();
-        List<RecipeBookTabButton> rawTabs = component.tabButtons;
+        List<TabButton> rawTabs = tabButtons(component);
         List<Rect> tabRectsLogical = layout.catalogTabRects();
         int visibleIdx = 0;
         for (int i = 0; i < rawTabs.size(); i++) {
-            RecipeBookTabButton tab = rawTabs.get(i);
-            if (!tab.visible) {
+            TabButton tab = rawTabs.get(i);
+            if (!(tab.tab() instanceof RecipeBookComponent.TabInfo)) {
                 continue;
             }
             if (visibleIdx >= tabRectsLogical.size()) {
@@ -145,19 +156,18 @@ public final class RodelRecipeBookBridge {
                 i,
                 "",
                 tabLogical,
-                tab.selected,
+                tab.isSelected(),
                 hovered
             ));
         }
 
         List<SideCatalogState.CatalogEntry> entries = new ArrayList<>();
-        page.hoveredButton = null;
         List<RecipeButton> rawButtons = page.buttons;
         List<Rect> tileRectsLogical = layout.catalogTileRects();
         int tileLimit = Math.min(rawButtons.size(), tileRectsLogical.size());
         for (int i = 0; i < tileLimit; i++) {
             RecipeButton btn = rawButtons.get(i);
-            if (!btn.visible) {
+            if (!btn.isVisible()) {
                 btn.setPosition(PARKED_COORD, PARKED_COORD);
                 continue;
             }
@@ -169,9 +179,6 @@ public final class RodelRecipeBookBridge {
             );
             boolean hovered = !overlayOpen
                 && tileGui.contains((float) mouseXGui, (float) mouseYGui);
-            if (hovered) {
-                page.hoveredButton = btn;
-            }
             boolean craftable = btn.getCollection() != null && btn.getCollection().hasCraftable();
             boolean multi = !btn.isOnlyOption();
             entries.add(new SideCatalogState.CatalogEntry(
@@ -229,7 +236,7 @@ public final class RodelRecipeBookBridge {
         int maxCols = buttons.size() <= 16 ? 4 : 5;
         int cols = Math.max(1, Math.min(buttons.size(), maxCols));
         int rows = Math.max(1, Mth.ceil((float) buttons.size() / (float) maxCols));
-        Rect boundsGui = new Rect(overlay.x, overlay.y, cols * 25 + 8, rows * 25 + 8);
+        Rect boundsGui = new Rect(overlay.getX(), overlay.getY(), cols * 25 + 8, rows * 25 + 8);
 
         List<SideCatalogState.CatalogOverlayEntry> variants = new ArrayList<>(buttons.size());
         for (int i = 0; i < buttons.size(); i++) {
@@ -267,16 +274,15 @@ public final class RodelRecipeBookBridge {
         // 1. Horizontal category tab 3D item icons centered inside each top tab.
         List<Rect> tabRectsLogical = layout.catalogTabRects();
         int visibleIdx = 0;
-        for (RecipeBookTabButton tab : component.tabButtons) {
-            if (!tab.visible) {
+        for (TabButton tab : tabButtons(component)) {
+            if (!(tab.tab() instanceof RecipeBookComponent.TabInfo info)) {
                 continue;
             }
             if (visibleIdx >= tabRectsLogical.size()) {
                 break;
             }
             Rect tabGui = SpatialContainerLayout.toGuiRect(tabRectsLogical.get(visibleIdx++));
-            RecipeBookComponent.TabInfo info = tab.tabInfo;
-            if (info == null || tabGui.isEmpty()) {
+            if (tabGui.isEmpty()) {
                 continue;
             }
             int iconX = RodelItemSlotRenderer.centeredItemX(tabGui);
@@ -295,7 +301,7 @@ public final class RodelRecipeBookBridge {
         int limit = Math.min(rawButtons.size(), tileRectsLogical.size());
         for (int i = 0; i < limit; i++) {
             RecipeButton btn = rawButtons.get(i);
-            if (!btn.visible) {
+            if (!btn.isVisible()) {
                 continue;
             }
             ItemStack display = btn.getDisplayStack();
@@ -412,7 +418,7 @@ public final class RodelRecipeBookBridge {
         if (component == null || !component.isVisible() || overlayState == null) {
             return;
         }
-        OverlayRecipeComponent overlay = component.recipeBookPage.overlay;
+        OverlayRecipeComponent overlay = component.overlay;
         if (overlay == null || !overlay.isVisible()) {
             return;
         }
@@ -432,7 +438,7 @@ public final class RodelRecipeBookBridge {
         for (OverlayRecipeComponent.OverlayRecipeButton btn : overlay.recipeButtons) {
             float baseX = btn.getX() + 2f;
             float baseY = btn.getY() + 2f;
-            for (OverlayRecipeComponent.OverlayRecipeButton.Pos pos : btn.slots) {
+            for (OverlayRecipeComponent.Pos pos : btn.slots) {
                 ItemStack stack = pos.selectIngredient(selectIndex);
                 if (stack.isEmpty()) {
                     continue;
@@ -461,7 +467,35 @@ public final class RodelRecipeBookBridge {
         if (component == null || !component.isVisible()) {
             return;
         }
-        component.extractTooltip(graphics, mouseXGui, mouseYGui, hoveredSlot);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null) {
+            return;
+        }
+        if (hoveredSlot != null) {
+            Tooltip ghostTip = component.getGhostSlotTooltip(hoveredSlot);
+            if (ghostTip != null) {
+                graphics.setTooltipForNextFrame(mc.font, ghostTip.toCharSequence(mc), mouseXGui, mouseYGui);
+                return;
+            }
+        }
+        OverlayRecipeComponent overlay = component.overlay;
+        if (overlay != null && overlay.isVisible()) {
+            return;
+        }
+        for (RecipeButton btn : component.recipeBookPage.buttons) {
+            if (!btn.isVisible() || !btn.isMouseOver(mouseXGui, mouseYGui)) {
+                continue;
+            }
+            ItemStack stack = btn.getDisplayStack();
+            if (!stack.isEmpty()) {
+                List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(mc, stack));
+                if (!btn.isOnlyOption()) {
+                    lines.add(Component.translatable("gui.recipebook.moreRecipes"));
+                }
+                graphics.setComponentTooltipForNextFrame(mc.font, lines, mouseXGui, mouseYGui);
+            }
+            return;
+        }
     }
 
     /**
@@ -480,7 +514,7 @@ public final class RodelRecipeBookBridge {
         }
 
         RecipeBookPage page = component.recipeBookPage;
-        OverlayRecipeComponent overlay = page.overlay;
+        OverlayRecipeComponent overlay = component.overlay;
         Rect wingGui = SpatialContainerLayout.toGuiRect(layout.leftWingRect());
         int wingX = Math.round(wingGui.x());
         int wingY = Math.round(wingGui.y());
@@ -490,10 +524,8 @@ public final class RodelRecipeBookBridge {
         // 1. When multi-variant overlay is open, delegate directly so clicking a variant places it
         //    and clicking outside dismisses the popover cleanly.
         if (overlay != null && overlay.isVisible()) {
-            boolean handled = page.mouseClicked(event, wingX, wingY, wingW, wingH, doubleClick);
-            if (handled) {
-                placeLastClickedRecipe(component, event.hasShiftDown());
-            }
+            overlay.mouseClicked(event, doubleClick);
+            component.closeOverlay();
             return true;
         }
 
@@ -502,8 +534,10 @@ public final class RodelRecipeBookBridge {
         double my = event.y();
         List<Rect> tabRectsLogical = layout.catalogTabRects();
         int visibleIdx = 0;
-        for (RecipeBookTabButton tab : component.tabButtons) {
-            if (!tab.visible) {
+        List<TabButton> rawTabs = tabButtons(component);
+        for (int i = 0; i < rawTabs.size(); i++) {
+            TabButton tab = rawTabs.get(i);
+            if (!(tab.tab() instanceof RecipeBookComponent.TabInfo)) {
                 continue;
             }
             if (visibleIdx >= tabRectsLogical.size()) {
@@ -511,7 +545,9 @@ public final class RodelRecipeBookBridge {
             }
             Rect tabGui = SpatialContainerLayout.toGuiRect(tabRectsLogical.get(visibleIdx++));
             if (tabGui.contains((float) mx, (float) my) && event.button() == 1) {
-                component.onTabButtonPress(tab);
+                if (component.tabBar != null) {
+                    component.tabBar.selectTab(i, false);
+                }
                 AbstractWidget.playButtonClickSound(mc.getSoundManager());
                 return true;
             }
@@ -523,7 +559,7 @@ public final class RodelRecipeBookBridge {
         int limit = Math.min(rawButtons.size(), tileRectsLogical.size());
         for (int i = 0; i < limit; i++) {
             RecipeButton btn = rawButtons.get(i);
-            if (!btn.visible) {
+            if (!btn.isVisible()) {
                 continue;
             }
             Rect tileGui = SpatialContainerLayout.toGuiRect(tileRectsLogical.get(i));
@@ -542,15 +578,13 @@ public final class RodelRecipeBookBridge {
             if (event.button() == 3 && !btn.isOnlyOption() && mc.level != null && overlay != null) {
                 ContextMap ctx = SlotDisplayContext.fromLevel(mc.level);
                 overlay.init(
-                    btn.getCollection(),
+                    btn,
                     ctx,
                     component.isFiltering(),
-                    btn.getX(),
-                    btn.getY(),
                     wingX + wingW / 2,
-                    wingY + wingH / 2,
-                    btn.getWidth()
+                    wingY + wingH / 2
                 );
+                overlay.setVisible(true);
                 AbstractWidget.playButtonClickSound(mc.getSoundManager());
                 return true;
             }
@@ -562,28 +596,13 @@ public final class RodelRecipeBookBridge {
         return !wingGui.isEmpty() && wingGui.contains((float) mx, (float) my);
     }
 
-    private static void placeLastClickedRecipe(RecipeBookComponent<?> component, boolean shiftDown) {
-        RecipeBookPage page = component.recipeBookPage;
-        RecipeDisplayId recipe = page.getLastClickedRecipe();
-        RecipeCollection collection = page.getLastClickedRecipeCollection();
-        if (recipe != null && collection != null) {
-            placeRecipe(component, collection, recipe, shiftDown);
-        }
-    }
-
     private static void placeRecipe(
         RecipeBookComponent<?> component,
         RecipeCollection collection,
         RecipeDisplayId recipe,
         boolean shiftDown
     ) {
-        if (component.tryPlaceRecipe(collection, recipe, shiftDown)) {
-            component.lastRecipeCollection = collection;
-            component.lastRecipe = recipe;
-            if (!component.isOffsetNextToMainGUI()) {
-                component.setVisible(false);
-            }
-        }
+        component.tryPlaceRecipe(collection, recipe, shiftDown);
     }
 
     public static void syncSearchQuery(@Nullable RecipeBookComponent<?> component, String query) {
@@ -593,7 +612,7 @@ public final class RodelRecipeBookBridge {
         String safe = query != null ? query : "";
         if (!safe.equals(component.searchBox.getValue())) {
             component.searchBox.setValue(safe);
-            component.checkSearchStringUpdate();
+            component.checkSearchStringUpdate(safe);
         }
     }
 

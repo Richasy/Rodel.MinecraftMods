@@ -16,7 +16,6 @@ import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.ChatVisiblity;
 import org.jspecify.annotations.Nullable;
 
@@ -130,12 +129,12 @@ public final class RodelChatHudController {
         int scrollPos = focused ? Math.max(0, Math.min(chat.chatScrollbarPos, Math.max(0, total - 1))) : 0;
 
         double chatScale = Math.max(0.5, chat.getScale());
-        float widthLogical = Mth.clamp(
+        float widthLogical = Math.clamp(
             (float) (chat.getWidth() * chatScale * 0.55 / RodelHudHost.DESIGN_SCALE) + 28f,
             320f,
             404f
         );
-        float maxHeightLogical = Mth.clamp(
+        float maxHeightLogical = Math.clamp(
             (float) (chat.getHeight() * chatScale / RodelHudHost.DESIGN_SCALE) + 28f,
             focused ? 180f : 120f,
             focused ? 340f : 240f
@@ -287,7 +286,7 @@ public final class RodelChatHudController {
             return 1.0f;
         }
         float t = 1.0f - (float) (ageTicks - FADE_START_TICKS) / (float) (FADE_END_TICKS - FADE_START_TICKS);
-        t = Mth.clamp(t, 0f, 1f);
+        t = Math.clamp(t, 0f, 1f);
         return t * t;
     }
 }

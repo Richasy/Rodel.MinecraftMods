@@ -118,12 +118,14 @@ public final class RodelGameModeSwitcherScreen extends GameModeSwitcherScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Keep the live 3D Minecraft world crisp and unobstructed behind the floating HUD dock.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (initialMouseX == Integer.MIN_VALUE) {
             initialMouseX = mouseX;
             initialMouseY = mouseY;

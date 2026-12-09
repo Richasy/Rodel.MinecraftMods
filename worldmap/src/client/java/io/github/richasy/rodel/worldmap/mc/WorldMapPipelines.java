@@ -1,6 +1,8 @@
 package io.github.richasy.rodel.worldmap.mc;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
@@ -8,11 +10,12 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -102,6 +105,9 @@ public final class WorldMapPipelines {
         .withCull(false)
         .build();
 
+    public static final GuiPipeline WORLDMAP_RESOLVE_FULLSCREEN_GUI = GuiPipeline.of(() -> WORLDMAP_RESOLVE_FULLSCREEN);
+    public static final GuiPipeline WORLDMAP_RESOLVE_MEDALLION_GUI = GuiPipeline.of(() -> WORLDMAP_RESOLVE_MEDALLION);
+
     private static boolean checked;
     private static boolean opaqueAvailable;
     private static boolean translucentAvailable;
@@ -115,19 +121,19 @@ public final class WorldMapPipelines {
             return;
         }
         checked = true;
-        opaqueAvailable = probe(WORLDMAP_3D_OPAQUE);
-        translucentAvailable = probe(WORLDMAP_3D_TRANSLUCENT);
-        resolveAvailable = probe(WORLDMAP_RESOLVE_FULLSCREEN);
-        medallionResolveAvailable = probe(WORLDMAP_RESOLVE_MEDALLION);
+        opaqueAvailable = probe(WORLDMAP_3D_OPAQUE, RenderPassLayouts.COLOR_DEPTH.subpass(0));
+        translucentAvailable = probe(WORLDMAP_3D_TRANSLUCENT, RenderPassLayouts.COLOR_DEPTH.subpass(0));
+        resolveAvailable = probe(WORLDMAP_RESOLVE_FULLSCREEN, RenderPassLayouts.COLOR_ONLY.subpass(0));
+        medallionResolveAvailable = probe(WORLDMAP_RESOLVE_MEDALLION, RenderPassLayouts.COLOR_ONLY.subpass(0));
         LOGGER.info(
             "Rodel WorldMap 3D pipelines compiled (opaque={}, translucent={}, resolve={}, medallion={})",
             opaqueAvailable, translucentAvailable, resolveAvailable, medallionResolveAvailable
         );
     }
 
-    private static boolean probe(RenderPipeline pipeline) {
+    private static boolean probe(RenderPipeline pipeline, RenderPassLayout.Subpass subpass) {
         try {
-            return RenderSystem.getCompiledPipelineNullable(pipeline) != null;
+            return RenderSystem.getCompiledPipelineNullable(pipeline, subpass) != null;
         } catch (RuntimeException e) {
             LOGGER.warn("WorldMap pipeline {} failed to compile", pipeline.getLocation(), e);
             return false;

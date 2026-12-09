@@ -18,14 +18,15 @@ import io.github.richasy.rodel.ui.screens.container.StationLayoutGeometry;
 import io.github.richasy.rodel.ui.screens.container.StationLayoutSolver;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.tabs.TabNavigationBar;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
@@ -105,12 +106,6 @@ public final class RodelCreativeModeInventoryScreen extends CreativeModeInventor
     }
 
     @Override
-    protected boolean checkTabClicked(CreativeModeTab tab, double mouseX, double mouseY) {
-        // Handled cleanly by Rodel's spatial category rail rather than vanilla's top/bottom tabs.
-        return false;
-    }
-
-    @Override
     protected boolean insideScrollbar(double mouseX, double mouseY) {
         // Handled cleanly by Rodel's spatial scrollbar rather than vanilla's hardcoded coords.
         return false;
@@ -166,6 +161,13 @@ public final class RodelCreativeModeInventoryScreen extends CreativeModeInventor
             this.searchBox.setFocused(false);
             this.searchBox.setCanLoseFocus(true);
             this.searchBox.setPosition(-10_000, -10_000);
+        }
+        for (GuiEventListener child : this.children()) {
+            if (child instanceof TabNavigationBar bar) {
+                bar.setVisible(false);
+                bar.active = false;
+                bar.setPosition(-10_000, -10_000);
+            }
         }
     }
 
@@ -271,7 +273,7 @@ public final class RodelCreativeModeInventoryScreen extends CreativeModeInventor
         if (track.isEmpty() || !this.canScroll()) {
             return;
         }
-        this.scrollOffs = Mth.clamp((logicalY - track.y()) / Math.max(1f, track.height()), 0f, 1f);
+        this.scrollOffs = Math.clamp((logicalY - track.y()) / Math.max(1f, track.height()), 0f, 1f);
         this.menu.scrollTo(this.scrollOffs);
     }
 
@@ -289,7 +291,7 @@ public final class RodelCreativeModeInventoryScreen extends CreativeModeInventor
             invMode,
             searchMode,
             !invMode && this.canScroll(),
-            Mth.clamp(this.scrollOffs, 0f, 1f)
+            Math.clamp(this.scrollOffs, 0f, 1f)
             ),
             ImmersiveSceneProfile.NONE
         );
@@ -332,12 +334,15 @@ public final class RodelCreativeModeInventoryScreen extends CreativeModeInventor
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered inside extractRenderState via RodelContainerHost.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         this.pointerGuiX = mouseX;
         this.pointerGuiY = mouseY;
         if (this.minecraft == null || this.minecraft.player == null) {
@@ -346,11 +351,7 @@ public final class RodelCreativeModeInventoryScreen extends CreativeModeInventor
         parkVanillaSearchBox();
         StationLayoutGeometry geom = refreshLayout();
 
-        Slot previousHovered = this.hoveredSlot;
-        this.hoveredSlot = this.getHoveredSlot(mouseX, mouseY);
-        if (previousHovered != null && previousHovered != this.hoveredSlot) {
-            this.onStopHovering(previousHovered);
-        }
+        Slot hoveredSlot = containerHost.updateHoveredSlot(this, activeSlotRectsGui);
 
         CreativeModeTab active = selectedTab != null ? selectedTab : CreativeModeTabs.getDefaultTab();
         boolean invMode = active.getType() == CreativeModeTab.Type.INVENTORY;
@@ -462,7 +463,7 @@ public final class RodelCreativeModeInventoryScreen extends CreativeModeInventor
             totalItems,
             categorySeparatorIndex,
             !invMode && this.canScroll(),
-            Mth.clamp(this.scrollOffs, 0f, 1f),
+            Math.clamp(this.scrollOffs, 0f, 1f),
             destroyHovered,
             countText,
             tabEntries
@@ -518,11 +519,9 @@ public final class RodelCreativeModeInventoryScreen extends CreativeModeInventor
             () -> renderCategoryTabIcons(graphics, geom),
             () -> RodelContainerScreenSupport.renderInjectedModWidgets(this, graphics, mouseX, mouseY, partialTick, List.of()),
             () -> {
-                if (this.hoveredSlot != null && this.hoveredSlot == this.destroyItemSlot) {
-                    graphics.setTooltipForNextFrame(this.font, TRASH_SLOT_TOOLTIP, mouseX, mouseY);
-                } else if (this.hoveredSlot != null) {
-                    this.extractTooltip(graphics, mouseX, mouseY);
-                }
+                if (hoveredSlot != null && hoveredSlot == this.destroyItemSlot) {
+                    graphics.setTooltipForNextFrame(this.font, DESTROY_ITEM_SLOT_NAME, mouseX, mouseY);
+                } else RodelContainerScreenSupport.extractHoveredSlotTooltip(this.minecraft, this, graphics, hoveredSlot, mouseX, mouseY);
             }
         );
     }
@@ -538,11 +537,7 @@ public final class RodelCreativeModeInventoryScreen extends CreativeModeInventor
         int x1 = Math.round(stageGui.right());
         int y1 = Math.round(pedGui.isEmpty() ? stageGui.bottom() : (pedGui.y() - 1f));
         int entityScale = Math.max(24, Math.round((y1 - y0) * 0.42f));
-        float cx = (x0 + x1) * 0.5f;
-        float cy = (y0 + y1) * 0.5f;
-        float dx = Math.max(-90f, Math.min(90f, this.pointerGuiX - cx));
-        float dy = Math.max(-50f, Math.min(50f, this.pointerGuiY - cy));
-        InventoryScreen.extractEntityInInventoryFollowsMouse(
+        EntityPortraitWidget.extractEntityInInventoryFollowsMouse(
             graphics,
             x0,
             y0,
@@ -550,8 +545,6 @@ public final class RodelCreativeModeInventoryScreen extends CreativeModeInventor
             y1,
             entityScale,
             0.0625f,
-            cx + dx * 0.42f,
-            cy + dy * 0.30f,
             this.minecraft.player
         );
     }
@@ -626,11 +619,11 @@ public final class RodelCreativeModeInventoryScreen extends CreativeModeInventor
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int leftPos, int topPos) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         if (containerHost.containsAnyChrome(mouseX, mouseY)) {
             return false;
         }
-        return super.hasClickedOutside(mouseX, mouseY, leftPos, topPos);
+        return super.hasClickedOutside(mouseX, mouseY);
     }
 
     @Override

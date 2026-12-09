@@ -160,7 +160,6 @@ import net.minecraft.client.gui.screens.reporting.NameReportScreen;
 import net.minecraft.client.gui.screens.reporting.ReportPlayerScreen;
 import net.minecraft.client.gui.screens.reporting.ReportReasonSelectionScreen;
 import net.minecraft.client.gui.screens.reporting.SkinReportScreen;
-import net.minecraft.client.gui.screens.social.PlayerEntry;
 import net.minecraft.client.gui.screens.social.SocialInteractionsScreen;
 import net.minecraft.client.gui.screens.telemetry.TelemetryInfoScreen;
 import net.minecraft.client.gui.screens.worldselection.FileFixerProgressScreen;
@@ -1702,10 +1701,10 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
                 throw new AssertionError("Expected RodelCreateWorldScreen to accept active IME preedit");
             }
             // Keys during composition must not blur, corrupt committed text, or trigger world creation.
-            cw.keyPressed(new KeyEvent(InputConstants.KEY_BACKSPACE, 0, 0));
-            cw.keyPressed(new KeyEvent(InputConstants.KEY_TAB, 0, 0));
-            cw.keyPressed(new KeyEvent(InputConstants.KEY_DOWN, 0, 0));
-            cw.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+            cw.keyPressed(new KeyEvent(InputConstants.KEY_BACKSPACE, 0, 0, false));
+            cw.keyPressed(new KeyEvent(InputConstants.KEY_TAB, 0, 0, false));
+            cw.keyPressed(new KeyEvent(InputConstants.KEY_DOWN, 0, 0, false));
+            cw.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
             if (mc.gui.screen() != cw || cw.uiRoot().focusedNode() != nameInput || !beforeText.equals(nameInput.text())) {
                 throw new AssertionError("Key during active IME preedit corrupted state or stole focus");
             }
@@ -3022,6 +3021,7 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.runOnClient(mc -> {
             RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
             DeathScreen.TitleConfirmScreen vanillaConfirm = new DeathScreen.TitleConfirmScreen(
+                mc.gui.screen(),
                 accepted -> {
                     deathConfirmChoice.set(accepted);
                     mc.gui.setScreen(null);
@@ -3214,7 +3214,7 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         // 3. FriendsOverlayScreen (Friends Dark + Pending Dark + Friends Light)
         context.runOnClient(mc -> {
             RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
-            mc.gui.setScreen(new FriendsOverlayScreen(mc.gui.screen()));
+            mc.gui.setScreen(new FriendsOverlayScreen(mc, mc.gui.screen()));
         });
         context.waitForScreen(RodelFriendsOverlayScreen.class);
         context.waitTicks(10);
@@ -4015,17 +4015,17 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         context.runOnClient(mc -> {
             Screen parent = mc.gui.screen();
             RodelUiConfig.get().setThemeMode(ThemeMode.DARK);
-            SocialInteractionsScreen dummySocial = new SocialInteractionsScreen(parent);
-            PlayerEntry entry = new PlayerEntry(
-                mc,
-                dummySocial,
+            mc.gui.setScreen(new ReportPlayerScreen(
+                parent,
+                reportingHolder[0],
                 targetUuid,
                 "NordicSteve",
                 () -> DefaultPlayerSkin.get(targetUuid),
+                true,
+                false,
+                true,
                 true
-            );
-            entry.setHasRecentMessages(true);
-            mc.gui.setScreen(new ReportPlayerScreen(parent, reportingHolder[0], entry, false));
+            ));
         });
         context.waitForScreen(RodelReportPlayerScreen.class);
         context.waitTicks(12);
@@ -4480,7 +4480,7 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
         // Layer 1 (Real-Time Localized Progressive Blur) runs BEFORE MISC_OVERLAYS so vanilla corner
         // vignette applies uniformly over both the 3D world and localized HUD blur pads (zero halo).
         Identifier smokeBackdropId = Identifier.fromNamespaceAndPath("rodel_ui_test", "hud_foundation_backdrop");
-        HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, smokeBackdropId, (graphics, deltaTracker) -> {
+        HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, smokeBackdropId, graphics -> {
             if (!active.get()) {
                 frameRef.set(PublishedHudFrame.EMPTY);
                 return;
@@ -4495,7 +4495,7 @@ public final class RodelUiVulkanGameTest implements FabricClientGameTest {
 
         // Layer 2A (Cached Foreground) + Layer 3 (Native 3D Items) run at normal HUD strata.
         Identifier smokeFgId = Identifier.fromNamespaceAndPath("rodel_ui_test", "hud_foundation_foreground");
-        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, smokeFgId, (graphics, deltaTracker) -> {
+        HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, smokeFgId, graphics -> {
             if (!active.get()) {
                 return;
             }

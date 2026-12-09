@@ -85,8 +85,8 @@ public final class VanillaRecipeBookCatalogProvider implements ContainerCatalogP
     @Override
     public boolean hasOpenOverlay() {
         return component.isVisible()
-            && component.recipeBookPage.overlay != null
-            && component.recipeBookPage.overlay.isVisible();
+            && component.overlay != null
+            && component.overlay.isVisible();
     }
 
     @Override

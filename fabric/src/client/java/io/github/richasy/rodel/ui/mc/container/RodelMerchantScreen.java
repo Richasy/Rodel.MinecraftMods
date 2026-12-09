@@ -23,7 +23,6 @@ import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.npc.villager.VillagerData;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MerchantMenu;
@@ -34,7 +33,6 @@ import net.minecraft.world.item.trading.MerchantOffers;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -102,13 +100,7 @@ public final class RodelMerchantScreen extends MerchantScreen implements RodelCo
     }
 
     private void parkVanillaTradeButtons() {
-        for (MerchantScreen.TradeOfferButton btn : this.tradeOfferButtons) {
-            if (btn != null) {
-                btn.visible = false;
-                btn.active = false;
-                btn.setPosition(-10_000, -10_000);
-            }
-        }
+        RodelContainerScreenSupport.parkScrollableLayout(this.tradeArea);
     }
 
     private int maxScrollOffset() {
@@ -121,11 +113,11 @@ public final class RodelMerchantScreen extends MerchantScreen implements RodelCo
 
     private float scrollFraction() {
         int max = maxScrollOffset();
-        return max > 0 ? Mth.clamp((float) rodelScrollOff / (float) max, 0f, 1f) : 0f;
+        return max > 0 ? Math.clamp((float) rodelScrollOff / (float) max, 0f, 1f) : 0f;
     }
 
     private void clampScrollState() {
-        rodelScrollOff = Mth.clamp(rodelScrollOff, 0, maxScrollOffset());
+        rodelScrollOff = Math.clamp(rodelScrollOff, 0, maxScrollOffset());
     }
 
     private boolean isHoveringInteractive(float lx, float ly) {
@@ -154,8 +146,7 @@ public final class RodelMerchantScreen extends MerchantScreen implements RodelCo
         for (int i = 0; i < activeGeometry.interactiveRects().size(); i++) {
             int offerIdx = rodelScrollOff + i;
             if (offerIdx < offers.size() && activeGeometry.interactive(i).contains(lx, ly)) {
-                this.shopItem = offerIdx;
-                this.postButtonClick();
+                this.selectTrade(offerIdx);
                 AbstractWidget.playButtonClickSound(this.minecraft.getSoundManager());
                 return true;
             }
@@ -169,7 +160,7 @@ public final class RodelMerchantScreen extends MerchantScreen implements RodelCo
         if (track.isEmpty() || max <= 0) {
             return;
         }
-        float frac = Mth.clamp((logicalY - track.y()) / Math.max(1f, track.height()), 0f, 1f);
+        float frac = Math.clamp((logicalY - track.y()) / Math.max(1f, track.height()), 0f, 1f);
         rodelScrollOff = Math.round(frac * max);
     }
 
@@ -199,23 +190,22 @@ public final class RodelMerchantScreen extends MerchantScreen implements RodelCo
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered inside extractRenderState via RodelContainerHost.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         if (this.minecraft == null) {
             return;
         }
         parkVanillaTradeButtons();
         StationLayoutGeometry geom = refreshLayout();
 
-        Slot previousHovered = this.hoveredSlot;
-        this.hoveredSlot = this.getHoveredSlot(mouseX, mouseY);
-        if (previousHovered != null && previousHovered != this.hoveredSlot) {
-            this.onStopHovering(previousHovered);
-        }
+        Slot hoveredSlot = containerHost.updateHoveredSlot(this, activeSlotRectsGui);
 
         ContainerStrings strings = RodelContainerHost.buildLocalizedStrings();
         ContainerStationStrings stationStrings = RodelContainerHost.buildLocalizedStationStrings();
@@ -248,7 +238,8 @@ public final class RodelMerchantScreen extends MerchantScreen implements RodelCo
         float px = mouseX / RodelContainerHost.DESIGN_SCALE;
         float py = mouseY / RodelContainerHost.DESIGN_SCALE;
         MerchantOffers offers = this.menu.getOffers();
-        int clampedSelected = (this.shopItem >= 0 && this.shopItem < offers.size()) ? this.shopItem : -1;
+        int selectedTrade = this.hasSelectedTrade ? this.selectedOfferIndex : -1;
+        int clampedSelected = (selectedTrade >= 0 && selectedTrade < offers.size()) ? selectedTrade : -1;
         boolean selectedOutOfStock = clampedSelected >= 0 && offers.get(clampedSelected).isOutOfStock();
 
         int hoveredRow = -1;
@@ -290,10 +281,10 @@ public final class RodelMerchantScreen extends MerchantScreen implements RodelCo
             int span = Math.max(1, maxXp - minXp);
             int currentXp = this.menu.getTraderXp();
             if (currentXp >= minXp) {
-                xpProgress = Mth.clamp((float) (currentXp - minXp) / (float) span, 0f, 1f);
+                xpProgress = Math.clamp((float) (currentXp - minXp) / (float) span, 0f, 1f);
                 int futureXp = this.menu.getFutureTraderXp();
                 if (futureXp > 0) {
-                    futureXpProgress = Mth.clamp((float) futureXp / (float) span, 0f, 1f - xpProgress);
+                    futureXpProgress = Math.clamp((float) futureXp / (float) span, 0f, 1f - xpProgress);
                 }
             }
         }
@@ -358,9 +349,9 @@ public final class RodelMerchantScreen extends MerchantScreen implements RodelCo
             null,
             () -> renderOfferRowItems(graphics, geom, offers),
             () -> RodelContainerScreenSupport.renderInjectedModWidgets(
-                this, graphics, mouseX, mouseY, partialTick, Arrays.asList(this.tradeOfferButtons)
+                this, graphics, mouseX, mouseY, partialTick, List.of()
             ),
-            () -> renderMerchantTooltips(graphics, geom, offers, mouseX, mouseY)
+            () -> renderMerchantTooltips(graphics, geom, offers, hoveredSlot, mouseX, mouseY)
         );
     }
 
@@ -424,11 +415,12 @@ public final class RodelMerchantScreen extends MerchantScreen implements RodelCo
         GuiGraphicsExtractor graphics,
         StationLayoutGeometry geom,
         MerchantOffers offers,
+        @Nullable Slot hoveredSlot,
         int mouseX,
         int mouseY
     ) {
-        if (this.hoveredSlot != null) {
-            this.extractTooltip(graphics, mouseX, mouseY);
+        if (hoveredSlot != null) {
+            RodelContainerScreenSupport.extractHoveredSlotTooltip(this.minecraft, this, graphics, hoveredSlot, mouseX, mouseY);
             return;
         }
         if (!this.menu.getCarried().isEmpty() || offers.isEmpty()) {
@@ -439,8 +431,9 @@ public final class RodelMerchantScreen extends MerchantScreen implements RodelCo
         float s = geom.base().scale();
 
         // Check out-of-stock tooltip on main trading desk arrow
-        if (this.shopItem >= 0 && this.shopItem < offers.size()
-            && offers.get(this.shopItem).isOutOfStock()
+        int selectedTrade = this.hasSelectedTrade ? this.selectedOfferIndex : -1;
+        if (selectedTrade >= 0 && selectedTrade < offers.size()
+            && offers.get(selectedTrade).isOutOfStock()
             && this.menu.canRestock()
             && geom.arrowRect().contains(lx, ly)
         ) {
@@ -508,18 +501,18 @@ public final class RodelMerchantScreen extends MerchantScreen implements RodelCo
         float lx = (float) (mouseX / RodelContainerHost.DESIGN_SCALE);
         float ly = (float) (mouseY / RodelContainerHost.DESIGN_SCALE);
         if (canScrollOffers() && activeGeometry.base().leftWingRect().contains(lx, ly)) {
-            rodelScrollOff = Mth.clamp((int) Math.round(rodelScrollOff - scrollY), 0, maxScrollOffset());
+            rodelScrollOff = Math.clamp((int) Math.round(rodelScrollOff - scrollY), 0, maxScrollOffset());
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int leftPos, int topPos) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         if (containerHost.containsAnyChrome(mouseX, mouseY)) {
             return false;
         }
-        return super.hasClickedOutside(mouseX, mouseY, leftPos, topPos);
+        return super.hasClickedOutside(mouseX, mouseY);
     }
 
     @Override

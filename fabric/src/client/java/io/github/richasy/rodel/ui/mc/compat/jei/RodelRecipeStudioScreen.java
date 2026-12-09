@@ -560,12 +560,14 @@ public final class RodelRecipeStudioScreen extends Screen implements RodelToolti
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         RodelJeiThemeRenderer.drawModalFocusVeil(graphics, this.width, this.height);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         Minecraft mc = this.minecraft;
         if (mc == null) {
             return;
@@ -585,7 +587,7 @@ public final class RodelRecipeStudioScreen extends Screen implements RodelToolti
         try {
 
         // Stratum 0: Focus veil.
-        extractBackground(graphics, mouseX, mouseY, partialTick);
+        extractBackground(graphics);
 
         // Stratum 1: Main sealed frosted Studio Card with workstation ambient aura & engraved SDF motif.
         RodelJeiThemeRenderer.drawStudioSlab(graphics, theme, layout.studioRect(), style, SurfaceOrnamentPayload.ROLE_HERO, true);

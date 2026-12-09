@@ -1,11 +1,16 @@
 package io.github.richasy.rodel.ui.mc.container;
 
 import io.github.richasy.rodel.ui.core.scene.Rect;
+import io.github.richasy.rodel.ui.mc.render.RodelItemSlotRenderer;
 import io.github.richasy.rodel.ui.screens.container.ContainerSlotModel;
 import io.github.richasy.rodel.ui.screens.container.SpatialContainerLayout;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.ScrollableLayout;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -167,7 +172,8 @@ final class RodelContainerScreenSupport {
     ) {
         boolean quickCraft = screen.isQuickCrafting
             && screen.quickCraftSlots.size() > 1
-            && screen.quickCraftSlots.contains(slot);
+            && RodelItemSlotRenderer.containsQuickCraftSlot(screen.quickCraftSlots, slot);
+        SlotWidget hoveredWidget = screen.getHoveredSlot();
         return new ContainerSlotModel(
             slot.index,
             logicalRect,
@@ -175,13 +181,37 @@ final class RodelContainerScreenSupport {
             slot.isActive(),
             slot.isHighlightable(),
             slot.hasItem(),
-            slot == screen.hoveredSlot,
+            hoveredWidget != null && hoveredWidget.slot() == slot,
             quickCraft,
             disabledOrLocked,
             selectedHotbar,
             false,
             microBadge
         );
+    }
+
+    static void extractHoveredSlotTooltip(
+        @Nullable Minecraft mc,
+        AbstractContainerScreen<?> screen,
+        GuiGraphicsExtractor graphics,
+        @Nullable Slot hoveredSlot,
+        int mouseX,
+        int mouseY
+    ) {
+        if (mc != null && hoveredSlot != null) {
+            RodelItemSlotRenderer.extractSlotTooltip(mc, screen, graphics, hoveredSlot, mouseX, mouseY);
+        }
+    }
+
+    static void parkScrollableLayout(@Nullable ScrollableLayout layout) {
+        if (layout == null) {
+            return;
+        }
+        layout.visitWidgets(w -> {
+            w.setVisible(false);
+            w.active = false;
+            w.setPosition(-10_000, -10_000);
+        });
     }
 
     static void renderInjectedModWidgets(
@@ -193,11 +223,14 @@ final class RodelContainerScreenSupport {
         Collection<?> excluded
     ) {
         for (GuiEventListener child : screen.children()) {
+            if (child instanceof SlotGroup) {
+                continue;
+            }
             if (excluded != null && excluded.contains(child)) {
                 continue;
             }
             if (child instanceof Renderable renderable) {
-                renderable.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                renderable.extractRenderState(graphics);
             }
         }
     }

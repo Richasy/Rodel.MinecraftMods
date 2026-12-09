@@ -320,7 +320,7 @@ public final class RodelWorldOptionsScreen extends RodelBackdropScreen
             }
         }
         if (minecraft != null) {
-            minecraft.getPlayerSocialManager().getPresenceHandler().tryUpdatePresence();
+            minecraft.getPlayerSocialManager().getPresenceHandler().tick();
         }
     }
 
@@ -435,7 +435,7 @@ public final class RodelWorldOptionsScreen extends RodelBackdropScreen
 
     private void playClickSound() {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
     }
 

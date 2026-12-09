@@ -237,14 +237,18 @@ public final class RodelRealmsConfigureWorldScreen extends RealmsConfigureWorldS
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         RodelRealmsHostHelper.extractLivingBackdrop(
-            minecraft, host, graphics, width, height, mouseX, mouseY, () -> extractPanorama(graphics, partialTick)
+            minecraft, host, graphics, width, height, mouseX, mouseY, () -> extractPanorama(graphics)
         );
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (state == null) init();
         RealmsConfigureState cur = state;
         host.render(minecraft, font, graphics, width, height, mouseX, mouseY,

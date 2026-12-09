@@ -152,7 +152,9 @@ public abstract class RodelBackdropScreen extends RodelScreen implements Fullscr
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (isHighContrast()) {
             graphics.fill(0, 0, width, height, RodelThemes.HIGH_CONTRAST.surface());
             return;
@@ -161,7 +163,7 @@ public abstract class RodelBackdropScreen extends RodelScreen implements Fullscr
             if (RodelUiConfig.get().useStylizedBackdrop() && StylizedBackdropRenderer.isAvailable()) {
                 requestLivingStylizedBackdrop(host, mouseX, mouseY, width, height, themeMode() == ThemeMode.LIGHT);
             } else {
-                extractPanorama(graphics, partialTick);
+                extractPanorama(graphics);
             }
         }
         // When minecraft.level != null (in-game pause flow), leave background as NO-OP so the

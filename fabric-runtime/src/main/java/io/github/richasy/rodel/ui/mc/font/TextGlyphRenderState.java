@@ -1,10 +1,10 @@
 package io.github.richasy.rodel.ui.mc.font;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
@@ -45,8 +45,8 @@ public final class TextGlyphRenderState implements GuiElementRenderState {
     }
 
     @Override
-    public RenderPipeline pipeline() {
-        return RodelPipelines.TEXT_FREETYPE;
+    public GuiPipeline pipeline() {
+        return RodelPipelines.TEXT_FREETYPE_GUI;
     }
 
     @Override

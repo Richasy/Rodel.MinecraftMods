@@ -191,25 +191,16 @@ public final class OptionInstanceAdapter {
 
         OptionInstance.ValueSet<T> values = option.values();
 
-        // 2. SliderableOrCyclableValueSet choosing cycle mode (e.g., guiScale ClampingLazyMaxIntRange)
-        if (values instanceof OptionInstance.SliderableOrCyclableValueSet<T> both && both.createCycleButton()) {
-            List<T> list = both.valueListSupplier().getSelectedList();
-            return buildDiscrete(
-                id, category, groupTitle, title, description, badgeText, icon, enabled,
-                option, list, both.valueSetter(), forceCombo, keywords, onAfterChange
-            );
-        }
-
-        // 3. SliderableEnum (e.g., GraphicsPreset: Fast / Fancy / Fabulous / Custom) -> SegmentedControl / ComboBox
+        // 2. SliderableEnum (e.g., GraphicsPreset: Fast / Fancy / Fabulous / Custom) -> SegmentedControl / ComboBox
         if (values instanceof OptionInstance.SliderableEnum<T> sliderEnum) {
             List<T> list = sliderEnum.values();
             return buildDiscrete(
                 id, category, groupTitle, title, description, badgeText, icon, enabled,
-                option, list, OptionInstance::set, forceCombo, keywords, onAfterChange
+                option, list, forceCombo, keywords, onAfterChange
             );
         }
 
-        // 4. Discrete integer range sliders (renderDistance, simulationDistance, fov, mipmapLevels, etc.)
+        // 3. Discrete integer range sliders (renderDistance, simulationDistance, fov, mipmapLevels, etc.)
         if (values instanceof OptionInstance.IntRangeBase intRange) {
             OptionInstance<Integer> intOpt = (OptionInstance<Integer>) option;
             int min = intRange.minInclusive();
@@ -247,7 +238,7 @@ public final class OptionInstanceAdapter {
             List<T> list = cycleSet.valueListSupplier().getSelectedList();
             return buildDiscrete(
                 id, category, groupTitle, title, description, badgeText, icon, enabled,
-                option, list, cycleSet.valueSetter(), forceCombo, keywords, onAfterChange
+                option, list, forceCombo, keywords, onAfterChange
             );
         }
 
@@ -310,7 +301,6 @@ public final class OptionInstanceAdapter {
         boolean enabled,
         OptionInstance<T> option,
         List<T> rawValues,
-        OptionInstance.CycleableValueSet.ValueSetter<T> setter,
         boolean forceCombo,
         String keywords,
         @Nullable Runnable onAfterChange
@@ -341,7 +331,7 @@ public final class OptionInstanceAdapter {
             try {
                 int idx = Integer.parseInt(chosenId);
                 if (idx >= 0 && idx < values.size()) {
-                    setter.set(option, values.get(idx));
+                    option.set(values.get(idx));
                     if (onAfterChange != null) {
                         onAfterChange.run();
                     }
@@ -449,14 +439,39 @@ public final class OptionInstanceAdapter {
     public static <T> @Nullable String extractTooltipForValue(OptionInstance<T> option, T value) {
         try {
             Tooltip tip = option.tooltip.apply(value);
-            if (tip != null && tip.message != null) {
-                String text = cleanSingleLine(tip.message.getString());
-                return text.isBlank() ? null : text;
-            }
+            return extractTooltipText(tip);
         } catch (RuntimeException ignored) {
             // Some options only expose dynamic tooltips under specific states.
         }
         return null;
+    }
+
+    public static @Nullable String extractTooltipText(@Nullable Tooltip tip) {
+        if (tip == null) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        if (tip.title != null) {
+            String title = cleanSingleLine(tip.title.getString());
+            if (!title.isBlank()) {
+                sb.append(title);
+            }
+        }
+        if (tip.messages != null) {
+            for (Component msg : tip.messages) {
+                if (msg == null) {
+                    continue;
+                }
+                String line = cleanSingleLine(msg.getString());
+                if (!line.isBlank()) {
+                    if (!sb.isEmpty()) {
+                        sb.append(' ');
+                    }
+                    sb.append(line);
+                }
+            }
+        }
+        return sb.isEmpty() ? null : sb.toString();
     }
 
     private static String cleanSingleLine(String raw) {

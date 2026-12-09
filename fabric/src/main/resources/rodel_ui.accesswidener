@@ -1,11 +1,12 @@
 accessWidener v2 official
 
-accessible method net/minecraft/client/gui/screens/Screen extractPanorama (Lnet/minecraft/client/gui/GuiGraphicsExtractor;F)V
+accessible method net/minecraft/client/gui/screens/Screen extractPanorama (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
 accessible field net/minecraft/client/OptionInstance caption Lnet/minecraft/network/chat/Component;
 accessible field net/minecraft/client/OptionInstance toString Ljava/util/function/Function;
 accessible field net/minecraft/client/OptionInstance tooltip Lnet/minecraft/client/OptionInstance$TooltipSupplier;
 accessible field net/minecraft/client/OptionInstance initialValue Ljava/lang/Object;
-accessible field net/minecraft/client/gui/components/Tooltip message Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/components/Tooltip title Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/components/Tooltip messages Ljava/util/List;
 accessible field net/minecraft/client/gui/screens/options/OptionsSubScreen lastScreen Lnet/minecraft/client/gui/screens/Screen;
 accessible field net/minecraft/client/gui/screens/WorldOptionsScreen lastScreen Lnet/minecraft/client/gui/screens/Screen;
 accessible field net/minecraft/client/gui/screens/WorldOptionsScreen level Lnet/minecraft/world/level/Level;
@@ -27,11 +28,11 @@ accessible class net/minecraft/client/gui/screens/worldselection/CreateWorldScre
 accessible method net/minecraft/client/gui/screens/worldselection/CreateWorldScreen$WorldTab <init> (Lnet/minecraft/client/gui/screens/worldselection/CreateWorldScreen;)V
 accessible class net/minecraft/client/gui/screens/worldselection/CreateWorldScreen$MoreTab
 accessible method net/minecraft/client/gui/screens/worldselection/CreateWorldScreen$MoreTab <init> (Lnet/minecraft/client/gui/screens/worldselection/CreateWorldScreen;)V
-accessible field net/minecraft/client/gui/components/CycleButton name Lnet/minecraft/network/chat/Component;
-accessible field net/minecraft/client/gui/components/CycleButton values Lnet/minecraft/client/gui/components/CycleButton$ValueListSupplier;
-accessible field net/minecraft/client/gui/components/CycleButton valueStringifier Ljava/util/function/Function;
-accessible field net/minecraft/client/gui/components/CycleButton onValueChange Lnet/minecraft/client/gui/components/CycleButton$OnValueChange;
-accessible field net/minecraft/client/gui/components/CycleButton tooltipSupplier Lnet/minecraft/client/OptionInstance$TooltipSupplier;
+accessible field net/minecraft/client/gui/components/AbstractCycleButton name Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/components/AbstractCycleButton values Lnet/minecraft/client/gui/components/AbstractCycleButton$ValueListSupplier;
+accessible field net/minecraft/client/gui/components/AbstractCycleButton valueStringifier Ljava/util/function/Function;
+accessible field net/minecraft/client/gui/components/AbstractCycleButton onValueChange Lnet/minecraft/client/gui/components/AbstractCycleButton$OnValueChange;
+accessible field net/minecraft/client/gui/components/AbstractCycleButton tooltipSupplier Lnet/minecraft/client/OptionInstance$TooltipSupplier;
 accessible field net/minecraft/client/gui/components/AbstractWidget tooltip Lnet/minecraft/client/gui/components/WidgetTooltipHolder;
 accessible field net/minecraft/client/gui/components/Button onPress Lnet/minecraft/client/gui/components/Button$OnPress;
 accessible field net/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen lastScreen Lnet/minecraft/client/gui/screens/Screen;
@@ -75,6 +76,7 @@ accessible field net/minecraft/client/gui/screens/NoticeWithLinkScreen onClose L
 accessible field net/minecraft/client/gui/screens/DeathScreen causeOfDeath Lnet/minecraft/network/chat/Component;
 accessible field net/minecraft/client/gui/screens/DeathScreen hardcore Z
 accessible field net/minecraft/client/gui/screens/DeathScreen player Lnet/minecraft/client/player/LocalPlayer;
+accessible field net/minecraft/client/gui/screens/DeathScreen$TitleConfirmScreen previousScreen Lnet/minecraft/client/gui/screens/Screen;
 accessible field net/minecraft/client/gui/screens/LevelLoadingScreen loadTracker Lnet/minecraft/client/multiplayer/LevelLoadTracker;
 accessible field net/minecraft/client/gui/screens/LevelLoadingScreen reason Lnet/minecraft/client/gui/screens/LevelLoadingScreen$Reason;
 accessible method net/minecraft/client/gui/screens/ConnectScreen <init> (Lnet/minecraft/client/gui/screens/Screen;Lnet/minecraft/network/chat/Component;)V
@@ -129,7 +131,7 @@ accessible field net/minecraft/client/gui/screens/multiplayer/CodeOfConductScree
 accessible field net/minecraft/client/gui/screens/multiplayer/CodeOfConductScreen resultConsumer Lit/unimi/dsi/fastutil/booleans/BooleanConsumer;
 accessible field net/minecraft/client/gui/screens/multiplayer/CodeOfConductScreen parent Lnet/minecraft/client/gui/screens/Screen;
 accessible field net/minecraft/client/gui/screens/friends/FriendsOverlayScreen backgroundScreen Lnet/minecraft/client/gui/screens/Screen;
-accessible field net/minecraft/client/gui/screens/social/SocialInteractionsScreen lastScreen Lnet/minecraft/client/gui/screens/Screen;
+accessible field net/minecraft/client/gui/screens/social/SocialInteractionsScreen backgroundScreen Lnet/minecraft/client/gui/screens/Screen;
 extendable method net/minecraft/client/gui/screens/dialog/DialogScreen init ()V
 accessible field net/minecraft/client/gui/screens/dialog/DialogScreen dialog Lnet/minecraft/server/dialog/Dialog;
 accessible field net/minecraft/client/gui/screens/dialog/DialogScreen previousScreen Lnet/minecraft/client/gui/screens/Screen;
@@ -160,14 +162,15 @@ accessible field net/minecraft/client/gui/screens/AccessibilityOnboardingScreen 
 accessible field net/minecraft/client/gui/screens/WinScreen poem Z
 accessible field net/minecraft/client/gui/screens/WinScreen onFinished Ljava/lang/Runnable;
 accessible field net/minecraft/client/gui/screens/reporting/ReportPlayerScreen lastScreen Lnet/minecraft/client/gui/screens/Screen;
-accessible field net/minecraft/client/gui/screens/reporting/ReportPlayerScreen context Lnet/minecraft/client/multiplayer/chat/report/ReportingContext;
-accessible field net/minecraft/client/gui/screens/reporting/ReportPlayerScreen player Lnet/minecraft/client/gui/screens/social/PlayerEntry;
-accessible field net/minecraft/client/gui/screens/reporting/ReportPlayerScreen chatDisabledOrBlocked Z
+accessible field net/minecraft/client/gui/screens/reporting/ReportPlayerScreen chatButton Lnet/minecraft/client/gui/components/Button;
+accessible field net/minecraft/client/gui/screens/reporting/ReportPlayerScreen skinButton Lnet/minecraft/client/gui/components/Button;
+accessible field net/minecraft/client/gui/screens/reporting/ReportPlayerScreen nameButton Lnet/minecraft/client/gui/components/Button;
 accessible field net/minecraft/client/gui/screens/reporting/AbstractReportScreen lastScreen Lnet/minecraft/client/gui/screens/Screen;
 accessible field net/minecraft/client/gui/screens/reporting/AbstractReportScreen reportingContext Lnet/minecraft/client/multiplayer/chat/report/ReportingContext;
 accessible field net/minecraft/client/gui/screens/reporting/AbstractReportScreen reportBuilder Lnet/minecraft/client/multiplayer/chat/report/Report$Builder;
-accessible class net/minecraft/client/gui/screens/reporting/AbstractReportScreen$DiscardReportWarningScreen
-accessible field net/minecraft/client/gui/screens/reporting/AbstractReportScreen$DiscardReportWarningScreen this$0 Lnet/minecraft/client/gui/screens/reporting/AbstractReportScreen;
+accessible field net/minecraft/client/gui/screens/reporting/DiscardReportWarningScreen lastScreen Lnet/minecraft/client/gui/screens/Screen;
+accessible field net/minecraft/client/gui/screens/reporting/DiscardReportWarningScreen message Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/screens/reporting/DiscardReportWarningScreen buttonBuilder Ljava/util/function/Consumer;
 accessible field net/minecraft/client/gui/screens/reporting/ChatSelectionScreen lastScreen Lnet/minecraft/client/gui/screens/Screen;
 accessible field net/minecraft/client/gui/screens/reporting/ChatSelectionScreen reportingContext Lnet/minecraft/client/multiplayer/chat/report/ReportingContext;
 accessible field net/minecraft/client/gui/screens/reporting/ChatSelectionScreen report Lnet/minecraft/client/multiplayer/chat/report/ChatReport$Builder;
@@ -187,46 +190,39 @@ accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScr
 accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen quickCraftingType I
 accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen quickCraftingRemainder I
 accessible method net/minecraft/client/gui/screens/inventory/AbstractContainerScreen recalculateQuickCraftRemaining ()V
-accessible method net/minecraft/client/gui/screens/inventory/AbstractContainerScreen getHoveredSlot (DD)Lnet/minecraft/world/inventory/Slot;
-accessible method net/minecraft/client/gui/screens/inventory/AbstractContainerScreen onStopHovering (Lnet/minecraft/world/inventory/Slot;)V
+accessible method net/minecraft/client/gui/screens/inventory/AbstractContainerScreen getHoveredSlot ()Lnet/minecraft/client/gui/components/inventory/SlotWidget;
 accessible field net/minecraft/client/gui/screens/inventory/AbstractRecipeBookScreen recipeBookComponent Lnet/minecraft/client/gui/screens/recipebook/RecipeBookComponent;
-accessible field net/minecraft/client/gui/screens/inventory/AbstractRecipeBookScreen widthTooNarrow Z
-accessible field net/minecraft/client/gui/screens/inventory/InventoryScreen xMouse F
-accessible field net/minecraft/client/gui/screens/inventory/InventoryScreen yMouse F
 accessible field net/minecraft/client/gui/screens/inventory/InventoryScreen effects Lnet/minecraft/client/gui/screens/inventory/EffectsInInventory;
 accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent time F
-accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent tabButtons Ljava/util/List;
-accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent selectedTab Lnet/minecraft/client/gui/screens/recipebook/RecipeBookTabButton;
+accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent widthTooNarrow Z
+accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent tabInfos Ljava/util/List;
+accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent tabManager Lnet/minecraft/client/gui/components/tabs/TabManager;
+accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent tabBar Lnet/minecraft/client/gui/components/tabs/TabNavigationBar;
+accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent overlay Lnet/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent;
+accessible field net/minecraft/client/gui/components/tabs/TabNavigationBar tabButtons Lcom/google/common/collect/ImmutableList;
 accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent searchBox Lnet/minecraft/client/gui/components/EditBox;
 accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent recipeBookPage Lnet/minecraft/client/gui/screens/recipebook/RecipeBookPage;
 accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent ghostSlots Lnet/minecraft/client/gui/screens/recipebook/GhostSlots;
-accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent getXOrigin ()I
-accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent getYOrigin ()I
 accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent isFiltering ()Z
 accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent toggleFiltering ()V
-accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent onTabButtonPress (Lnet/minecraft/client/gui/components/Button;)V
-accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent checkSearchStringUpdate ()V
+accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent checkSearchStringUpdate (Ljava/lang/String;)V
 accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent getRecipeFilterName ()Lnet/minecraft/network/chat/Component;
-accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent tryPlaceRecipe (Lnet/minecraft/client/gui/screens/recipebook/RecipeCollection;Lnet/minecraft/world/item/crafting/display/RecipeDisplayId;Z)Z
+accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent tryPlaceRecipe (Lnet/minecraft/client/gui/screens/recipebook/RecipeCollection;Lnet/minecraft/world/item/crafting/display/RecipeDisplayId;Z)V
+accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent tryOpenOverlay (Lnet/minecraft/client/gui/screens/recipebook/RecipeButton;)Z
 accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookPage buttons Ljava/util/List;
-accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookPage hoveredButton Lnet/minecraft/client/gui/screens/recipebook/RecipeButton;
-accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookPage overlay Lnet/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent;
 accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookPage forwardButton Lnet/minecraft/client/gui/components/ImageButton;
 accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookPage backButton Lnet/minecraft/client/gui/components/ImageButton;
 accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookPage totalPages I
 accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookPage currentPage I
 accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookPage updateButtonsForPage ()V
 accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookPage updateArrowButtons ()V
-accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookTabButton tabInfo Lnet/minecraft/client/gui/screens/recipebook/RecipeBookComponent$TabInfo;
-accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookTabButton selected Z
 accessible field net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent recipeButtons Ljava/util/List;
-accessible field net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent x I
-accessible field net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent y I
 accessible field net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent slotSelectTime Lnet/minecraft/client/gui/screens/recipebook/SlotSelectTime;
 accessible class net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent$OverlayRecipeButton
-accessible class net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent$OverlayRecipeButton$Pos
+accessible class net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent$Pos
 accessible field net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent$OverlayRecipeButton isCraftable Z
 accessible field net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent$OverlayRecipeButton slots Ljava/util/List;
+accessible method net/minecraft/client/gui/screens/recipebook/RecipeButton extractTooltipForNextRenderPass (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
 accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent lastRecipe Lnet/minecraft/world/item/crafting/display/RecipeDisplayId;
 accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent lastRecipeCollection Lnet/minecraft/client/gui/screens/recipebook/RecipeCollection;
 accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent isOffsetNextToMainGUI ()Z
@@ -318,8 +314,7 @@ accessible method net/minecraft/client/gui/components/DebugScreenOverlay getServ
 accessible field net/minecraft/client/gui/components/debugchart/ProfilerPieChart profilerPieChartResults Lnet/minecraft/util/profiling/ProfileResults;
 accessible field net/minecraft/client/gui/components/debugchart/ProfilerPieChart profilerTreePath Ljava/lang/String;
 accessible field net/minecraft/client/gui/components/debugchart/TpsDebugChart msptSupplier Ljava/util/function/Supplier;
-accessible field net/minecraft/client/gui/screens/inventory/CrafterScreen DISABLED_SLOT_TOOLTIP Lnet/minecraft/network/chat/Component;
-accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen hoveredSlot Lnet/minecraft/world/inventory/Slot;
+accessible field net/minecraft/client/gui/components/inventory/CrafterSlotWidget TOGGLABLE_SLOT_TOOLTIP Lnet/minecraft/client/gui/components/Tooltip;
 accessible field net/minecraft/client/gui/screens/inventory/AnvilScreen name Lnet/minecraft/client/gui/components/EditBox;
 accessible field net/minecraft/client/gui/screens/inventory/AnvilScreen TOO_EXPENSIVE_TEXT Lnet/minecraft/network/chat/Component;
 accessible field net/minecraft/client/gui/screens/inventory/SmithingScreen armorStandPreview Lnet/minecraft/client/renderer/entity/state/ArmorStandRenderState;
@@ -333,16 +328,18 @@ accessible field net/minecraft/client/gui/screens/inventory/EnchantmentScreen bo
 accessible field net/minecraft/client/gui/screens/inventory/EnchantmentScreen ENCHANTING_BOOK_LOCATION Lnet/minecraft/resources/Identifier;
 accessible field net/minecraft/client/gui/screens/inventory/LoomScreen flag Lnet/minecraft/client/model/object/banner/BannerFlagModel;
 accessible field net/minecraft/client/gui/screens/inventory/LoomScreen resultBannerPatterns Lnet/minecraft/world/level/block/entity/BannerPatternLayers;
-accessible field net/minecraft/client/gui/screens/inventory/LoomScreen displayPatterns Z
+accessible field net/minecraft/client/gui/screens/inventory/LoomScreen showingPatterns Z
+accessible field net/minecraft/client/gui/screens/inventory/LoomScreen recipeArea Lnet/minecraft/client/gui/components/ScrollableLayout;
 accessible field net/minecraft/client/gui/screens/inventory/LoomScreen hasMaxPatterns Z
 accessible field net/minecraft/client/gui/screens/inventory/CartographyTableScreen mapRenderState Lnet/minecraft/client/renderer/state/MapRenderState;
 accessible field net/minecraft/client/gui/screens/inventory/BeaconScreen beaconButtons Ljava/util/List;
 accessible field net/minecraft/client/gui/screens/inventory/BeaconScreen primary Lnet/minecraft/core/Holder;
 accessible field net/minecraft/client/gui/screens/inventory/BeaconScreen secondary Lnet/minecraft/core/Holder;
-accessible field net/minecraft/client/gui/screens/inventory/MerchantScreen shopItem I
-accessible field net/minecraft/client/gui/screens/inventory/MerchantScreen tradeOfferButtons [Lnet/minecraft/client/gui/screens/inventory/MerchantScreen$TradeOfferButton;
+accessible field net/minecraft/client/gui/screens/inventory/MerchantScreen selectedOfferIndex I
+accessible field net/minecraft/client/gui/screens/inventory/MerchantScreen hasSelectedTrade Z
+accessible field net/minecraft/client/gui/screens/inventory/MerchantScreen tradeArea Lnet/minecraft/client/gui/components/ScrollableLayout;
 accessible class net/minecraft/client/gui/screens/inventory/MerchantScreen$TradeOfferButton
-accessible method net/minecraft/client/gui/screens/inventory/MerchantScreen postButtonClick ()V
+accessible method net/minecraft/client/gui/screens/inventory/MerchantScreen selectTrade (I)V
 accessible field net/minecraft/client/gui/screens/inventory/MerchantScreen DEPRECATED_TOOLTIP Lnet/minecraft/network/chat/Component;
 accessible field net/minecraft/client/gui/screens/inventory/AbstractMountInventoryScreen mount Lnet/minecraft/world/entity/LivingEntity;
 accessible field net/minecraft/client/gui/screens/inventory/AbstractMountInventoryScreen inventoryColumns I
@@ -351,7 +348,7 @@ accessible field net/minecraft/client/gui/screens/inventory/CreativeModeInventor
 accessible field net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen searchBox Lnet/minecraft/client/gui/components/EditBox;
 accessible field net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen destroyItemSlot Lnet/minecraft/world/inventory/Slot;
 accessible field net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen displayOperatorCreativeTab Z
-accessible field net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen TRASH_SLOT_TOOLTIP Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen DESTROY_ITEM_SLOT_NAME Lnet/minecraft/network/chat/Component;
 accessible method net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen selectTab (Lnet/minecraft/world/item/CreativeModeTab;)V
 accessible method net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen refreshSearchResults ()V
 accessible method net/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen canScroll ()Z

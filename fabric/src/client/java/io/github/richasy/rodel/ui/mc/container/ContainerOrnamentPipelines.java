@@ -1,6 +1,6 @@
 package io.github.richasy.rodel.ui.mc.container;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import io.github.richasy.rodel.ui.mc.render.RodelPipelines;
 
 /**

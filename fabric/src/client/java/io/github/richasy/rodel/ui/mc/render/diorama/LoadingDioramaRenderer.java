@@ -13,6 +13,7 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.richasy.rodel.ui.mc.render.GpuResourceRegistry;
 import io.github.richasy.rodel.ui.screens.system.LevelLoadingState.ChunkGridSnapshot;
 import io.github.richasy.rodel.ui.screens.system.LevelLoadingState.DimensionStyle;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
@@ -362,9 +363,15 @@ public final class LoadingDioramaRenderer {
         if (device == null) {
             return;
         }
-        CompiledRenderPipeline opaquePipe = RenderSystem.getCompiledPipelineNullable(DioramaPipelines.DIORAMA_3D_OPAQUE);
+        CompiledRenderPipeline opaquePipe = RenderSystem.getCompiledPipelineNullable(
+            DioramaPipelines.DIORAMA_3D_OPAQUE,
+            RenderPassLayouts.COLOR_DEPTH.subpass(0)
+        );
         CompiledRenderPipeline transPipe = DioramaPipelines.translucentAvailable()
-            ? RenderSystem.getCompiledPipelineNullable(DioramaPipelines.DIORAMA_3D_TRANSLUCENT)
+            ? RenderSystem.getCompiledPipelineNullable(
+                DioramaPipelines.DIORAMA_3D_TRANSLUCENT,
+                RenderPassLayouts.COLOR_DEPTH.subpass(0)
+            )
             : null;
         if (opaquePipe == null) {
             return;
@@ -430,6 +437,7 @@ public final class LoadingDioramaRenderer {
 
         try (RenderPass pass = encoder.createRenderPass(
             () -> "rodel_loading_diorama_3d",
+            RenderPassLayouts.COLOR_DEPTH,
             colorView,
             Optional.of(CLEAR_TRANSPARENT),
             depthView,

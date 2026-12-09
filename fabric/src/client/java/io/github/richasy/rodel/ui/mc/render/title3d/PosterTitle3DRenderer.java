@@ -12,6 +12,7 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.richasy.rodel.ui.mc.render.GpuResourceRegistry;
 import io.github.richasy.rodel.ui.mc.render.TitlePipelines;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.lwjgl.system.MemoryStack;
@@ -103,7 +104,10 @@ public final class PosterTitle3DRenderer {
         if (vertexBuffer == null || colorView == null || depthView == null) {
             return;
         }
-        CompiledRenderPipeline pipeline = RenderSystem.getCompiledPipelineNullable(TitlePipelines.POSTER_3D);
+        CompiledRenderPipeline pipeline = RenderSystem.getCompiledPipelineNullable(
+            TitlePipelines.POSTER_3D,
+            RenderPassLayouts.COLOR_DEPTH.subpass(0)
+        );
         if (pipeline == null) {
             return;
         }
@@ -164,6 +168,7 @@ public final class PosterTitle3DRenderer {
 
         try (RenderPass pass = encoder.createRenderPass(
             () -> "rodel_poster_title_3d",
+            RenderPassLayouts.COLOR_DEPTH,
             colorView,
             Optional.of(CLEAR_TRANSPARENT),
             depthView,

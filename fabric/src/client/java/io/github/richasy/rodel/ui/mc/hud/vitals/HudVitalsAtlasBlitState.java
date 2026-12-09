@@ -2,22 +2,21 @@ package io.github.richasy.rodel.ui.mc.hud.vitals;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.mc.render.SurfaceSdfRenderState;
 import io.github.richasy.rodel.ui.screens.hud.HudVitalSprite;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 
 /**
  * Single-quad GUI element drawing one {@code 64x64} cell from the baked premultiplied-alpha
- * 3D voxel vitals atlas via {@link RenderPipelines#GUI_TEXTURED_PREMULTIPLIED_ALPHA}.
+ * 3D voxel vitals atlas via {@link GuiPipeline#TEXTURED_PREMULTIPLIED_ALPHA}.
  */
 public final class HudVitalsAtlasBlitState implements GuiElementRenderState {
     private static final float HALF_TEXEL_U = 0.5f / HudVitalSprite.ATLAS_WIDTH_PX;
@@ -118,8 +117,8 @@ public final class HudVitalsAtlasBlitState implements GuiElementRenderState {
     }
 
     @Override
-    public RenderPipeline pipeline() {
-        return RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA;
+    public GuiPipeline pipeline() {
+        return GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA;
     }
 
     @Override

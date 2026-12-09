@@ -1,12 +1,11 @@
 package io.github.richasy.rodel.ui.mc.hud;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.mc.render.SurfaceSdfRenderState;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
@@ -16,7 +15,7 @@ import java.util.List;
 
 /**
  * Zero-allocation, cross-backend (Vulkan 1.4 &amp; OpenGL 3.3) flat 2D architectural donut chart
- * mesh emitted through vanilla {@link RenderPipelines#GUI} ({@code POSITION_COLOR} quads) with
+ * mesh emitted through vanilla {@link GuiPipeline#DEFAULT} ({@code POSITION_COLOR} quads) with
  * zero extra shaders or GPU texture allocations.
  */
 public final class DebugDonutRenderState implements GuiElementRenderState {
@@ -98,8 +97,8 @@ public final class DebugDonutRenderState implements GuiElementRenderState {
     }
 
     @Override
-    public RenderPipeline pipeline() {
-        return RenderPipelines.GUI;
+    public GuiPipeline pipeline() {
+        return GuiPipeline.DEFAULT;
     }
 
     @Override

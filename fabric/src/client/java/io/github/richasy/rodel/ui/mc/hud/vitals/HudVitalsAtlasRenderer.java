@@ -16,6 +16,7 @@ import io.github.richasy.rodel.ui.core.theme.ThemeMode;
 import io.github.richasy.rodel.ui.mc.render.GpuResourceRegistry;
 import io.github.richasy.rodel.ui.mc.render.diorama.DioramaPipelines;
 import io.github.richasy.rodel.ui.screens.hud.HudVitalSprite;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.lwjgl.system.MemoryStack;
@@ -171,11 +172,20 @@ public final class HudVitalsAtlasRenderer {
         if (device == null) {
             return;
         }
-        CompiledRenderPipeline opaquePipe = RenderSystem.getCompiledPipelineNullable(DioramaPipelines.DIORAMA_3D_OPAQUE);
+        CompiledRenderPipeline opaquePipe = RenderSystem.getCompiledPipelineNullable(
+            DioramaPipelines.DIORAMA_3D_OPAQUE,
+            RenderPassLayouts.COLOR_DEPTH.subpass(0)
+        );
         CompiledRenderPipeline transPipe = DioramaPipelines.translucentAvailable()
-            ? RenderSystem.getCompiledPipelineNullable(DioramaPipelines.DIORAMA_3D_TRANSLUCENT)
+            ? RenderSystem.getCompiledPipelineNullable(
+                DioramaPipelines.DIORAMA_3D_TRANSLUCENT,
+                RenderPassLayouts.COLOR_DEPTH.subpass(0)
+            )
             : null;
-        CompiledRenderPipeline bakePipe = RenderSystem.getCompiledPipelineNullable(HudVitalsPipelines.VITALS_BAKE);
+        CompiledRenderPipeline bakePipe = RenderSystem.getCompiledPipelineNullable(
+            HudVitalsPipelines.VITALS_BAKE,
+            RenderPassLayouts.COLOR_ONLY.subpass(0)
+        );
         if (opaquePipe == null || bakePipe == null) {
             return;
         }
@@ -225,6 +235,7 @@ public final class HudVitalsAtlasRenderer {
         // 1. Clear the entire 512x256 atlas to transparent black once before filling cells.
         RenderPass clearPass = encoder.createRenderPass(
             () -> "rodel_hud_vitals_atlas_clear",
+            RenderPassLayouts.COLOR_ONLY,
             entry.view,
             Optional.of(CLEAR_TRANSPARENT)
         );
@@ -258,6 +269,7 @@ public final class HudVitalsAtlasRenderer {
             // Pass A: Render 3D micro-relief voxel sculpture into 192x192 scratch target.
             try (RenderPass pass3d = encoder.createRenderPass(
                 () -> "rodel_hud_vital_3d_" + sprite.name().toLowerCase(java.util.Locale.ROOT),
+                RenderPassLayouts.COLOR_DEPTH,
                 scratchColorView,
                 Optional.of(CLEAR_TRANSPARENT),
                 scratchDepthView,
@@ -281,6 +293,7 @@ public final class HudVitalsAtlasRenderer {
             GpuBufferSlice cellQuad = uploadCellQuad(encoder, sprite.col(), sprite.row());
             try (RenderPass bakePass = encoder.createRenderPass(
                 () -> "rodel_hud_vital_bake_" + sprite.name().toLowerCase(java.util.Locale.ROOT),
+                RenderPassLayouts.COLOR_ONLY,
                 entry.view,
                 Optional.empty()
             )) {

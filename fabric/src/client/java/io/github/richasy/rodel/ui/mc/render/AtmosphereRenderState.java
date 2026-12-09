@@ -1,9 +1,9 @@
 package io.github.richasy.rodel.ui.mc.render;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import io.github.richasy.rodel.ui.core.scene.Rect;
 import io.github.richasy.rodel.ui.screens.title.ProgressiveAtmosphereNode;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
@@ -52,8 +52,8 @@ public final class AtmosphereRenderState implements GuiElementRenderState {
     }
 
     @Override
-    public RenderPipeline pipeline() {
-        return TitlePipelines.ATMOSPHERE;
+    public GuiPipeline pipeline() {
+        return TitlePipelines.ATMOSPHERE_GUI;
     }
 
     @Override

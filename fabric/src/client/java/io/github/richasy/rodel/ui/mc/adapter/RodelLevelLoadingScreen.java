@@ -101,7 +101,9 @@ public final class RodelLevelLoadingScreen extends LevelLoadingScreen implements
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (isHighContrast()) {
             graphics.fill(0, 0, width, height, RodelThemes.HIGH_CONTRAST.surface());
             return;
@@ -109,7 +111,7 @@ public final class RodelLevelLoadingScreen extends LevelLoadingScreen implements
         if (activeReason == LevelLoadingScreen.Reason.NETHER_PORTAL
             || activeReason == LevelLoadingScreen.Reason.END_PORTAL
         ) {
-            super.extractBackground(graphics, mouseX, mouseY, partialTick);
+            super.extractBackground(graphics);
             return;
         }
         if (minecraft != null && minecraft.level == null) {
@@ -123,13 +125,15 @@ public final class RodelLevelLoadingScreen extends LevelLoadingScreen implements
                     preferredThemeMode() == ThemeMode.LIGHT
                 );
             } else {
-                extractPanorama(graphics, partialTick);
+                extractPanorama(graphics);
             }
         }
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         long nowMs = Util.getMillis();
         if (nowMs - lastNarrationMs > NARRATION_DELAY_MS) {
             lastNarrationMs = nowMs;

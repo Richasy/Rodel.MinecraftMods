@@ -78,11 +78,11 @@ public final class RodelWorldMapScreen extends RodelScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         if (state != null) {
             state.setProjectedPins(WorldMapRenderer.get().lastProjectedPins());
         }
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
     }
 
     @Override

@@ -159,22 +159,21 @@ public final class RodelEnchantmentScreen extends EnchantmentScreen
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered inside extractRenderState via RodelContainerHost.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         if (this.minecraft == null) {
             return;
         }
         StationLayoutGeometry geom = refreshLayout();
 
-        Slot previousHovered = this.hoveredSlot;
-        this.hoveredSlot = this.getHoveredSlot(mouseX, mouseY);
-        if (previousHovered != null && previousHovered != this.hoveredSlot) {
-            this.onStopHovering(previousHovered);
-        }
+        Slot hoveredSlot = containerHost.updateHoveredSlot(this, activeSlotRectsGui);
 
         ContainerStrings strings = RodelContainerHost.buildLocalizedStrings();
         ContainerStationStrings stationStrings = RodelContainerHost.buildLocalizedStationStrings();
@@ -223,7 +222,7 @@ public final class RodelEnchantmentScreen extends EnchantmentScreen
             String clueName = "";
             String runeText = "";
             if (present) {
-                runeText = EnchantmentNames.getInstance().getRandomName(this.font, 86).getString();
+                runeText = EnchantmentNames.getInstance().getRandomName(this.font, 86).getString(128);
                 Optional<Holder.Reference<Enchantment>> clue = resolveClueHolder(i);
                 if (clue.isPresent()) {
                     clueName = Enchantment.getFullname(clue.get(), this.menu.levelClue[i]).getString() + " ...?";
@@ -288,8 +287,8 @@ public final class RodelEnchantmentScreen extends EnchantmentScreen
             null,
             () -> RodelContainerScreenSupport.renderInjectedModWidgets(this, graphics, mouseX, mouseY, partialTick, List.of()),
             () -> {
-                if (this.hoveredSlot != null) {
-                    this.extractTooltip(graphics, mouseX, mouseY);
+                if (hoveredSlot != null) {
+                    RodelContainerScreenSupport.extractHoveredSlotTooltip(this.minecraft, this, graphics, hoveredSlot, mouseX, mouseY);
                 } else if (hoveredOfferIndex >= 0 && this.menu.getCarried().isEmpty()) {
                     renderOfferTooltip(graphics, hoveredOfferIndex, lapis, infinite, playerLevel, mouseX, mouseY);
                 }
@@ -396,11 +395,11 @@ public final class RodelEnchantmentScreen extends EnchantmentScreen
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int leftPos, int topPos) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         if (containerHost.containsAnyChrome(mouseX, mouseY)) {
             return false;
         }
-        return super.hasClickedOutside(mouseX, mouseY, leftPos, topPos);
+        return super.hasClickedOutside(mouseX, mouseY);
     }
 
     @Override

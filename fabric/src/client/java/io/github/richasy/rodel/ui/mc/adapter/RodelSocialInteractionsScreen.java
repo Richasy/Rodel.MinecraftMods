@@ -15,8 +15,6 @@ import io.github.richasy.rodel.ui.screens.social.SocialInteractionsView;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.reporting.ReportPlayerScreen;
-import net.minecraft.client.gui.screens.social.PlayerEntry;
 import net.minecraft.client.gui.screens.social.PlayerSocialManager;
 import net.minecraft.client.gui.screens.social.SocialInteractionsScreen;
 import net.minecraft.client.input.CharacterEvent;
@@ -76,7 +74,7 @@ public final class RodelSocialInteractionsScreen extends SocialInteractionsScree
     }
 
     public static RodelSocialInteractionsScreen fromVanilla(SocialInteractionsScreen vanilla) {
-        return new RodelSocialInteractionsScreen(vanilla.lastScreen);
+        return new RodelSocialInteractionsScreen(vanilla.backgroundScreen);
     }
 
     public @Nullable SocialInteractionsState state() {
@@ -182,7 +180,9 @@ public final class RodelSocialInteractionsScreen extends SocialInteractionsScree
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (isHighContrast()) {
             graphics.fill(0, 0, width, height, RodelThemes.HIGH_CONTRAST.surface());
             return;
@@ -198,13 +198,15 @@ public final class RodelSocialInteractionsScreen extends SocialInteractionsScree
                     preferredThemeMode() == ThemeMode.LIGHT
                 );
             } else {
-                extractPanorama(graphics, partialTick);
+                extractPanorama(graphics);
             }
         }
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         host.render(
             minecraft,
             font,
@@ -414,21 +416,23 @@ public final class RodelSocialInteractionsScreen extends SocialInteractionsScree
         if (reporting == null) {
             return;
         }
-        PlayerEntry entry = new PlayerEntry(
-            minecraft,
-            this,
-            rec.id(),
-            rec.name(),
-            rec.skinGetter(),
-            rec.chatReportable()
-        );
-        entry.setRemoved(!rec.online());
-        entry.setHasRecentMessages(rec.hasRecentMessages());
-        boolean chatReportable = rec.chatReportable();
+        boolean chatDisabledOrBlocked = !minecraft.computeChatAbilities().canReceivePlayerMessages();
         reporting.draftReportHandled(
             minecraft,
             this,
-            () -> minecraft.gui.setScreen(new ReportPlayerScreen(this, reporting, entry, chatReportable)),
+            () -> minecraft.gui.setScreen(
+                RodelReportPlayerScreen.forPlayer(
+                    this,
+                    reporting,
+                    rec.id(),
+                    rec.name(),
+                    rec.skinGetter(),
+                    true,
+                    chatDisabledOrBlocked,
+                    rec.chatReportable(),
+                    rec.hasRecentMessages()
+                )
+            ),
             false
         );
     }
@@ -500,7 +504,7 @@ public final class RodelSocialInteractionsScreen extends SocialInteractionsScree
 
     private void playClickSound() {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
     }
 

@@ -15,6 +15,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.renderer.blockentity.AbstractSignRenderer;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSignUpdatePacket;
@@ -81,7 +82,10 @@ final class RodelSignEditSupport {
         host.bindMinecraft(mc);
         SignText signText = sign.getText(slot);
         boolean glowing = signText != null && signText.hasGlowingText();
-        int textColor = signText != null ? signText.getColor().getTextColor() : 0x000000;
+        int textColor = signText != null
+            ? (glowing ? AbstractSignRenderer.BRIGHT_TEXT_COLORS : AbstractSignRenderer.DARK_TEXT_COLORS)
+                .pick(signText.getColor())
+            : 0x000000;
         String woodName = woodType != null ? woodType.name() : "oak";
 
         SignEditState.Strings strings = new SignEditState.Strings(

@@ -7,8 +7,8 @@ import io.github.richasy.rodel.ui.core.theme.UiTheme;
 import io.github.richasy.rodel.ui.mc.config.RodelUiConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.LoadingOverlay;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Architectural renderer for Minecraft's {@link LoadingOverlay} (cold-start &amp; F3+T reload
  * splash). Uses only Mojang's always-ready {@code GuiGraphicsExtractor.fill} and translucent
- * {@link RenderPipelines#GUI_TEXTURED} so it allocates zero GPU textures/buffers and never triggers
+ * {@link GuiPipeline#TEXTURED} so it allocates zero GPU textures/buffers and never triggers
  * premature {@code RodelPipelines} or {@code RodelFontEngine} initialization before the resource
  * pack reload finishes.
  */
@@ -43,24 +43,24 @@ public final class RodelLoadingOverlayRenderer {
         float contentAlpha;
         if (fadeOutProgress >= 1.0F) {
             if (mc.gui.screen() != null) {
-                mc.gui.screen().extractRenderStateWithTooltipAndSubtitles(graphics, 0, 0, partialTick);
+                mc.gui.screen().extractRenderStateWithTooltipAndSubtitles(graphics);
             } else {
                 mc.gui.hud.extractDeferredSubtitles();
             }
-            float bgAlpha = 1.0F - Mth.clamp(fadeOutProgress - 1.0F, 0.0F, 1.0F);
+            float bgAlpha = 1.0F - Math.clamp(fadeOutProgress - 1.0F, 0.0F, 1.0F);
             graphics.nextStratum();
             graphics.fill(0, 0, guiW, guiH, replaceAlpha(canvasColor, Mth.ceil(bgAlpha * 255.0F)));
             contentAlpha = bgAlpha;
         } else if (fadeIn) {
             if (mc.gui.screen() != null && fadeInProgress < 1.0F) {
-                mc.gui.screen().extractRenderStateWithTooltipAndSubtitles(graphics, mouseX, mouseY, partialTick);
+                mc.gui.screen().extractRenderStateWithTooltipAndSubtitles(graphics);
             } else {
                 mc.gui.hud.extractDeferredSubtitles();
             }
-            int bgAlphaByte = Mth.ceil(Mth.clamp((double) fadeInProgress, 0.15, 1.0) * 255.0);
+            int bgAlphaByte = Mth.ceil(Math.clamp((double) fadeInProgress, 0.15, 1.0) * 255.0);
             graphics.nextStratum();
             graphics.fill(0, 0, guiW, guiH, replaceAlpha(canvasColor, bgAlphaByte));
-            contentAlpha = Mth.clamp(fadeInProgress, 0.0F, 1.0F);
+            contentAlpha = Math.clamp(fadeInProgress, 0.0F, 1.0F);
         } else {
             ARGB.setVector4fFromARGB32(
                 mc.gameRenderer.gameRenderState().guiRenderState.clearColorOverride,
@@ -76,7 +76,7 @@ public final class RodelLoadingOverlayRenderer {
 
         // Subtle 0px architectural perimeter frame and corner L-brackets.
         int frameInset = Math.max(10, Math.min(guiW, guiH) / 28);
-        int borderAlpha = Mth.clamp(Math.round(contentAlpha * (theme.isHighContrast() ? 255f : 115f)), 0, 255);
+        int borderAlpha = Math.clamp(Math.round(contentAlpha * (theme.isHighContrast() ? 255f : 115f)), 0, 255);
         int borderColor = replaceAlpha(ig.splashBorder(), borderAlpha);
         if (guiW > frameInset * 2 + 8 && guiH > frameInset * 2 + 8) {
             int fx0 = frameInset;
@@ -91,7 +91,7 @@ public final class RodelLoadingOverlayRenderer {
             int tick = Math.min(14, Math.max(6, frameInset / 2));
             int tickColor = replaceAlpha(
                 ig.splashLogoTint(),
-                Mth.clamp(Math.round(contentAlpha * (theme.isHighContrast() ? 255f : 165f)), 0, 255)
+                Math.clamp(Math.round(contentAlpha * (theme.isHighContrast() ? 255f : 165f)), 0, 255)
             );
             emitRect(graphics, fx0, fy0, tick, 1, tickColor);
             emitRect(graphics, fx0, fy0, 1, tick, tickColor);
@@ -111,11 +111,11 @@ public final class RodelLoadingOverlayRenderer {
         double logoWidth = logoHeight * 4.0;
         int halfWidth = (int) (logoWidth * 0.5);
 
-        int logoAlphaByte = Mth.clamp(Math.round(contentAlpha * 255.0F), 0, 255);
+        int logoAlphaByte = Math.clamp(Math.round(contentAlpha * 255.0F), 0, 255);
         int logoColor = replaceAlpha(ig.splashLogoTint(), logoAlphaByte);
 
         graphics.blit(
-            RenderPipelines.GUI_TEXTURED,
+            GuiPipeline.TEXTURED,
             LoadingOverlay.MOJANG_STUDIOS_LOGO_LOCATION,
             centerX - halfWidth,
             centerY - halfHeight,
@@ -130,7 +130,7 @@ public final class RodelLoadingOverlayRenderer {
             logoColor
         );
         graphics.blit(
-            RenderPipelines.GUI_TEXTURED,
+            GuiPipeline.TEXTURED,
             LoadingOverlay.MOJANG_STUDIOS_LOGO_LOCATION,
             centerX,
             centerY - halfHeight,
@@ -147,7 +147,7 @@ public final class RodelLoadingOverlayRenderer {
 
         // Razor-sharp 0px architectural progress rail with quarter calibration notches.
         if (fadeOutProgress < 1.0F) {
-            float barAlpha = contentAlpha * (1.0F - Mth.clamp(fadeOutProgress, 0.0F, 1.0F));
+            float barAlpha = contentAlpha * (1.0F - Math.clamp(fadeOutProgress, 0.0F, 1.0F));
             if (barAlpha > 0.01F) {
                 int barY = (int) (guiH * 0.8325);
                 int barLeft = guiW / 2 - halfWidth;
@@ -167,7 +167,7 @@ public final class RodelLoadingOverlayRenderer {
                 emitRect(graphics, barLeft + barW - 1, barTop, 1, barH, railBorder);
 
                 int innerW = Math.max(0, barW - 4);
-                int fillW = Mth.clamp(Mth.ceil(innerW * Mth.clamp(currentProgress, 0.0F, 1.0F)), 0, innerW);
+                int fillW = Math.clamp(Mth.ceil(innerW * Math.clamp(currentProgress, 0.0F, 1.0F)), 0, innerW);
                 if (fillW > 0) {
                     emitRect(graphics, barLeft + 2, barTop + 2, fillW, Math.max(1, barH - 4), fillColor);
                 }
@@ -208,11 +208,11 @@ public final class RodelLoadingOverlayRenderer {
     }
 
     private static int replaceAlpha(int argb, int alphaByte) {
-        return (argb & 0x00FFFFFF) | (Mth.clamp(alphaByte, 0, 255) << 24);
+        return (argb & 0x00FFFFFF) | (Math.clamp(alphaByte, 0, 255) << 24);
     }
 
     private static int scaleAlpha(int argb, float factor) {
         int a = (argb >>> 24) & 0xFF;
-        return replaceAlpha(argb, Math.round(a * Mth.clamp(factor, 0.0F, 1.0F)));
+        return replaceAlpha(argb, Math.round(a * Math.clamp(factor, 0.0F, 1.0F)));
     }
 }

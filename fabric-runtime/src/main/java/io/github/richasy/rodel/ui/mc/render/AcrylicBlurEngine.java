@@ -13,6 +13,7 @@ import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.ByteBuffer;
@@ -228,7 +229,10 @@ public final class AcrylicBlurEngine {
             return;
         }
 
-        CompiledRenderPipeline kawase = RenderSystem.getCompiledPipelineNullable(RodelPipelines.KAWASE_BLUR);
+        CompiledRenderPipeline kawase = RenderSystem.getCompiledPipelineNullable(
+            RodelPipelines.KAWASE_BLUR,
+            RenderPassLayouts.COLOR_ONLY.subpass(0)
+        );
         if (kawase == null) {
             return;
         }
@@ -263,7 +267,10 @@ public final class AcrylicBlurEngine {
                 && RodelPipelines.progressiveBlurAvailable()
             ) {
                 // Tier 3 (PROGRESSIVE): Full-resolution 4-level variable-radius veil.
-                CompiledRenderPipeline progPipe = RenderSystem.getCompiledPipelineNullable(RodelPipelines.PROGRESSIVE_BLUR);
+                CompiledRenderPipeline progPipe = RenderSystem.getCompiledPipelineNullable(
+                    RodelPipelines.PROGRESSIVE_BLUR,
+                    RenderPassLayouts.COLOR_ONLY.subpass(0)
+                );
                 if (progPipe != null) {
                     runProgressivePass(encoder, progPipe, srcView, halfViewA, quarterViewA, halfViewB, linear, progressiveView);
                 }
@@ -323,7 +330,12 @@ public final class AcrylicBlurEngine {
             ubo = encoder.transientMemory().uploadStaging(buf, 256L, GpuBuffer.USAGE_UNIFORM);
         }
 
-        try (RenderPass pass = encoder.createRenderPass(() -> "rodel_progressive_blur", outputView, Optional.empty())) {
+        try (RenderPass pass = encoder.createRenderPass(
+            () -> "rodel_progressive_blur",
+            RenderPassLayouts.COLOR_ONLY,
+            outputView,
+            Optional.empty()
+        )) {
             pass.setPipeline(pipeline);
             pass.setUniform("Blur0", blur0, sampler);
             pass.setUniform("Blur1", blur1, sampler);
@@ -355,7 +367,12 @@ public final class AcrylicBlurEngine {
             buf.flip();
             ubo = encoder.transientMemory().uploadStaging(buf, 256L, GpuBuffer.USAGE_UNIFORM);
         }
-        try (RenderPass pass = encoder.createRenderPass(() -> "rodel_kawase_blur", outputView, Optional.empty())) {
+        try (RenderPass pass = encoder.createRenderPass(
+            () -> "rodel_kawase_blur",
+            RenderPassLayouts.COLOR_ONLY,
+            outputView,
+            Optional.empty()
+        )) {
             pass.setPipeline(pipeline);
             pass.setUniform("InSampler", inputView, sampler);
             pass.setUniform("KawaseParams", ubo);

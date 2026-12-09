@@ -14,6 +14,7 @@ import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import org.lwjgl.system.MemoryStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -91,7 +92,10 @@ public final class StylizedBackdropRenderer {
         if (vistaView == null || vistaView.isClosed()) {
             return;
         }
-        CompiledRenderPipeline pipeline = RenderSystem.getCompiledPipelineNullable(TitlePipelines.BACKDROP_VISTA);
+        CompiledRenderPipeline pipeline = RenderSystem.getCompiledPipelineNullable(
+            TitlePipelines.BACKDROP_VISTA,
+            RenderPassLayouts.COLOR_ONLY.subpass(0)
+        );
         if (pipeline == null) {
             return;
         }
@@ -130,7 +134,12 @@ public final class StylizedBackdropRenderer {
             ubo = encoder.transientMemory().uploadStaging(buf, 256L, GpuBuffer.USAGE_UNIFORM);
         }
 
-        try (RenderPass pass = encoder.createRenderPass(() -> "rodel_stylized_backdrop", mainView, Optional.empty())) {
+        try (RenderPass pass = encoder.createRenderPass(
+            () -> "rodel_stylized_backdrop",
+            RenderPassLayouts.COLOR_ONLY,
+            mainView,
+            Optional.empty()
+        )) {
             pass.setPipeline(pipeline);
             pass.setUniform("VistaSampler", vistaView, linear);
             pass.setUniform("BackdropParams", ubo);

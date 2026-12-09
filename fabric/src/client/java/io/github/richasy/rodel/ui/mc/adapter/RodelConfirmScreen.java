@@ -354,7 +354,7 @@ public final class RodelConfirmScreen extends RodelBackdropScreen {
     ) {
         Map<String, URI> links = new LinkedHashMap<>();
         if (vanilla.message != null) {
-            vanilla.message.visit((style, text) -> {
+            vanilla.message.visitWithoutResult((style, text) -> {
                 ClickEvent clickEvent = style.getClickEvent();
                 if (clickEvent instanceof ClickEvent.OpenUrl openUrl) {
                     String label = text != null ? text.strip() : "";
@@ -871,7 +871,7 @@ public final class RodelConfirmScreen extends RodelBackdropScreen {
 
     private void playClickSound() {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
     }
 }

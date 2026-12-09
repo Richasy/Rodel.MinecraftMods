@@ -19,7 +19,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.packs.PackSelectionModel;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -31,7 +32,7 @@ import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.util.Util;
-import net.minecraft.world.level.validation.ForbiddenSymlinkInfo;
+import net.minecraft.world.level.validation.ContentValidationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -261,7 +262,7 @@ public final class RodelPackSelectionScreen extends RodelBackdropScreen {
             return;
         }
         List<Path> validPacks = new ArrayList<>();
-        List<ForbiddenSymlinkInfo> symlinkIssues = new ArrayList<>();
+        boolean rejectedLink = false;
         PackDetector<Path> detector = new PackDetector<>(minecraft.directoryValidator()) {
             @Override
             protected Path createZipPack(Path path) {
@@ -276,19 +277,21 @@ public final class RodelPackSelectionScreen extends RodelBackdropScreen {
 
         for (Path dropped : paths) {
             try {
-                Path detected = detector.detectPackResources(dropped, symlinkIssues);
+                Path detected = detector.detectPackResources(dropped);
                 if (detected != null) {
                     validPacks.add(detected);
                 } else {
                     LOGGER.warn("Dropped path {} does not appear to be a valid pack", dropped);
                 }
+            } catch (ContentValidationException e) {
+                LOGGER.warn("Rejected dropped pack {} due to forbidden link", dropped, e);
+                rejectedLink = true;
             } catch (IOException e) {
                 LOGGER.warn("Failed to inspect dropped pack {}", dropped, e);
             }
         }
 
-        if (!symlinkIssues.isEmpty()) {
-            LOGGER.warn("Rejected dropped pack(s) due to forbidden symlinks: {}", symlinkIssues);
+        if (rejectedLink) {
             return;
         }
         if (validPacks.isEmpty()) {
@@ -534,19 +537,18 @@ public final class RodelPackSelectionScreen extends RodelBackdropScreen {
 
     private TrackedPackIcon loadPackIcon(Pack pack) {
         if (minecraft == null) {
-            return new TrackedPackIcon(null, null, DEFAULT_ICON, null);
+            return new TrackedPackIcon(null, null, DEFAULT_ICON, null, null);
         }
         try (PackMetadataResources resources = pack.openMetadata()) {
             IoSupplier<InputStream> supplier = resources.getRootResource("pack.png");
             if (supplier == null) {
-                return new TrackedPackIcon(null, null, DEFAULT_ICON, null);
+                return new TrackedPackIcon(null, null, DEFAULT_ICON, null, null);
             }
-            try (InputStream stream = supplier.get()) {
-                NativeImage image = NativeImage.read(stream);
-                boolean ownershipTransferred = false;
-                DynamicTexture texture = null;
+            try (InputStream stream = supplier.get(); NativeImage image = NativeImage.read(stream)) {
+                TextureResources texture = null;
                 Identifier location = null;
                 String registryKey = null;
+                boolean registered = false;
                 try {
                     int width = image.getWidth();
                     int height = image.getHeight();
@@ -556,31 +558,34 @@ public final class RodelPackSelectionScreen extends RodelBackdropScreen {
                         "rodel_ui",
                         "dynamic/pack_icon/" + safeName + "_" + digest + "_" + iconGeneration
                     );
-                    texture = new DynamicTexture(location::toString, image);
-                    ownershipTransferred = true;
-                    minecraft.getTextureManager().register(location, texture);
+                    texture = TextureResources.from2dImage(location::toString, image);
+                    minecraft.getTextureManager().registerProvider(location, new ExternalTextureProvider(texture));
+                    registered = true;
                     registryKey = "rodel_pack_icon:" + location.getPath();
                     TextureRegistry.register(registryKey, location);
-                    return new TrackedPackIcon(registryKey, location, location, new TextureHandle(registryKey, width, height));
+                    return new TrackedPackIcon(
+                        registryKey,
+                        location,
+                        location,
+                        new TextureHandle(registryKey, width, height),
+                        texture
+                    );
                 } catch (Exception uploadError) {
                     if (registryKey != null) {
                         TextureRegistry.unregister(registryKey);
                     }
-                    if (ownershipTransferred) {
-                        if (location != null) {
-                            minecraft.getTextureManager().release(location);
-                        } else if (texture != null) {
-                            texture.close();
-                        }
-                    } else {
-                        image.close();
+                    if (registered && location != null) {
+                        minecraft.getTextureManager().release(location);
+                    }
+                    if (texture != null) {
+                        texture.close();
                     }
                     throw uploadError;
                 }
             }
         } catch (Exception e) {
             LOGGER.warn("Failed to load pack icon from {}", pack.getId(), e);
-            return new TrackedPackIcon(null, null, DEFAULT_ICON, null);
+            return new TrackedPackIcon(null, null, DEFAULT_ICON, null, null);
         }
     }
 
@@ -591,6 +596,9 @@ public final class RodelPackSelectionScreen extends RodelBackdropScreen {
             }
             if (icon.dynamicLocation != null && minecraft != null) {
                 minecraft.getTextureManager().release(icon.dynamicLocation);
+            }
+            if (icon.textureResources != null) {
+                icon.textureResources.close();
             }
         }
         packIcons.clear();
@@ -810,6 +818,7 @@ public final class RodelPackSelectionScreen extends RodelBackdropScreen {
         String registryKey,
         Identifier dynamicLocation,
         Identifier textureLocation,
-        TextureHandle handle
+        TextureHandle handle,
+        TextureResources textureResources
     ) {}
 }

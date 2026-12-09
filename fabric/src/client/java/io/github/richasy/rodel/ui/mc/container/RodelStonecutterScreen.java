@@ -25,7 +25,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -111,7 +110,7 @@ public final class RodelStonecutterScreen extends StonecutterScreen
     }
 
     private int offscreenRows() {
-        int total = this.menu.getNumberOfVisibleRecipes();
+        int total = this.menu.getVisibleRecipes().size();
         int rows = (total + COLS - 1) / COLS;
         return Math.max(0, rows - VISIBLE_ROWS);
     }
@@ -126,7 +125,7 @@ public final class RodelStonecutterScreen extends StonecutterScreen
             rodelStartIndex = 0;
             return;
         }
-        rodelScrollOffs = Mth.clamp(rodelScrollOffs, 0f, 1f);
+        rodelScrollOffs = Math.clamp(rodelScrollOffs, 0f, 1f);
         rodelStartIndex = Math.round(rodelScrollOffs * offscreenRows()) * COLS;
     }
 
@@ -134,7 +133,7 @@ public final class RodelStonecutterScreen extends StonecutterScreen
         if (canScrollRecipes() && activeGeometry.scrollbarTrackRect().contains(logicalX, logicalY)) {
             return true;
         }
-        int total = this.menu.getNumberOfVisibleRecipes();
+        int total = this.menu.getVisibleRecipes().size();
         for (int i = 0; i < activeGeometry.interactiveRects().size(); i++) {
             if (rodelStartIndex + i < total && activeGeometry.interactive(i).contains(logicalX, logicalY)) {
                 return true;
@@ -152,12 +151,12 @@ public final class RodelStonecutterScreen extends StonecutterScreen
             updateScrollFromLogicalY(logicalY);
             return true;
         }
-        int total = this.menu.getNumberOfVisibleRecipes();
+        int total = this.menu.getVisibleRecipes().size();
         for (int i = 0; i < activeGeometry.interactiveRects().size(); i++) {
             int recipeIdx = rodelStartIndex + i;
             if (recipeIdx < total && activeGeometry.interactive(i).contains(logicalX, logicalY)) {
                 if (this.menu.clickMenuButton(this.minecraft.player, recipeIdx)) {
-                    this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.0f));
+                    this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE));
                     this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, recipeIdx);
                 }
                 return true;
@@ -172,7 +171,7 @@ public final class RodelStonecutterScreen extends StonecutterScreen
             return;
         }
         float frac = (logicalY - track.y()) / Math.max(1f, track.height());
-        rodelScrollOffs = Mth.clamp(frac, 0f, 1f);
+        rodelScrollOffs = Math.clamp(frac, 0f, 1f);
         syncScrollState();
     }
 
@@ -201,22 +200,21 @@ public final class RodelStonecutterScreen extends StonecutterScreen
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered inside extractRenderState via RodelContainerHost.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         if (this.minecraft == null) {
             return;
         }
         StationLayoutGeometry geom = refreshLayout();
 
-        Slot previousHovered = this.hoveredSlot;
-        this.hoveredSlot = this.getHoveredSlot(mouseX, mouseY);
-        if (previousHovered != null && previousHovered != this.hoveredSlot) {
-            this.onStopHovering(previousHovered);
-        }
+        Slot hoveredSlot = containerHost.updateHoveredSlot(this, activeSlotRectsGui);
 
         ContainerStrings strings = RodelContainerHost.buildLocalizedStrings();
         ContainerStationStrings stationStrings = RodelContainerHost.buildLocalizedStationStrings();
@@ -246,7 +244,7 @@ public final class RodelStonecutterScreen extends StonecutterScreen
         float pointerLogicalY = mouseY / RodelContainerHost.DESIGN_SCALE;
         float layoutPointerX = containerHost.toLayoutLogicalX(mouseX);
         float layoutPointerY = containerHost.toLayoutLogicalY(mouseY);
-        int totalRecipes = this.menu.hasInputItem() ? this.menu.getNumberOfVisibleRecipes() : 0;
+        int totalRecipes = this.menu.hasInputItem() ? this.menu.getVisibleRecipes().size() : 0;
         int hoveredTile = -1;
         for (int i = 0; i < geom.interactiveRects().size(); i++) {
             if (rodelStartIndex + i < totalRecipes && geom.interactive(i).contains(layoutPointerX, layoutPointerY)) {
@@ -307,8 +305,8 @@ public final class RodelStonecutterScreen extends StonecutterScreen
             () -> renderRecipeTiles(graphics, geom, totalRecipes),
             () -> RodelContainerScreenSupport.renderInjectedModWidgets(this, graphics, mouseX, mouseY, partialTick, List.of()),
             () -> {
-                if (this.hoveredSlot != null) {
-                    this.extractTooltip(graphics, mouseX, mouseY);
+                if (hoveredSlot != null) {
+                    RodelContainerScreenSupport.extractHoveredSlotTooltip(this.minecraft, this, graphics, hoveredSlot, mouseX, mouseY);
                 } else if (hoveredTileIndex >= 0 && this.menu.getCarried().isEmpty() && this.minecraft.level != null) {
                     ItemStack stack = resolveRecipeStack(rodelStartIndex + hoveredTileIndex);
                     if (!stack.isEmpty()) {
@@ -385,7 +383,7 @@ public final class RodelStonecutterScreen extends StonecutterScreen
         float ly = containerHost.toLayoutLogicalY(mouseY);
         if (canScrollRecipes() && activeGeometry.base().leftWingRect().contains(lx, ly)) {
             int off = Math.max(1, offscreenRows());
-            rodelScrollOffs = Mth.clamp(rodelScrollOffs - (float) (scrollY / off), 0f, 1f);
+            rodelScrollOffs = Math.clamp(rodelScrollOffs - (float) (scrollY / off), 0f, 1f);
             syncScrollState();
             return true;
         }
@@ -393,11 +391,11 @@ public final class RodelStonecutterScreen extends StonecutterScreen
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int leftPos, int topPos) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         if (containerHost.containsAnyChrome(mouseX, mouseY)) {
             return false;
         }
-        return super.hasClickedOutside(mouseX, mouseY, leftPos, topPos);
+        return super.hasClickedOutside(mouseX, mouseY);
     }
 
     @Override

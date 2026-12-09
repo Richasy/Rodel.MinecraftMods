@@ -11,6 +11,7 @@ import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import io.github.richasy.rodel.ui.mc.render.GpuResourceRegistry;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.util.Util;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
@@ -314,9 +315,15 @@ public final class WorldDioramaRenderer {
             }
         }
 
-        CompiledRenderPipeline opaquePipe = RenderSystem.getCompiledPipelineNullable(DioramaPipelines.DIORAMA_3D_OPAQUE);
+        CompiledRenderPipeline opaquePipe = RenderSystem.getCompiledPipelineNullable(
+            DioramaPipelines.DIORAMA_3D_OPAQUE,
+            RenderPassLayouts.COLOR_DEPTH.subpass(0)
+        );
         CompiledRenderPipeline transPipe = DioramaPipelines.translucentAvailable()
-            ? RenderSystem.getCompiledPipelineNullable(DioramaPipelines.DIORAMA_3D_TRANSLUCENT)
+            ? RenderSystem.getCompiledPipelineNullable(
+                DioramaPipelines.DIORAMA_3D_TRANSLUCENT,
+                RenderPassLayouts.COLOR_DEPTH.subpass(0)
+            )
             : null;
         if (opaquePipe == null) {
             heroRequestedThisFrame = false;
@@ -477,6 +484,7 @@ public final class WorldDioramaRenderer {
 
         try (RenderPass pass = encoder.createRenderPass(
             () -> passLabel,
+            RenderPassLayouts.COLOR_DEPTH,
             colorTarget,
             Optional.of(CLEAR_TRANSPARENT),
             depthTarget,

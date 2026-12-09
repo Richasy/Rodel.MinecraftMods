@@ -17,7 +17,7 @@ import io.github.richasy.rodel.ui.screens.container.StationLayoutGeometry;
 import io.github.richasy.rodel.ui.screens.container.StationLayoutSolver;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.util.Mth;
@@ -143,24 +143,21 @@ public final class RodelHorseInventoryScreen extends HorseInventoryScreen implem
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered inside extractRenderState via RodelContainerHost.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        this.xMouse = mouseX;
-        this.yMouse = mouseY;
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         if (this.minecraft == null) {
             return;
         }
         StationLayoutGeometry geom = refreshLayout();
 
-        Slot previousHovered = this.hoveredSlot;
-        this.hoveredSlot = this.getHoveredSlot(mouseX, mouseY);
-        if (previousHovered != null && previousHovered != this.hoveredSlot) {
-            this.onStopHovering(previousHovered);
-        }
+        Slot hoveredSlot = containerHost.updateHoveredSlot(this, activeSlotRectsGui);
 
         boolean showSaddle = this.shouldRenderSaddleSlot();
         boolean showArmor = this.shouldRenderArmorSlot();
@@ -277,9 +274,7 @@ public final class RodelHorseInventoryScreen extends HorseInventoryScreen implem
             null,
             () -> RodelContainerScreenSupport.renderInjectedModWidgets(this, graphics, mouseX, mouseY, partialTick, List.of()),
             () -> {
-                if (this.hoveredSlot != null) {
-                    this.extractTooltip(graphics, mouseX, mouseY);
-                }
+                RodelContainerScreenSupport.extractHoveredSlotTooltip(this.minecraft, this, graphics, hoveredSlot, mouseX, mouseY);
             }
         );
     }
@@ -295,11 +290,7 @@ public final class RodelHorseInventoryScreen extends HorseInventoryScreen implem
         int x1 = Math.round(stageGui.right());
         int y1 = Math.round(pedGui.isEmpty() ? stageGui.bottom() : (pedGui.y() - 1f));
         int entityScale = Math.max(22, Math.min(40, Math.round(Math.min(x1 - x0, y1 - y0) * 0.28f)));
-        float cx = (x0 + x1) * 0.5f;
-        float cy = (y0 + y1) * 0.5f;
-        float dx = Math.max(-90f, Math.min(90f, this.xMouse - cx));
-        float dy = Math.max(-50f, Math.min(50f, this.yMouse - cy));
-        InventoryScreen.extractEntityInInventoryFollowsMouse(
+        EntityPortraitWidget.extractEntityInInventoryFollowsMouse(
             graphics,
             x0,
             y0,
@@ -307,8 +298,6 @@ public final class RodelHorseInventoryScreen extends HorseInventoryScreen implem
             y1,
             entityScale,
             0.25f,
-            cx + dx * 0.42f,
-            cy + dy * 0.30f,
             this.mount
         );
     }
@@ -322,11 +311,11 @@ public final class RodelHorseInventoryScreen extends HorseInventoryScreen implem
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int leftPos, int topPos) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         if (containerHost.containsAnyChrome(mouseX, mouseY)) {
             return false;
         }
-        return super.hasClickedOutside(mouseX, mouseY, leftPos, topPos);
+        return super.hasClickedOutside(mouseX, mouseY);
     }
 
     @Override

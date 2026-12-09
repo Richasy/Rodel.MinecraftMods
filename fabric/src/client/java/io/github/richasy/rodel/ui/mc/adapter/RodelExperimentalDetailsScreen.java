@@ -100,7 +100,7 @@ public final class RodelExperimentalDetailsScreen extends RodelBackdropScreen {
     @Override
     public void onClose() {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
         handoffFullscreenBlurReturn(parentScreen, "experimental-details-backdrop");
         if (minecraft != null) {

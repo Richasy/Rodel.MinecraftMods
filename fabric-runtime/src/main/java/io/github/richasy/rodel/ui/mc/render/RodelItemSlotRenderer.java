@@ -11,9 +11,13 @@ import io.github.richasy.rodel.ui.mc.font.RodelFontEngine;
 import io.github.richasy.rodel.ui.mc.mixin.AbstractContainerScreenAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -71,6 +75,74 @@ public final class RodelItemSlotRenderer {
 
     private RodelItemSlotRenderer() {}
 
+    public static @Nullable SlotWidget findSlotWidget(AbstractContainerScreen<?> screen, @Nullable Slot slot) {
+        if (slot == null) {
+            return null;
+        }
+        AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) screen;
+        for (SlotGroup group : acc.rodelRuntime$slotGroups()) {
+            for (SlotWidget widget : group.children()) {
+                if (widget.slot() == slot) {
+                    return widget;
+                }
+            }
+        }
+        return null;
+    }
+
+    public static void syncSlotWidgetBounds(AbstractContainerScreen<?> screen, Map<Slot, Rect> spatialSlotRectsGui) {
+        AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) screen;
+        for (SlotGroup group : acc.rodelRuntime$slotGroups()) {
+            for (SlotWidget widget : group.children()) {
+                Rect rect = spatialSlotRectsGui.get(widget.slot());
+                if (rect != null && !rect.isEmpty()) {
+                    widget.setRectangle(
+                        Math.max(1, Math.round(rect.width())),
+                        Math.max(1, Math.round(rect.height())),
+                        Math.round(rect.x()),
+                        Math.round(rect.y())
+                    );
+                } else {
+                    widget.setRectangle(0, 0, -10000, -10000);
+                }
+            }
+        }
+    }
+
+    public static boolean containsQuickCraftSlot(Set<SlotWidget> quickCraftSlots, @Nullable Slot slot) {
+        if (slot == null || quickCraftSlots.isEmpty()) {
+            return false;
+        }
+        for (SlotWidget widget : quickCraftSlots) {
+            if (widget.slot() == slot) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static void extractSlotTooltip(
+        Minecraft mc,
+        AbstractContainerScreen<?> screen,
+        GuiGraphicsExtractor graphics,
+        @Nullable Slot slot,
+        int mouseX,
+        int mouseY
+    ) {
+        if (slot == null || !slot.hasItem() || !screen.getMenu().getCarried().isEmpty()) {
+            return;
+        }
+        ItemStack stack = slot.getItem();
+        graphics.setTooltipForNextFrame(
+            mc.font,
+            Screen.getTooltipFromItem(mc, stack),
+            stack.getTooltipImage(),
+            mouseX,
+            mouseY,
+            stack.get(DataComponents.TOOLTIP_STYLE)
+        );
+    }
+
     public static int centeredItemX(Rect slotRectGui) {
         return Math.round(slotRectGui.x() + (slotRectGui.width() - 16f) * 0.5f);
     }
@@ -95,7 +167,7 @@ public final class RodelItemSlotRenderer {
         AbstractContainerMenu menu = screen.getMenu();
         AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) screen;
         boolean quickCrafting = acc.rodelRuntime$isQuickCrafting();
-        Set<Slot> quickCraftSlots = acc.rodelRuntime$quickCraftSlots();
+        Set<SlotWidget> quickCraftSlots = acc.rodelRuntime$quickCraftSlots();
         int quickCraftingType = acc.rodelRuntime$quickCraftingType();
         ItemStack carried = menu.getCarried();
 
@@ -113,7 +185,10 @@ public final class RodelItemSlotRenderer {
                 String countOverride = null;
                 boolean warningCount = false;
 
-                if (quickCrafting && quickCraftSlots.contains(slot) && !carried.isEmpty()) {
+                SlotWidget matchedQuickWidget = quickCrafting && !carried.isEmpty()
+                    ? findQuickCraftWidget(quickCraftSlots, slot)
+                    : null;
+                if (matchedQuickWidget != null) {
                     if (quickCraftSlots.size() == 1) {
                         continue;
                     }
@@ -132,7 +207,7 @@ public final class RodelItemSlotRenderer {
                         }
                         displayStack = carried.copyWithCount(placed);
                     } else {
-                        quickCraftSlots.remove(slot);
+                        quickCraftSlots.remove(matchedQuickWidget);
                         acc.rodelRuntime$recalculateQuickCraftRemaining();
                     }
                 }
@@ -241,7 +316,7 @@ public final class RodelItemSlotRenderer {
             ? theme.ink()
             : ColorUtil.withAlpha(theme.muted(), theme.isLight() ? 0.62f : 0.56f);
         graphics.blitSprite(
-            RenderPipelines.GUI_TEXTURED,
+            GuiPipeline.TEXTURED,
             sprite,
             centeredItemX(slotRectGui),
             centeredItemY(slotRectGui),
@@ -249,6 +324,15 @@ public final class RodelItemSlotRenderer {
             16,
             tint
         );
+    }
+
+    private static @Nullable SlotWidget findQuickCraftWidget(Set<SlotWidget> quickCraftSlots, Slot slot) {
+        for (SlotWidget widget : quickCraftSlots) {
+            if (widget.slot() == slot) {
+                return widget;
+            }
+        }
+        return null;
     }
 
     /**

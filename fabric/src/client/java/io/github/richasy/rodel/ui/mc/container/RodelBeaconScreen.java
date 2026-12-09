@@ -18,12 +18,12 @@ import io.github.richasy.rodel.ui.screens.container.SpatialContainerLayout;
 import io.github.richasy.rodel.ui.screens.container.StationLayoutGeometry;
 import io.github.richasy.rodel.ui.screens.container.StationLayoutSolver;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.inventory.BeaconScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSetBeaconPacket;
@@ -117,7 +117,7 @@ public final class RodelBeaconScreen extends BeaconScreen
     private void parkVanillaBeaconButtons() {
         for (Object btn : this.beaconButtons) {
             if (btn instanceof AbstractWidget widget) {
-                widget.visible = false;
+                widget.setVisible(false);
                 widget.active = false;
                 widget.setPosition(-10_000, -10_000);
             }
@@ -259,22 +259,21 @@ public final class RodelBeaconScreen extends BeaconScreen
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Rendered inside extractRenderState via RodelContainerHost.
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         if (this.minecraft == null) {
             return;
         }
         StationLayoutGeometry geom = refreshLayout();
 
-        Slot previousHovered = this.hoveredSlot;
-        this.hoveredSlot = this.getHoveredSlot(mouseX, mouseY);
-        if (previousHovered != null && previousHovered != this.hoveredSlot) {
-            this.onStopHovering(previousHovered);
-        }
+        Slot hoveredSlot = containerHost.updateHoveredSlot(this, activeSlotRectsGui);
 
         ContainerStrings strings = RodelContainerHost.buildLocalizedStrings();
         ContainerStationStrings stationStrings = RodelContainerHost.buildLocalizedStationStrings();
@@ -390,9 +389,7 @@ public final class RodelBeaconScreen extends BeaconScreen
             () -> renderBeaconEffectSprites(graphics, geom, primaries, levels),
             () -> RodelContainerScreenSupport.renderInjectedModWidgets(this, graphics, mouseX, mouseY, partialTick, this.beaconButtons),
             () -> {
-                if (this.hoveredSlot != null) {
-                    this.extractTooltip(graphics, mouseX, mouseY);
-                }
+                RodelContainerScreenSupport.extractHoveredSlotTooltip(this.minecraft, this, graphics, hoveredSlot, mouseX, mouseY);
             }
         );
     }
@@ -433,7 +430,7 @@ public final class RodelBeaconScreen extends BeaconScreen
         int iconSz = Math.max(14, Math.min(18, Math.round(tileGui.width() - 4f)));
         int x = Math.round(tileGui.x() + (tileGui.width() - iconSz) * 0.5f);
         int y = Math.round(tileGui.y() + (tileGui.height() - iconSz) * 0.5f);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, iconSz, iconSz, tintArgb);
+        graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, iconSz, iconSz, tintArgb);
     }
 
     @Override
@@ -448,11 +445,11 @@ public final class RodelBeaconScreen extends BeaconScreen
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int leftPos, int topPos) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
         if (containerHost.containsAnyChrome(mouseX, mouseY)) {
             return false;
         }
-        return super.hasClickedOutside(mouseX, mouseY, leftPos, topPos);
+        return super.hasClickedOutside(mouseX, mouseY);
     }
 
     @Override

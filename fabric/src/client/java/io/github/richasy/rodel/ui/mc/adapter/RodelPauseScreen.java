@@ -167,7 +167,7 @@ public final class RodelPauseScreen extends PauseScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // Keep the live 3D Minecraft world crystal clear on the right ~70%; ProgressiveAtmosphereNode
         // handles our 4-level Vulkan variable-radius blur (and solid surface in High Contrast).
         if (showsPauseMenu() && minecraft != null && minecraft.gui != null && minecraft.gui.hud != null) {
@@ -176,7 +176,9 @@ public final class RodelPauseScreen extends PauseScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (state == null) {
             init();
         }
@@ -413,7 +415,7 @@ public final class RodelPauseScreen extends PauseScreen {
                     playClickSound();
                     OnlineOptionsScreen.confirmFriendsListEnabled(
                         minecraft,
-                        () -> minecraft.gui.setScreen(new FriendsOverlayScreen(this)),
+                        () -> minecraft.gui.setScreen(new FriendsOverlayScreen(minecraft, this)),
                         this
                     );
                 }
@@ -699,7 +701,7 @@ public final class RodelPauseScreen extends PauseScreen {
 
     private void playClickSound() {
         if (minecraft != null) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
         }
     }
 

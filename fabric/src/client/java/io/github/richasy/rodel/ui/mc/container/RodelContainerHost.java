@@ -23,6 +23,7 @@ import io.github.richasy.rodel.ui.screens.container.ContainerStrings;
 import io.github.richasy.rodel.ui.screens.container.StationLayoutGeometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -61,6 +62,27 @@ public final class RodelContainerHost {
     private boolean attached;
     private UiPopTransform activePopLogical = UiPopTransform.IDENTITY;
     private UiPopTransform activePopGui = UiPopTransform.IDENTITY;
+    private @Nullable SlotWidget lastHoveredSlotWidget;
+    private @Nullable Slot hoveredSlot;
+
+    public @Nullable Slot updateHoveredSlot(
+        AbstractContainerScreen<?> screen,
+        Map<Slot, Rect> spatialSlotRectsGui
+    ) {
+        RodelItemSlotRenderer.syncSlotWidgetBounds(screen, spatialSlotRectsGui);
+        SlotWidget prev = lastHoveredSlotWidget;
+        SlotWidget current = screen.getHoveredSlot();
+        lastHoveredSlotWidget = current;
+        if (prev != null && prev != current) {
+            prev.onStopHovering();
+        }
+        this.hoveredSlot = current != null ? current.slot() : null;
+        return this.hoveredSlot;
+    }
+
+    public @Nullable Slot hoveredSlot() {
+        return hoveredSlot;
+    }
 
     /**
      * Resolves whether the given container screen should use right-anchored immersive composition
@@ -367,6 +389,7 @@ public final class RodelContainerHost {
         if (mc == null || graphics == null) {
             return;
         }
+        RodelItemSlotRenderer.syncSlotWidgetBounds(screen, spatialSlotRectsGui);
         ThemeMode preferredMode = RodelUiConfig.get().preferredThemeMode();
         boolean reducedMotion = screenHost.uiRoot().motion().isReducedMotion()
             || RodelScreenHost.isHighContrast(mc);

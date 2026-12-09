@@ -254,6 +254,7 @@ import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.client.gui.screens.reporting.AbstractReportScreen;
 import net.minecraft.client.gui.screens.reporting.ChatReportScreen;
 import net.minecraft.client.gui.screens.reporting.ChatSelectionScreen;
+import net.minecraft.client.gui.screens.reporting.DiscardReportWarningScreen;
 import net.minecraft.client.gui.screens.reporting.NameReportScreen;
 import net.minecraft.client.gui.screens.reporting.ReportPlayerScreen;
 import net.minecraft.client.gui.screens.reporting.ReportReasonSelectionScreen;
@@ -442,8 +443,8 @@ public abstract class GuiMixin {
             if (cls == ReportReasonSelectionScreen.class) {
                 return RodelReportReasonScreen.fromVanilla((ReportReasonSelectionScreen) screen);
             }
-            if (cls == AbstractReportScreen.DiscardReportWarningScreen.class) {
-                return RodelDiscardReportScreen.fromVanilla(screen, currentScreen);
+            if (cls == DiscardReportWarningScreen.class) {
+                return RodelDiscardReportScreen.fromVanilla((DiscardReportWarningScreen) screen);
             }
         }
 
