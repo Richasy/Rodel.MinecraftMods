@@ -27,8 +27,8 @@ import java.util.Locale;
  * ~70% of the live Minecraft world stays crystal clear.
  */
 public final class PauseScreenView {
-    private static final float WIDE_DRAWER_WIDTH = 344f;
-    private static final float COMPACT_DRAWER_WIDTH = 296f;
+    private static final float WIDE_DRAWER_WIDTH = 354f;
+    private static final float COMPACT_DRAWER_WIDTH = 304f;
 
     public enum Density {
         WIDE,
@@ -250,9 +250,9 @@ public final class PauseScreenView {
             .metaRight(retHint)
             .enabled(ret.enabled())
             .tooltip(ret.tooltip())
-            .fontSize(compact ? 15.5f : 17f)
+            .fontSize(compact ? 15f : 16.5f)
             .iconSize(17f)
-            .height(compact ? 44f : 50f)
+            .height(compact ? 42f : 46f)
             .widthPercent(1f)
             .shrink(0f)
             .onClick(state::invokeReturn);
@@ -276,18 +276,11 @@ public final class PauseScreenView {
                     .tooltip(spec.tooltip())
                     .fontSize(compact ? 14f : 15f)
                     .iconSize(16f)
-                    .height(compact ? 36f : 40f)
+                    .height(compact ? 34f : 38f)
                     .widthPercent(1f)
                     .onClick(spec.onInvoke())
             );
         }
-
-        ScrollArea actionsScroll = Ui.scrollArea()
-            .id("pause-actions-scroll")
-            .widthPercent(1f)
-            .grow(1f)
-            .minHeight(0f)
-            .children(actionsList);
 
         // --- 4. Minimalist 1-Row Master Volume Quick Bar ---
         boolean[] syncing = {false};
@@ -342,7 +335,7 @@ public final class PauseScreenView {
             .tooltip(disc.tooltip())
             .fontSize(compact ? 14f : 15f)
             .iconSize(16f)
-            .height(compact ? 38f : 42f)
+            .height(compact ? 36f : 40f)
             .grow(1f)
             .minWidth(0f)
             .onClick(state::invokeDisconnect);
@@ -375,6 +368,32 @@ public final class PauseScreenView {
             }
         });
 
+        // Unified left-rail scroll container so world identity, actions, master volume, and
+        // Save & Quit always scroll cleanly together with zero clipped bottom controls on any
+        // viewport height, DPI scale, or mod count.
+        Box drawerContent = Ui.column()
+            .id("pause-drawer-content")
+            .widthPercent(1f)
+            .shrink(0f)
+            .padding(0f, 0f, 10f, 4f)
+            .gap(compact ? 8f : 10f)
+            .children(
+                identityCard,
+                returnCta,
+                hairline(),
+                actionsList,
+                volumeBar,
+                hairline(),
+                footerRow
+            );
+
+        ScrollArea drawerScroll = Ui.scrollArea()
+            .id("pause-drawer-scroll")
+            .widthPercent(1f)
+            .grow(1f)
+            .minHeight(0f)
+            .children(drawerContent);
+
         Box drawer = Ui.column()
             .id("pause-drawer")
             .absolute()
@@ -382,16 +401,7 @@ public final class PauseScreenView {
             .top(topPad)
             .bottom(bottomPad)
             .width(drawerW)
-            .gap(compact ? 10f : 12f)
-            .children(
-                identityCard,
-                returnCta,
-                hairline(),
-                actionsScroll,
-                volumeBar,
-                hairline(),
-                footerRow
-            );
+            .children(drawerScroll);
 
         return root.children(atmosphere, drawer);
     }

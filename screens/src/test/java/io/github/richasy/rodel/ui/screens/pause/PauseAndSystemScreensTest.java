@@ -18,6 +18,7 @@ import io.github.richasy.rodel.ui.core.widget.AbstractButtonNode;
 import io.github.richasy.rodel.ui.core.widget.BevelButton;
 import io.github.richasy.rodel.ui.core.widget.Box;
 import io.github.richasy.rodel.ui.core.widget.Checkbox;
+import io.github.richasy.rodel.ui.core.widget.ScrollArea;
 import io.github.richasy.rodel.ui.core.widget.SegmentedControl;
 import io.github.richasy.rodel.ui.core.widget.Slider;
 import io.github.richasy.rodel.ui.core.widget.TextInput;
@@ -197,6 +198,58 @@ final class PauseAndSystemScreensTest {
         assertNotNull(ui.findById("pause-minimal-badge"));
         assertNull(ui.findById("pause-drawer"));
         assertFalse(ui.findById("pause-minimal-badge").bounds().isEmpty());
+    }
+
+    @Test
+    void pauseDrawerScrollsAllLeftControlsUniformlyOnShortViewportWithManyModActions() {
+        AtomicInteger quitClicks = new AtomicInteger();
+        List<PauseAction> modActions = new java.util.ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            modActions.add(PauseAction.of("mod-action-" + i, "Mod Entry " + i, null, IconId.PACK, () -> {}));
+        }
+        PauseScreenState state = new PauseScreenState(
+            true,
+            "Singleplayer",
+            "Modded Creative World",
+            null,
+            List.of(new IdentityBadge("Creative", BadgeKind.ACCENT, IconId.SPARKLE)),
+            PauseAction.of("pause-return", "Back to Game", "ESC", IconId.PLAY, () -> {}),
+            modActions,
+            PauseAction.critical("pause-disconnect", "Save & Quit to Title", null, IconId.EXIT, true, null, quitClicks::incrementAndGet),
+            0.97,
+            v -> {},
+            ThemeMode.DARK,
+            () -> {},
+            PauseStrings.englishDefaults()
+        );
+
+        Box root = PauseScreenView.compose(state, 1280f, 560f);
+        UiRoot ui = new UiRoot(root);
+        ui.setTheme(RodelThemes.DARK);
+        PauseScreenView.playEntrance(root, ui.motion(), true);
+
+        RecordingCanvas canvas = new RecordingCanvas();
+        ui.render(canvas, 1280f, 560f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        UiNode<?> scrollNode = ui.findById("pause-drawer-scroll");
+        assertInstanceOf(ScrollArea.class, scrollNode);
+        ScrollArea scroll = (ScrollArea) scrollNode;
+        UiNode<?> disconnect = ui.findById("pause-disconnect");
+        assertNotNull(disconnect);
+        assertTrue(disconnect.isDescendantOf(scroll), "Quit button must live inside the unified left ScrollArea");
+        assertTrue(scroll.maxScrollY() > 0f, "12 mod actions on 560px viewport must engage unified scrolling");
+
+        scroll.setScrollY(scroll.maxScrollY());
+        ui.render(new RecordingCanvas(), 1280f, 560f, 0.016f, TextMeasurer.MONOSPACE_TEST);
+
+        Rect discBounds = disconnect.bounds();
+        assertTrue(
+            discBounds.bottom() <= scroll.bounds().bottom() + 1f,
+            "After scrolling to bottom, Quit button must be completely visible inside drawer viewport: "
+                + discBounds + " vs " + scroll.bounds()
+        );
+        clickCenter(ui, disconnect);
+        assertEquals(1, quitClicks.get());
     }
 
     @Test
