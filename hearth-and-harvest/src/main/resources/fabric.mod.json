@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "hearthharvest",
+  "version": "${version}",
+  "name": "Hearth & Harvest",
+  "description": "A ground-up Minecraft 26.4 Fabric rewrite of Farmer's Delight featuring rich soils, crops, stoves, cooking pots, cutting boards, skillets, and hearty feasts.",
+  "authors": [
+    "Richasy"
+  ],
+  "license": "MIT",
+  "icon": "assets/hearthharvest/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "io.github.richasy.hearthharvest.HearthAndHarvest"
+    ],
+    "client": [
+      "io.github.richasy.hearthharvest.client.HearthAndHarvestClient"
+    ]
+  },
+  "mixins": [
+    "hearthharvest.mixins.json",
+    {
+      "config": "hearthharvest.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "accessWidener": "hearthharvest.accesswidener",
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=${java_version}",
+    "fabric-api": "*"
+  }
+}

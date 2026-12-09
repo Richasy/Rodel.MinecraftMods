@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:crystal_cavefish",
+  "item": "hearthharvest:crystal_cavefish",
+  "habitat": "CAVE",
+  "fluid": "WATER",
+  "min_thermal": "CHILLY",
+  "max_thermal": "AMBIENT",
+  "behavior": "FLOATER",
+  "difficulty": 2,
+  "min_length_cm": 16,
+  "max_length_cm": 44,
+  "base_catch_weight": 28,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": true,
+  "fillet_kind": "WHITE_FILLET",
+  "roe_item": "hearthharvest:fish_roe",
+  "rare_gift_item": "minecraft:amethyst_shard",
+  "preferred_substrate": "CRYSTAL",
+  "accent_rgb": "#B882F5",
+  "ornamental_primary": true
+}

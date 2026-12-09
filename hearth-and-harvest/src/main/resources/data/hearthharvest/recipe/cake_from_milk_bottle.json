@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "mmm",
+    "ses",
+    "www"
+  ],
+  "key": {
+    "e": "minecraft:egg",
+    "m": "#hearthharvest:drinks/milk",
+    "s": "minecraft:sugar",
+    "w": "minecraft:wheat"
+  },
+  "result": {
+    "id": "minecraft:cake"
+  },
+  "group": "cake"
+}

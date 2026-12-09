@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "hearthharvest:void_fish_fillet",
+  "result": {
+    "id": "hearthharvest:chilled_void_sashimi"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

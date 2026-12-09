@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:crops/rice",
+    "minecraft:egg",
+    "minecraft:carrot",
+    "#hearthharvest:crops/onion"
+  ],
+  "result": {
+    "id": "hearthharvest:fried_rice"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "hearthharvest:stuffed_pumpkin_block",
+                "state": {
+                  "servings": "4"
+                }
+              },
+              "name": "hearthharvest:stuffed_pumpkin_block"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "hearthharvest:blocks/stuffed_pumpkin_block"
+}

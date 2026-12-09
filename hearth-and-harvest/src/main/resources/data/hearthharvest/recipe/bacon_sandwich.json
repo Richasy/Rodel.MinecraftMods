@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:bread",
+    "#hearthharvest:foods/cooked_bacon",
+    "#hearthharvest:crops/cabbage",
+    "#hearthharvest:crops/tomato"
+  ],
+  "result": {
+    "id": "hearthharvest:bacon_sandwich"
+  }
+}

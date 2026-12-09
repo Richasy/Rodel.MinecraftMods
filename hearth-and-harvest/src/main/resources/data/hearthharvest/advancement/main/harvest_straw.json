@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/craft_knife",
+  "criteria": {
+    "harvest_straw": {
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:straw"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.hearthharvest.harvest_straw.description"
+    },
+    "icon": {
+      "id": "hearthharvest:straw"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.harvest_straw.title"
+    }
+  },
+  "requirements": [
+    [
+      "harvest_straw"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

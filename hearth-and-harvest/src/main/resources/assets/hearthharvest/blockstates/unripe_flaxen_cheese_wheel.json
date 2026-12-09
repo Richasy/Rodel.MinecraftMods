@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "aging=0": {
+      "model": "hearthharvest:block/unripe_flaxen_cheese_wheel"
+    },
+    "aging=1": {
+      "model": "hearthharvest:block/unripe_flaxen_cheese_wheel"
+    },
+    "aging=2": {
+      "model": "hearthharvest:block/unripe_flaxen_cheese_wheel"
+    }
+  }
+}

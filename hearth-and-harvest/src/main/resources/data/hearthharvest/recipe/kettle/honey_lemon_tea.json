@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:kettle_brewing",
+  "ingredients": [
+    "hearthharvest:lemon",
+    "minecraft:honey_bottle"
+  ],
+  "need_water": true,
+  "result": {
+    "id": "hearthharvest:honey_lemon_tea"
+  },
+  "container": {
+    "id": "minecraft:glass_bottle"
+  },
+  "experience": 0.5,
+  "brewing_time": 180
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:sweet_berries",
+    "minecraft:honey_bottle",
+    "minecraft:sweet_berries",
+    "minecraft:sweet_berries",
+    "hearthharvest:smoked_ham",
+    "minecraft:sweet_berries",
+    "hearthharvest:cooked_rice",
+    "minecraft:bowl",
+    "hearthharvest:cooked_rice"
+  ],
+  "result": {
+    "id": "hearthharvest:honey_glazed_ham_block"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#hearthharvest:foods/cooked_salmon",
+    "minecraft:sweet_berries",
+    "minecraft:bowl",
+    "#hearthharvest:crops/cabbage",
+    "#hearthharvest:crops/onion"
+  ],
+  "result": {
+    "id": "hearthharvest:grilled_salmon"
+  }
+}

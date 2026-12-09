@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:foods/raw_fishes",
+    "hearthharvest:tomato_sauce",
+    "#hearthharvest:crops/onion"
+  ],
+  "result": {
+    "id": "hearthharvest:fish_stew"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

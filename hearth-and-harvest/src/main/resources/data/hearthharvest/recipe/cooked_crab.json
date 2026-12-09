@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "hearthharvest:crab",
+  "result": {
+    "id": "hearthharvest:cooked_crab"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

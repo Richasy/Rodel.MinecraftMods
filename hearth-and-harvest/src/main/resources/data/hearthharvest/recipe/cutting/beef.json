@@ -1,0 +1,13 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:beef",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:minced_beef",
+        "count": 2
+      }
+    }
+  ]
+}

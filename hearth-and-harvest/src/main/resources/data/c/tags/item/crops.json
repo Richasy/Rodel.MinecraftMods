@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "#hearthharvest:crops/cabbage",
+    "#hearthharvest:crops/onion",
+    "#hearthharvest:crops/tomato",
+    "#hearthharvest:crops/rice",
+    "#hearthharvest:crops/tea_leaves",
+    "hearthharvest:cave_carrot",
+    "hearthharvest:chili_pepper",
+    "hearthharvest:corn",
+    "hearthharvest:grapes",
+    "hearthharvest:soybean",
+    "hearthharvest:garlic",
+    "hearthharvest:sweet_potato",
+    "hearthharvest:cucumber",
+    "hearthharvest:bell_pepper",
+    "hearthharvest:strawberry",
+    "hearthharvest:lemon",
+    "hearthharvest:peach"
+  ]
+}

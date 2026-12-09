@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:wild_cabbages",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:cabbage_seeds"
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:yellow_dye",
+        "count": 2
+      },
+      "chance": 0.5
+    }
+  ]
+}

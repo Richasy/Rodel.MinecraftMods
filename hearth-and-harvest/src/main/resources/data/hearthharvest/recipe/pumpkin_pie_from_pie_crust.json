@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "hh_pumpkin_pie",
+  "key": {
+    "O": "hearthharvest:pie_crust",
+    "c": "hearthharvest:pumpkin_slice",
+    "e": "minecraft:egg",
+    "s": "minecraft:sugar"
+  },
+  "pattern": [
+    "cec",
+    "csc",
+    " O "
+  ],
+  "result": {
+    "id": "minecraft:pumpkin_pie",
+    "count": 2
+  }
+}

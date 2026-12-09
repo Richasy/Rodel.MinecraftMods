@@ -1,0 +1,20 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:clam",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:clam_meat",
+        "count": 1
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:bone_meal",
+        "count": 1
+      },
+      "chance": 0.25
+    }
+  ]
+}

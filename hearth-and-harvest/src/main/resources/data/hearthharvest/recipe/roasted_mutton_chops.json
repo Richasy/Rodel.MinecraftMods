@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "hearthharvest:cooked_mutton_chops",
+    "minecraft:beetroot",
+    "minecraft:bowl",
+    "hearthharvest:cooked_rice",
+    "#hearthharvest:crops/tomato"
+  ],
+  "result": {
+    "id": "hearthharvest:roasted_mutton_chops"
+  }
+}

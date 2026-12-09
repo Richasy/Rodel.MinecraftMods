@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:minced_beef",
+    "#hearthharvest:foods/pasta",
+    "hearthharvest:tomato_sauce"
+  ],
+  "result": {
+    "id": "hearthharvest:pasta_with_meatballs"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

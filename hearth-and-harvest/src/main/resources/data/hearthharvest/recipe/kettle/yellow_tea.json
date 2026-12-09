@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:kettle_brewing",
+  "ingredients": [
+    "hearthharvest:yellow_tea_leaves",
+    "hearthharvest:yellow_tea_leaves"
+  ],
+  "need_water": true,
+  "result": {
+    "id": "hearthharvest:yellow_tea"
+  },
+  "container": {
+    "id": "minecraft:glass_bottle"
+  },
+  "experience": 0.4,
+  "brewing_time": 160
+}

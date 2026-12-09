@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:fish_roe",
+    "minecraft:glow_berries",
+    "hearthharvest:sea_salt"
+  ],
+  "result": {
+    "id": "hearthharvest:mystic_fish_feed",
+    "count": 4
+  }
+}

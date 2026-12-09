@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:kettle_brewing",
+  "ingredients": [
+    "hearthharvest:frost_gel",
+    "minecraft:sweet_berries"
+  ],
+  "need_water": true,
+  "result": {
+    "id": "hearthharvest:glacial_berry_fizz"
+  },
+  "container": {
+    "id": "minecraft:glass_bottle"
+  },
+  "experience": 0.5,
+  "brewing_time": 180
+}

@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:grapes",
+    "hearthharvest:grapes",
+    "minecraft:sugar"
+  ],
+  "result": {
+    "id": "hearthharvest:grape_jelly"
+  },
+  "experience": 0.8,
+  "cookingtime": 180,
+  "container": {
+    "id": "minecraft:glass_bottle"
+  }
+}

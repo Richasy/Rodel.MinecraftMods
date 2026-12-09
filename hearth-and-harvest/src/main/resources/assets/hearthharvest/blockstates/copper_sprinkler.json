@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "hearthharvest:block/copper_sprinkler"
+    },
+    "active=true": {
+      "model": "hearthharvest:block/copper_sprinkler"
+    }
+  }
+}

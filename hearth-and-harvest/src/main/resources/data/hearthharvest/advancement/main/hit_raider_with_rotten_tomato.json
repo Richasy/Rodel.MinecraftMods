@@ -1,0 +1,47 @@
+{
+  "parent": "hearthharvest:main/harvest_ropelogged_tomato",
+  "criteria": {
+    "hit_raider_with_rotten_tomato": {
+      "conditions": {
+        "damage": {
+          "type": {
+            "direct_entity": {
+              "minecraft:entity_type": "hearthharvest:rotten_tomato"
+            },
+            "tags": [
+              {
+                "expected": true,
+                "id": "#minecraft:is_projectile"
+              }
+            ]
+          }
+        },
+        "entity": {
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "#minecraft:raiders"
+          }
+        }
+      },
+      "trigger": "minecraft:player_hurt_entity"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.hearthharvest.hit_raider_with_rotten_tomato.description"
+    },
+    "icon": {
+      "id": "hearthharvest:rotten_tomato"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.hit_raider_with_rotten_tomato.title"
+    }
+  },
+  "requirements": [
+    [
+      "hit_raider_with_rotten_tomato"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

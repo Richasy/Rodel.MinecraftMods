@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "hearthharvest:golden_roe",
+    "hearthharvest:sea_salt",
+    "hearthharvest:fish_roe"
+  ],
+  "fluid_base": "minecraft:water_bucket",
+  "result": {
+    "id": "hearthharvest:aged_caviar"
+  },
+  "min_temperature": "chilly",
+  "max_temperature": "chilly",
+  "experience": 0.6,
+  "fermenting_time": 400,
+  "container": {
+    "id": "minecraft:glass_bottle"
+  }
+}

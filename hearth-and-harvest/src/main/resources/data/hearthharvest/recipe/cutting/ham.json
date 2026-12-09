@@ -1,0 +1,18 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:ham",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:porkchop",
+        "count": 2
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:bone"
+      }
+    }
+  ]
+}

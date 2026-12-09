@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:basket",
+  "tool": "#minecraft:axes",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:canvas"
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:bamboo"
+      }
+    }
+  ]
+}

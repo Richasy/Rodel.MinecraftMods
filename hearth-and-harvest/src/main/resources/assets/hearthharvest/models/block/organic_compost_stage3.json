@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "hearthharvest:block/organic_compost_stage3"
+  }
+}

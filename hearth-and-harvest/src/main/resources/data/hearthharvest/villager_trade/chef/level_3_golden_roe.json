@@ -1,0 +1,13 @@
+{
+  "wants": {
+    "id": "hearthharvest:golden_roe",
+    "count": 4
+  },
+  "gives": {
+    "id": "minecraft:emerald",
+    "count": 3
+  },
+  "max_uses": 10,
+  "xp": 10,
+  "reputation_discount": 0.05
+}

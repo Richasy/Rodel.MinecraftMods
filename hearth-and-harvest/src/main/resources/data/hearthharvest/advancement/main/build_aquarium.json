@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/stock_ecology_pond",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:aquarium_tank"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "title": {
+      "translate": "advancements.hearthharvest.build_aquarium.title"
+    },
+    "description": {
+      "translate": "advancements.hearthharvest.build_aquarium.description"
+    },
+    "icon": {
+      "id": "hearthharvest:aquarium_tank"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "has_item"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

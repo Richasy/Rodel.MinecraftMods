@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "hearthharvest:bacon",
+  "result": {
+    "id": "hearthharvest:cooked_bacon"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

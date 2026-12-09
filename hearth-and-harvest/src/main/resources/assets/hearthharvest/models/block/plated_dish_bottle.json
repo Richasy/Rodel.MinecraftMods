@@ -1,0 +1,23 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "coaster": "hearthharvest:block/tray",
+    "bottom": "hearthharvest:block/tray_bottom",
+    "particle": "hearthharvest:block/tray"
+  },
+  "elements": [
+    {
+      "name": "drink_coaster",
+      "from": [4, 0, 4],
+      "to": [12, 0.8, 12],
+      "faces": {
+        "north": { "uv": [4, 15, 12, 16], "texture": "#coaster" },
+        "east": { "uv": [4, 15, 12, 16], "texture": "#coaster" },
+        "south": { "uv": [4, 15, 12, 16], "texture": "#coaster" },
+        "west": { "uv": [4, 15, 12, 16], "texture": "#coaster" },
+        "up": { "uv": [4, 4, 12, 12], "texture": "#coaster" },
+        "down": { "uv": [4, 4, 12, 12], "texture": "#bottom", "cullface": "down" }
+      }
+    }
+  ]
+}

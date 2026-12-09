@@ -1,0 +1,15 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:foods/dough",
+    "#hearthharvest:crops/cabbage",
+    "#hearthharvest:crops/onion",
+    "#hearthharvest:foods/dumpling_fillings"
+  ],
+  "result": {
+    "id": "hearthharvest:dumplings",
+    "count": 2
+  },
+  "experience": 1.0,
+  "cookingtime": 200
+}

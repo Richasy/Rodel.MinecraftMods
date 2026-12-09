@@ -1,0 +1,18 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:chicken",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:chicken_cuts",
+        "count": 2
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:bone_meal"
+      }
+    }
+  ]
+}

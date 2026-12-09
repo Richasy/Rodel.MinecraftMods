@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "minecraft:potato",
+    "minecraft:rabbit",
+    "minecraft:carrot",
+    "#minecraft:mushrooms"
+  ],
+  "result": {
+    "id": "minecraft:rabbit_stew"
+  },
+  "container": {
+    "id": "minecraft:bowl"
+  },
+  "experience": 1.0,
+  "cookingtime": 200
+}

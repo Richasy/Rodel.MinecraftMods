@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "hearthharvest:item/spicy_magma_fish_soup"
+  }
+}

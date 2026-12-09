@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "hh_canvas_sign",
+  "ingredients": [
+    "#hearthharvest:canvas_signs",
+    "minecraft:black_dye"
+  ],
+  "result": {
+    "id": "hearthharvest:black_canvas_sign",
+    "count": 1
+  }
+}

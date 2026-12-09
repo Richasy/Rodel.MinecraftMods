@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "hearthharvest:cod_slice",
+    "hearthharvest:cod_slice",
+    "hearthharvest:cooked_rice"
+  ],
+  "result": {
+    "id": "hearthharvest:cod_roll",
+    "count": 2
+  }
+}

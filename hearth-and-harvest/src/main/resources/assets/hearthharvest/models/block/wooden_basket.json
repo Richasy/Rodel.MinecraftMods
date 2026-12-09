@@ -1,0 +1,9 @@
+{
+  "parent": "hearthharvest:block/template_basket",
+  "textures": {
+    "bottom": "hearthharvest:block/wooden_basket_bottom",
+    "handle": "hearthharvest:block/wooden_basket_handle",
+    "side": "hearthharvest:block/wooden_basket_side",
+    "top": "hearthharvest:block/wooden_basket_top"
+  }
+}

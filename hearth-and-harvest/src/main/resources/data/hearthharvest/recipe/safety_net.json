@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "rr",
+    "rr"
+  ],
+  "key": {
+    "r": "hearthharvest:rope"
+  },
+  "result": {
+    "id": "hearthharvest:safety_net"
+  }
+}

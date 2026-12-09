@@ -1,0 +1,12 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:stone",
+  "tool": "#minecraft:axes",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:cobblestone"
+      }
+    }
+  ]
+}

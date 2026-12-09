@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#hearthharvest:foods/raw_fishes",
+    "hearthharvest:grain_bait",
+    "minecraft:kelp"
+  ],
+  "result": {
+    "id": "hearthharvest:chum_ball",
+    "count": 2
+  }
+}

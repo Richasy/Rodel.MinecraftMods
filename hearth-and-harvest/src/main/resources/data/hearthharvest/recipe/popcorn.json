@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "hearthharvest:corn_kernels",
+  "result": {
+    "id": "hearthharvest:popcorn"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

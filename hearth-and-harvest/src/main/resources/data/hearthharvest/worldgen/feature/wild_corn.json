@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:simple_block",
+  "to_place": {
+    "id": "hearthharvest:wild_corn",
+    "properties": {
+      "half": "lower"
+    }
+  }
+}

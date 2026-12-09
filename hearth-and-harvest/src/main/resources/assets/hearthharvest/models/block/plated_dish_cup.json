@@ -1,0 +1,24 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "saucer": "hearthharvest:block/platter",
+    "rim": "hearthharvest:block/bowl",
+    "bottom": "hearthharvest:block/tray_bottom",
+    "particle": "hearthharvest:block/bowl"
+  },
+  "elements": [
+    {
+      "name": "cup_saucer",
+      "from": [4, 0, 4],
+      "to": [12, 1, 12],
+      "faces": {
+        "north": { "uv": [4, 14, 12, 15], "texture": "#rim" },
+        "east": { "uv": [4, 14, 12, 15], "texture": "#rim" },
+        "south": { "uv": [4, 14, 12, 15], "texture": "#rim" },
+        "west": { "uv": [4, 14, 12, 15], "texture": "#rim" },
+        "up": { "uv": [4, 4, 12, 12], "texture": "#saucer" },
+        "down": { "uv": [4, 4, 12, 12], "texture": "#bottom", "cullface": "down" }
+      }
+    }
+  ]
+}

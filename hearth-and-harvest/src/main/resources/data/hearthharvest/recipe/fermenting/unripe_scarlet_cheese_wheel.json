@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "minecraft:crimson_fungus",
+    "hearthharvest:chili_pepper",
+    "minecraft:sugar"
+  ],
+  "fluid_base": "#hearthharvest:drinks/milk",
+  "result": {
+    "id": "hearthharvest:unripe_scarlet_cheese_wheel"
+  },
+  "min_temperature": "warm",
+  "max_temperature": "scorching",
+  "experience": 0.8,
+  "fermenting_time": 360
+}

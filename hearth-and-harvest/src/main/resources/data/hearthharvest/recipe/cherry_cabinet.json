@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "___",
+    "D D",
+    "___"
+  ],
+  "key": {
+    "D": "minecraft:cherry_trapdoor",
+    "_": "minecraft:cherry_slab"
+  },
+  "result": {
+    "id": "hearthharvest:cherry_cabinet"
+  },
+  "group": "fd_cabinet"
+}

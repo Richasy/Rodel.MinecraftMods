@@ -1,0 +1,13 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:dandelion",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:yellow_dye",
+        "count": 2
+      }
+    }
+  ]
+}

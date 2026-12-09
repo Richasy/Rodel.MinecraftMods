@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/cast_custom_rod",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:fish_trophy_plaque"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "title": {
+      "translate": "advancements.hearthharvest.mount_trophy_fish.title"
+    },
+    "description": {
+      "translate": "advancements.hearthharvest.mount_trophy_fish.description"
+    },
+    "icon": {
+      "id": "hearthharvest:fish_trophy_plaque"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "has_item"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

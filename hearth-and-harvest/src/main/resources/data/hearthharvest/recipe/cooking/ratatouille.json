@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:crops/tomato",
+    "#hearthharvest:crops/onion",
+    "minecraft:beetroot",
+    "#hearthharvest:foods/vegetables"
+  ],
+  "result": {
+    "id": "hearthharvest:ratatouille"
+  },
+  "container": {
+    "id": "minecraft:bowl"
+  },
+  "experience": 1.0,
+  "cookingtime": 200
+}

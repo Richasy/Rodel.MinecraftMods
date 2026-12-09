@@ -1,0 +1,20 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:saddle",
+  "tool": "minecraft:shears",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:leather",
+        "count": 2
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:iron_nugget",
+        "count": 2
+      },
+      "chance": 0.5
+    }
+  ]
+}

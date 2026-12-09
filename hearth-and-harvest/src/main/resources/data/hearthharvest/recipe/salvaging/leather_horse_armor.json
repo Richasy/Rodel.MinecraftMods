@@ -1,0 +1,13 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:leather_horse_armor",
+  "tool": "minecraft:shears",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:leather",
+        "count": 2
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "#hearthharvest:foods/vegetables",
+    "hearthharvest:corn",
+    "hearthharvest:soybean",
+    "hearthharvest:garlic",
+    "hearthharvest:sweet_potato",
+    "hearthharvest:cucumber",
+    "hearthharvest:bell_pepper"
+  ]
+}

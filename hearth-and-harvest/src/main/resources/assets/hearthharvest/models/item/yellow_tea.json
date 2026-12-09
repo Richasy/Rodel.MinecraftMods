@@ -1,0 +1,6 @@
+{
+  "parent": "hearthharvest:item/mug",
+  "textures": {
+    "layer0": "hearthharvest:item/yellow_tea"
+  }
+}

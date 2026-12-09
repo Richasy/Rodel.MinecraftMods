@@ -1,0 +1,20 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:wild_soybeans",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:soybean",
+        "count": 2
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:lime_dye",
+        "count": 1
+      },
+      "chance": 0.5
+    }
+  ]
+}

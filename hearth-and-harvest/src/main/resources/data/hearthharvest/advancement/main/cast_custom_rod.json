@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/root",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:bamboo_copper_rod"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "title": {
+      "translate": "advancements.hearthharvest.cast_custom_rod.title"
+    },
+    "description": {
+      "translate": "advancements.hearthharvest.cast_custom_rod.description"
+    },
+    "icon": {
+      "id": "hearthharvest:bamboo_copper_rod"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "has_item"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

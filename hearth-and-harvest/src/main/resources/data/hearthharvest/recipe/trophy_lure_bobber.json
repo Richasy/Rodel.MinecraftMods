@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " G ",
+    "GPG",
+    " F "
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "P": "hearthharvest:white_pearl",
+    "F": "minecraft:feather"
+  },
+  "result": {
+    "id": "hearthharvest:trophy_lure_bobber"
+  }
+}

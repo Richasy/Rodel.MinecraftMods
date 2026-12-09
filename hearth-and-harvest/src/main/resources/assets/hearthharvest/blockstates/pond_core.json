@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "ecology_level=0,has_gift=false,waterlogged=false": {
+      "model": "hearthharvest:block/pond_core"
+    },
+    "ecology_level=0,has_gift=true,waterlogged=false": {
+      "model": "hearthharvest:block/pond_core_active"
+    },
+    "ecology_level=1,has_gift=false,waterlogged=false": {
+      "model": "hearthharvest:block/pond_core"
+    },
+    "ecology_level=1,has_gift=true,waterlogged=false": {
+      "model": "hearthharvest:block/pond_core_active"
+    },
+    "ecology_level=2,has_gift=false,waterlogged=false": {
+      "model": "hearthharvest:block/pond_core"
+    },
+    "ecology_level=2,has_gift=true,waterlogged=false": {
+      "model": "hearthharvest:block/pond_core_active"
+    },
+    "ecology_level=3,has_gift=false,waterlogged=false": {
+      "model": "hearthharvest:block/pond_core_active"
+    },
+    "ecology_level=3,has_gift=true,waterlogged=false": {
+      "model": "hearthharvest:block/pond_core_active"
+    },
+    "ecology_level=0,has_gift=false,waterlogged=true": {
+      "model": "hearthharvest:block/pond_core"
+    },
+    "ecology_level=0,has_gift=true,waterlogged=true": {
+      "model": "hearthharvest:block/pond_core_active"
+    },
+    "ecology_level=1,has_gift=false,waterlogged=true": {
+      "model": "hearthharvest:block/pond_core"
+    },
+    "ecology_level=1,has_gift=true,waterlogged=true": {
+      "model": "hearthharvest:block/pond_core_active"
+    },
+    "ecology_level=2,has_gift=false,waterlogged=true": {
+      "model": "hearthharvest:block/pond_core"
+    },
+    "ecology_level=2,has_gift=true,waterlogged=true": {
+      "model": "hearthharvest:block/pond_core_active"
+    },
+    "ecology_level=3,has_gift=false,waterlogged=true": {
+      "model": "hearthharvest:block/pond_core_active"
+    },
+    "ecology_level=3,has_gift=true,waterlogged=true": {
+      "model": "hearthharvest:block/pond_core_active"
+    }
+  }
+}

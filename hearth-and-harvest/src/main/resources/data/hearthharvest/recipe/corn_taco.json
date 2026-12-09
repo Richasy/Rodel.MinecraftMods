@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:corn_tortilla",
+    "#hearthharvest:foods/cooked_meats",
+    "#hearthharvest:crops/tomato",
+    "#hearthharvest:crops/cabbage"
+  ],
+  "result": {
+    "id": "hearthharvest:corn_taco"
+  }
+}

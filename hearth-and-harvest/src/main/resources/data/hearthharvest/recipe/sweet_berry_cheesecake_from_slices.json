@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": "hearthharvest:sweet_berry_cheesecake_slice"
+  },
+  "result": {
+    "id": "hearthharvest:sweet_berry_cheesecake"
+  },
+  "group": "fd_sweet_berry_cheesecake"
+}

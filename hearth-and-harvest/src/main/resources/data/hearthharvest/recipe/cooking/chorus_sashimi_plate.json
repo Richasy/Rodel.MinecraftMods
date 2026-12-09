@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:chilled_void_sashimi",
+    "minecraft:chorus_fruit",
+    "hearthharvest:fish_sauce"
+  ],
+  "result": {
+    "id": "hearthharvest:chorus_sashimi_plate"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

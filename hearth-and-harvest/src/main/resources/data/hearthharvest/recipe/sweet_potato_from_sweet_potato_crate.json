@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:sweet_potato_crate"
+  ],
+  "result": {
+    "id": "hearthharvest:sweet_potato",
+    "count": 9
+  }
+}

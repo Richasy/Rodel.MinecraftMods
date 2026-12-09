@@ -1,0 +1,51 @@
+---
+title: Installation & setup
+description: Verify Minecraft 26.3, Fabric Loader, Fabric API, and Java 25 requirements to install Hearth & Harvest cleanly.
+---
+
+**Hearth & Harvest** (`hearthharvest`) is built natively for **Minecraft 26.3** (unobfuscated) on **Fabric**. It works in both singleplayer worlds and dedicated multiplayer servers (install the same mod version on both client and server).
+
+## Requirements
+
+| Component        | Minimum version                | Notes                                                         |
+| ---------------- | ------------------------------ | ------------------------------------------------------------- |
+| Game version     | **Minecraft 26.3**             | Built for 26.3 data components, trade sets, and renderer APIs |
+| Mod loader       | **Fabric Loader `0.19.5`+**    | Fabric only (not Forge / NeoForge)                            |
+| Required library | **Fabric API `0.162.0+26.3`+** | Place alongside Hearth & Harvest inside `mods/`               |
+| Java runtime     | **Java 25 (64-bit JDK/JRE)**   | Required by Minecraft 26.3 and this mod                       |
+
+## Installing the mod
+
+1. Create a **Minecraft 26.3 + Fabric 0.19.5+** profile in your launcher (such as RMCL, Prism Launcher, or the official Fabric installer) configured to use **Java 25**.
+2. Drop the matching **Fabric API** `.jar` into the instance's `mods/` folder.
+3. Add `hearthharvest-0.5.0+26.3.jar` to the same `mods/` folder.
+4. Launch Minecraft. Both **English (`en_us`)** and **Simplified Chinese (`zh_cn`)** translations switch automatically with your in-game language setting.
+
+> [!TIP]
+> In Creative mode, look for the dedicated **Hearth & Harvest** tab. In Survival mode, press `L` to follow the full 40-advancement progression tree as soon as you craft a knife or campfire.
+
+## Building from source (optional)
+
+With **JDK 25** installed and `JAVA_HOME` configured, run these Gradle commands from the repository root:
+
+```powershell
+# Compile sources and run offline domain + resource integrity tests
+.\gradlew.bat test
+
+# Package release JAR (output at build/libs/hearthharvest-0.5.0+26.3.jar)
+.\gradlew.bat jar
+```
+
+## Configuration file location
+
+On first launch, Hearth & Harvest creates a validated, domain-grouped config file at:
+
+```text
+<game-dir>/config/hearthharvest-common.json
+```
+
+All 8 sections (`world`, `farming`, `cooking`, `brewing`, `culinary`, `tasteJournal`, `fishing`, `visuals`) are documented in [Configuration & tuning](/en/docs/reference/configuration).
+
+## Next step
+
+Ready to cook? Jump straight into [Day one: knives & your first kitchen](/en/docs/start/first-kitchen).

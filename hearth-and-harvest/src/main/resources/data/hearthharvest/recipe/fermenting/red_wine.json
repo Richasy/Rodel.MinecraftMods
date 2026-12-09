@@ -1,0 +1,20 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "hearthharvest:grapes",
+    "hearthharvest:grapes",
+    "hearthharvest:grapes",
+    "minecraft:sugar"
+  ],
+  "fluid_base": "minecraft:water_bucket",
+  "result": {
+    "id": "hearthharvest:red_wine"
+  },
+  "min_temperature": "ambient",
+  "max_temperature": "warm",
+  "experience": 1.0,
+  "fermenting_time": 480,
+  "container": {
+    "id": "minecraft:glass_bottle"
+  }
+}

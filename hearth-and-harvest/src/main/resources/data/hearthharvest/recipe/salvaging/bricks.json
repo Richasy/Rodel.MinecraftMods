@@ -1,0 +1,13 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:bricks",
+  "tool": "#minecraft:axes",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:brick",
+        "count": 4
+      }
+    }
+  ]
+}

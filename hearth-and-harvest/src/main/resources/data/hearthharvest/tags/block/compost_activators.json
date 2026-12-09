@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:brown_mushroom",
+    "minecraft:red_mushroom",
+    "minecraft:podzol",
+    "minecraft:mycelium",
+    "hearthharvest:organic_compost",
+    "hearthharvest:rich_soil",
+    "hearthharvest:rich_soil_farmland",
+    "hearthharvest:brown_mushroom_colony",
+    "hearthharvest:red_mushroom_colony"
+  ]
+}

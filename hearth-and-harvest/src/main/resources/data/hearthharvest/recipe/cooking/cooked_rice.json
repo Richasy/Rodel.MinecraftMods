@@ -1,0 +1,14 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:crops/rice"
+  ],
+  "result": {
+    "id": "hearthharvest:cooked_rice"
+  },
+  "experience": 0.35,
+  "cookingtime": 100,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

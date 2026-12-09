@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:cucumber",
+    "hearthharvest:bell_pepper",
+    "hearthharvest:strawberry",
+    "#hearthharvest:crops/cabbage",
+    "minecraft:bowl"
+  ],
+  "result": {
+    "id": "hearthharvest:garden_harvest_salad"
+  }
+}

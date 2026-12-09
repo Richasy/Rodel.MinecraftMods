@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "sss",
+    "sss",
+    "mOm"
+  ],
+  "key": {
+    "O": "hearthharvest:pie_crust",
+    "m": "#hearthharvest:drinks/milk",
+    "s": "minecraft:sweet_berries"
+  },
+  "result": {
+    "id": "hearthharvest:sweet_berry_cheesecake"
+  },
+  "group": "fd_sweet_berry_cheesecake"
+}

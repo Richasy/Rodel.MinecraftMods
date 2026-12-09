@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthharvest:white_hanging_canvas_sign"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "hearthharvest:blocks/white_wall_hanging_canvas_sign"
+}

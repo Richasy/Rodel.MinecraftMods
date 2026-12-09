@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "/": "minecraft:stick",
+    "r": "hearthharvest:rope"
+  },
+  "pattern": [
+    "/r/",
+    "/r/"
+  ],
+  "result": {
+    "id": "hearthharvest:rope_fence_gate",
+    "count": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:silverfish_eggs",
+    "hearthharvest:cooked_rice",
+    "minecraft:kelp"
+  ],
+  "result": {
+    "id": "hearthharvest:weird_caviar"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

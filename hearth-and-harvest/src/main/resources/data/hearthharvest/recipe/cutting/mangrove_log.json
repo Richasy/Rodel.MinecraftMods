@@ -1,0 +1,18 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:mangrove_log",
+  "tool": "#minecraft:axes",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:stripped_mangrove_log"
+      }
+    },
+    {
+      "item": {
+        "id": "hearthharvest:tree_bark"
+      }
+    }
+  ],
+  "sound": "minecraft:item.axe.strip"
+}

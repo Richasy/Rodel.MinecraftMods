@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_wall_sign",
+  "textures": {
+    "all": "hearthharvest:block/light_blue_canvas_sign",
+    "particle": "hearthharvest:block/canvas_rug"
+  }
+}

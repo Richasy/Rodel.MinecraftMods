@@ -1,0 +1,13 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:chocolate_pie",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:chocolate_pie_slice",
+        "count": 4
+      }
+    }
+  ]
+}

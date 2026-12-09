@@ -1,0 +1,113 @@
+---
+title: 配置文件与调优指南
+description: 详述 config/hearthharvest-common.json 全部 8 个配置区块的默认值、范围限制与常见自定义方案。
+---
+
+《炉灶与丰收》首次运行时会自动在游戏目录下生成结构化 JSON 配置文件：
+
+```text
+<游戏目录>/config/hearthharvest-common.json
+```
+
+加载器会自动校验并钳制所有数值范围：即使缺字段也会补全默认值，遇到损坏 JSON 会安全回退为默认配置，并自动兼容迁移早期扁平配置。修改后重启游戏（或服务端）生效。
+
+## 8 大配置区块与默认参数
+
+配置文件按玩法子系统拆分为 8 个顶层 JSON 对象，你可以只改动关心的字段，其余均自动保持默认值。
+
+### 1. `world`（世界生成、村民与战利品）
+
+| 配置项                       | 默认值                   | 说明                                                      |
+| ---------------------------- | ------------------------ | --------------------------------------------------------- |
+| `enableWildCropWorldGen`     | `true`                   | 是否在主世界、洞穴与下界生成 19 种野生作物与 2 种野生果树 |
+| `enableFarmerVillagerTrades` | `true`                   | 是否为农民与流浪商人添加模组作物交易                      |
+| `enableChestLootInjection`   | `true`                   | 是否向 14 类原版结构宝箱注入厨具与种子战利品              |
+| `enableKnifeStrawDrops`      | `true`                   | 是否允许小刀割草/小麦/稻穗掉落草秆                        |
+| `enableKnifeMobDrops`        | `true`                   | 是否允许小刀击杀生物触发火腿、皮革、潜影贝肉等额外掉落    |
+| `enableCulinaryStructures`   | `true`                   | 是否生成农家厨房小屋、园林驿站、海岸捕蟹屋与垂钓者码头    |
+| `enableChefVillager`         | `true`                   | 是否启用主厨村民职业与交易                                |
+| `crabTrapBaseCatchTicks`     | `600`（范围 `60~12000`） | 捕蟹笼基础捕获周期（单位刻，默认 30 秒）                  |
+
+### 2. `farming`（农耕、灌溉、镰刀与稻草人）
+
+| 配置项                              | 默认值              | 说明                                                 |
+| ----------------------------------- | ------------------- | ---------------------------------------------------- |
+| `richSoilBonusGrowthChance`         | `0.20`（`0.0~1.0`） | 沃土对上方作物的额外生长触发概率                     |
+| `richSoilFarmlandBonusGrowthChance` | `0.25`（`0.0~1.0`） | 沃土耕地的额外生长触发概率                           |
+| `organicCompostBaseChance`          | `0.05`（`0.0~1.0`） | 有机堆肥每次随机刻的基础熟成概率                     |
+| `enableRightClickHarvest`           | `true`              | 是否启用空手/锄头单格及收获镰刀 3×3 右键收割自动补种 |
+| `sprinklerRadius`                   | `4`（`1~8`）        | 红铜洒水器覆盖半径（默认 4 即 9×9 范围）             |
+| `sprinklerGrowthIntervalTicks`      | `60`（`20~600`）    | 红铜洒水器生长脉冲间隔刻数（默认每 3 秒）            |
+| `sprinklerGrowthChance`             | `0.25`（`0.0~1.0`） | 红铜洒水器每次脉冲触发作物生长的概率                 |
+| `scarecrowRadius`                   | `6`（`2~12`）       | 田间稻草人防踩踏与生长光环半径                       |
+| `scarecrowGrowthChance`             | `0.25`（`0.0~1.0`） | 稻草人光环每次定时检查触发作物生长的概率             |
+| `wateringCanGrowthChance`           | `0.30`（`0.0~1.0`） | 红铜浇水壶浇水时对 3×3 作物触发生长的概率            |
+
+### 3. `cooking`（厨具速度、手感交互与自动化）
+
+| 配置项                                 | 默认值              | 说明                                            |
+| -------------------------------------- | ------------------- | ----------------------------------------------- |
+| `cookingSpeedMultiplier`               | `1.0`（`0.1~10.0`） | 全局烹饪速度倍率（越大越快）                    |
+| `enableDispenserCuttingBoard`          | `true`              | 是否允许发射器对砧板自动切配                    |
+| `enableInWorldWorkstationInteractions` | `true`              | 是否开启翻搅厨锅、多刀切菜、煎锅抛锅翻面        |
+| `cuttingBoardChopsRequired`            | `2`（`1~5`）        | 手动在砧板切菜所需刀数（改为 `1` 可切一刀出货） |
+| `potStirProgressBoostRatio`            | `0.15`（`0.0~0.5`） | 每次翻搅厨锅推进的进度比例（默认 15%）          |
+| `potStirCooldownTicks`                 | `10`（`2~100`）     | 翻搅厨锅冷却刻数（默认 0.5 秒）                 |
+| `skilletFlipSpeedBonusMultiplier`      | `1.35`（`1.0~3.0`） | 煎锅翻面后获得的双面炙烤速度倍率                |
+| `enableWorkstationSlotLocking`         | `true`              | 是否启用输入槽锁定与幽灵滤网                    |
+
+### 4. `brewing`（酿造、奶酪、茶壶与铜杯）
+
+| 配置项                      | 默认值              | 说明                                 |
+| --------------------------- | ------------------- | ------------------------------------ |
+| `kegFermentSpeedMultiplier` | `1.0`（`0.1~10.0`） | 酿造木桶发酵速度倍率                 |
+| `cheeseAgingChance`         | `0.08`（`0.0~1.0`） | 未熟奶酪轮基础随机刻熟成概率         |
+| `enableTipsyEffect`         | `true`              | 是否启用窖藏酒类的微醺状态与摇晃效果 |
+| `kettleBrewSpeedMultiplier` | `1.0`（`0.1~10.0`） | 红铜茶壶冲泡速度倍率                 |
+| `enableCopperCupPouring`    | `true`              | 是否允许矿工铜杯从厨锅及合成格装汤   |
+
+### 5. `culinary`（餐桌摆盘与经典细节）
+
+| 配置项                       | 默认值 | 说明                                         |
+| ---------------------------- | ------ | -------------------------------------------- |
+| `enableVanillaSoupEffects`   | `true` | 是否为原版蘑菇煲、甜菜汤、兔肉煲附加滋养增益 |
+| `enablePumpkinPieSneakPlace` | `true` | 是否允许潜行右键将原版南瓜派摆上桌面         |
+| `enableFoodTablePlating`     | `true` | 是否启用通用 3D 餐桌摆盘                     |
+| `enableDirectEatFromTable`   | `true` | 是否允许潜行空手右键直接从餐桌上吃喝         |
+
+### 6. `tasteJournal`（《味蕾手账》成长曲线）
+
+| 配置项                     | 默认值        | 说明                                                  |
+| -------------------------- | ------------- | ----------------------------------------------------- |
+| `enabled`                  | `true`        | 是否启用《味蕾手账》记录与红心奖励                    |
+| `allowEatUntastedWhenFull` | `true`        | 是否允许满饱食度时吃一口未尝过的新菜                  |
+| `dishesPerBonusHeart`      | `5`（`1~50`） | 每品尝多少道不同料理奖励 1 颗永久红心                 |
+| `maxBonusHearts`           | `5`（`0~20`） | 最多可获得的额外永久红心数（设 `0` 则只做纯图鉴收集） |
+| `announceNewDishes`        | `true`        | 尝到新菜或解锁里程碑时是否推送提示消息                |
+
+### 7. `fishing`（垂钓收线、盲盒与私家渔场）
+
+| 配置项                      | 默认值                | 说明                                                                                                 |
+| --------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `reelMode`                  | `"interactive"`       | 收线手感模式：`"interactive"`（张力条小游戏）、`"relaxed"`（宽松一按即收）或 `"vanilla"`（原版手感） |
+| `enableWaterShoals`         | `true`                | 是否允许水面/岩浆生成活跃鱼群（含打窝鱼群）                                                          |
+| `shoalSpawnChance`          | `0.35`（`0.0~1.0`）   | 自然鱼群触发概率系数                                                                                 |
+| `rareVariantBaseChance`     | `0.06`（`0.0~0.5`）   | 钓获或繁育出现白化/鎏金/荧光稀有变异的基础概率                                                       |
+| `treasureBubbleChance`      | `0.22`（`0.0~1.0`）   | 交互收线中刷出金色宝箱指针的概率                                                                     |
+| `pondScanMaxBlocks`         | `128`（`16~256`）     | 生态鱼塘核心最大流体扫描格数                                                                         |
+| `pondCycleTicks`            | `1200`（`100~24000`） | 生态鱼塘单次繁育/鱼籽产出周期刻数（默认 60 秒）                                                      |
+| `aquariumMaxVisualFish`     | `12`（`2~24`）        | 单座连通水族箱同时渲染的最大游动鱼数量（低配机可调小）                                               |
+| `enableCrateUnboxingRitual` | `true`                | 是否启用盲盒箱 24 刻实体开盖喷泉演出（关闭则瞬间出货）                                               |
+
+### 8. `visuals`（客户端视觉与动效）
+
+| 配置项                     | 默认值             | 说明                                            |
+| -------------------------- | ------------------ | ----------------------------------------------- |
+| `enableFoodEffectTooltips` | `true`             | 是否在食物悬停提示中显示增益、摆盘与手账状态    |
+| `enableEatingAnimations`   | `true`             | 是否启用第一/第三人称进阶进食与倾饮动画         |
+| `eatingAnimationIntensity` | `1.0`（`0.0~2.0`） | 进食/饮水动画幅度系数（眩晕敏感玩家可适当调低） |
+
+> [!TIP]
+> **联机服务器推荐微调**：如果希望长线多人养老服的美食探索更有跨度，可以把 `tasteJournal.dishesPerBonusHeart` 调为 `6`、`maxBonusHearts` 调为 `8`，让玩家有更长久的收集动力。
+
+遇到具体操作卡壳或机器不动？翻到下一页看[常见问题与排查](/docs/reference/faq)。

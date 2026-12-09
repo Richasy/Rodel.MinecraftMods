@@ -1,0 +1,18 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:tnt_minecart",
+  "tool": "#minecraft:hoes",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:minecart"
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:tnt"
+      }
+    }
+  ],
+  "sound": "minecraft:block.metal.break"
+}

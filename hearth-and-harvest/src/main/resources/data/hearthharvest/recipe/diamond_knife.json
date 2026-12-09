@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "m",
+    "s"
+  ],
+  "key": {
+    "m": "minecraft:diamond",
+    "s": "minecraft:stick"
+  },
+  "result": {
+    "id": "hearthharvest:diamond_knife"
+  }
+}

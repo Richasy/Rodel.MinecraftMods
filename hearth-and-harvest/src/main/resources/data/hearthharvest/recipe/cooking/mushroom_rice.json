@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "minecraft:brown_mushroom",
+    "minecraft:red_mushroom",
+    "#hearthharvest:crops/rice",
+    ["minecraft:carrot", "minecraft:potato"]
+  ],
+  "result": {
+    "id": "hearthharvest:mushroom_rice"
+  },
+  "container": {
+    "id": "minecraft:bowl"
+  },
+  "experience": 1.0,
+  "cookingtime": 200
+}

@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:swamp_catfish",
+    "minecraft:potato",
+    "hearthharvest:onion",
+    "#hearthharvest:drinks/milk"
+  ],
+  "result": {
+    "id": "hearthharvest:swamp_catfish_chowder"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

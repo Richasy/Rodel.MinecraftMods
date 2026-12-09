@@ -1,0 +1,66 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthharvest:wooden_trellis"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "hearthharvest:wooden_trellis",
+        "state": {
+          "vine": "grapes"
+        }
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthharvest:grapes"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "hearthharvest:wooden_trellis",
+        "state": {
+          "vine": "tomato"
+        }
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthharvest:tomato_seeds"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "hearthharvest:wooden_trellis",
+        "state": {
+          "vine": "glow_berries"
+        }
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:glow_berries"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "hearthharvest:blocks/wooden_trellis"
+}

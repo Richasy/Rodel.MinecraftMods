@@ -1,0 +1,7 @@
+{
+  "parent": "hearthharvest:block/template_cheese_wheel",
+  "textures": {
+    "top": "hearthharvest:block/flaxen_cheese_wheel_top",
+    "side": "hearthharvest:block/flaxen_cheese_wheel_side"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  E",
+    "E E",
+    " A "
+  ],
+  "key": {
+    "E": "minecraft:ender_pearl",
+    "A": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "hearthharvest:void_resonance_hook"
+  }
+}

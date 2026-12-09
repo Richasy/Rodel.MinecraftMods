@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=east,support=false": {
+      "model": "hearthharvest:block/skillet",
+      "y": 90
+    },
+    "facing=east,support=true": {
+      "model": "hearthharvest:block/skillet_tray",
+      "y": 90
+    },
+    "facing=north,support=false": {
+      "model": "hearthharvest:block/skillet"
+    },
+    "facing=north,support=true": {
+      "model": "hearthharvest:block/skillet_tray"
+    },
+    "facing=south,support=false": {
+      "model": "hearthharvest:block/skillet",
+      "y": 180
+    },
+    "facing=south,support=true": {
+      "model": "hearthharvest:block/skillet_tray",
+      "y": 180
+    },
+    "facing=west,support=false": {
+      "model": "hearthharvest:block/skillet",
+      "y": 270
+    },
+    "facing=west,support=true": {
+      "model": "hearthharvest:block/skillet_tray",
+      "y": 270
+    }
+  }
+}

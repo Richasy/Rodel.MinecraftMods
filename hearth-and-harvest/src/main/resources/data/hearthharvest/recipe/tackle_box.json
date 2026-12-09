@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ICI",
+    "PBP",
+    "PPP"
+  ],
+  "key": {
+    "I": "minecraft:copper_ingot",
+    "C": "minecraft:chest",
+    "P": "#minecraft:planks",
+    "B": "hearthharvest:rope"
+  },
+  "result": {
+    "id": "hearthharvest:tackle_box"
+  }
+}

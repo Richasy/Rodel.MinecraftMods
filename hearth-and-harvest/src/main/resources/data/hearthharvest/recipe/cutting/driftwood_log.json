@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:driftwood_log",
+  "tool": "#minecraft:axes",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:oak_planks",
+        "count": 4
+      }
+    },
+    {
+      "item": {
+        "id": "hearthharvest:tree_bark"
+      }
+    }
+  ],
+  "sound": "minecraft:item.axe.strip"
+}

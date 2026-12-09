@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:spruce_chest_boat",
+  "tool": "#minecraft:hoes",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:spruce_boat"
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:chest"
+      }
+    }
+  ]
+}

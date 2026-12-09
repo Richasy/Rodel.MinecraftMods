@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:kettle_brewing",
+  "ingredients": [
+    "minecraft:popped_chorus_fruit",
+    "#hearthharvest:drinks/milk"
+  ],
+  "need_water": true,
+  "result": {
+    "id": "hearthharvest:chorus_fruit_milk_tea"
+  },
+  "container": {
+    "id": "minecraft:glass_bottle"
+  },
+  "experience": 0.6,
+  "brewing_time": 200
+}

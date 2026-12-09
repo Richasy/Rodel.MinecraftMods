@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "wMw",
+    " w "
+  ],
+  "key": {
+    "M": "#hearthharvest:drinks/milk",
+    "w": "minecraft:wheat"
+  },
+  "result": {
+    "id": "hearthharvest:pie_crust"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:wild_beetroots",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:beetroot_seeds"
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:red_dye"
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:bluefin_tuna",
+    "hearthharvest:red_snapper",
+    "hearthharvest:shrimp",
+    "hearthharvest:clam",
+    "hearthharvest:lemon",
+    "hearthharvest:sea_salt"
+  ],
+  "result": {
+    "id": "hearthharvest:harbor_seafood_platter_block"
+  },
+  "experience": 2.0,
+  "cookingtime": 300,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

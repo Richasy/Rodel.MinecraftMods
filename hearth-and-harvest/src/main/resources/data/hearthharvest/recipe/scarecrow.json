@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " H ",
+    "SCS",
+    " T "
+  ],
+  "key": {
+    "H": "hearthharvest:straw_bale",
+    "S": "minecraft:stick",
+    "C": "hearthharvest:canvas",
+    "T": "hearthharvest:rope"
+  },
+  "result": {
+    "id": "hearthharvest:scarecrow"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "hearthharvest:block/template_pie_slice1",
+  "textures": {
+    "bottom": "hearthharvest:block/pie_bottom",
+    "inner": "hearthharvest:block/apple_pie_inner",
+    "side": "hearthharvest:block/pie_side",
+    "top": "hearthharvest:block/apple_pie_top"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "minecraft:salmon",
+  "item": "minecraft:salmon",
+  "habitat": "FRESHWATER",
+  "fluid": "WATER",
+  "min_thermal": "CHILLY",
+  "max_thermal": "AMBIENT",
+  "behavior": "DART",
+  "difficulty": 2,
+  "min_length_cm": 35,
+  "max_length_cm": 95,
+  "base_catch_weight": 34,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": false,
+  "fillet_kind": "SALMON_SLICE",
+  "roe_item": "hearthharvest:fish_roe",
+  "rare_gift_item": "hearthharvest:white_pearl",
+  "preferred_substrate": "VEGETATION",
+  "accent_rgb": "#C95948",
+  "ornamental_primary": false
+}

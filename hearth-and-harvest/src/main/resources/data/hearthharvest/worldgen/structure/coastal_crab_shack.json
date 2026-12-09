@@ -1,0 +1,7 @@
+{
+  "type": "hearthharvest:culinary_structure",
+  "variant": "coastal_crab_shack",
+  "biomes": "#minecraft:is_beach",
+  "spawn_overrides": {},
+  "step": "surface_structures"
+}

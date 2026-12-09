@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PLG",
+    "SBS",
+    " W "
+  ],
+  "key": {
+    "P": "hearthharvest:peach",
+    "L": "hearthharvest:lemon",
+    "G": "hearthharvest:grapes",
+    "S": "hearthharvest:strawberry",
+    "B": "hearthharvest:baked_sweet_potato",
+    "W": "minecraft:bowl"
+  },
+  "result": {
+    "id": "hearthharvest:orchard_harvest_feast_block"
+  }
+}

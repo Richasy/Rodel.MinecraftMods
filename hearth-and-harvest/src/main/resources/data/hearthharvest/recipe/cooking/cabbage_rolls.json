@@ -1,0 +1,12 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:crops/cabbage",
+    "#hearthharvest:cabbage_roll_ingredients"
+  ],
+  "result": {
+    "id": "hearthharvest:cabbage_rolls"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

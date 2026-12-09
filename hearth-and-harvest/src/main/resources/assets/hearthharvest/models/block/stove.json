@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "bottom": "hearthharvest:block/stove_bottom",
+    "front": "hearthharvest:block/stove_front",
+    "side": "hearthharvest:block/stove_side",
+    "top": "hearthharvest:block/stove_top"
+  }
+}

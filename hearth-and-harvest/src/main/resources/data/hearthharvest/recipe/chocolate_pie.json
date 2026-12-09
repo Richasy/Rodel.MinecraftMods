@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ccc",
+    "mmm",
+    "xOx"
+  ],
+  "key": {
+    "O": "hearthharvest:pie_crust",
+    "c": "minecraft:cocoa_beans",
+    "m": "#hearthharvest:drinks/milk",
+    "x": "minecraft:sugar"
+  },
+  "result": {
+    "id": "hearthharvest:chocolate_pie"
+  },
+  "group": "fd_chocolate_pie"
+}

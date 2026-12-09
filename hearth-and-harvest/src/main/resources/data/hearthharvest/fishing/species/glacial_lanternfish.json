@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:glacial_lanternfish",
+  "item": "hearthharvest:glacial_lanternfish",
+  "habitat": "COLD_SEA",
+  "fluid": "WATER",
+  "min_thermal": "FRIGID",
+  "max_thermal": "CHILLY",
+  "behavior": "FLOATER",
+  "difficulty": 3,
+  "min_length_cm": 18,
+  "max_length_cm": 46,
+  "base_catch_weight": 20,
+  "prefers_night": true,
+  "prefers_rain": false,
+  "luminous_in_tank": true,
+  "fillet_kind": "WHITE_FILLET",
+  "roe_item": "hearthharvest:fish_roe",
+  "rare_gift_item": "hearthharvest:frost_gel",
+  "preferred_substrate": "ICE",
+  "accent_rgb": "#5EE8FF",
+  "ornamental_primary": true
+}

@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:wooden_basket",
+  "tool": "#minecraft:axes",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:canvas",
+        "count": 1
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:stick",
+        "count": 1
+      }
+    }
+  ]
+}

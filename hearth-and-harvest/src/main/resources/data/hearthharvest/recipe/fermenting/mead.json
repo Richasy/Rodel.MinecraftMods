@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "minecraft:honey_bottle",
+    "minecraft:sugar",
+    "minecraft:apple"
+  ],
+  "fluid_base": "minecraft:water_bucket",
+  "result": {
+    "id": "hearthharvest:mead"
+  },
+  "min_temperature": "ambient",
+  "max_temperature": "warm",
+  "experience": 0.6,
+  "fermenting_time": 400,
+  "container": {
+    "id": "hearthharvest:tankard"
+  }
+}

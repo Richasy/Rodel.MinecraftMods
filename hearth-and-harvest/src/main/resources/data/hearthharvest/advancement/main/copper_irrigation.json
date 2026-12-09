@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/golden_scythe",
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:copper_sprinkler"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.hearthharvest.copper_irrigation.description"
+    },
+    "frame": "task",
+    "icon": {
+      "id": "hearthharvest:copper_sprinkler"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.copper_irrigation.title"
+    }
+  },
+  "requirements": [
+    [
+      "obtain"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

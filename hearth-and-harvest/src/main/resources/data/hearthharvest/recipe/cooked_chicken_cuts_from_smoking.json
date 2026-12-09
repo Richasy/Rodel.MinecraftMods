@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "hearthharvest:chicken_cuts",
+  "result": {
+    "id": "hearthharvest:cooked_chicken_cuts"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

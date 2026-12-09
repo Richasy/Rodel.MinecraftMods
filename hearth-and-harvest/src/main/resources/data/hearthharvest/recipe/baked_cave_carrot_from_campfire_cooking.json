@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": "hearthharvest:cave_carrot",
+  "result": {
+    "id": "hearthharvest:baked_cave_carrot"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

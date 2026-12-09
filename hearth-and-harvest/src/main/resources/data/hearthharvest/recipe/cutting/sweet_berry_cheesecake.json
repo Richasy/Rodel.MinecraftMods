@@ -1,0 +1,13 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:sweet_berry_cheesecake",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:sweet_berry_cheesecake_slice",
+        "count": 4
+      }
+    }
+  ]
+}

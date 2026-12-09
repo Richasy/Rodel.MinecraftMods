@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:kettle_brewing",
+  "ingredients": [
+    "hearthharvest:void_gel",
+    "minecraft:chorus_fruit"
+  ],
+  "need_water": true,
+  "result": {
+    "id": "hearthharvest:void_jelly_parfait"
+  },
+  "container": {
+    "id": "minecraft:glass_bottle"
+  },
+  "experience": 0.5,
+  "brewing_time": 180
+}

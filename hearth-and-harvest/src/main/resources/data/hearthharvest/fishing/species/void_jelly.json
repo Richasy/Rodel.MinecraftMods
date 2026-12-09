@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:void_jelly",
+  "item": "hearthharvest:void_jelly",
+  "habitat": "END_VOID",
+  "fluid": "VOID",
+  "min_thermal": "FRIGID",
+  "max_thermal": "AMBIENT",
+  "behavior": "FLOATER",
+  "difficulty": 4,
+  "min_length_cm": 25,
+  "max_length_cm": 70,
+  "base_catch_weight": 24,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": true,
+  "fillet_kind": "VOID_FILLET",
+  "roe_item": "hearthharvest:fish_roe",
+  "rare_gift_item": "hearthharvest:void_gel",
+  "preferred_substrate": "END",
+  "accent_rgb": "#9B52FF",
+  "ornamental_primary": true
+}

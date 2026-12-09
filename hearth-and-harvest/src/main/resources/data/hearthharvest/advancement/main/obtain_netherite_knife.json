@@ -1,0 +1,36 @@
+{
+  "parent": "hearthharvest:main/use_cutting_board",
+  "criteria": {
+    "obtain_netherite_knife": {
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:netherite_knife"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.hearthharvest.obtain_netherite_knife.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "hearthharvest:netherite_knife"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.obtain_netherite_knife.title"
+    }
+  },
+  "requirements": [
+    [
+      "obtain_netherite_knife"
+    ]
+  ],
+  "rewards": {
+    "experience": 200
+  },
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,18 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:crimson_hyphae",
+  "tool": "#minecraft:axes",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:stripped_crimson_hyphae"
+      }
+    },
+    {
+      "item": {
+        "id": "hearthharvest:tree_bark"
+      }
+    }
+  ],
+  "sound": "minecraft:item.axe.strip"
+}

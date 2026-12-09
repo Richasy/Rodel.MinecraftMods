@@ -1,0 +1,9 @@
+{
+  "parent": "hearthharvest:block/template_pie_slice2",
+  "textures": {
+    "bottom": "hearthharvest:block/pie_bottom",
+    "inner": "hearthharvest:block/strawberry_cream_pie_inner",
+    "side": "hearthharvest:block/pie_side",
+    "top": "hearthharvest:block/strawberry_cream_pie_top"
+  }
+}

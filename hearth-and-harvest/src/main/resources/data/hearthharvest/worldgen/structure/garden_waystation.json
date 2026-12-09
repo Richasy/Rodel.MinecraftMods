@@ -1,0 +1,7 @@
+{
+  "type": "hearthharvest:culinary_structure",
+  "variant": "garden_waystation",
+  "biomes": "#minecraft:is_forest",
+  "spawn_overrides": {},
+  "step": "surface_structures"
+}

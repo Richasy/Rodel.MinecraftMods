@@ -1,0 +1,15 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "#hearthharvest:crops/tomato",
+    "#hearthharvest:crops/tomato"
+  ],
+  "result": {
+    "id": "hearthharvest:tomato_sauce"
+  },
+  "experience": 0.35,
+  "cookingtime": 100,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

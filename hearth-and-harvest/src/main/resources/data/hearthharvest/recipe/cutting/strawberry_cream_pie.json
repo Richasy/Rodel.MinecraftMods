@@ -1,0 +1,13 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:strawberry_cream_pie",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:strawberry_cream_pie_slice",
+        "count": 4
+      }
+    }
+  ]
+}

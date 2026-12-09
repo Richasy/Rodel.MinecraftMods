@@ -1,0 +1,35 @@
+---
+title: About Hearth & Harvest
+description: Project philosophy, Minecraft 26.3 architecture highlights, public add-on APIs, and open-source attributions.
+---
+
+**Hearth & Harvest** is an open-source, clean-architecture culinary, farming, interactive fishing, and private aquaculture mod built ground-up for **Minecraft 26.3 / Fabric / Java 25**. Rooted in Farmer's Delight parity, it embraces native 26.3 components, trade sets, split BlockEntityRenderStates, and Fabric Data Attachments to deliver tactile in-world cooking, universal 3D table plating, Taste Journal & Angler's Journal progression, 5-tier thermal brewing, tea steeping, portable Copper Cups, modular tri-realm fishing, tactile blind-box rituals, private Ecology Ponds, and seamless glowing Aquariums.
+
+## Content overview (`v0.5.0+26.3`)
+
+- **199 Blocks · 434 Items**: Kitchen workstations, cellar brewing & cheese aging, perennial tea & Copper Kettle, Rich Soil & Overworld homestead farming, modular tri-realm fishing & private fishery (Bamboo-Copper Fishing Rod, Tackle Box, 22 cataloged fish, 3 physical blind-box crates, Pond Ecology Core, Aquaculture Cage, seamless 45-cell Aquarium Tanks, Fish Trophy Plaques, and Curio Display Shelves), 12 Wood/Nether Cabinets, and 34 Canvas Signs.
+- **534 Data-Driven Recipes & Built-in Recipe Book**: Cooking Pot, Cutting Board (including grade-aware fish filleting & Pearl Oyster shucking), Fermentation Keg, Copper Kettle, custom serving & Copper Cup pouring recipes, and full vanilla crafting/smelting sets paired with a zero-dependency workstation Recipe Book drawer.
+- **Native 26.3 World, Enchantments & Interop Tags**: Data-driven **Backstabbing** knife enchantment, 60+ Fabric Conventional Tags v2 (`c:`) bridges, 21 wild flora & orchard worldgen features, 4 overworld structures (including Angler's Wharf), 34 villager/trader/Chef/Fisherman trades & 5 Chef `TradeSet` tiers, 14 vanilla chest loot injections, and all 40 survival advancements.
+- **Bilingual Out of the Box**: Synchronized English (`en_us`) and Simplified Chinese (`zh_cn`) translations across 919 keys.
+
+## Public add-on extension points
+
+Third-party add-ons can extend Hearth & Harvest cleanly via `io.github.richasy.hearthharvest.api`:
+
+| Extension point                             | Purpose                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `ThermalRegistry` / `ThermalTier`           | Register custom hot/cold resolvers powering pots, skillets, kettles, kegs, and cheese wheels                  |
+| `CulinaryRegistry` / `CulinaryFoodMetadata` | Declare 3D plating forms, consume motion styles, bonus effects, special actions, and Taste Journal categories |
+| `ServingContainerRegistry`                  | Register custom serving vessels across Cooking Pots and Kegs                                                  |
+| `CulinaryEvents`                            | Hook `MEAL_COOKED`, `ITEM_CUT`, `FEAST_SERVED`, `FOOD_CONSUMED`, `FOOD_TASTED`, and `WORKSTATION_INTERACTED`  |
+| `FishingEvents` / `FishSpeciesCatalog`      | Register custom fish species and hook fish catches, blind-box reveals, and trophy mounting                    |
+| `SoilGrowthHook`                            | Register custom crop growth multipliers on Rich Soil and Rich Soil Farmland                                   |
+| `HearthTags`                                | Reuse standardized thermal, knife, utensil, bait, cheese, alcoholic, and sobering drink tags                  |
+
+See [docs/ARCHITECTURE.md](https://github.com/Richasy/HearthAndHarvest/blob/main/docs/ARCHITECTURE.md) in the repository for full technical details.
+
+## License & attribution
+
+- **License**: Released under the [MIT License](https://github.com/Richasy/HearthAndHarvest/blob/main/LICENSE) at [Richasy/HearthAndHarvest](https://github.com/Richasy/HearthAndHarvest).
+- **Inspiration & Notices**: Core culinary gameplay concepts pay tribute to vectorwing's [Farmer's Delight](https://github.com/vectorwing/FarmersDelight). Texture, audio, and design attributions are documented in [THIRD_PARTY_NOTICES.md](https://github.com/Richasy/HearthAndHarvest/blob/main/THIRD_PARTY_NOTICES.md).
+- **Disclaimer**: Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

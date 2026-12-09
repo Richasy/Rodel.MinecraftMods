@@ -1,0 +1,89 @@
+---
+title: Stove, pot, skillet & board
+description: Master all four core kitchen workstations, in-world stirring/chopping/flipping interactions, Nether Stoves, and Dispenser automation.
+---
+
+Hearth & Harvest turns cooking into something tactile. Every core kitchen station rewards hands-on interaction with crisp animations, sounds, and real speed bonuses—while remaining fully friendly to redstone and hopper automation.
+
+## Stove & Nether Stove
+
+| Block            | Recipe                                                               | Thermal tier  | Speed multiplier           |
+| ---------------- | -------------------------------------------------------------------- | ------------- | -------------------------- |
+| **Stove**        | `3 Iron Ingots` + `4 Bricks` + `1 Campfire`                          | **WARM**      | `1.0×`                     |
+| **Nether Stove** | `3 Gold Ingots` + `4 Polished Blackstone Bricks` + `1 Soul Campfire` | **SCORCHING** | **`2.0×` (double speed!)** |
+
+**Key interactions**:
+
+- **Open-griddle grilling**: Right-Click up to **6** raw foods onto the Stove top; cooked pieces pop off automatically.
+- **Toggle fire**: Extinguish with a **Shovel** or **Water Bottle**; relight with **Flint and Steel** or **Fire Charge**.
+- **Superheated base**: Placing a **Cooking Pot**, **Skillet**, or **Copper Kettle** atop a lit **Nether Stove** doubles its cooking or steeping speed.
+- **Chef job site**: Both Stoves and the Cooking Pot convert unemployed villagers into **Chef villagers**.
+
+## Cooking Pot
+
+The Cooking Pot runs **50 data-driven recipes** across soups, stews, tofu specialties, pastas, stir-fries, jams, drinks, and Stuffed Pumpkin feasts.
+
+### Controls at a glance
+
+| Action                                                                         | Result                                                                                                                                         |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Right-Click**                                                                | Open the 6-slot cooking and serving GUI                                                                                                        |
+| **Sneak + empty-hand Right-Click**, or **Right-Click with Stick / any Shovel** | **Stir the pot**: creates an orbiting ingredient vortex and advances cooking by **15%** (0.5 s cooldown)                                       |
+| **Right-Click with Bowl / Glass Bottle / Pumpkin / Copper Cup**                | **Serve directly in-world** without opening the GUI and collect cooking XP                                                                     |
+| **Break a pot containing meals**                                               | Preserves the cooked meals inside via `CONTAINER` components; combine the carried pot with empty bowls in any crafting grid to serve on the go |
+
+> [!TIP]
+> Placing a Cooking Pot against the **underside** of a block switches it to a hanging handle variant; placing it over campfires, fire, or lava adds a fire tray automatically. You can also place a **Hopper** directly between a heat source and the pot—Hoppers conduct heat straight through!
+
+### Built-in Kitchen Recipe Book (lookup & quick-fill)
+
+No JEI/EMI required—the **Cooking Pot**, **Fermentation Keg**, and **Copper Kettle** all include a green **Recipe Book** button on the left side of their GUI:
+
+- **Live server-synced catalog**: Browse all 50 Cooking Pot, 14 Keg, and 10 Kettle recipes—plus switch to the **Board** tab to inspect all 111 Cutting Board recipes on the spot.
+- **Search & Ready filter**: Type any dish or ingredient name, or toggle **All / Ready** to highlight only recipes you can craft with your current inventory.
+- **One-click Fill**: Select a recipe to inspect cycling tag ingredients, required vessel, thermal tier, and duration, then click **Fill** (or Shift-click for multiple batches) to transfer matching items from your inventory while respecting locked slots.
+
+## Skillet
+
+The cast-iron **Skillet** works both in your hand while traveling and on top of a stove at home.
+
+### Mode 1: Handheld offhand frying
+
+1. Hold the **Skillet** in your main hand and raw food in your **offhand**.
+2. Stand near any lit heat source (Stove, Nether Stove, Campfire, Fire, Magma Block, or Lava).
+3. **Hold Right-Click** to fry on the spot. Enchanting the Skillet with **Fire Aspect** enhances portable frying even further.
+
+### Mode 2: Placed double-sided searing
+
+1. **Sneak + Right-Click** a surface to place the Skillet as a block.
+2. **Right-Click** with raw food to stack up to a full stack into the pan.
+3. While sizzling, **Sneak + empty-hand Right-Click** or **Right-Click with a Stick, Shovel, or Knife** to perform a **180° parabolic flip**! Flipped food cooks at **`1.35×` speed**.
+4. Plain empty-hand Right-Click retrieves the stored food anytime.
+
+## Cutting Board
+
+The Cutting Board supports **111 data-driven recipes** for prepping food, threshing corn, processing wild flora, stripping bark, and salvaging gear:
+
+- **Tactile multi-chop**: Place an item with Right-Click, then strike it **twice** with the required tool (Knife, Axe, Shears, Pickaxe, or Shovel) with squash feedback, crumb particles, and rising pitch.
+- **Tool display**: On an **empty** Cutting Board, **Sneak + Right-Click** with a Knife or tool to stick it upright into the board as kitchen decor.
+- **Dispenser automation**: Aim a **Dispenser** holding a Knife, Axe, or Shears into a Cutting Board and pulse redstone for instant 1-step automated cutting!
+
+<figure>
+  <img
+    src="/assets/screenshots/kitchen-plating.webp"
+    alt="Close-up kitchen counter with 3D plated dishes, Cutting Board, Skillet, and Cooking Pot"
+    width="896"
+    height="560"
+  />
+  <figcaption>
+    A compact prep counter: slice on the Cutting Board, sear in the Skillet or
+    simmer in the Cooking Pot, then plate dishes straight onto Cabinets.
+  </figcaption>
+</figure>
+
+## Cabinets & Baskets
+
+- **12 Wood & Nether Cabinets (including Pale Oak)**: Full 27-slot storage that **opens even with solid blocks or cookware on top**, making them ideal seamless kitchen counters.
+- **Wooden & Bamboo Baskets**: Directional open-top storage baskets that automatically catch items dropped into their mouth—perfect beneath Cutting Boards or next to Stoves.
+
+Next up: unlock double-speed heat routing and zero-clog automation in [5-tier thermal & slot locking](/en/docs/kitchen/thermal-and-locking).

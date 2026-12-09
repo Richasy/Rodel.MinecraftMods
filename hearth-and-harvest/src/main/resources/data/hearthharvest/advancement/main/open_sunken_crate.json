@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/cast_custom_rod",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#hearthharvest:fishing/sunken_crates"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "title": {
+      "translate": "advancements.hearthharvest.open_sunken_crate.title"
+    },
+    "description": {
+      "translate": "advancements.hearthharvest.open_sunken_crate.description"
+    },
+    "icon": {
+      "id": "hearthharvest:sunken_crate"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "has_item"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

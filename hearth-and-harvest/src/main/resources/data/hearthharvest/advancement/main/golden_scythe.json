@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/root",
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#hearthharvest:tools/scythes"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.hearthharvest.golden_scythe.description"
+    },
+    "frame": "task",
+    "icon": {
+      "id": "hearthharvest:copper_scythe"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.golden_scythe.title"
+    }
+  },
+  "requirements": [
+    [
+      "obtain"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

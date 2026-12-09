@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:red_snapper",
+    "hearthharvest:lemon",
+    "hearthharvest:garlic",
+    "#hearthharvest:drinks/milk"
+  ],
+  "result": {
+    "id": "hearthharvest:lemon_butter_snapper"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

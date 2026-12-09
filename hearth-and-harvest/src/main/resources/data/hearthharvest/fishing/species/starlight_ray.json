@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:starlight_ray",
+  "item": "hearthharvest:starlight_ray",
+  "habitat": "END_VOID",
+  "fluid": "VOID",
+  "min_thermal": "FRIGID",
+  "max_thermal": "AMBIENT",
+  "behavior": "ELUSIVE",
+  "difficulty": 5,
+  "min_length_cm": 110,
+  "max_length_cm": 260,
+  "base_catch_weight": 10,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": true,
+  "fillet_kind": "VOID_FILLET",
+  "roe_item": "hearthharvest:golden_roe",
+  "rare_gift_item": "hearthharvest:neptune_pearl",
+  "preferred_substrate": "END",
+  "accent_rgb": "#E8D878",
+  "ornamental_primary": true
+}

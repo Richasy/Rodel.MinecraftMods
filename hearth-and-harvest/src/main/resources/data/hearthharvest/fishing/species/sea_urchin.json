@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:sea_urchin",
+  "item": "hearthharvest:sea_urchin",
+  "habitat": "COLD_SEA",
+  "fluid": "WATER",
+  "min_thermal": "FRIGID",
+  "max_thermal": "CHILLY",
+  "behavior": "SINKER",
+  "difficulty": 2,
+  "min_length_cm": 10,
+  "max_length_cm": 26,
+  "base_catch_weight": 22,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": false,
+  "fillet_kind": "NONE",
+  "roe_item": "hearthharvest:golden_roe",
+  "rare_gift_item": "hearthharvest:white_pearl",
+  "preferred_substrate": "ICE",
+  "accent_rgb": "#5B2E6E",
+  "ornamental_primary": false
+}

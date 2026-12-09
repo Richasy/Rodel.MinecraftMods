@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "hearthharvest:apple_pie",
+    "hearthharvest:sweet_berry_cheesecake",
+    "hearthharvest:chocolate_pie",
+    "hearthharvest:apple_pie_slice",
+    "hearthharvest:sweet_berry_cheesecake_slice",
+    "hearthharvest:chocolate_pie_slice",
+    "hearthharvest:pumpkin_pie_slice",
+    "hearthharvest:strawberry_cream_pie",
+    "hearthharvest:sweet_potato_pie",
+    "hearthharvest:strawberry_cream_pie_slice",
+    "hearthharvest:sweet_potato_pie_slice"
+  ]
+}

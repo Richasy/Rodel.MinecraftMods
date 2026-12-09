@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "hearthharvest:block/wooden_basket",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "hearthharvest:block/wooden_basket",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "hearthharvest:block/wooden_basket",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "hearthharvest:block/wooden_basket",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "hearthharvest:block/wooden_basket"
+    },
+    "facing=west": {
+      "model": "hearthharvest:block/wooden_basket",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "condition": "minecraft:tool/can_shear",
+              "name": "hearthharvest:wild_cucumbers"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "hearthharvest:cucumber_seeds"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "hearthharvest:blocks/wild_cucumbers"
+}

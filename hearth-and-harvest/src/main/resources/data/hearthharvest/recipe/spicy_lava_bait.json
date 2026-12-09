@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:chili_pepper",
+    "minecraft:magma_cream",
+    "hearthharvest:ember_fish_oil"
+  ],
+  "result": {
+    "id": "hearthharvest:spicy_lava_bait",
+    "count": 4
+  }
+}

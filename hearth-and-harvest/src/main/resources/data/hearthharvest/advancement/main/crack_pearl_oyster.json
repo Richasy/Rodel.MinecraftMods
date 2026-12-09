@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/cast_custom_rod",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "#hearthharvest:fishing/pearls"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "title": {
+      "translate": "advancements.hearthharvest.crack_pearl_oyster.title"
+    },
+    "description": {
+      "translate": "advancements.hearthharvest.crack_pearl_oyster.description"
+    },
+    "icon": {
+      "id": "hearthharvest:white_pearl"
+    },
+    "frame": "task"
+  },
+  "requirements": [
+    [
+      "has_item"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

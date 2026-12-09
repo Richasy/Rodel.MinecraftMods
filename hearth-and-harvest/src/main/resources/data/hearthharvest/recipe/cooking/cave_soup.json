@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:cave_carrot",
+    "minecraft:glow_berries",
+    "minecraft:brown_mushroom"
+  ],
+  "result": {
+    "id": "hearthharvest:cave_soup"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

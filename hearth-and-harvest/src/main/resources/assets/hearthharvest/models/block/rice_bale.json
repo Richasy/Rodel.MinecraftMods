@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "hearthharvest:block/rice_bale_bottom",
+    "side": "hearthharvest:block/rice_bale_side",
+    "top": "hearthharvest:block/rice_bale_top"
+  }
+}

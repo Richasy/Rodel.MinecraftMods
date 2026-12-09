@@ -1,0 +1,15 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "minecraft:bone",
+    "#hearthharvest:foods/broth_aromatics"
+  ],
+  "result": {
+    "id": "hearthharvest:bone_broth"
+  },
+  "container": {
+    "id": "minecraft:bowl"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

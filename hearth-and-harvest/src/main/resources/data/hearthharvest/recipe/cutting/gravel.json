@@ -1,0 +1,18 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:gravel",
+  "tool": "#minecraft:shovels",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:gravel"
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:flint"
+      },
+      "chance": 0.1
+    }
+  ]
+}

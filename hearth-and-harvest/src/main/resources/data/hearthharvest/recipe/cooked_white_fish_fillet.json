@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": "hearthharvest:white_fish_fillet",
+  "result": {
+    "id": "hearthharvest:cooked_white_fish_fillet"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

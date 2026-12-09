@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "#hearthharvest:drinks",
+    "#hearthharvest:drinks/alcoholic",
+    "#hearthharvest:drinks/sobering",
+    "hearthharvest:red_wine",
+    "hearthharvest:white_wine",
+    "hearthharvest:peach_wine",
+    "hearthharvest:honey_lemon_tea",
+    "hearthharvest:warm_soy_milk",
+    "hearthharvest:strawberry_fruit_tea",
+    "hearthharvest:peach_oolong_tea"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "SHS",
+    "PSP"
+  ],
+  "key": {
+    "P": "minecraft:prismarine_bricks",
+    "C": "minecraft:copper_ingot",
+    "S": "hearthharvest:sea_salt",
+    "H": "minecraft:heart_of_the_sea"
+  },
+  "result": {
+    "id": "hearthharvest:pond_core"
+  }
+}

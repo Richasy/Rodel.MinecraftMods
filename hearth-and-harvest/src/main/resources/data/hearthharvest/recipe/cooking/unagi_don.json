@@ -1,0 +1,16 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:grilled_eel",
+    "hearthharvest:rice",
+    "hearthharvest:fish_sauce"
+  ],
+  "result": {
+    "id": "hearthharvest:unagi_don"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:bluefin_tuna",
+  "item": "hearthharvest:bluefin_tuna",
+  "habitat": "OCEAN",
+  "fluid": "WATER",
+  "min_thermal": "CHILLY",
+  "max_thermal": "AMBIENT",
+  "behavior": "DART",
+  "difficulty": 4,
+  "min_length_cm": 85,
+  "max_length_cm": 220,
+  "base_catch_weight": 14,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": false,
+  "fillet_kind": "FATTY_FILLET",
+  "roe_item": "hearthharvest:golden_roe",
+  "rare_gift_item": "hearthharvest:black_pearl",
+  "preferred_substrate": "CORAL",
+  "accent_rgb": "#2F5F99",
+  "ornamental_primary": false
+}

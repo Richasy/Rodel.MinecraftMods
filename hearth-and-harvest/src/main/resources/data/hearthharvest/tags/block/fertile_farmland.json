@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:farmland",
+    "hearthharvest:rich_soil_farmland",
+    "hearthharvest:planter_box"
+  ]
+}

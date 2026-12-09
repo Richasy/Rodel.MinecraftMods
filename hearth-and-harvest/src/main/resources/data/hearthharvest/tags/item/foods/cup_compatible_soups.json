@@ -1,0 +1,29 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:mushroom_stew",
+    "minecraft:beetroot_soup",
+    "minecraft:rabbit_stew",
+    "hearthharvest:bone_broth",
+    "hearthharvest:beef_stew",
+    "hearthharvest:chicken_soup",
+    "hearthharvest:vegetable_soup",
+    "hearthharvest:fish_stew",
+    "hearthharvest:pumpkin_soup",
+    "hearthharvest:baked_cod_stew",
+    "hearthharvest:noodle_soup",
+    "hearthharvest:onion_soup",
+    "hearthharvest:cave_soup",
+    "hearthharvest:spicy_hoglin_stew",
+    "hearthharvest:seafood_gumbo",
+    "hearthharvest:ender_congee",
+    "hearthharvest:dragon_breath_stew",
+    "hearthharvest:corn_chowder",
+    "hearthharvest:miso_tofu_soup",
+    "hearthharvest:sweet_potato_stew",
+    "hearthharvest:garlic_mushroom_stew",
+    "hearthharvest:swamp_catfish_chowder",
+    "hearthharvest:spicy_magma_fish_soup",
+    "hearthharvest:fish_ochazuke"
+  ]
+}

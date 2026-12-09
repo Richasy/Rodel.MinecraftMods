@@ -1,0 +1,13 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:clay",
+  "tool": "#minecraft:shovels",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:clay_ball",
+        "count": 4
+      }
+    }
+  ]
+}

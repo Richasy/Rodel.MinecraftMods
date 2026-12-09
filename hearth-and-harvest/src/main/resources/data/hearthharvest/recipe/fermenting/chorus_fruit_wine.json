@@ -1,0 +1,20 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "minecraft:chorus_fruit",
+    "minecraft:chorus_fruit",
+    "minecraft:sugar",
+    "minecraft:amethyst_shard"
+  ],
+  "fluid_base": "minecraft:water_bucket",
+  "result": {
+    "id": "hearthharvest:chorus_fruit_wine"
+  },
+  "min_temperature": "frigid",
+  "max_temperature": "chilly",
+  "experience": 1.0,
+  "fermenting_time": 500,
+  "container": {
+    "id": "minecraft:glass_bottle"
+  }
+}

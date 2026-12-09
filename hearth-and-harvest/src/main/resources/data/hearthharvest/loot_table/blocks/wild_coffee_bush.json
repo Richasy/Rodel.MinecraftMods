@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "condition": "minecraft:tool/can_shear",
+              "name": "hearthharvest:wild_coffee_bush"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "hearthharvest:coffee_beans"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "hearthharvest:blocks/wild_coffee_bush"
+}

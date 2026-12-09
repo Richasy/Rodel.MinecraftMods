@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P P",
+    "PnP",
+    "PPP"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "n": "minecraft:iron_nugget"
+  },
+  "result": {
+    "id": "hearthharvest:tankard",
+    "count": 2
+  }
+}

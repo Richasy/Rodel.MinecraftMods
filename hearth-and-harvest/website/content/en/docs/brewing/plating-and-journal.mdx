@@ -1,0 +1,62 @@
+---
+title: 3D table plating & Taste Journal
+description: Plate almost any meal onto tables across 5 vessel forms, eat directly off the table, and unlock up to +5 permanent bonus Hearts via the Taste Journal.
+---
+
+Great food deserves to sit on a real dining table, not hide inside an inventory slot. Hearth & Harvest brings every meal to life with **Universal 3D Table Plating**, progressive **first- and third-person eating/drinking animations**, and the **Taste Journal** progression book.
+
+## Universal 3D Table Plating
+
+Nearly every prepared Hearth & Harvest food or beverage—plus curated vanilla meals like cooked meats, bread, soups, cookies, and honey bottles—can be placed onto any sturdy block top. One unified block automatically chooses among **5 replaceable 3D vessel models**:
+
+- **Bowl**: soups, stews, broths, Smashed Cucumber, Garden Harvest Salad, Mapo Tofu, and rice dishes
+- **Plate**: pastas, steak and potatoes, Teriyaki Tofu Rice, Orchard Harvest Feast servings, and roasted meats
+- **Handheld**: sandwiches, burgers, Corn Tacos, dumplings, Grilled Pepper Skewers, Peach Tarts, and all 6 pie slices
+- **Bottle**: Hot Cocoa, Milk Bottles, teas (including Peach Oolong & Honey Lemon Tea), Red/White/Peach/Chorus Fruit Wines, and Honey Bottles
+- **Cup**: Tankard cellar brews, Coffee, Warm Soy Milk, Chorus Fruit Milk Tea, Glow Berry Custard, and Filled Copper Cups
+
+### Table controls
+
+| Control                                                   | Action                                                                                                            |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Sneak + Right-Click table with food**                   | Place the dish onto the table in 3D                                                                               |
+| **Sneak + Right-Click existing plate with matching food** | **Stack additional portions** onto the same spot                                                                  |
+| **Empty-hand Right-Click**                                | Pick up one plated portion safely into your inventory                                                             |
+| **Sneak + empty-hand Right-Click**                        | **Dine directly from the table!** Runs all food buffs, Taste Journal credit, and returns empty Bowls/Bottles/Cups |
+
+> [!NOTE]
+> Plated dishes also emit a comparator signal (`5 × portion count`, up to 15) and support waterlogging. Every meal also plays crisp first- and third-person bite-shrink and pour-tilt animations, and hovering over any food shows rich native tooltips with effects, plating cues, and Taste Journal status.
+
+## The Taste Journal
+
+The **Taste Journal** rewards culinary curiosity with permanent survivability—no more eating nothing but cooked steak for 100 days!
+
+| Item              | Recipe                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------- |
+| **Taste Journal** | `1 Book` + `1 Bowl` (shapeless; also sold by Master Chefs or found in Farmstead Kitchen Cottages) |
+
+<figure>
+  <img
+    src="/assets/screenshots/taste-journal-gui.webp"
+    alt="Taste Journal book screen displaying unique dishes tasted, bonus hearts progress bar, 8 categories, and recently tasted icons"
+    width="738"
+    height="461"
+  />
+  <figcaption>
+    Right-Click your Taste Journal to track unique dishes tasted, remaining
+    dishes to your next permanent Heart, and progress across all 8 categories.
+  </figcaption>
+</figure>
+
+### Progression rules (defaults)
+
+1. **Permanent Max Health**: Every **5 unique qualifying dishes** grants **+1 permanent Heart (+2 Max Health)**, scaling up to **+5 bonus Hearts (+10 HP)** at 25 unique dishes.
+2. **Kept on death**: Your tasted history and permanent health modifier persist across respawns (`copyOnDeath`).
+3. **Full-hunger tasting**: Holding any **untasted** dish lets you take a taste **even when your hunger bar is completely full**—no need to sprint in circles just to log a new meal.
+4. **8 culinary categories**: Soups & Stews, Plated Meals, Handhelds, Drinks, Desserts, Snacks, Feasts, and Other.
+5. **Exclusions**: Uncooked raw ingredients and Dog Food do not count toward milestones; drinking soup from a **Miner's Copper Cup** properly credits the underlying soup.
+
+> [!TIP]
+> Reaching your first **25 unique dishes (+5 permanent Hearts)** is faster than it sounds: combine simple sandwiches, Corn Tacos, Baked Sweet Potatoes, Smashed Cucumber, fried eggs, sliced pies (including Strawberry Cream & Sweet Potato Pie), 3 vanilla stews, 6 everyday or tofu/orchard pot dishes, and a couple of fruit teas or wines to hit max bonus hearts well before fighting the Ender Dragon!
+
+Now step outside the kitchen to build high-yield Rich Soil farms in [Compost, rich soil & crops](/en/docs/world/farming-and-soils).

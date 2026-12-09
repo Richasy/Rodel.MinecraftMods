@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:magma_fish_cut",
+    "hearthharvest:chili_pepper",
+    "hearthharvest:garlic",
+    "hearthharvest:ember_fish_oil"
+  ],
+  "result": {
+    "id": "hearthharvest:spicy_magma_fish_soup"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

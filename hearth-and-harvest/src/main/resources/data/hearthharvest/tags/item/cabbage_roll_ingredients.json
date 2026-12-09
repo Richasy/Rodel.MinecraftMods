@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "#hearthharvest:foods/raw_meats",
+    "#hearthharvest:foods/raw_fishes",
+    "#minecraft:mushrooms",
+    "minecraft:carrot",
+    "minecraft:potato",
+    "minecraft:beetroot",
+    "minecraft:egg"
+  ]
+}

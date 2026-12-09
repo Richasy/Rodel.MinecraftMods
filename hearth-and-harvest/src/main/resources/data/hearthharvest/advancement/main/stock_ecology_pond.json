@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/cast_custom_rod",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:pond_core"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "title": {
+      "translate": "advancements.hearthharvest.stock_ecology_pond.title"
+    },
+    "description": {
+      "translate": "advancements.hearthharvest.stock_ecology_pond.description"
+    },
+    "icon": {
+      "id": "hearthharvest:pond_core"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "has_item"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

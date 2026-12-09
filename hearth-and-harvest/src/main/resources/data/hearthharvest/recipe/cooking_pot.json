@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "bSb",
+    "iWi",
+    "iii"
+  ],
+  "key": {
+    "S": "minecraft:wooden_shovel",
+    "W": "minecraft:water_bucket",
+    "b": "minecraft:brick",
+    "i": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "hearthharvest:cooking_pot"
+  }
+}

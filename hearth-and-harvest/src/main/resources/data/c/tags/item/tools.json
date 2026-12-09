@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "#hearthharvest:tools/knives",
+    "hearthharvest:skillet",
+    "hearthharvest:copper_scythe",
+    "hearthharvest:iron_scythe",
+    "hearthharvest:diamond_scythe",
+    "hearthharvest:netherite_scythe",
+    "hearthharvest:copper_watering_can"
+  ]
+}

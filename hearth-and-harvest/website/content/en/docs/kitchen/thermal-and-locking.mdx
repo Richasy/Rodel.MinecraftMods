@@ -1,0 +1,76 @@
+---
+title: 5-tier thermal & slot locking
+description: Understand the bidirectional FRIGID-to-SCORCHING thermal model, Hopper heat conduction, and ghost-filter slot locking for clog-free automation.
+---
+
+Every heated and chilled appliance in Hearth & Harvest shares a unified **bidirectional 5-tier thermal scale** (`-2` to `+2`), while the Cooking Pot, Fermentation Keg, and Copper Kettle all support **persistent slot locking** so hoppers never jam your recipes.
+
+## The 5 thermal tiers
+
+| Tier          | Level | Representative blocks                                | Heated stations (Pot / Skillet / Kettle) | Keg brewing & cheese aging                                                                                |
+| ------------- | ----- | ---------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **FRIGID**    | `-2`  | Packed Ice, Blue Ice, Powder Snow                    | Off                                      | Strongroot Ale, Dread Nog, Chorus Fruit Wine, White Wine; slow Flaxen aging (`0.65×`)                     |
+| **CHILLY**    | `-1`  | Ice, Snow Block, Snow, Water                         | Off                                      | Pale Jane, Rice Wine, White Wine, Pickled Cucumber, Unripe Flaxen Cheese; **ideal Flaxen aging (`1.6×`)** |
+| **AMBIENT**   | `0`   | Ordinary air and neutral blocks                      | Off                                      | Beer, Mead, Red Wine, Peach Wine, Pale Jane, Rice Wine, Pickled Cucumber, baseline aging                  |
+| **WARM**      | `+1`  | Lit **Stove**, Campfire, Fire, Magma Block           | **Standard (`1.0×`)**                    | Beer, Mead, Red Wine, Peach Wine, Bloody Mary, Unripe Scarlet Cheese; **ideal Scarlet aging (`1.6×`)**    |
+| **SCORCHING** | `+2`  | Lit **Nether Stove**, Soul Campfire, Soul Fire, Lava | **Double speed (`2.0×`)**                | Bloody Mary, Unripe Scarlet Cheese; fast Scarlet aging (`1.25×`)                                          |
+
+## Direct heating vs. 3×3 neighborhood sampling
+
+Workstations read temperature in one of two intuitive ways:
+
+1. **Direct below + conduction (Cooking Pot, Skillet, Copper Kettle)**:
+   - Checks the block **directly underneath** (respecting `LIT` state on stoves and campfires).
+   - **Heat Conductors**: A **Hopper** (`#hearthharvest:heat_conductors`) passes heat straight through from the block beneath it! Stack `Nether Stove → Hopper → Cooking Pot` to get `2.0×` speed while automatically extracting finished dishes from below.
+2. **3×3 balanced neighborhood (Fermentation Keg, Unripe Cheese Wheels)**:
+   - Sums the block directly underneath (weighted ×2) plus all surrounding 3×3 blocks; hot and cold sources cancel each other out.
+   - Each **FRIGID** neighbor scores `-2`, **CHILLY** scores `-1`, **WARM** scores `+1`, and **SCORCHING** scores `+2`.
+   - Net score `≤ -4` = **FRIGID**, `-3..-2` = **CHILLY**, `-1..+1` = **AMBIENT**, `+2..+3` = **WARM**, `≥ +4` = **SCORCHING**.
+
+> [!TIP]
+> Quick cellar cheat sheet:
+>
+> - **FRIGID**: 1 Blue/Packed Ice directly under the Keg (or 2 adjacent Blue Ice).
+> - **CHILLY**: 1 Ice/Snow Block under the Keg (or 2 adjacent Snow/Water blocks).
+> - **WARM**: 1 lit Stove under the Keg (or 2 adjacent lit Campfires/Magma Blocks).
+> - **SCORCHING**: 1 lit **Nether Stove** or Lava directly under the Keg.
+
+## Workstation slot locking & ghost filters
+
+When automating multi-ingredient dishes with hoppers, running out of one ingredient usually lets another item flood the empty slot and stall the pot. **Slot locking** eliminates that permanently.
+
+<figure>
+  <img
+    src="/assets/screenshots/en-cooking-pot-gui.webp"
+    alt="Cooking Pot GUI displaying the built-in Recipe Book drawer, left padlock toggle button, and locked ingredient slots"
+    width="1280"
+    height="800"
+  />
+  <figcaption>
+    Toggle the padlock button on the left—or Middle-Click / Alt+Click any input
+    slot—to pin an ingredient filter that persists even after the slot empties,
+    or click the green book button below it to browse and quick-fill recipes.
+  </figcaption>
+</figure>
+
+### How to lock or unlock slots
+
+Inside the **Cooking Pot**, **Fermentation Keg**, or **Copper Kettle** screen:
+
+1. Click the **padlock toggle button** on the upper left, then click input slots to pin/unpin them.
+2. **Middle-Click** any input slot directly.
+3. **Alt + Left-Click** any input slot directly.
+
+### Why ghost filters matter
+
+- **Pinned item memory**: Even when a locked slot drains to zero, a translucent ghost icon remains and blocks all other items from entering that slot.
+- **Lock empty slots**: Locking an **empty** slot seals it off completely—ideal when running 2- or 3-ingredient recipes with top-fed hoppers.
+
+## Recommended zero-clog auto-kitchen stack
+
+1. **Bottom**: Lit **Nether Stove** (`2.0×` SCORCHING heat).
+2. **Middle**: **Hopper** pointing into a Cabinet or Chest (conducts heat upward while pulling served meals out).
+3. **Top**: **Cooking Pot** with each recipe slot locked to its sample ingredient and unused slots locked empty.
+4. **Feeds**: Pipe ingredients into the **top** of the pot and Bowls, Glass Bottles, or Copper Cups into the **side**!
+
+Now explore the full culinary menu in [Signature dishes & food buffs](/en/docs/kitchen/recipes-and-buffs).

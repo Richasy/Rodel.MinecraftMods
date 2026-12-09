@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "half=lower,waterlogged=false": {
+      "model": "hearthharvest:block/wild_rice_bottom"
+    },
+    "half=lower,waterlogged=true": {
+      "model": "hearthharvest:block/wild_rice_bottom"
+    },
+    "half=upper,waterlogged=false": {
+      "model": "hearthharvest:block/wild_rice_top"
+    },
+    "half=upper,waterlogged=true": {
+      "model": "hearthharvest:block/wild_rice_top"
+    }
+  }
+}

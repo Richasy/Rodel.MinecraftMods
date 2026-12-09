@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "minecraft:fishing_rod",
+    "hearthharvest:fish_roe"
+  ],
+  "result": {
+    "id": "hearthharvest:angler_journal"
+  }
+}

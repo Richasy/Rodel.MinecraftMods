@@ -1,0 +1,12 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "minecraft:deepslate",
+  "tool": "#minecraft:axes",
+  "result": [
+    {
+      "item": {
+        "id": "minecraft:cobbled_deepslate"
+      }
+    }
+  ]
+}

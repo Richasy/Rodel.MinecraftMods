@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/golden_scythe",
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:peach"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.hearthharvest.orchard_harvest.description"
+    },
+    "frame": "task",
+    "icon": {
+      "id": "hearthharvest:peach"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.orchard_harvest.title"
+    }
+  },
+  "requirements": [
+    [
+      "obtain"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

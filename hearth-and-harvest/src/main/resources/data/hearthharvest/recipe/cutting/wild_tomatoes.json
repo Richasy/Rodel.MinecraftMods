@@ -1,0 +1,24 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:wild_tomatoes",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:tomato_seeds"
+      }
+    },
+    {
+      "item": {
+        "id": "hearthharvest:tomato"
+      },
+      "chance": 0.2
+    },
+    {
+      "item": {
+        "id": "minecraft:green_dye"
+      },
+      "chance": 0.1
+    }
+  ]
+}

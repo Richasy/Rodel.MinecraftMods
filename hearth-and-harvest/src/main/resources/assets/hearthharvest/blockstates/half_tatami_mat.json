@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "hearthharvest:block/tatami_mat_half",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "hearthharvest:block/tatami_mat_half"
+    },
+    "facing=south": {
+      "model": "hearthharvest:block/tatami_mat_half",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "hearthharvest:block/tatami_mat_half",
+      "y": 270
+    }
+  }
+}

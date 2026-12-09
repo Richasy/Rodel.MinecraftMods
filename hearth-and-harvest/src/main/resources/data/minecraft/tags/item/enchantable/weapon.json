@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "hearthharvest:flint_knife",
+    "hearthharvest:iron_knife",
+    "hearthharvest:diamond_knife",
+    "hearthharvest:netherite_knife",
+    "hearthharvest:golden_knife"
+  ]
+}

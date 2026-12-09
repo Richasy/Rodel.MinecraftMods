@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": "hearthharvest:bell_pepper"
+  },
+  "result": {
+    "id": "hearthharvest:bell_pepper_crate"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_sign_rot_0",
+  "textures": {
+    "all": "hearthharvest:block/canvas_sign",
+    "particle": "hearthharvest:block/canvas_rug"
+  }
+}

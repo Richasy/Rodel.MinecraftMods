@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "hearthharvest:rice_bag"
+  ],
+  "result": {
+    "id": "hearthharvest:rice",
+    "count": 9
+  },
+  "group": "fd_rice"
+}

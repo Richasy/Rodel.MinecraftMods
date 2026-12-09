@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:beef",
+    "minecraft:porkchop",
+    "minecraft:chicken",
+    "minecraft:mutton",
+    "minecraft:rabbit",
+    "hearthharvest:minced_beef",
+    "hearthharvest:bacon",
+    "hearthharvest:chicken_cuts",
+    "hearthharvest:mutton_chops",
+    "hearthharvest:ham",
+    "hearthharvest:hoglin_loin",
+    "hearthharvest:strider_slice",
+    "hearthharvest:shulker_meat"
+  ]
+}

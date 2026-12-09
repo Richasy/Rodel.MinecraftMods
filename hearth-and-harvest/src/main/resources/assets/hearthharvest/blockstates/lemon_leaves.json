@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "stage=0": [
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage0_v0"
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage0_v0",
+        "y": 90
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage0_v0",
+        "y": 180
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage0_v0",
+        "y": 270
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage0_v1"
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage0_v1",
+        "y": 90
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage0_v1",
+        "y": 180
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage0_v1",
+        "y": 270
+      }
+    ],
+    "stage=1": [
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage1_v0"
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage1_v0",
+        "y": 90
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage1_v0",
+        "y": 180
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage1_v0",
+        "y": 270
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage1_v1"
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage1_v1",
+        "y": 90
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage1_v1",
+        "y": 180
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage1_v1",
+        "y": 270
+      }
+    ],
+    "stage=2": [
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage2_v0"
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage2_v0",
+        "y": 90
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage2_v0",
+        "y": 180
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage2_v0",
+        "y": 270
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage2_v1"
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage2_v1",
+        "y": 90
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage2_v1",
+        "y": 180
+      },
+      {
+        "model": "hearthharvest:block/lemon_leaves_bushy_stage2_v1",
+        "y": 270
+      }
+    ]
+  }
+}

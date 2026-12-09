@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "hearthharvest:milk_bottle",
+    "hearthharvest:hot_cocoa",
+    "hearthharvest:apple_cider",
+    "hearthharvest:melon_juice",
+    "#hearthharvest:drinks/sobering",
+    "hearthharvest:chorus_fruit_wine"
+  ]
+}

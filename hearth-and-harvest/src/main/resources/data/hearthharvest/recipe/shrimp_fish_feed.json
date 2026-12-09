@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:shrimp",
+    "hearthharvest:clam_meat",
+    "minecraft:kelp"
+  ],
+  "result": {
+    "id": "hearthharvest:shrimp_fish_feed",
+    "count": 4
+  }
+}

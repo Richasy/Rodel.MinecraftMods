@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "hearthharvest:block/pale_oak_cabinet_front_open",
+    "side": "hearthharvest:block/pale_oak_cabinet_side",
+    "top": "hearthharvest:block/pale_oak_cabinet_top"
+  }
+}

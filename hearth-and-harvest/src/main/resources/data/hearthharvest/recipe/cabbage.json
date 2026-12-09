@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "hearthharvest:cabbage_crate"
+  ],
+  "result": {
+    "id": "hearthharvest:cabbage",
+    "count": 9
+  },
+  "group": "fd_cabbage"
+}

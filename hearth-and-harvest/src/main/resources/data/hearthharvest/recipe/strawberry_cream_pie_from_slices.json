@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:strawberry_cream_pie_slice",
+    "hearthharvest:strawberry_cream_pie_slice",
+    "hearthharvest:strawberry_cream_pie_slice",
+    "hearthharvest:strawberry_cream_pie_slice"
+  ],
+  "result": {
+    "id": "hearthharvest:strawberry_cream_pie"
+  }
+}

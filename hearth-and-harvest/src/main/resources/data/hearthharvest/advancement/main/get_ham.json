@@ -1,0 +1,44 @@
+{
+  "parent": "hearthharvest:main/craft_knife",
+  "criteria": {
+    "ham": {
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:ham"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "smoked_ham": {
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:smoked_ham"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.hearthharvest.get_ham.description"
+    },
+    "icon": {
+      "id": "hearthharvest:ham"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.get_ham.title"
+    }
+  },
+  "requirements": [
+    [
+      "ham",
+      "smoked_ham"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,22 @@
+{
+  "id": "minecraft:cod",
+  "item": "minecraft:cod",
+  "habitat": "OCEAN",
+  "fluid": "WATER",
+  "min_thermal": "CHILLY",
+  "max_thermal": "AMBIENT",
+  "behavior": "SMOOTH",
+  "difficulty": 1,
+  "min_length_cm": 25,
+  "max_length_cm": 70,
+  "base_catch_weight": 40,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": false,
+  "fillet_kind": "COD_SLICE",
+  "roe_item": "hearthharvest:fish_roe",
+  "rare_gift_item": "hearthharvest:sea_salt",
+  "preferred_substrate": "VEGETATION",
+  "accent_rgb": "#B8A684",
+  "ornamental_primary": false
+}

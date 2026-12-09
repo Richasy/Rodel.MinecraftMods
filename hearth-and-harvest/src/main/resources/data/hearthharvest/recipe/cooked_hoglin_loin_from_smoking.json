@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "hearthharvest:hoglin_loin",
+  "result": {
+    "id": "hearthharvest:cooked_hoglin_loin"
+  },
+  "experience": 0.45,
+  "cookingtime": 100
+}

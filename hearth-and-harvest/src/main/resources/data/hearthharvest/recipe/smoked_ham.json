@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": "hearthharvest:ham",
+  "result": {
+    "id": "hearthharvest:smoked_ham"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

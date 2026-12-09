@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "hearthharvest:canvas",
+    "/": "minecraft:stick",
+    "w": "#minecraft:planks"
+  },
+  "pattern": [
+    "w#w",
+    "w#w",
+    " / "
+  ],
+  "result": {
+    "id": "hearthharvest:canvas_sign",
+    "count": 3
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "minecraft:egg",
+    "minecraft:sugar",
+    "minecraft:cocoa_beans",
+    "minecraft:nether_wart"
+  ],
+  "fluid_base": "#hearthharvest:drinks/milk",
+  "result": {
+    "id": "hearthharvest:dread_nog"
+  },
+  "min_temperature": "frigid",
+  "max_temperature": "chilly",
+  "experience": 0.8,
+  "fermenting_time": 480,
+  "container": {
+    "id": "hearthharvest:tankard"
+  }
+}

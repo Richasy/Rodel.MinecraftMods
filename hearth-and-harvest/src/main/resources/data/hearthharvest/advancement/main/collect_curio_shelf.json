@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/open_sunken_crate",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:curio_shelf"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "title": {
+      "translate": "advancements.hearthharvest.collect_curio_shelf.title"
+    },
+    "description": {
+      "translate": "advancements.hearthharvest.collect_curio_shelf.description"
+    },
+    "icon": {
+      "id": "hearthharvest:curio_shelf"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "has_item"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

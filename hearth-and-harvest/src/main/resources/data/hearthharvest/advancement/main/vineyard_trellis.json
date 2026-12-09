@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/copper_irrigation",
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:red_wine"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.hearthharvest.vineyard_trellis.description"
+    },
+    "frame": "task",
+    "icon": {
+      "id": "hearthharvest:wooden_trellis"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.vineyard_trellis.title"
+    }
+  },
+  "requirements": [
+    [
+      "obtain"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "minecraft:wheat",
+    "minecraft:sugar",
+    "minecraft:dandelion"
+  ],
+  "fluid_base": "minecraft:water_bucket",
+  "result": {
+    "id": "hearthharvest:pale_jane"
+  },
+  "min_temperature": "chilly",
+  "max_temperature": "ambient",
+  "experience": 0.6,
+  "fermenting_time": 400,
+  "container": {
+    "id": "hearthharvest:tankard"
+  }
+}

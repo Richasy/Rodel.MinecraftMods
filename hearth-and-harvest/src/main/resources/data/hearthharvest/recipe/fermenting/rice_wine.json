@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "hearthharvest:rice",
+    "hearthharvest:rice",
+    "minecraft:sugar"
+  ],
+  "fluid_base": "minecraft:water_bucket",
+  "result": {
+    "id": "hearthharvest:rice_wine"
+  },
+  "min_temperature": "chilly",
+  "max_temperature": "ambient",
+  "experience": 0.6,
+  "fermenting_time": 400,
+  "container": {
+    "id": "hearthharvest:tankard"
+  }
+}

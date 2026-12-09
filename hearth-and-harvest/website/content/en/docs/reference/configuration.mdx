@@ -1,0 +1,113 @@
+---
+title: Configuration & tuning
+description: Reference for every setting, default, and safe clamp range in config/hearthharvest-common.json across all 8 domain sections.
+---
+
+On first startup, Hearth & Harvest writes a validated JSON configuration file at:
+
+```text
+<game-dir>/config/hearthharvest-common.json
+```
+
+Missing fields automatically inherit defaults, out-of-range numbers are clamped safely, corrupt JSON recovers cleanly to defaults, and legacy flat configs migrate automatically. Restart the client or server after editing.
+
+## All 8 configuration sections
+
+Settings are grouped into 8 top-level JSON objects so you can adjust only the systems you want while keeping defaults everywhere else.
+
+### 1. `world` (worldgen, villagers & loot)
+
+| Key                          | Default             | Description                                                                                   |
+| ---------------------------- | ------------------- | --------------------------------------------------------------------------------------------- |
+| `enableWildCropWorldGen`     | `true`              | Generate all 19 wild flora patches and 2 orchard trees across Overworld, Caves, and Nether    |
+| `enableFarmerVillagerTrades` | `true`              | Add mod crop trades to Farmers and Wandering Traders                                          |
+| `enableChestLootInjection`   | `true`              | Inject culinary supplies into 14 vanilla structure chest tables                               |
+| `enableKnifeStrawDrops`      | `true`              | Enable Knife Straw harvesting from grass, shrubs, wheat, and rice                             |
+| `enableKnifeMobDrops`        | `true`              | Enable Knife bonus scavenging drops from mobs                                                 |
+| `enableCulinaryStructures`   | `true`              | Generate Farmstead Kitchen Cottage, Garden Waystation, Coastal Crab Shack, and Angler's Wharf |
+| `enableChefVillager`         | `true`              | Enable the Chef villager profession and trades                                                |
+| `crabTrapBaseCatchTicks`     | `600` (`60..12000`) | Base ticks per Crab Trap catch roll (30 s default)                                            |
+
+### 2. `farming` (soil fertility, irrigation, harvest & scarecrows)
+
+| Key                                 | Default             | Description                                                                          |
+| ----------------------------------- | ------------------- | ------------------------------------------------------------------------------------ |
+| `richSoilBonusGrowthChance`         | `0.20` (`0.0..1.0`) | Bonus growth chance on Rich Soil                                                     |
+| `richSoilFarmlandBonusGrowthChance` | `0.25` (`0.0..1.0`) | Bonus growth chance on Rich Soil Farmland                                            |
+| `organicCompostBaseChance`          | `0.05` (`0.0..1.0`) | Base random-tick maturation probability for Organic Compost                          |
+| `enableRightClickHarvest`           | `true`              | Enable single-tile empty-hand/hoe and 3×3 Harvest Scythe right-click harvest/replant |
+| `sprinklerRadius`                   | `4` (`1..8`)        | Copper Sprinkler square radius (default 4 = 9×9 farmstead)                           |
+| `sprinklerGrowthIntervalTicks`      | `60` (`20..600`)    | Ticks between Copper Sprinkler growth pulses (3 s default)                           |
+| `sprinklerGrowthChance`             | `0.25` (`0.0..1.0`) | Crop growth chance per Copper Sprinkler pulse                                        |
+| `scarecrowRadius`                   | `6` (`2..12`)       | Scarecrow trample-protection and growth aura radius                                  |
+| `scarecrowGrowthChance`             | `0.25` (`0.0..1.0`) | Crop growth chance per Scarecrow aura check                                          |
+| `wateringCanGrowthChance`           | `0.30` (`0.0..1.0`) | Crop growth chance per Copper Watering Can splash                                    |
+
+### 3. `cooking` (speed, tactile gestures & locking)
+
+| Key                                    | Default             | Description                                                       |
+| -------------------------------------- | ------------------- | ----------------------------------------------------------------- |
+| `cookingSpeedMultiplier`               | `1.0` (`0.1..10.0`) | Global cooking speed multiplier                                   |
+| `enableDispenserCuttingBoard`          | `true`              | Allow Dispensers to automate Cutting Board recipes in 1 step      |
+| `enableInWorldWorkstationInteractions` | `true`              | Enable pot stirring, multi-chop boards, and skillet flipping      |
+| `cuttingBoardChopsRequired`            | `2` (`1..5`)        | Manual chops required on the Cutting Board (`1` for instant chop) |
+| `potStirProgressBoostRatio`            | `0.15` (`0.0..0.5`) | Progress ratio added per Cooking Pot stir (15% default)           |
+| `potStirCooldownTicks`                 | `10` (`2..100`)     | Cooldown in ticks between stirs (0.5 s default)                   |
+| `skilletFlipSpeedBonusMultiplier`      | `1.35` (`1.0..3.0`) | Double-sided sear multiplier after flipping a placed Skillet      |
+| `enableWorkstationSlotLocking`         | `true`              | Enable persistent input-slot locking and ghost filters            |
+
+### 4. `brewing` (Keg, cheese, Kettle & Copper Cup)
+
+| Key                         | Default             | Description                                               |
+| --------------------------- | ------------------- | --------------------------------------------------------- |
+| `kegFermentSpeedMultiplier` | `1.0` (`0.1..10.0`) | Fermentation Keg speed multiplier                         |
+| `cheeseAgingChance`         | `0.08` (`0.0..1.0`) | Base random-tick aging chance for Unripe Cheese Wheels    |
+| `enableTipsyEffect`         | `true`              | Enable stackable Tipsy intoxication from cellar brews     |
+| `kettleBrewSpeedMultiplier` | `1.0` (`0.1..10.0`) | Copper Kettle steeping speed multiplier                   |
+| `enableCopperCupPouring`    | `true`              | Enable Copper Cup direct pot serving and crafting pouring |
+
+### 5. `culinary` (plating & classic perks)
+
+| Key                          | Default | Description                                                     |
+| ---------------------------- | ------- | --------------------------------------------------------------- |
+| `enableVanillaSoupEffects`   | `true`  | Grant declarative Nourishment to vanilla soups                  |
+| `enablePumpkinPieSneakPlace` | `true`  | Allow Sneak + Right-Click placement of vanilla Pumpkin Pie      |
+| `enableFoodTablePlating`     | `true`  | Enable Universal 3D Table Plating                               |
+| `enableDirectEatFromTable`   | `true`  | Allow Sneak + empty-hand Right-Click eating directly off tables |
+
+### 6. `tasteJournal` (health milestones)
+
+| Key                        | Default       | Description                                                                   |
+| -------------------------- | ------------- | ----------------------------------------------------------------------------- |
+| `enabled`                  | `true`        | Enable Taste Journal tracking and bonus hearts                                |
+| `allowEatUntastedWhenFull` | `true`        | Allow tasting untasted dishes at full hunger                                  |
+| `dishesPerBonusHeart`      | `5` (`1..50`) | Unique dishes required per permanent bonus Heart                              |
+| `maxBonusHearts`           | `5` (`0..20`) | Maximum permanent bonus Hearts (`0` disables HP bonus while keeping tracking) |
+| `announceNewDishes`        | `true`        | Show chat/toast callouts on new tastes and heart milestones                   |
+
+### 7. `fishing` (reeling, blind-boxes & private fishery)
+
+| Key                         | Default               | Description                                                                                       |
+| --------------------------- | --------------------- | ------------------------------------------------------------------------------------------------- |
+| `reelMode`                  | `"interactive"`       | Reeling mode: `"interactive"` (tension gauge), `"relaxed"` (single-tap catch cue), or `"vanilla"` |
+| `enableWaterShoals`         | `true`                | Enable live water/lava fish shoals and Chum Ball spawning                                         |
+| `shoalSpawnChance`          | `0.35` (`0.0..1.0`)   | Natural fish shoal spawn chance factor                                                            |
+| `rareVariantBaseChance`     | `0.06` (`0.0..0.5`)   | Base chance for Albino, Golden, or Luminous rare variants                                         |
+| `treasureBubbleChance`      | `0.22` (`0.0..1.0`)   | Chance for a golden treasure pip to appear during interactive reeling                             |
+| `pondScanMaxBlocks`         | `128` (`16..256`)     | Maximum fluid blocks scanned per Pond Ecology Core                                                |
+| `pondCycleTicks`            | `1200` (`100..24000`) | Ticks per Ecology Pond breeding/roe cycle (60 s default)                                          |
+| `aquariumMaxVisualFish`     | `12` (`2..24`)        | Maximum swimming fish rendered per connected Aquarium cluster                                     |
+| `enableCrateUnboxingRitual` | `true`                | Enable the 24-tick in-world crate lid-lift and item fountain ritual                               |
+
+### 8. `visuals` (client tooltips & motion)
+
+| Key                        | Default            | Description                                                        |
+| -------------------------- | ------------------ | ------------------------------------------------------------------ |
+| `enableFoodEffectTooltips` | `true`             | Show effect, plating, and Taste Journal status on food tooltips    |
+| `enableEatingAnimations`   | `true`             | Enable enhanced first- and third-person eating/drinking animations |
+| `eatingAnimationIntensity` | `1.0` (`0.0..2.0`) | Scales consume animation amplitude (lower for reduced motion)      |
+
+> [!TIP]
+> **Long-term SMP recommendation**: Set `tasteJournal.dishesPerBonusHeart` to `6` and `maxBonusHearts` to `8` for an extended multi-week culinary progression curve!
+
+Running into a stubborn workstation? Check [FAQ & troubleshooting](/en/docs/reference/faq).

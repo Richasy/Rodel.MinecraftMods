@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:chorus_fruit",
+    "hearthharvest:void_gel"
+  ],
+  "result": {
+    "id": "hearthharvest:chorus_void_bait",
+    "count": 4
+  }
+}

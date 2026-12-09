@@ -1,0 +1,9 @@
+{
+  "values": [
+    "hearthharvest:chef/buy_crab_cakes",
+    "hearthharvest:chef/sell_chili_seeds",
+    "hearthharvest:chef/buy_mapo_tofu",
+    "hearthharvest:chef/level_4_harbor_platter"
+  ],
+  "replace": false
+}

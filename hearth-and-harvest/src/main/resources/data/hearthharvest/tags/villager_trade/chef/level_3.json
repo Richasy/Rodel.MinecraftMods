@@ -1,0 +1,9 @@
+{
+  "values": [
+    "hearthharvest:chef/buy_cheesy_pasta",
+    "hearthharvest:chef/sell_flaxen_cheese_wheel",
+    "hearthharvest:chef/sell_copper_sprinkler",
+    "hearthharvest:chef/level_3_golden_roe"
+  ],
+  "replace": false
+}

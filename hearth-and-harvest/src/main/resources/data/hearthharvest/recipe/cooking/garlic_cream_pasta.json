@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:garlic",
+    "#hearthharvest:foods/pasta",
+    "#hearthharvest:drinks/milk",
+    "#hearthharvest:foods/cheese"
+  ],
+  "result": {
+    "id": "hearthharvest:garlic_cream_pasta"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

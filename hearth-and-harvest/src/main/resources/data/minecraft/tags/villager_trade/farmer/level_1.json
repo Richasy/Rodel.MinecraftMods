@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "hearthharvest:farmer/onion_emerald",
+    "hearthharvest:farmer/tomato_emerald",
+    "hearthharvest:farmer/corn_emerald",
+    "hearthharvest:farmer/sweet_potato_emerald"
+  ]
+}

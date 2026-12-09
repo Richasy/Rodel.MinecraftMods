@@ -1,0 +1,20 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "minecraft:potato",
+    "minecraft:beetroot",
+    "minecraft:carrot",
+    "minecraft:wheat"
+  ],
+  "fluid_base": "minecraft:water_bucket",
+  "result": {
+    "id": "hearthharvest:strongroot_ale"
+  },
+  "min_temperature": "frigid",
+  "max_temperature": "chilly",
+  "experience": 0.8,
+  "fermenting_time": 480,
+  "container": {
+    "id": "hearthharvest:tankard"
+  }
+}

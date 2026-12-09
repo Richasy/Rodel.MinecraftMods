@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,gilded=false,wall=false": {
+      "model": "hearthharvest:block/fish_trophy_plaque"
+    },
+    "facing=north,gilded=true,wall=false": {
+      "model": "hearthharvest:block/fish_trophy_plaque_gilded"
+    },
+    "facing=north,gilded=false,wall=true": {
+      "model": "hearthharvest:block/fish_trophy_plaque_wall"
+    },
+    "facing=north,gilded=true,wall=true": {
+      "model": "hearthharvest:block/fish_trophy_plaque_wall_gilded"
+    },
+    "facing=east,gilded=false,wall=false": {
+      "model": "hearthharvest:block/fish_trophy_plaque",
+      "y": 90
+    },
+    "facing=east,gilded=true,wall=false": {
+      "model": "hearthharvest:block/fish_trophy_plaque_gilded",
+      "y": 90
+    },
+    "facing=east,gilded=false,wall=true": {
+      "model": "hearthharvest:block/fish_trophy_plaque_wall",
+      "y": 90
+    },
+    "facing=east,gilded=true,wall=true": {
+      "model": "hearthharvest:block/fish_trophy_plaque_wall_gilded",
+      "y": 90
+    },
+    "facing=south,gilded=false,wall=false": {
+      "model": "hearthharvest:block/fish_trophy_plaque",
+      "y": 180
+    },
+    "facing=south,gilded=true,wall=false": {
+      "model": "hearthharvest:block/fish_trophy_plaque_gilded",
+      "y": 180
+    },
+    "facing=south,gilded=false,wall=true": {
+      "model": "hearthharvest:block/fish_trophy_plaque_wall",
+      "y": 180
+    },
+    "facing=south,gilded=true,wall=true": {
+      "model": "hearthharvest:block/fish_trophy_plaque_wall_gilded",
+      "y": 180
+    },
+    "facing=west,gilded=false,wall=false": {
+      "model": "hearthharvest:block/fish_trophy_plaque",
+      "y": 270
+    },
+    "facing=west,gilded=true,wall=false": {
+      "model": "hearthharvest:block/fish_trophy_plaque_gilded",
+      "y": 270
+    },
+    "facing=west,gilded=false,wall=true": {
+      "model": "hearthharvest:block/fish_trophy_plaque_wall",
+      "y": 270
+    },
+    "facing=west,gilded=true,wall=true": {
+      "model": "hearthharvest:block/fish_trophy_plaque_wall_gilded",
+      "y": 270
+    }
+  }
+}

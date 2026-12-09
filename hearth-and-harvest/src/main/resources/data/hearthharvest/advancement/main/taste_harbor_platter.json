@@ -1,0 +1,33 @@
+{
+  "parent": "hearthharvest:main/cast_custom_rod",
+  "criteria": {
+    "has_item": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "hearthharvest:harbor_seafood_platter"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "title": {
+      "translate": "advancements.hearthharvest.taste_harbor_platter.title"
+    },
+    "description": {
+      "translate": "advancements.hearthharvest.taste_harbor_platter.description"
+    },
+    "icon": {
+      "id": "hearthharvest:harbor_seafood_platter"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "has_item"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

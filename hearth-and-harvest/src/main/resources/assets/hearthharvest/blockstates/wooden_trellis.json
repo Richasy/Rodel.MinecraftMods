@@ -1,0 +1,512 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "shape": "post"
+      },
+      "apply": {
+        "model": "hearthharvest:block/wooden_trellis_post"
+      }
+    },
+    {
+      "when": {
+        "shape": "wall_x"
+      },
+      "apply": {
+        "model": "hearthharvest:block/wooden_trellis_wall_x"
+      }
+    },
+    {
+      "when": {
+        "shape": "wall_z"
+      },
+      "apply": {
+        "model": "hearthharvest:block/wooden_trellis_wall_z"
+      }
+    },
+    {
+      "when": {
+        "shape": "cross"
+      },
+      "apply": {
+        "model": "hearthharvest:block/wooden_trellis_cross"
+      }
+    },
+    {
+      "when": {
+        "shape": "canopy"
+      },
+      "apply": {
+        "model": "hearthharvest:block/wooden_trellis_canopy"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "vine": "grapes",
+            "age": "0"
+          },
+          {
+            "OR": [
+              {
+                "shape": "post"
+              },
+              {
+                "shape": "wall_x"
+              },
+              {
+                "shape": "wall_z"
+              },
+              {
+                "shape": "cross"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_grapes_v0"
+      }
+    },
+    {
+      "when": {
+        "vine": "grapes",
+        "age": "0",
+        "shape": "canopy"
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_grapes_c0"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "vine": "grapes",
+            "age": "1"
+          },
+          {
+            "OR": [
+              {
+                "shape": "post"
+              },
+              {
+                "shape": "wall_x"
+              },
+              {
+                "shape": "wall_z"
+              },
+              {
+                "shape": "cross"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_grapes_v1"
+      }
+    },
+    {
+      "when": {
+        "vine": "grapes",
+        "age": "1",
+        "shape": "canopy"
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_grapes_c1"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "vine": "grapes",
+            "age": "2"
+          },
+          {
+            "OR": [
+              {
+                "shape": "post"
+              },
+              {
+                "shape": "wall_x"
+              },
+              {
+                "shape": "wall_z"
+              },
+              {
+                "shape": "cross"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_grapes_v2"
+      }
+    },
+    {
+      "when": {
+        "vine": "grapes",
+        "age": "2",
+        "shape": "canopy"
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_grapes_c2"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "vine": "grapes",
+            "age": "3"
+          },
+          {
+            "OR": [
+              {
+                "shape": "post"
+              },
+              {
+                "shape": "wall_x"
+              },
+              {
+                "shape": "wall_z"
+              },
+              {
+                "shape": "cross"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_grapes_v3"
+      }
+    },
+    {
+      "when": {
+        "vine": "grapes",
+        "age": "3",
+        "shape": "canopy"
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_grapes_c3"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "vine": "tomato",
+            "age": "0"
+          },
+          {
+            "OR": [
+              {
+                "shape": "post"
+              },
+              {
+                "shape": "wall_x"
+              },
+              {
+                "shape": "wall_z"
+              },
+              {
+                "shape": "cross"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_tomato_v0"
+      }
+    },
+    {
+      "when": {
+        "vine": "tomato",
+        "age": "0",
+        "shape": "canopy"
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_tomato_c0"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "vine": "tomato",
+            "age": "1"
+          },
+          {
+            "OR": [
+              {
+                "shape": "post"
+              },
+              {
+                "shape": "wall_x"
+              },
+              {
+                "shape": "wall_z"
+              },
+              {
+                "shape": "cross"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_tomato_v1"
+      }
+    },
+    {
+      "when": {
+        "vine": "tomato",
+        "age": "1",
+        "shape": "canopy"
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_tomato_c1"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "vine": "tomato",
+            "age": "2"
+          },
+          {
+            "OR": [
+              {
+                "shape": "post"
+              },
+              {
+                "shape": "wall_x"
+              },
+              {
+                "shape": "wall_z"
+              },
+              {
+                "shape": "cross"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_tomato_v2"
+      }
+    },
+    {
+      "when": {
+        "vine": "tomato",
+        "age": "2",
+        "shape": "canopy"
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_tomato_c2"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "vine": "tomato",
+            "age": "3"
+          },
+          {
+            "OR": [
+              {
+                "shape": "post"
+              },
+              {
+                "shape": "wall_x"
+              },
+              {
+                "shape": "wall_z"
+              },
+              {
+                "shape": "cross"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_tomato_v3"
+      }
+    },
+    {
+      "when": {
+        "vine": "tomato",
+        "age": "3",
+        "shape": "canopy"
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_tomato_c3"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "vine": "glow_berries",
+            "age": "0"
+          },
+          {
+            "OR": [
+              {
+                "shape": "post"
+              },
+              {
+                "shape": "wall_x"
+              },
+              {
+                "shape": "wall_z"
+              },
+              {
+                "shape": "cross"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_glow_berries_v0"
+      }
+    },
+    {
+      "when": {
+        "vine": "glow_berries",
+        "age": "0",
+        "shape": "canopy"
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_glow_berries_c0"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "vine": "glow_berries",
+            "age": "1"
+          },
+          {
+            "OR": [
+              {
+                "shape": "post"
+              },
+              {
+                "shape": "wall_x"
+              },
+              {
+                "shape": "wall_z"
+              },
+              {
+                "shape": "cross"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_glow_berries_v1"
+      }
+    },
+    {
+      "when": {
+        "vine": "glow_berries",
+        "age": "1",
+        "shape": "canopy"
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_glow_berries_c1"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "vine": "glow_berries",
+            "age": "2"
+          },
+          {
+            "OR": [
+              {
+                "shape": "post"
+              },
+              {
+                "shape": "wall_x"
+              },
+              {
+                "shape": "wall_z"
+              },
+              {
+                "shape": "cross"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_glow_berries_v2"
+      }
+    },
+    {
+      "when": {
+        "vine": "glow_berries",
+        "age": "2",
+        "shape": "canopy"
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_glow_berries_c2"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "vine": "glow_berries",
+            "age": "3"
+          },
+          {
+            "OR": [
+              {
+                "shape": "post"
+              },
+              {
+                "shape": "wall_x"
+              },
+              {
+                "shape": "wall_z"
+              },
+              {
+                "shape": "cross"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_glow_berries_v3"
+      }
+    },
+    {
+      "when": {
+        "vine": "glow_berries",
+        "age": "3",
+        "shape": "canopy"
+      },
+      "apply": {
+        "model": "hearthharvest:block/trellis_vine_glow_berries_c3"
+      }
+    }
+  ]
+}

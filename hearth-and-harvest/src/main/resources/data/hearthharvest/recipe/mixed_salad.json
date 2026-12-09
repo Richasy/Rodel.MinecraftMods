@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#hearthharvest:crops/cabbage",
+    "#hearthharvest:crops/tomato",
+    "minecraft:beetroot",
+    "minecraft:bowl"
+  ],
+  "result": {
+    "id": "hearthharvest:mixed_salad"
+  }
+}

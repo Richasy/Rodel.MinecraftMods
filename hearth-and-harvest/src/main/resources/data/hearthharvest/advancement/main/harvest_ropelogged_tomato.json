@@ -1,0 +1,40 @@
+{
+  "parent": "hearthharvest:main/get_fd_seed",
+  "criteria": {
+    "harvest_ropelogged_tomato": {
+      "conditions": {
+        "location": {
+          "type": "minecraft:location_check",
+          "predicate": {
+            "block": {
+              "blocks": "hearthharvest:tomatoes",
+              "state": {
+                "ropelogged": "true",
+                "age": "0"
+              }
+            }
+          }
+        }
+      },
+      "trigger": "minecraft:default_block_use"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "translate": "advancements.hearthharvest.harvest_ropelogged_tomato.description"
+    },
+    "icon": {
+      "id": "hearthharvest:tomato"
+    },
+    "title": {
+      "translate": "advancements.hearthharvest.harvest_ropelogged_tomato.title"
+    }
+  },
+  "requirements": [
+    [
+      "harvest_ropelogged_tomato"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

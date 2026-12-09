@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": "hearthharvest:garlic",
+  "result": {
+    "id": "hearthharvest:roasted_garlic"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

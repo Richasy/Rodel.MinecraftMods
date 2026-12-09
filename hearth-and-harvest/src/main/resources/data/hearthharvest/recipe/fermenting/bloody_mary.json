@@ -1,0 +1,20 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "hearthharvest:tomato",
+    "hearthharvest:tomato",
+    "hearthharvest:chili_pepper",
+    "hearthharvest:onion"
+  ],
+  "fluid_base": "minecraft:water_bucket",
+  "result": {
+    "id": "hearthharvest:bloody_mary"
+  },
+  "min_temperature": "warm",
+  "max_temperature": "scorching",
+  "experience": 0.8,
+  "fermenting_time": 440,
+  "container": {
+    "id": "hearthharvest:tankard"
+  }
+}

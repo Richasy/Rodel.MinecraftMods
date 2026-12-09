@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:sweet_potato_pie_slice",
+    "hearthharvest:sweet_potato_pie_slice",
+    "hearthharvest:sweet_potato_pie_slice",
+    "hearthharvest:sweet_potato_pie_slice"
+  ],
+  "result": {
+    "id": "hearthharvest:sweet_potato_pie"
+  }
+}

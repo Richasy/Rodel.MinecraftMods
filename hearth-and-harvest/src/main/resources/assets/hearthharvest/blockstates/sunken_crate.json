@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=north,opening=false,waterlogged=false": {
+      "model": "hearthharvest:block/sunken_crate"
+    },
+    "facing=north,opening=false,waterlogged=true": {
+      "model": "hearthharvest:block/sunken_crate"
+    },
+    "facing=north,opening=true,waterlogged=false": {
+      "model": "hearthharvest:block/sunken_crate"
+    },
+    "facing=north,opening=true,waterlogged=true": {
+      "model": "hearthharvest:block/sunken_crate"
+    },
+    "facing=east,opening=false,waterlogged=false": {
+      "model": "hearthharvest:block/sunken_crate",
+      "y": 90
+    },
+    "facing=east,opening=false,waterlogged=true": {
+      "model": "hearthharvest:block/sunken_crate",
+      "y": 90
+    },
+    "facing=east,opening=true,waterlogged=false": {
+      "model": "hearthharvest:block/sunken_crate",
+      "y": 90
+    },
+    "facing=east,opening=true,waterlogged=true": {
+      "model": "hearthharvest:block/sunken_crate",
+      "y": 90
+    },
+    "facing=south,opening=false,waterlogged=false": {
+      "model": "hearthharvest:block/sunken_crate",
+      "y": 180
+    },
+    "facing=south,opening=false,waterlogged=true": {
+      "model": "hearthharvest:block/sunken_crate",
+      "y": 180
+    },
+    "facing=south,opening=true,waterlogged=false": {
+      "model": "hearthharvest:block/sunken_crate",
+      "y": 180
+    },
+    "facing=south,opening=true,waterlogged=true": {
+      "model": "hearthharvest:block/sunken_crate",
+      "y": 180
+    },
+    "facing=west,opening=false,waterlogged=false": {
+      "model": "hearthharvest:block/sunken_crate",
+      "y": 270
+    },
+    "facing=west,opening=false,waterlogged=true": {
+      "model": "hearthharvest:block/sunken_crate",
+      "y": 270
+    },
+    "facing=west,opening=true,waterlogged=false": {
+      "model": "hearthharvest:block/sunken_crate",
+      "y": 270
+    },
+    "facing=west,opening=true,waterlogged=true": {
+      "model": "hearthharvest:block/sunken_crate",
+      "y": 270
+    }
+  }
+}

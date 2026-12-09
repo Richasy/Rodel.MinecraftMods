@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "hearthharvest:block/budding_tomatoes_stage0"
+    },
+    "age=1": {
+      "model": "hearthharvest:block/budding_tomatoes_stage1"
+    },
+    "age=2": {
+      "model": "hearthharvest:block/budding_tomatoes_stage2"
+    },
+    "age=3": {
+      "model": "hearthharvest:block/budding_tomatoes_stage3"
+    },
+    "age=4": {
+      "model": "hearthharvest:block/budding_tomatoes_stage3"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "hearthharvest:soul_lanternfish",
+  "item": "hearthharvest:soul_lanternfish",
+  "habitat": "NETHER_LAVA",
+  "fluid": "LAVA",
+  "min_thermal": "SCORCHING",
+  "max_thermal": "SCORCHING",
+  "behavior": "ELUSIVE",
+  "difficulty": 4,
+  "min_length_cm": 22,
+  "max_length_cm": 60,
+  "base_catch_weight": 18,
+  "prefers_night": false,
+  "prefers_rain": false,
+  "luminous_in_tank": true,
+  "fillet_kind": "MAGMA_CUT",
+  "roe_item": "hearthharvest:golden_roe",
+  "rare_gift_item": "minecraft:quartz",
+  "preferred_substrate": "VOLCANIC",
+  "accent_rgb": "#3FD6E6",
+  "ornamental_primary": true
+}

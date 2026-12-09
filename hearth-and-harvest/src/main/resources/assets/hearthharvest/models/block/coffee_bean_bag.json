@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "hearthharvest:block/rice_bag_bottom",
+    "east": "hearthharvest:block/rice_bag_side",
+    "north": "hearthharvest:block/rice_bag_side_tied",
+    "particle": "hearthharvest:block/coffee_bean_bag_top",
+    "south": "hearthharvest:block/rice_bag_side_tied",
+    "up": "hearthharvest:block/coffee_bean_bag_top",
+    "west": "hearthharvest:block/rice_bag_side"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "hearthharvest:full_tatami_mat",
+            "state": {
+              "part": "head"
+            }
+          }
+        ]
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "hearthharvest:full_tatami_mat"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "hearthharvest:blocks/full_tatami_mat"
+}

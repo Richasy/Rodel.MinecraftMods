@@ -1,0 +1,17 @@
+{
+  "type": "hearthharvest:cooking",
+  "ingredients": [
+    "hearthharvest:peach",
+    "#hearthharvest:foods/raw_chicken",
+    "#hearthharvest:crops/onion",
+    "hearthharvest:garlic"
+  ],
+  "result": {
+    "id": "hearthharvest:peach_braised_chicken"
+  },
+  "experience": 1.0,
+  "cookingtime": 200,
+  "container": {
+    "id": "minecraft:bowl"
+  }
+}

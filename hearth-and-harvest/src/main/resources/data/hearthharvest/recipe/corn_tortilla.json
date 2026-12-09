@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:corn_kernels",
+    "hearthharvest:corn_kernels",
+    "minecraft:wheat"
+  ],
+  "result": {
+    "id": "hearthharvest:corn_tortilla",
+    "count": 2
+  }
+}

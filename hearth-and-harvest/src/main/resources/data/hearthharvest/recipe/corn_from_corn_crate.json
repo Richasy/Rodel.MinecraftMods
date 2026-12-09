@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "hearthharvest:corn_crate"
+  ],
+  "result": {
+    "id": "hearthharvest:corn",
+    "count": 9
+  }
+}

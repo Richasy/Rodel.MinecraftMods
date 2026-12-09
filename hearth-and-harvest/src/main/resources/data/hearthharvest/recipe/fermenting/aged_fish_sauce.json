@@ -1,0 +1,19 @@
+{
+  "type": "hearthharvest:fermenting",
+  "ingredients": [
+    "hearthharvest:fish_roe",
+    "hearthharvest:sea_salt",
+    "hearthharvest:white_fish_fillet"
+  ],
+  "fluid_base": "minecraft:water_bucket",
+  "result": {
+    "id": "hearthharvest:aged_fish_sauce"
+  },
+  "min_temperature": "ambient",
+  "max_temperature": "warm",
+  "experience": 0.5,
+  "fermenting_time": 400,
+  "container": {
+    "id": "minecraft:glass_bottle"
+  }
+}

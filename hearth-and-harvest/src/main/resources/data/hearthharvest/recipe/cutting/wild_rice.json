@@ -1,0 +1,18 @@
+{
+  "type": "hearthharvest:cutting",
+  "ingredient": "hearthharvest:wild_rice",
+  "tool": "#hearthharvest:tools/knives",
+  "result": [
+    {
+      "item": {
+        "id": "hearthharvest:rice"
+      }
+    },
+    {
+      "item": {
+        "id": "hearthharvest:straw"
+      },
+      "chance": 0.5
+    }
+  ]
+}
