@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "seemore",
+  "version": "${version}",
+  "name": "SeeMore",
+  "icon": "assets/seemore/icon.png",
+  "description": "100% pure-Vulkan GPU-driven distant voxel and LOD rendering engine for Minecraft 26.3+.",
+  "authors": ["Richasy"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "client": [
+      "io.github.richasy.seemore.fabric.SeeMoreClient"
+    ]
+  },
+  "mixins": [
+    "seemore.mixins.json"
+  ],
+  "accessWidener": "seemore.accesswidener",
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}",
+    "fabric-api": "*"
+  }
+}

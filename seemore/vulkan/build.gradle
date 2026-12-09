@@ -1,0 +1,77 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.ltgt.errorprone'
+}
+
+base {
+    archivesName = "${project.archives_base_name}-vulkan"
+}
+
+def osName = System.getProperty('os.name').toLowerCase(Locale.ROOT)
+def osArch = System.getProperty('os.arch').toLowerCase(Locale.ROOT)
+def lwjglNatives = osName.contains('win')
+    ? (osArch.contains('aarch64') || osArch.contains('arm64') ? 'natives-windows-arm64' : 'natives-windows')
+    : (osName.contains('mac')
+        ? (osArch.contains('aarch64') || osArch.contains('arm64') ? 'natives-macos-arm64' : 'natives-macos')
+        : (osArch.contains('aarch64') || osArch.contains('arm64') ? 'natives-linux-arm64' : 'natives-linux'))
+
+dependencies {
+    api project(':core')
+    api "org.jspecify:jspecify:${project.jspecify_version}"
+    api "org.joml:joml:${project.joml_version}"
+
+    // LWJGL 3.4.3 Vulkan / VMA / ShaderC are supplied by Minecraft 26.3 at runtime.
+    compileOnly "org.lwjgl:lwjgl:${project.lwjgl_version}"
+    compileOnly "org.lwjgl:lwjgl-vulkan:${project.lwjgl_version}"
+    compileOnly "org.lwjgl:lwjgl-vma:${project.lwjgl_version}"
+    compileOnly "org.lwjgl:lwjgl-shaderc:${project.lwjgl_version}"
+
+    errorprone "com.google.errorprone:error_prone_core:${project.errorprone_version}"
+    errorprone "com.uber.nullaway:nullaway:${project.nullaway_version}"
+
+    testImplementation "org.lwjgl:lwjgl:${project.lwjgl_version}"
+    testImplementation "org.lwjgl:lwjgl-vulkan:${project.lwjgl_version}"
+    testImplementation "org.lwjgl:lwjgl-vma:${project.lwjgl_version}"
+    testImplementation "org.lwjgl:lwjgl-shaderc:${project.lwjgl_version}"
+    testRuntimeOnly "org.lwjgl:lwjgl:${project.lwjgl_version}:${lwjglNatives}"
+    testRuntimeOnly "org.lwjgl:lwjgl-vma:${project.lwjgl_version}:${lwjglNatives}"
+    testRuntimeOnly "org.lwjgl:lwjgl-shaderc:${project.lwjgl_version}:${lwjglNatives}"
+
+    testImplementation platform("org.junit:junit-bom:${project.junit_bom_version}")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation "com.tngtech.archunit:archunit-junit5:${project.archunit_version}"
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly "org.slf4j:slf4j-simple:${project.slf4j_version}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.errorprone {
+        error('NullAway')
+        option('NullAway:OnlyNullMarked', 'true')
+        option('NullAway:JSpecifyMode', 'true')
+        disable('MissingSummary')
+    }
+}
+
+tasks.named('compileTestJava').configure {
+    options.errorprone.disable('NullAway')
+}
+
+test {
+    useJUnitPlatform()
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId = "${project.archives_base_name}-vulkan"
+            from components.java
+        }
+    }
+}

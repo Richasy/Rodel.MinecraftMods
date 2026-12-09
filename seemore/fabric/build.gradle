@@ -1,0 +1,95 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+evaluationDependsOn(':core')
+evaluationDependsOn(':vulkan')
+
+base {
+    archivesName = "${project.archives_base_name}-fabric"
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/seemore.accesswidener')
+    splitEnvironmentSourceSets()
+
+    mods {
+        seemore {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+loom.runConfigs.named('client') {
+    runDirectory = file('run/client')
+    programArgs '--graphicsBackend', 'vulkan', '--vulkanValidation'
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    implementation project(':core')
+    implementation project(':vulkan')
+    include "org.lz4:lz4-java:${project.lz4_version}"
+    include "com.github.luben:zstd-jni:${project.zstd_version}"
+
+    testImplementation platform("org.junit:junit-bom:${project.junit_bom_version}")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation "com.tngtech.archunit:archunit-junit5:${project.archunit_version}"
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'seemore_test'
+        enableGameTests = false
+        enableClientGameTests = true
+        clearRunDirectory = false
+    }
+}
+
+loom.runConfigs.named('clientGameTest') {
+    runDirectory = layout.buildDirectory.dir('run/clientGameTest').get().asFile
+    programArgs '--graphicsBackend', 'vulkan', '--vulkanValidation'
+}
+
+def resourceTokens = [
+    version: project.version.toString(),
+    minecraft_version: project.minecraft_version.toString(),
+    loader_version: project.loader_version.toString(),
+    java_version: project.java_version.toString()
+]
+
+processResources {
+    inputs.properties(resourceTokens)
+    filesMatching('fabric.mod.json') {
+        expand(resourceTokens)
+    }
+}
+
+jar {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    dependsOn project(':core').tasks.named('jar'), project(':vulkan').tasks.named('jar')
+    from(zipTree(project(':core').tasks.named('jar').get().archiveFile)) {
+        exclude 'META-INF/MANIFEST.MF'
+    }
+    from(zipTree(project(':vulkan').tasks.named('jar').get().archiveFile)) {
+        exclude 'META-INF/MANIFEST.MF'
+    }
+    from(rootProject.file('LICENSE')) {
+        rename { "${it}_${project.archives_base_name}" }
+    }
+}

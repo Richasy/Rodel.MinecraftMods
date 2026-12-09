@@ -1,0 +1,57 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.ltgt.errorprone'
+}
+
+base {
+    archivesName = "${project.archives_base_name}-core"
+}
+
+dependencies {
+    api "org.jspecify:jspecify:${project.jspecify_version}"
+    api "org.slf4j:slf4j-api:${project.slf4j_version}"
+    api "it.unimi.dsi:fastutil:${project.fastutil_version}"
+    implementation "org.lz4:lz4-java:${project.lz4_version}"
+    implementation "com.github.luben:zstd-jni:${project.zstd_version}"
+
+    errorprone "com.google.errorprone:error_prone_core:${project.errorprone_version}"
+    errorprone "com.uber.nullaway:nullaway:${project.nullaway_version}"
+
+    testImplementation platform("org.junit:junit-bom:${project.junit_bom_version}")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation "com.tngtech.archunit:archunit-junit5:${project.archunit_version}"
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly "org.slf4j:slf4j-simple:${project.slf4j_version}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.errorprone {
+        error('NullAway')
+        option('NullAway:OnlyNullMarked', 'true')
+        option('NullAway:JSpecifyMode', 'true')
+        disable('MissingSummary')
+    }
+}
+
+tasks.named('compileTestJava').configure {
+    options.errorprone.disable('NullAway')
+}
+
+test {
+    useJUnitPlatform()
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId = "${project.archives_base_name}-core"
+            from components.java
+        }
+    }
+}
