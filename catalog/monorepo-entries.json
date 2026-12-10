@@ -40,6 +40,7 @@
       "name": "Hearth & Harvest",
       "summary": "Ground-up Minecraft 26.4 Fabric culinary and farming mod featuring rich soils, crops, stoves, cooking pots, cutting boards, skillets, and hearty feasts.",
       "summaryZh": "面向 Minecraft 26.4 的全新农耕与烹饪模组，包含肥沃土壤、农作物、炉灶、煮锅、砧板、煎锅与丰盛宴席。",
+      "internal": true,
       "visible": true,
       "homepage": "https://github.com/Richasy/Rodel.MinecraftMods/tree/main/hearth-and-harvest",
       "license": "MIT",

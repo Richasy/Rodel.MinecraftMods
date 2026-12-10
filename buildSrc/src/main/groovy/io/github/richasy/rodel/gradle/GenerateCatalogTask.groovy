@@ -71,12 +71,19 @@ abstract class GenerateCatalogTask extends DefaultTask {
         Map externalConfig = slurper.parse(externalEntriesFile.get().asFile) as Map
 
         Map<String, Map> monorepoDefs = [:]
+        Set<String> internalMonorepoIds = [] as Set
         (monorepoConfig.entries as List<Map>).each { Map entry ->
-            monorepoDefs[entry.id as String] = entry
+            String entryId = entry.id as String
+            monorepoDefs[entryId] = entry
+            if (entry.internal == true) {
+                internalMonorepoIds.add(entryId)
+            }
         }
 
         Map<String, List<Map>> artifactsById = [:].withDefault { [] }
         Map<String, byte[]> extractedIcons = [:]
+        Map<String, String> extractedIconMcVersion = [:]
+        Map<String, String> extractedIconLoader = [:]
 
         List<File> stagedJars = []
         staging.eachFileRecurse { File f ->
@@ -106,6 +113,10 @@ abstract class GenerateCatalogTask extends DefaultTask {
             if (defEntry == null) {
                 throw new GradleException("Staged JAR mod id '${id}' (${rel}) is not registered in monorepo-entries.json")
             }
+            if (internalMonorepoIds.contains(id)) {
+                logger.lifecycle("Skipping staged artifact '{}' because monorepo entry '{}' is marked internal.", rel, id)
+                return
+            }
 
             String sha1 = computeHash(jarFile, 'SHA-1')
             String sha256 = computeHash(jarFile, 'SHA-256')
@@ -121,8 +132,10 @@ abstract class GenerateCatalogTask extends DefaultTask {
             File destFile = new File(outDir, assetFileName)
             Files.copy(jarFile.toPath(), destFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
 
-            if (!extractedIcons.containsKey(id) && scanned.iconBytes != null) {
+            if (scanned.iconBytes != null && shouldReplaceIcon(extractedIconMcVersion[id], extractedIconLoader[id], mcVersion, loader)) {
                 extractedIcons[id] = scanned.iconBytes as byte[]
+                extractedIconMcVersion[id] = mcVersion
+                extractedIconLoader[id] = loader
             }
 
             List<Map> requires = resolveMonorepoRequires(defEntry, scanned, mcVersion, loader)
@@ -157,6 +170,10 @@ abstract class GenerateCatalogTask extends DefaultTask {
         List<Map> finalEntries = []
         (monorepoConfig.entries as List<Map>).each { Map defEntry ->
             String id = defEntry.id as String
+            if (defEntry.internal == true) {
+                logger.lifecycle("Skipping internal monorepo entry '{}' from catalog and release assets.", id)
+                return
+            }
             List<Map> artifacts = artifactsById[id]
             if (artifacts == null || artifacts.isEmpty()) {
                 logger.warn("Skipping monorepo entry '${id}' with no staged artifacts.")
@@ -195,8 +212,14 @@ abstract class GenerateCatalogTask extends DefaultTask {
             .connectTimeout(Duration.ofSeconds(30))
             .build()
 
+        Set<String> internalExternalIds = [] as Set
         (externalConfig.entries as List<Map>).each { Map extEntry ->
             String id = extEntry.id as String
+            if (extEntry.internal == true) {
+                internalExternalIds.add(id)
+                logger.lifecycle("Skipping internal external entry '{}' from catalog and release assets.", id)
+                return
+            }
             String kind = (extEntry.kind ?: 'mods') as String
             List<Map> verifiedArtifacts = []
             byte[] discoveredIcon = null
@@ -285,11 +308,15 @@ abstract class GenerateCatalogTask extends DefaultTask {
         }
 
         Set<String> allIds = finalEntries.collect { it.id as String }.toSet()
+        Set<String> allInternalIds = (internalMonorepoIds + internalExternalIds) as Set
         finalEntries.each { Map entry ->
             (entry.artifacts as List<Map>).each { Map art ->
                 (art.requires as List<Map>).each { Map req ->
                     String reqId = req.id as String
                     if (!allIds.contains(reqId)) {
+                        if (allInternalIds.contains(reqId)) {
+                            throw new GradleException("Entry '${entry.id}' references internal dependency '${reqId}', which is excluded from the release catalog.")
+                        }
                         throw new GradleException("Entry '${entry.id}' references unknown dependency '${reqId}' in catalog.")
                     }
                 }
@@ -505,6 +532,25 @@ abstract class GenerateCatalogTask extends DefaultTask {
             }
         }
         return md.digest().collect { String.format('%02x', it) }.join('')
+    }
+
+    protected static boolean shouldReplaceIcon(String currentMc, String currentLoader, String candidateMc, String candidateLoader) {
+        if (currentMc == null) return true
+        int verCmp = compareMcVersions(candidateMc, currentMc)
+        if (verCmp != 0) return verCmp > 0
+        return currentLoader != 'fabric' && candidateLoader == 'fabric'
+    }
+
+    protected static int compareMcVersions(String a, String b) {
+        List<Integer> pa = a.split('\\.').collect { it.isInteger() ? it.toInteger() : 0 }
+        List<Integer> pb = b.split('\\.').collect { it.isInteger() ? it.toInteger() : 0 }
+        int len = Math.max(pa.size(), pb.size())
+        for (int i = 0; i < len; i++) {
+            int va = i < pa.size() ? pa[i] : 0
+            int vb = i < pb.size() ? pb[i] : 0
+            if (va != vb) return va <=> vb
+        }
+        return a <=> b
     }
 
     protected static String computeStringSha256(String value) {
