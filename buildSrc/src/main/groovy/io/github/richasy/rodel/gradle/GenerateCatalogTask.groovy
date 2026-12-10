@@ -71,8 +71,13 @@ abstract class GenerateCatalogTask extends DefaultTask {
         Map externalConfig = slurper.parse(externalEntriesFile.get().asFile) as Map
 
         Map<String, Map> monorepoDefs = [:]
+        Set<String> internalMonorepoIds = [] as Set
         (monorepoConfig.entries as List<Map>).each { Map entry ->
-            monorepoDefs[entry.id as String] = entry
+            String entryId = entry.id as String
+            monorepoDefs[entryId] = entry
+            if (entry.internal == true) {
+                internalMonorepoIds.add(entryId)
+            }
         }
 
         Map<String, List<Map>> artifactsById = [:].withDefault { [] }
@@ -107,6 +112,10 @@ abstract class GenerateCatalogTask extends DefaultTask {
             Map defEntry = monorepoDefs[id]
             if (defEntry == null) {
                 throw new GradleException("Staged JAR mod id '${id}' (${rel}) is not registered in monorepo-entries.json")
+            }
+            if (internalMonorepoIds.contains(id)) {
+                logger.lifecycle("Skipping staged artifact '{}' because monorepo entry '{}' is marked internal.", rel, id)
+                return
             }
 
             String sha1 = computeHash(jarFile, 'SHA-1')
@@ -161,6 +170,10 @@ abstract class GenerateCatalogTask extends DefaultTask {
         List<Map> finalEntries = []
         (monorepoConfig.entries as List<Map>).each { Map defEntry ->
             String id = defEntry.id as String
+            if (defEntry.internal == true) {
+                logger.lifecycle("Skipping internal monorepo entry '{}' from catalog and release assets.", id)
+                return
+            }
             List<Map> artifacts = artifactsById[id]
             if (artifacts == null || artifacts.isEmpty()) {
                 logger.warn("Skipping monorepo entry '${id}' with no staged artifacts.")
@@ -199,8 +212,14 @@ abstract class GenerateCatalogTask extends DefaultTask {
             .connectTimeout(Duration.ofSeconds(30))
             .build()
 
+        Set<String> internalExternalIds = [] as Set
         (externalConfig.entries as List<Map>).each { Map extEntry ->
             String id = extEntry.id as String
+            if (extEntry.internal == true) {
+                internalExternalIds.add(id)
+                logger.lifecycle("Skipping internal external entry '{}' from catalog and release assets.", id)
+                return
+            }
             String kind = (extEntry.kind ?: 'mods') as String
             List<Map> verifiedArtifacts = []
             byte[] discoveredIcon = null
@@ -289,11 +308,15 @@ abstract class GenerateCatalogTask extends DefaultTask {
         }
 
         Set<String> allIds = finalEntries.collect { it.id as String }.toSet()
+        Set<String> allInternalIds = (internalMonorepoIds + internalExternalIds) as Set
         finalEntries.each { Map entry ->
             (entry.artifacts as List<Map>).each { Map art ->
                 (art.requires as List<Map>).each { Map req ->
                     String reqId = req.id as String
                     if (!allIds.contains(reqId)) {
+                        if (allInternalIds.contains(reqId)) {
+                            throw new GradleException("Entry '${entry.id}' references internal dependency '${reqId}', which is excluded from the release catalog.")
+                        }
                         throw new GradleException("Entry '${entry.id}' references unknown dependency '${reqId}' in catalog.")
                     }
                 }

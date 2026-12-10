@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import io.github.richasy.rodel.gradle.GenerateCatalogTask
 
 allprojects {
@@ -11,21 +12,30 @@ allprojects {
 }
 
 def primary264Projects = [
-    ':rodel-ui:fabric-runtime',
-    ':rodel-ui:fabric',
-    ':rodel-ui:worldmap',
-    ':hearth-and-harvest',
-    ':seemore:fabric',
-    ':terravista',
-    ':launcher-mods:rodel-ai',
-    ':launcher-mods:world-reroll',
-    ':launcher-mods:bettertools'
+    'rodel_ui_runtime': ':rodel-ui:fabric-runtime',
+    'rodel_ui'        : ':rodel-ui:fabric',
+    'rodel_worldmap'  : ':rodel-ui:worldmap',
+    'hearthharvest'   : ':hearth-and-harvest',
+    'seemore'         : ':seemore:fabric',
+    'terravista'      : ':terravista',
+    'rodel_ai'        : ':launcher-mods:rodel-ai',
+    'worldreroll'     : ':launcher-mods:world-reroll',
+    'bettertools'     : ':launcher-mods:bettertools'
 ]
 
-tasks.register('stagePrimary264', Copy) {
+def monorepoCatalog = new JsonSlurper().parse(file('catalog/monorepo-entries.json')) as Map
+Set<String> internalCatalogIds = ((monorepoCatalog.entries ?: []) as List<Map>)
+    .findAll { Map entry -> entry.internal == true }
+    .collect { Map entry -> entry.id as String }
+    .toSet()
+
+tasks.register('stagePrimary264', Sync) {
     group = 'distribution'
-    description = 'Stage all Minecraft 26.4 Fabric mod JARs built by the monorepo into build/release-staging/26.4/fabric.'
-    primary264Projects.each { String path ->
+    description = 'Stage all publishable (non-internal) Minecraft 26.4 Fabric mod JARs built by the monorepo into build/release-staging/26.4/fabric.'
+    primary264Projects.each { String modId, String path ->
+        if (internalCatalogIds.contains(modId)) {
+            return
+        }
         dependsOn("${path}:jar")
         from(project(path).tasks.named('jar').flatMap { it.archiveFile })
     }

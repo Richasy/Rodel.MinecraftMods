@@ -6,4 +6,12 @@ dependencies {
     implementation libs.gradle.plugin.loom
     implementation libs.gradle.plugin.spotless
     implementation libs.gradle.plugin.errorprone
+
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.junit.jupiter
+    testRuntimeOnly libs.junit.platform.launcher
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
 }
