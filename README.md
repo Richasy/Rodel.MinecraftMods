@@ -4,7 +4,7 @@ Unified open-source Gradle monorepo for Rodel Minecraft mods targeting Minecraft
 
 ## Modules
 
-- `rodel-ui/` — Declarative RenderPearl (Vulkan & OpenGL) UI framework (`rodel_ui_runtime`), vanilla screen overhaul (`rodel_ui`), and 3D miniature world map (`rodel_worldmap`).
+- `rodel-ui/` — Declarative RenderPearl (Vulkan & OpenGL) UI framework (`rodel_ui_runtime`), vanilla screen overhaul (`rodel_ui`), 3D miniature world map (`rodel_worldmap`), and in-game architectural build simulator (`rodel_buildsim`, currently internal).
 - `hearth-and-harvest/` — Culinary and farming mod (`hearthharvest`) for Minecraft 26.4 Fabric.
 - `seemore/` — Pure-Vulkan GPU-driven distant voxel & LOD rendering engine (`seemore`).
 - `terravista/` — Realistic world generation & preset cartography mod (`terravista`).

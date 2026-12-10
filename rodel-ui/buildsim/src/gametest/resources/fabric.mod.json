@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "rodel_buildsim_test",
+  "version": "0.1.0",
+  "name": "Rodel BuildSim Vulkan Client GameTest",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "io.github.richasy.rodel.buildsim.gametest.RodelBuildSimVulkanGameTest"
+    ]
+  }
+}

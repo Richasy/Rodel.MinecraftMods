@@ -14,12 +14,14 @@ pluginManagement {
 
 rootProject.name = 'Rodel.MinecraftMods'
 
-// Rodel UI framework & companion WorldMap
+// Rodel UI framework, companion WorldMap & BuildSim
 include ':rodel-ui:core'
 include ':rodel-ui:screens'
 include ':rodel-ui:fabric-runtime'
 include ':rodel-ui:fabric'
 include ':rodel-ui:worldmap'
+include ':rodel-ui:buildsim-core'
+include ':rodel-ui:buildsim'
 
 // Gameplay, worldgen & rendering mods
 include ':hearth-and-harvest'

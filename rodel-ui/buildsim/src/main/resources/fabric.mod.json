@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "rodel_buildsim",
+  "version": "${version}",
+  "name": "Rodel BuildSim",
+  "icon": "assets/rodel_buildsim/icon.png",
+  "description": "In-game Minecraft architectural modeling viewport, structural grammar studio, and ABP engineering companion powered by Rodel UI Runtime and RenderPearl.",
+  "authors": ["Richasy"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "io.github.richasy.rodel.buildsim.mc.RodelBuildSimMod"
+    ],
+    "client": [
+      "io.github.richasy.rodel.buildsim.client.RodelBuildSimClient"
+    ]
+  },
+  "mixins": [
+    "rodel_buildsim.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=${java_version}",
+    "fabric-api": "*"
+  },
+  "recommends": {
+    "rodel_ui_runtime": ">=${version}"
+  },
+  "suggests": {
+    "rodel_ui": "*"
+  }
+}

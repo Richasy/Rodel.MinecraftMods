@@ -1,0 +1,81 @@
+plugins {
+    id 'rodel.fabric-mod-conventions'
+    id 'rodel.strict-lint-conventions'
+}
+
+group = project.maven_group
+version = project.rodel_ui_version
+
+base {
+    archivesName = 'rodel-buildsim-fabric'
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        rodel_buildsim {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+loom.runConfigs.named('client') {
+    runDirectory = file('run/client')
+    programArgs '--graphicsBackend', 'vulkan'
+}
+
+dependencies {
+    implementation project(':rodel-ui:buildsim-core')
+    implementation project(':rodel-ui:core')
+    clientImplementation project(':rodel-ui:fabric-runtime')
+
+    include project(':rodel-ui:buildsim-core')
+
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.junit.jupiter
+    testImplementation libs.archunit.junit5
+    testRuntimeOnly libs.junit.platform.launcher
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'rodel_buildsim_test'
+        enableGameTests = false
+        enableClientGameTests = true
+        clearRunDirectory = false
+    }
+}
+
+loom.runConfigs.named('clientGameTest') {
+    runDirectory = layout.buildDirectory.dir('run/clientGameTest').get().asFile
+    def backendProp = (System.getProperty('rodel.gametest.backend') ?: 'vulkan').toLowerCase(Locale.ROOT)
+    if (backendProp == 'opengl') {
+        programArgs '--graphicsBackend', 'opengl'
+        vmArg '-Drodel.gametest.backend=opengl'
+    } else {
+        programArgs '--graphicsBackend', 'vulkan', '--vulkanValidation'
+    }
+}
+
+def resourceTokens = [
+    version: project.version.toString(),
+    minecraft_version: project.minecraft_version.toString(),
+    loader_version: project.loader_version.toString(),
+    java_version: project.java_version.toString()
+]
+
+processResources {
+    inputs.properties(resourceTokens)
+    filesMatching('fabric.mod.json') {
+        expand(resourceTokens)
+    }
+}
+
+jar {
+    from(rootProject.file('LICENSE')) {
+        rename { "${it}_rodel_buildsim" }
+    }
+}

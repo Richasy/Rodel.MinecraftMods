@@ -1,0 +1,32 @@
+plugins {
+    id 'rodel.nullaway-conventions'
+    id 'java-library'
+    id 'maven-publish'
+}
+
+group = project.maven_group
+version = project.rodel_ui_version
+
+base {
+    archivesName = 'rodel-buildsim-core'
+}
+
+dependencies {
+    api project(':rodel-ui:core')
+    api libs.jspecify
+    implementation 'com.google.code.gson:gson:2.11.0'
+
+    testImplementation platform(libs.junit.bom)
+    testImplementation libs.junit.jupiter
+    testImplementation libs.archunit.junit5
+    testRuntimeOnly libs.junit.platform.launcher
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId = 'rodel-buildsim-core'
+            from components.java
+        }
+    }
+}
