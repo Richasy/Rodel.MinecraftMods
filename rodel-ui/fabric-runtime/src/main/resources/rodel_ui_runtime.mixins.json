@@ -11,10 +11,13 @@
     "ClientTextTooltipMixin",
     "ElytraModelMixin",
     "FontAtlasSamplingMixin",
+    "FrustumMixin",
     "GameRendererMixin",
     "GuiRendererMixin",
+    "HudMixin",
     "HumanoidModelMixin",
     "LevelExtractorMixin",
+    "SectionOcclusionGraphMixin",
     "SystemFontMixin",
     "TooltipRenderUtilMixin"
   ],

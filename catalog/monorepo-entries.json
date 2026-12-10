@@ -34,6 +34,26 @@
       "license": "MIT"
     },
     {
+      "id": "rodel_buildsim",
+      "kind": "mods",
+      "filePrefix": "rodel-buildsim",
+      "name": "Rodel BuildSim",
+      "summary": "In-game Minecraft architectural modeling viewport, structural grammar studio, and ABP engineering companion powered by RenderPearl.",
+      "summaryZh": "基于 RenderPearl 的游戏内建筑创作工作室，支持透视/正交建模视口、结构语法与高精度准心建造。",
+      "internal": true,
+      "visible": true,
+      "homepage": "https://github.com/Richasy/Rodel.MinecraftMods/tree/main/rodel-ui/buildsim",
+      "license": "MIT",
+      "extraRequires": [
+        {
+          "id": "rodel_ui_runtime",
+          "versionRange": ">=0.1.0+26.4",
+          "minecraftVersions": ["26.4"],
+          "loaders": ["fabric"]
+        }
+      ]
+    },
+    {
       "id": "hearthharvest",
       "kind": "mods",
       "filePrefix": "hearthharvest",
