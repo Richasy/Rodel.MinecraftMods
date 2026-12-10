@@ -35,6 +35,7 @@ tasks.register('stagePrimary264', Copy) {
 tasks.register('generateCatalog', GenerateCatalogTask) {
     group = 'distribution'
     description = 'Scan staged monorepo JARs, merge external releases, compute hashes, and emit release assets + catalog.json.'
+    mustRunAfter('stagePrimary264')
     stagingDir = layout.buildDirectory.dir('release-staging')
     monorepoEntriesFile = layout.projectDirectory.file('catalog/monorepo-entries.json')
     externalEntriesFile = layout.projectDirectory.file('catalog/external-entries.json')

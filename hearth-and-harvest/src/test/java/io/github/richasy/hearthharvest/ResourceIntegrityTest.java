@@ -5,11 +5,14 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -328,8 +331,19 @@ final class ResourceIntegrityTest {
             assertTrue(en.has(m5Key), "Missing en_us Module 5 translation: " + m5Key);
             assertTrue(zh.has(m5Key), "Missing zh_cn Module 5 translation: " + m5Key);
         }
-        assertTrue(Files.exists(ASSETS.resolve("icon.png")));
-        assertTrue(Files.size(ASSETS.resolve("icon.png")) > 50_000L, "Mod icon.png should be synced with the generated high-res brand icon");
+        Path modIcon = ASSETS.resolve("icon.png");
+        assertTrue(Files.exists(modIcon));
+        BufferedImage iconImage = ImageIO.read(modIcon.toFile());
+        assertNotNull(iconImage, "Mod icon.png must be a valid readable PNG image");
+        assertEquals(256, iconImage.getWidth(), "Mod icon.png should be 256px wide");
+        assertEquals(256, iconImage.getHeight(), "Mod icon.png should be 256px tall");
+        Path websiteIcon = Path.of("website/public/assets/icon.png");
+        if (Files.exists(websiteIcon)) {
+            assertTrue(
+                Arrays.equals(Files.readAllBytes(modIcon), Files.readAllBytes(websiteIcon)),
+                "Mod icon.png should be synced with website/public/assets/icon.png"
+            );
+        }
         assertTrue(Files.exists(ASSETS.resolve("textures/gui/cooking_pot.png")));
         assertTrue(Files.exists(ASSETS.resolve("textures/gui/keg.png")));
         assertTrue(Files.exists(ASSETS.resolve("textures/gui/kettle.png")));

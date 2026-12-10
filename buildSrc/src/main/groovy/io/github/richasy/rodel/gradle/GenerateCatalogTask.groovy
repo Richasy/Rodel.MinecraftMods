@@ -77,6 +77,8 @@ abstract class GenerateCatalogTask extends DefaultTask {
 
         Map<String, List<Map>> artifactsById = [:].withDefault { [] }
         Map<String, byte[]> extractedIcons = [:]
+        Map<String, String> extractedIconMcVersion = [:]
+        Map<String, String> extractedIconLoader = [:]
 
         List<File> stagedJars = []
         staging.eachFileRecurse { File f ->
@@ -121,8 +123,10 @@ abstract class GenerateCatalogTask extends DefaultTask {
             File destFile = new File(outDir, assetFileName)
             Files.copy(jarFile.toPath(), destFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
 
-            if (!extractedIcons.containsKey(id) && scanned.iconBytes != null) {
+            if (scanned.iconBytes != null && shouldReplaceIcon(extractedIconMcVersion[id], extractedIconLoader[id], mcVersion, loader)) {
                 extractedIcons[id] = scanned.iconBytes as byte[]
+                extractedIconMcVersion[id] = mcVersion
+                extractedIconLoader[id] = loader
             }
 
             List<Map> requires = resolveMonorepoRequires(defEntry, scanned, mcVersion, loader)
@@ -505,6 +509,25 @@ abstract class GenerateCatalogTask extends DefaultTask {
             }
         }
         return md.digest().collect { String.format('%02x', it) }.join('')
+    }
+
+    protected static boolean shouldReplaceIcon(String currentMc, String currentLoader, String candidateMc, String candidateLoader) {
+        if (currentMc == null) return true
+        int verCmp = compareMcVersions(candidateMc, currentMc)
+        if (verCmp != 0) return verCmp > 0
+        return currentLoader != 'fabric' && candidateLoader == 'fabric'
+    }
+
+    protected static int compareMcVersions(String a, String b) {
+        List<Integer> pa = a.split('\\.').collect { it.isInteger() ? it.toInteger() : 0 }
+        List<Integer> pb = b.split('\\.').collect { it.isInteger() ? it.toInteger() : 0 }
+        int len = Math.max(pa.size(), pb.size())
+        for (int i = 0; i < len; i++) {
+            int va = i < pa.size() ? pa[i] : 0
+            int vb = i < pb.size() ? pb[i] : 0
+            if (va != vb) return va <=> vb
+        }
+        return a <=> b
     }
 
     protected static String computeStringSha256(String value) {
