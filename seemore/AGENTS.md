@@ -20,8 +20,6 @@ Read this file together with [`docs/RESEARCH.md`](docs/RESEARCH.md) and [`docs/A
    - Every RenderPearl `VulkanGpuTexture` lives in `VK_IMAGE_LAYOUT_GENERAL` at rest; restore `VK_IMAGE_LAYOUT_GENERAL` before returning control to RenderPearl.
    - Minecraft 26.3 uses **Reverse-Z `D32_FLOAT`** (cleared to `0.0`, `VK_COMPARE_OP_GREATER_THAN_OR_EQUAL`), positive viewport `(0, 0, w, h)`, and `VK_FRONT_FACE_CLOCKWISE`.
    - Every allocated Vulkan object, VMA allocation, and off-heap arena must have deterministic owner-driven release (via `VulkanCommandEncoder.queueForDestroy` or explicit shutdown wait-idle). `--vulkanValidation` MUST report **0 validation errors and 0 leaks**.
-5. **Verification Gates**:
-   - Offline fast gate: `.\gradlew.bat spotlessCheck :core:test :vulkan:test :fabric:test :fabric:jar`
-   - Real Vulkan E2E gate: `.\gradlew.bat :fabric:runClientGameTest` (`--graphicsBackend vulkan --vulkanValidation`)
-6. **Language**:
-   - Write all source code, comments, commit messages, and repository documentation in **English**; communicate with the user in **Chinese**.
+5. **Verification Gates** (run from monorepo root; see [`../AGENTS.md`](../AGENTS.md)):
+   - Offline fast gate: `.\gradlew.bat :seemore:core:spotlessCheck :seemore:vulkan:spotlessCheck :seemore:fabric:spotlessCheck :seemore:core:test :seemore:vulkan:test :seemore:fabric:test :seemore:fabric:jar`
+   - Real Vulkan E2E gate: `.\gradlew.bat :seemore:fabric:runClientGameTest` (`--graphicsBackend vulkan --vulkanValidation`)

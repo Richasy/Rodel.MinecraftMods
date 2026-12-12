@@ -36,12 +36,12 @@ Read this file first at the start of every session. Detailed operating commands 
 
 ## Workflow, Verification & Branch Rules
 
+Run all Gradle commands from the monorepo root (see [`../AGENTS.md`](../AGENTS.md) and `eng-core` for workflow/worktree gates):
+
 - **Offline fast gate (run after every code change)**:
-  `.\gradlew.bat spotlessCheck :core:test :screens:test :fabric:test :fabric-runtime:jar :fabric:jar` (JDK 25; `-Xlint:all -Werror`, Error Prone + NullAway `@NullMarked`, ArchUnit module-boundary guardrails, Spotless formatting, 0 errors/warnings).
+  `.\gradlew.bat :rodel-ui:core:spotlessCheck :rodel-ui:screens:spotlessCheck :rodel-ui:fabric-runtime:spotlessCheck :rodel-ui:fabric:spotlessCheck :rodel-ui:core:test :rodel-ui:screens:test :rodel-ui:fabric:test :rodel-ui:fabric-runtime:jar :rodel-ui:fabric:jar` (JDK 25; `-Xlint:all -Werror`, Error Prone + NullAway `@NullMarked`, ArchUnit module-boundary guardrails, Spotless formatting, 0 errors/warnings).
 - **Real Vulkan E2E gate (run before pushing or installing a trial JAR)**:
-  `.\gradlew.bat :fabric:runClientGameTest` (runs with `--graphicsBackend vulkan --vulkanValidation`, verifies all SPIR-V pipelines, real SDL 3.4 input, and **0 Vulkan shutdown leaks**).
+  `.\gradlew.bat :rodel-ui:fabric:runClientGameTest` (runs with `--graphicsBackend vulkan --vulkanValidation`, verifies all SPIR-V pipelines, real SDL 3.4 input, and **0 Vulkan shutdown leaks**).
 - **Visual inspection gate**: Any rendering, shader, font, icon, or layout change must be visually inspected via real rendered screenshots and zoomed pixel crops before sign-off.
-- **Integration gate**: Never merge directly into `main` without explicit user behavior review and approval. Work on feature branches and keep commits clean and atomic.
-- **Continuous improvement**: Whenever a real run reveals a non-obvious MC 26.3, RenderPearl, GLSL, FreeType, or SDL 3.4 failure mode, fix the root cause, add a focused regression test, and append a concise DO/DON'T rule to `.github/instructions/pitfalls.instructions.md`.
-- **Language**: Write all repository source code, comments, commit messages, and repository documentation in **English**; communicate with the user and author user-facing review HTML reports in **Chinese**.
+- **Continuous improvement**: Whenever a real run reveals a non-obvious MC 26.3+, RenderPearl, GLSL, FreeType, or SDL 3.4 failure mode, fix the root cause, add a focused regression test, and append a concise DO/DON'T rule to `.github/instructions/pitfalls.instructions.md`.
 
