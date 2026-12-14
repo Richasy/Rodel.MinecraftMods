@@ -28,7 +28,7 @@ chmod +x "$REPO_ROOT/gradlew"
 
 cd "$REPO_ROOT"
 if [[ "$SKIP_PRIMARY_TESTS" == "true" ]]; then
-  ./gradlew stagePrimary264 "${GRADLE_NET[@]}" --no-daemon --console=plain
+  ./gradlew stagePrimary264 stageTerraVista263 "${GRADLE_NET[@]}" --no-daemon --console=plain
 else
   ./gradlew verifyAll "${GRADLE_NET[@]}" --no-daemon --console=plain
 fi

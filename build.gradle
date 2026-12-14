@@ -43,10 +43,19 @@ tasks.register('stagePrimary264', Sync) {
     into layout.buildDirectory.dir('release-staging/26.4/fabric')
 }
 
+tasks.register('stageTerraVista263', Copy) {
+    group = 'distribution'
+    description = 'Stage the standalone Terra Vista Fabric build alongside the 26.3 companion mods.'
+    onlyIf { !internalCatalogIds.contains('terravista') }
+    from(project(':terravista:mc263').tasks.named('jar').flatMap { it.archiveFile })
+    into layout.buildDirectory.dir('release-staging/26.3/fabric')
+    rename { 'terravista.jar' }
+}
+
 tasks.register('generateCatalog', GenerateCatalogTask) {
     group = 'distribution'
     description = 'Scan staged monorepo JARs, merge external releases, compute hashes, and emit release assets + catalog.json.'
-    mustRunAfter('stagePrimary264')
+    mustRunAfter('stagePrimary264', 'stageTerraVista263')
     stagingDir = layout.buildDirectory.dir('release-staging')
     monorepoEntriesFile = layout.projectDirectory.file('catalog/monorepo-entries.json')
     externalEntriesFile = layout.projectDirectory.file('catalog/external-entries.json')
@@ -58,7 +67,7 @@ tasks.register('generateCatalog', GenerateCatalogTask) {
 
 tasks.register('verifyAll') {
     group = 'verification'
-    description = 'Run Spotless checks, unit/ArchUnit tests, and assemble all primary Minecraft 26.4 Fabric mods.'
+    description = 'Check and stage the primary Minecraft 26.4 Fabric mods and Terra Vista for 26.3.'
     dependsOn(
         ':rodel-ui:core:spotlessCheck',
         ':rodel-ui:screens:spotlessCheck',
@@ -83,6 +92,10 @@ tasks.register('verifyAll') {
         ':terravista:test',
         ':terravista:upstreamTest',
         ':terravista:verifyModJar',
+        ':terravista:mc263:test',
+        ':terravista:mc263:upstreamTest',
+        ':terravista:mc263:verifyModJar',
+        'stageTerraVista263',
         ':launcher-mods:world-reroll:test',
         'stagePrimary264'
     )

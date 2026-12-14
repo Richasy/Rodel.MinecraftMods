@@ -1,14 +1,15 @@
 # Terra Vista
 
-Minecraft **26.3 / Fabric / Java 25** 主世界地形模组。基于 FreeTerraForged 数值地形引擎，专注以长期生存为目标的 **完美世界**：在有水、有林、有开阔地的地方定居，沿河或翻过山口还能发现另一片生活圈。盆地、湖中小岛和火山是偶遇的地标，不是每个出生地的配置清单。「生态岛」指连贯的地方风貌，不要求四面环海。
+Minecraft **26.3 / 26.4 · Fabric · Java 25** 主世界地形模组。基于 FreeTerraForged 数值地形引擎，专注以长期生存为目标的 **完美世界**：在有水、有林、有开阔地的地方定居，沿河或翻过山口还能发现另一片生活圈。盆地、湖中小岛和火山是偶遇的地标，不是每个出生地的配置清单。「生态岛」指连贯的地方风貌，不要求四面环海。
 
 这是独立的 **alpha** 项目，不是 TerraForged 官方更新。保留原始数值算法不等于 Minecraft 26.3 与旧版 1.20.1 能生成逐方块相同的世界。
 
 ## 安装与开启
 
-安装 Fabric Loader **0.19.5+**、Fabric API **0.162.0+26.3 或同版本兼容更新**，以及：
-
-`build\libs\terravista-0.2.0-alpha.28+26.3.jar`
+| Minecraft | Fabric Loader | Fabric API | JAR (relative to `terravista/`) |
+|---|---|---|---|
+| 26.3 | 0.19.5+ | 0.162.0+26.3 or newer for 26.3 | `mc263\build\libs\terravista-0.2.0-alpha.28+26.3.jar` |
+| 26.4 | 0.20.1+ | 0.169.2+26.4 or newer for 26.4 | `build\libs\terravista-0.2.0-alpha.28+26.4.jar` |
 
 入口：**单人游戏 → 创建新的世界 → 世界 → 世界类型 → 完美世界**。这是新建世界菜单中唯一的 Terra Vista 模式；原版世界类型不变。右侧 **自定义** 可编辑参数、查看真实算法的 2D/3D 预览，以及保存、载入 JSON 或导出世界数据包；重置按钮恢复“完美世界”，不再轮换八套旧预设。
 
@@ -249,19 +250,17 @@ alpha.8 数值回归、旧预设原始/侵蚀后参照和正式包边界检查�
 
 ## 构建与验证
 
-使用 Gradle 9.7.1、Fabric Loom 1.18.2 和 Java 25，采用 Minecraft 26.3 未混淆名称，不使用旧 Yarn remap 配置：
+From the monorepo root, use JDK 25 and the root Gradle wrapper. The 26.3 target also requires Git on `PATH` but works with a shallow checkout.
 
 ```powershell
-$env:JAVA_HOME = 'D:\Game\Minecraft\runtime\jdk-25.0.4.1+1'
-$env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-.\gradlew.bat --no-daemon build
+.\gradlew.bat --no-daemon :terravista:verifyModJar :terravista:mc263:verifyModJar
 ```
 
-依赖齐全后可加 `--offline`。正式 JAR 和源码包输出到 `build\libs`；参照引擎、服务器测试和临时客户端助手不进入正式包。
+Use `--offline` once dependencies are cached. Run the server checks separately for each target:
 
 ```powershell
-.\gradlew.bat --no-daemon test upstreamTest verifyModJar
-.\gradlew.bat --no-daemon runGameTest
+.\gradlew.bat --no-daemon :terravista:mc263:check
+.\gradlew.bat --no-daemon :terravista:check
 ```
 
 `upstreamTest` 包含八个旧预设×两种子的原始/侵蚀后数值参照、12 种独立地形算法，以及缓存复用与隔离检查；`PerfectWorldTest` 检查新模式的生存地貌分布、独立山脉带控制和设置往返兼容，`WaterLandscapeTest` 检查水面距离、河湖存在和陆地连通性。服务器测试默认在 `build\run\fullPortGameTest` 中执行，可通过 `-PgameTestFilter=<确切测试ID>` 限定目标，用 `-PgameTestRunDir=<新目录>` 在生成规则有意变化时验证全新世界，不复用旧区块。

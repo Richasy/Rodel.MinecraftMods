@@ -1,0 +1,53 @@
+plugins {
+    id 'rodel.java-conventions'
+    id 'net.fabricmc.fabric-loom'
+}
+
+ext.minecraft_version = '26.3'
+ext.loader_version = '0.19.5'
+ext.fabric_api_version = '0.162.0+26.3'
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+}
+
+apply from: '../terrain.gradle'
+
+abstract class PrepareTerraVistaSources extends Sync {
+    @Inject abstract ExecOperations getExecOperations()
+}
+
+// Restore the 26.3 API and data contracts from 59558d9, with the native editor from
+// 92e9b2e. Apply only to a fresh build copy; a shallow checkout needs no Git history.
+def sharedSources = parent.file('src')
+def target = layout.buildDirectory.dir('target').get().asFile
+def patch = file('26.3.patch')
+def repository = rootDir
+def prefix = rootProject.relativePath(target).replace('\\', '/')
+def prepare = tasks.register('prepareTargetSources', PrepareTerraVistaSources) {
+    from sharedSources
+    exclude '**/client/rodelui/**', '**/client/TerraVistaClient.java'
+    into new File(target, 'src')
+    inputs.file(patch)
+    doLast {
+        execOperations.exec {
+            workingDir repository
+            commandLine 'git', 'apply', '--no-index', '--whitespace=error', "--directory=${prefix}", patch
+        }
+    }
+}
+
+sourceSets.each { sourceSet ->
+    def base = new File(target, "src/${sourceSet.name}")
+    sourceSet.java.setSrcDirs([files(new File(base, 'java')).builtBy(prepare)])
+    sourceSet.resources.setSrcDirs([files(new File(base, 'resources')).builtBy(prepare)])
+    if (sourceSet.name in ['gametest', 'acceptanceClient']) {
+        sourceSet.java.srcDir(new File(target, 'src/testSupport/java'))
+    }
+}
+
+tasks.withType(Test).configureEach {
+    workingDir target
+}
