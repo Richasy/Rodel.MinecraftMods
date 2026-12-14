@@ -29,6 +29,7 @@ include ':seemore:core'
 include ':seemore:vulkan'
 include ':seemore:fabric'
 include ':terravista'
+include ':terravista:mc263'
 
 // Launcher companion mods (MC 26.4 Fabric primary build; multi-version/loader matrix built via scripts)
 include ':launcher-mods:rodel-ai'

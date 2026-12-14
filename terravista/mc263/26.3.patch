@@ -1,0 +1,2396 @@
+diff --git a/src/acceptanceClient/java/dev/richasy/terravista/acceptance/BackgroundAcceptanceClient.java b/src/acceptanceClient/java/dev/richasy/terravista/acceptance/BackgroundAcceptanceClient.java
+index 63fc771..2ce3158 100644
+--- a/src/acceptanceClient/java/dev/richasy/terravista/acceptance/BackgroundAcceptanceClient.java
++++ b/src/acceptanceClient/java/dev/richasy/terravista/acceptance/BackgroundAcceptanceClient.java
+@@ -30,3 +30,2 @@ import net.minecraft.commands.CommandSourceStack;
+ import net.minecraft.commands.Commands;
+-import net.minecraft.server.permissions.Permissions;
+ import net.minecraft.core.registries.Registries;
+@@ -71,3 +70,3 @@ public final class BackgroundAcceptanceClient implements ClientModInitializer {
+                 dispatcher.register(Commands.literal("terravista_acceptance")
+-                        .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) && owns(source))
++                        .requires(source -> Commands.LEVEL_GAMEMASTERS.check(source.permissions()) && owns(source))
+                         .then(Commands.literal("status").executes(context -> {
+@@ -191,3 +190,3 @@ public final class BackgroundAcceptanceClient implements ClientModInitializer {
+                 int height = context.levels.scale(cell.height);
+-                String surfaceBiome = chunk.getBiome(x, height + 4, z)
++                String surfaceBiome = chunk.getNoiseBiome(x >> 2, (height + 4) >> 2, z >> 2)
+                         .unwrapKey().orElseThrow().identifier().toString();
+@@ -229,3 +228,3 @@ public final class BackgroundAcceptanceClient implements ClientModInitializer {
+                     if (!headroom) continue;
+-                    String biome = chunk.getBiome(x, y, z)
++                    String biome = chunk.getNoiseBiome(x >> 2, y >> 2, z >> 2)
+                             .unwrapKey().orElseThrow().identifier().toString();
+diff --git a/src/acceptanceClient/java/dev/richasy/terravista/acceptance/IslandGroveSurvey.java b/src/acceptanceClient/java/dev/richasy/terravista/acceptance/IslandGroveSurvey.java
+index 86f1bf6..ba5b4a3 100644
+--- a/src/acceptanceClient/java/dev/richasy/terravista/acceptance/IslandGroveSurvey.java
++++ b/src/acceptanceClient/java/dev/richasy/terravista/acceptance/IslandGroveSurvey.java
+@@ -59,3 +59,3 @@ final class IslandGroveSurvey {
+                 int ground=c.levels.scale(cell.height);
+-                String biome=chunk.getBiome(x,ground+1,z).unwrapKey().orElseThrow().identifier().toString();
++                String biome=chunk.getNoiseBiome(x>>2,(ground+1)>>2,z>>2).unwrapKey().orElseThrow().identifier().toString();
+                 habitats.merge(biome,1,Integer::sum);
+@@ -80,3 +80,3 @@ final class IslandGroveSurvey {
+             var p=stump.above(j);
+-            var drop=Block.getDrops(l.getBlockState(p),l,p,null,null,ItemStack.EMPTY).stream().filter(i->i.is(log.asItem())).findFirst().orElseThrow();
++            var drop=Block.getDrops(l.getBlockState(p),l,p,null).stream().filter(i->i.is(log.asItem())).findFirst().orElseThrow();
+             plank=craft(l,1,1,List.of(drop));stock+=plank.getCount();
+diff --git a/src/acceptanceClient/resources/fabric.mod.json b/src/acceptanceClient/resources/fabric.mod.json
+index 66ca8af..20ead54 100644
+--- a/src/acceptanceClient/resources/fabric.mod.json
++++ b/src/acceptanceClient/resources/fabric.mod.json
+@@ -12,5 +12,5 @@
+     "terravista": "*",
+-    "fabricloader": ">=0.20.1",
++    "fabricloader": ">=0.19.5",
+     "fabric-api": "*",
+-    "minecraft": "26.4",
++    "minecraft": "26.3",
+     "java": ">=25"
+diff --git a/src/client/java/dev/richasy/terravista/client/FullPresetEditorScreen.java b/src/client/java/dev/richasy/terravista/client/FullPresetEditorScreen.java
+index e05af60..2bfffce 100644
+--- a/src/client/java/dev/richasy/terravista/client/FullPresetEditorScreen.java
++++ b/src/client/java/dev/richasy/terravista/client/FullPresetEditorScreen.java
+@@ -27,4 +27,3 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
+ import net.minecraft.client.input.MouseButtonEvent;
+-import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+-import net.minecraft.client.renderer.texture.TextureResources;
++import net.minecraft.client.renderer.texture.DynamicTexture;
+ import net.minecraft.core.registries.Registries;
+@@ -63,3 +62,3 @@ public final class FullPresetEditorScreen extends Screen {
+     private TerrainPreview.Mode mode = TerrainPreview.Mode.LANDSCAPE;
+-    private TextureResources texture;
++    private DynamicTexture texture;
+     private Component status = Component.empty();
+@@ -322,10 +321,5 @@ public final class FullPresetEditorScreen extends Screen {
+                         if (closed || request.get() != token) { image.close(); return; }
+-                        if (texture != null) {
+-                            minecraft.getTextureManager().release(textureId);
+-                            texture.close();
+-                        }
+-                        try (image) {
+-                            texture = TextureResources.from2dImage(() -> "Terra Vista terrain preview", image);
+-                        }
+-                        minecraft.getTextureManager().registerProvider(textureId, new ExternalTextureProvider(texture));
++                        if (texture != null) minecraft.getTextureManager().release(textureId);
++                        texture = new DynamicTexture(() -> "Terra Vista terrain preview", image);
++                        minecraft.getTextureManager().register(textureId, texture);
+                         status = Component.translatable("terravista.editor.preview_ready", (int)previewCenterX, (int)previewCenterZ, (int)(128 * scale));
+@@ -373,3 +367,3 @@ public final class FullPresetEditorScreen extends Screen {
+     @Override
+-    public void extractRenderState(GuiGraphicsExtractor graphics) {
++    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+         graphics.centeredText(font, title, width / 2, 10, 0xffffffff);
+@@ -381,3 +375,3 @@ public final class FullPresetEditorScreen extends Screen {
+                 Math.max(0, width - 190)), 12, height - 22, 0xffaebbbb);
+-        super.extractRenderState(graphics);
++        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+     }
+@@ -396,3 +390,2 @@ public final class FullPresetEditorScreen extends Screen {
+             minecraft.getTextureManager().release(textureId);
+-            texture.close();
+             texture = null;
+diff --git a/src/gametest/java/dev/richasy/terravista/test/IslandGameTests.java b/src/gametest/java/dev/richasy/terravista/test/IslandGameTests.java
+index 97b877d..7e2e6e9 100644
+--- a/src/gametest/java/dev/richasy/terravista/test/IslandGameTests.java
++++ b/src/gametest/java/dev/richasy/terravista/test/IslandGameTests.java
+@@ -36,3 +36,3 @@ public class IslandGameTests {
+         var village=cp.getAllStarts().entrySet().stream()
+-                .filter(e->registry.wrapAsHolder(e.getKey()).is(net.minecraft.tags.StructureTags.VILLAGE) && !e.getValue().getPieces().isEmpty())
++                .filter(e->registry.wrapAsHolder(e.getKey()).is(net.minecraft.tags.StructureTags.VILLAGE) && e.getValue().isValid())
+                 .map(java.util.Map.Entry::getValue).findFirst();
+@@ -391,3 +391,3 @@ public class IslandGameTests {
+                         for (int qx = 0; qx < 4 && !hasUgSulfur; qx += 2) {
+-                            if (chunk.getBiome((cx << 4) + (qx << 2), qy << 2, (cz << 4) + (qz << 2)).is(sulfurBiomeKey)) {
++                            if (chunk.getNoiseBiome((cx << 2) + qx, qy, (cz << 2) + qz).is(sulfurBiomeKey)) {
+                                 hasUgSulfur = true;
+@@ -508,3 +508,3 @@ public class IslandGameTests {
+                 stump=p;
+-                for(int h=0;h<3;h++) lumber.addAll(Block.getDrops(l.getBlockState(p.above(h)),l,p.above(h),null,null,ItemStack.EMPTY));
++                for(int h=0;h<3;h++) lumber.addAll(Block.getDrops(l.getBlockState(p.above(h)),l,p.above(h),null));
+                 break outer;
+@@ -584,3 +584,3 @@ public class IslandGameTests {
+             var start=l.getChunk(trial?54:53,trial?-94:-115).getStartForStructure(structure);
+-            helper.assertTrue(start!=null && !start.getPieces().isEmpty() && start.getPieces().stream().noneMatch(
++            helper.assertTrue(start!=null && start.isValid() && start.getPieces().stream().noneMatch(
+                     dev.richasy.terravista.worldgen.structure.HallPiece.class::isInstance),"Leave the real underground structure intact under open water");
+diff --git a/src/gametest/java/dev/richasy/terravista/test/TerrainGameTests.java b/src/gametest/java/dev/richasy/terravista/test/TerrainGameTests.java
+index 8642d6c..1649c0f 100644
+--- a/src/gametest/java/dev/richasy/terravista/test/TerrainGameTests.java
++++ b/src/gametest/java/dev/richasy/terravista/test/TerrainGameTests.java
+@@ -48,4 +48,3 @@ import net.minecraft.server.level.ServerLevel;
+ import net.minecraft.world.level.biome.Biome;
+-import net.minecraft.world.level.biome.BiomeManager;
+-import net.minecraft.world.level.biome.NoiseBiomeResolver;
++import net.minecraft.world.level.biome.BiomeResolver;
+ import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
+@@ -132,3 +131,3 @@ public final class TerrainGameTests {
+                     + preset.world().properties.worldDepth, "Original preset height must be retained");
+-            var state = RandomState.createForTesting(registries.lookupOrThrow(Registries.NOISE), 18421, settings);
++            var state = RandomState.create(registries.lookupOrThrow(Registries.NOISE), 18421, settings);
+             var density = state.getSampler(settings.noiseRouter().finalDensity());
+@@ -145,4 +144,4 @@ public final class TerrainGameTests {
+             var sampler = state.createClimateSampler(SamplerContext.EMPTY_UNCACHED);
+-            NoiseBiomeResolver scalar = source.createResolver(sampler);
+-            NoiseBiomeResolver bulk = source.createResolverForChunk(sampler, -4, 0, -4, 4, 8, 4);
++            BiomeResolver scalar = source.createResolver(sampler);
++            BiomeResolver bulk = source.createResolverForChunk(sampler, -4, 0, -4, 4, 8, 4);
+             for (int y : new int[]{0, 3, 7, 3, 0}) {
+@@ -201,3 +200,3 @@ public final class TerrainGameTests {
+         ((AttachmentTarget) chunk).onAttachedSet(RiverFlowData.TYPE).register((before, after) -> publications.incrementAndGet());
+-        UpstreamHydrology.buildSurface(chunk, level, context);
++        UpstreamHydrology.buildSurface(chunk, level.getBiomeManager(), context);
+         helper.assertTrue(publications.get() == 1,
+@@ -263,4 +262,4 @@ public final class TerrainGameTests {
+             var noiseRegistry = registries.lookupOrThrow(Registries.NOISE);
+-            RandomState first = RandomState.createForTesting(noiseRegistry, 912345, actual);
+-            RandomState reloaded = RandomState.createForTesting(noiseRegistry, 912345, decoded);
++            RandomState first = RandomState.create(noiseRegistry, 912345, actual);
++            RandomState reloaded = RandomState.create(noiseRegistry, 912345, decoded);
+             DensitySampler density = first.getSampler(actual.noiseRouter().finalDensity());
+@@ -618,3 +617,3 @@ public final class TerrainGameTests {
+             var chunk = level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+-            helper.assertTrue(chunk.getBiome(pos.getX(), pos.getY(), pos.getZ())
++            helper.assertTrue(chunk.getNoiseBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2)
+                             .is(ResourceKey.create(Registries.BIOME, TerraVista.id(entry.getKey()))),
+@@ -715,3 +714,3 @@ public final class TerrainGameTests {
+             int y=chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x&15,z&15);
+-            var b=chunk.getBiome(x,y+4,z);
++            var b=chunk.getNoiseBiome(x>>2,(y+4)>>2,z>>2);
+             biomes.add(b.unwrapKey().orElseThrow().identifier().toString());
+@@ -833,5 +832,4 @@ public final class TerrainGameTests {
+             var actual = level.getChunk(pos.getX() >> 4, pos.getZ() >> 4)
+-                    .getBiome(pos.getX(), pos.getY(), pos.getZ());
+-            var expected = new BiomeManager(resolver, BiomeManager.obfuscateSeed(state.seed())).getBiome(pos);
+-            helper.assertTrue(actual.equals(expected),
++                    .getNoiseBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2);
++            helper.assertTrue(actual.equals(resolver.getNoiseBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2)),
+                     "The mosaic must survive real native chunk biome generation");
+@@ -897,3 +895,3 @@ public final class TerrainGameTests {
+                     var chunk = level.getChunk(x >> 4, z >> 4);
+-                    helper.assertTrue(chunk.getBiome(x, y << 2, z).is(expected),
++                    helper.assertTrue(chunk.getNoiseBiome(x >> 2, y, z >> 2).is(expected),
+                             "Actual generated chunk biomes must match the ecological sampler");
+@@ -924,3 +922,3 @@ public final class TerrainGameTests {
+         var generator = (NoiseBasedChunkGenerator) level.getChunkSource().getGenerator();
+-        NoiseBiomeResolver resolver = generator.getBiomeSource().createResolver(
++        BiomeResolver resolver = generator.getBiomeSource().createResolver(
+                 randomState.createClimateSampler(SamplerContext.EMPTY_UNCACHED));
+@@ -940,3 +938,4 @@ public final class TerrainGameTests {
+             ChunkAccess chunk = level.getChunk(Math.floorDiv(pos.getX(), 16), Math.floorDiv(pos.getZ(), 16));
+-            Holder<Biome> actual = chunk.getBiome(pos.getX(), pos.getY(), pos.getZ());
++            Holder<Biome> actual = chunk.getNoiseBiome(Math.floorDiv(pos.getX(), 4),
++                    Math.floorDiv(pos.getY(), 4), Math.floorDiv(pos.getZ(), 4));
+             helper.assertTrue(actual.is(ResourceKey.create(Registries.BIOME,
+@@ -973,3 +972,3 @@ public final class TerrainGameTests {
+
+-    private static void recordBiome(NoiseBiomeResolver resolver, Map<String, BlockPos> found,
++    private static void recordBiome(BiomeResolver resolver, Map<String, BlockPos> found,
+                                     int x, int y, int z, String expected) {
+@@ -1235,3 +1234,3 @@ public final class TerrainGameTests {
+                     for (int x = 0; x < 4; x++) {
+-                        String biome = chunk.getBiome((coordinate[0] * 4 + x) << 2, y << 2, (coordinate[1] * 4 + z) << 2)
++                        String biome = chunk.getNoiseBiome(coordinate[0] * 4 + x, y, coordinate[1] * 4 + z)
+                                 .unwrapKey().orElseThrow().identifier().toString();
+diff --git a/src/gametest/java/dev/richasy/terravista/test/UndergroundGameTests.java b/src/gametest/java/dev/richasy/terravista/test/UndergroundGameTests.java
+index 5acee48..de7a75e 100644
+--- a/src/gametest/java/dev/richasy/terravista/test/UndergroundGameTests.java
++++ b/src/gametest/java/dev/richasy/terravista/test/UndergroundGameTests.java
+@@ -267,3 +267,3 @@ public class UndergroundGameTests {
+             var start = level.getChunk(where).getStartForStructure(holder.value());
+-            helper.assertTrue(start != null && !start.getPieces().isEmpty(), "Navigation points to a real start " + where);
++            helper.assertTrue(start != null && start.isValid(), "Navigation points to a real start " + where);
+             var hall = start.getPieces().stream().filter(HallPiece.class::isInstance).map(HallPiece.class::cast).findFirst()
+@@ -294,3 +294,3 @@ public class UndergroundGameTests {
+             var nativeCfg = StructurePieceSerializationContext.fromLevel(level);
+-            var copy = StructureStart.load(nativeCfg, start.createTag(nativeCfg, start.getChunkPos()), level.getSeed(), holder.value());
++            var copy = StructureStart.loadStaticStart(nativeCfg, start.createTag(nativeCfg, start.getChunkPos()), level.getSeed());
+             helper.assertTrue(copy != null && copy.getReferences() == start.getReferences() && copy.getStructure() == holder.value()
+@@ -305,4 +305,4 @@ public class UndergroundGameTests {
+             var baseline = holder.value().generate(holder, level.dimension(), level.registryAccess(), gen, vanilla, sampler, state,
+-                    level.getStructureTemplateManager(), level.getSeed(), start.getChunkPos(), level, b -> true);
+-            helper.assertTrue(baseline != null && !baseline.getPieces().isEmpty() && baseline.getPieces().stream().noneMatch(HallPiece.class::isInstance)
++                    level.getStructureTemplateManager(), level.getSeed(), start.getChunkPos(), 0, level, b -> true);
++            helper.assertTrue(baseline.isValid() && baseline.getPieces().stream().noneMatch(HallPiece.class::isInstance)
+                     && inventory(baseline).equals(inventory(start)),
+@@ -310,4 +310,4 @@ public class UndergroundGameTests {
+             var invalid = holder.value().generate(holder, level.dimension(), level.registryAccess(), gen, source, sampler, state,
+-                    level.getStructureTemplateManager(), level.getSeed(), start.getChunkPos(), level, b -> false);
+-            helper.assertTrue(invalid == null || invalid.getPieces().isEmpty(), "A rejected placement must never acquire a marker or rooms");
++                    level.getStructureTemplateManager(), level.getSeed(), start.getChunkPos(), 0, level, b -> false);
++            helper.assertTrue(!invalid.isValid(), "A rejected placement must never acquire a marker or rooms");
+             int spawners=0, vaults=0, frames=0, filled=0;
+diff --git a/src/main/java/dev/richasy/terravista/mixin/FullChunkTerrainBuilderMixin.java b/src/main/java/dev/richasy/terravista/mixin/FullChunkTerrainBuilderMixin.java
+deleted file mode 100644
+index cd3e7e9..0000000
+--- a/src/main/java/dev/richasy/terravista/mixin/FullChunkTerrainBuilderMixin.java
++++ /dev/null
+@@ -1,54 +0,0 @@
+-package dev.richasy.terravista.mixin;
+-
+-import dev.richasy.terravista.upstream.world.worldgen.FTFRandomState;
+-import dev.richasy.terravista.worldgen.full.FullMaterialContext;
+-import dev.richasy.terravista.worldgen.full.UpstreamHydrology;
+-import net.minecraft.world.level.chunk.CarvingMask;
+-import net.minecraft.world.level.chunk.ChunkAccess;
+-import net.minecraft.world.level.levelgen.Aquifer;
+-import net.minecraft.world.level.levelgen.ChunkTerrainBuilder;
+-import net.minecraft.world.level.levelgen.NoiseChunk;
+-import net.minecraft.world.level.levelgen.NoiseColumn;
+-import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
+-import org.spongepowered.asm.mixin.Final;
+-import org.spongepowered.asm.mixin.Mixin;
+-import org.spongepowered.asm.mixin.Shadow;
+-import org.spongepowered.asm.mixin.Unique;
+-import org.spongepowered.asm.mixin.injection.At;
+-import org.spongepowered.asm.mixin.injection.Inject;
+-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+-
+-@Mixin(ChunkTerrainBuilder.class)
+-public abstract class FullChunkTerrainBuilderMixin {
+-    @Shadow @Final private MaterialRuleContext ruleContext;
+-    @Unique private UpstreamHydrology.ChunkState terravista$hydrology;
+-
+-    @Inject(method = "fillChunk", at = @At("HEAD"))
+-    private void terravista$beginChunk(ChunkAccess chunk, NoiseChunk noiseChunk, CarvingMask carvingMask, CallbackInfo ci) {
+-        FullMaterialContext access = (FullMaterialContext)(Object) ruleContext;
+-        access.terravista$setChunk(chunk);
+-        if ((Object) access.terravista$randomState() instanceof FTFRandomState full && full.generatorContext() != null) {
+-            terravista$hydrology = UpstreamHydrology.prepare(chunk, full.generatorContext());
+-        } else {
+-            terravista$hydrology = null;
+-        }
+-    }
+-
+-    @Inject(method = "fillColumn", at = @At("HEAD"))
+-    private void terravista$beforeColumn(ChunkAccess chunk, NoiseColumn column, int x, int z,
+-                                         CarvingMask.Column carvingMask, Aquifer aquifer, CallbackInfo ci) {
+-        if (terravista$hydrology != null) {
+-            terravista$hydrology.applyColumn(chunk, column, x, z);
+-        }
+-        ((FullMaterialContext)(Object) ruleContext).terravista$setColumnHeight(column.topBlockY());
+-    }
+-
+-    @Inject(method = "fillChunk", at = @At("RETURN"))
+-    private void terravista$endChunk(ChunkAccess chunk, NoiseChunk noiseChunk, CarvingMask carvingMask, CallbackInfo ci) {
+-        if (terravista$hydrology != null) {
+-            terravista$hydrology.finishChunk(chunk);
+-            terravista$hydrology = null;
+-        }
+-        ((FullMaterialContext)(Object) ruleContext).terravista$setColumnHeight(Integer.MIN_VALUE);
+-    }
+-}
+diff --git a/src/main/java/dev/richasy/terravista/mixin/FullMaterialContextMixin.java b/src/main/java/dev/richasy/terravista/mixin/FullMaterialContextMixin.java
+index f1da1f1..9ddfa88 100644
+--- a/src/main/java/dev/richasy/terravista/mixin/FullMaterialContextMixin.java
++++ b/src/main/java/dev/richasy/terravista/mixin/FullMaterialContextMixin.java
+@@ -3,5 +3,3 @@ package dev.richasy.terravista.mixin;
+ import dev.richasy.terravista.worldgen.full.FullMaterialContext;
+-import net.minecraft.world.level.biome.BiomeResolver;
+ import net.minecraft.world.level.chunk.ChunkAccess;
+-import net.minecraft.world.level.levelgen.Heightmap;
+ import net.minecraft.world.level.levelgen.RandomState;
+@@ -18,5 +16,3 @@ public abstract class FullMaterialContextMixin implements FullMaterialContext {
+     @Shadow @Final private MaterialSystem system;
+-    @Shadow @Final private BiomeResolver biomeGetter;
+     @Unique private ChunkAccess terravista$chunk;
+-    @Unique private int terravista$columnHeight = Integer.MIN_VALUE;
+
+@@ -24,12 +20,4 @@ public abstract class FullMaterialContextMixin implements FullMaterialContext {
+     @Override public MaterialSystem terravista$system() { return system; }
+-    @Override public ChunkAccess terravista$chunk() {
+-        return terravista$chunk != null ? terravista$chunk : (biomeGetter instanceof ChunkAccess chunk ? chunk : null);
+-    }
++    @Override public ChunkAccess terravista$chunk() { return terravista$chunk; }
+     @Override public void terravista$setChunk(ChunkAccess chunk) { terravista$chunk = chunk; }
+-    @Override public int terravista$surfaceHeight(int localX, int localZ) {
+-        if (terravista$columnHeight != Integer.MIN_VALUE) return terravista$columnHeight;
+-        ChunkAccess chunk = terravista$chunk();
+-        return chunk != null ? chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, localX, localZ) : 0;
+-    }
+-    @Override public void terravista$setColumnHeight(int height) { terravista$columnHeight = height; }
+ }
+diff --git a/src/main/java/dev/richasy/terravista/mixin/FullMaterialSystemMixin.java b/src/main/java/dev/richasy/terravista/mixin/FullMaterialSystemMixin.java
+index 99e9b42..0d1fbe4 100644
+--- a/src/main/java/dev/richasy/terravista/mixin/FullMaterialSystemMixin.java
++++ b/src/main/java/dev/richasy/terravista/mixin/FullMaterialSystemMixin.java
+@@ -4,12 +4,26 @@ import dev.richasy.terravista.upstream.world.worldgen.surface.FTFSurfaceSystem;
+ import dev.richasy.terravista.upstream.world.worldgen.surface.rule.StrataRule;
++import dev.richasy.terravista.worldgen.full.FullMaterialContext;
+ import java.util.List;
+ import java.util.Map;
++import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.function.Function;
++import net.minecraft.core.BlockPos;
++import net.minecraft.core.Holder;
+ import net.minecraft.resources.Identifier;
+ import net.minecraft.util.RandomSource;
++import net.minecraft.world.level.biome.Biome;
++import net.minecraft.world.level.biome.BiomeManager;
++import net.minecraft.world.level.block.state.BlockState;
++import net.minecraft.world.level.chunk.ChunkAccess;
++import net.minecraft.world.level.levelgen.NoiseChunk;
+ import net.minecraft.world.level.levelgen.PositionalRandomFactory;
+ import net.minecraft.world.level.levelgen.RandomState;
++import net.minecraft.world.level.levelgen.WorldGenerationContext;
+ import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
++import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
++import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
+ import net.minecraft.world.level.levelgen.material.MaterialSystem;
++import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
++import net.minecraft.world.level.levelgen.material.rule.RuleEvaluator;
+ import org.spongepowered.asm.mixin.Mixin;
+@@ -18,2 +32,3 @@ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.Redirect;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+@@ -27,3 +42,3 @@ public abstract class FullMaterialSystemMixin implements FTFSurfaceSystem {
+     @Inject(method = "<init>", at = @At("RETURN"))
+-    private void terravista$initialize(RandomState state, int seaLevel, DensityFunction surface,
++    private void terravista$initialize(RandomState state, BlockState block, int seaLevel, DensityFunction surface,
+                                       PositionalRandomFactory random, CallbackInfo callback) {
+@@ -39,2 +54,22 @@ public abstract class FullMaterialSystemMixin implements FTFSurfaceSystem {
+     }
++
++    @Redirect(method = "buildSurface", at = @At(value = "INVOKE",
++            target = "Lnet/minecraft/world/level/levelgen/material/rule/MaterialRule;compile(Lnet/minecraft/world/level/levelgen/material/MaterialRuleContext;)Lnet/minecraft/world/level/levelgen/material/rule/RuleEvaluator;"))
++    private RuleEvaluator terravista$surfaceContext(MaterialRule rule, MaterialRuleContext context,
++                                                    RandomState state, BiomeManager biomes, WorldGenerationContext world,
++                                                    ChunkAccess chunk, NoiseChunk noise, MaterialRule source,
++                                                    Set<Holder<Biome>> possibleBiomes) {
++        ((FullMaterialContext)(Object) context).terravista$setChunk(chunk);
++        return rule.compile(context);
++    }
++
++    @Redirect(method = "topMaterial", at = @At(value = "INVOKE",
++            target = "Lnet/minecraft/world/level/levelgen/material/rule/MaterialRule;compile(Lnet/minecraft/world/level/levelgen/material/MaterialRuleContext;)Lnet/minecraft/world/level/levelgen/material/rule/RuleEvaluator;"))
++    private RuleEvaluator terravista$carverContext(MaterialRule rule, MaterialRuleContext context,
++                                                  MaterialRule source, RandomState state, WorldGenerationContext world,
++                                                  Function<BlockPos, Holder<Biome>> biomes, ChunkAccess chunk,
++                                                  DensitySamplerSet samplers, BlockPos position, boolean fluid) {
++        ((FullMaterialContext)(Object) context).terravista$setChunk(chunk);
++        return rule.compile(context);
++    }
+ }
+diff --git a/src/main/java/dev/richasy/terravista/mixin/FullStructureStartMixin.java b/src/main/java/dev/richasy/terravista/mixin/FullStructureStartMixin.java
+index 0b960d9..b344235 100644
+--- a/src/main/java/dev/richasy/terravista/mixin/FullStructureStartMixin.java
++++ b/src/main/java/dev/richasy/terravista/mixin/FullStructureStartMixin.java
+@@ -8,3 +8,3 @@ import java.util.function.Predicate;
+ import net.minecraft.core.Holder;
+-import net.minecraft.core.HolderGetter;
++import net.minecraft.core.RegistryAccess;
+ import net.minecraft.resources.ResourceKey;
+@@ -31,8 +31,7 @@ public abstract class FullStructureStartMixin {
+     @Inject(method = "generate", at = @At("RETURN"), cancellable = true)
+-    private void terravista$rebuild(Holder<Structure> structure, ResourceKey<Level> dimension, HolderGetter.Provider registries,
++    private void terravista$rebuild(Holder<Structure> structure, ResourceKey<Level> dimension, RegistryAccess registries,
+             ChunkGenerator generator, BiomeSource source, Climate.Sampler sampler, RandomState state,
+-            StructureTemplateManager templates, long seed, ChunkPos chunk, LevelHeightAccessor height,
++            StructureTemplateManager templates, long seed, ChunkPos chunk, int references, LevelHeightAccessor height,
+             Predicate<Holder<Biome>> valid, CallbackInfoReturnable<StructureStart> ci) {
+-        StructureStart start = ci.getReturnValue();
+-        if (!(source instanceof FullBiomeSource full) || start == null || start.getPieces().isEmpty()) return;
++        if (!(source instanceof FullBiomeSource full) || !ci.getReturnValue().isValid()) return;
+         var preset = full.preset().value();
+@@ -41,3 +40,3 @@ public abstract class FullStructureStartMixin {
+             var context = ((FTFRandomState)(Object)state).contextFor(full.preset());
+-            if (!IslandVillageSite.fits(context, start)) ci.setReturnValue(null);
++            if (!IslandVillageSite.fits(context, ci.getReturnValue())) ci.setReturnValue(StructureStart.INVALID_START);
+             return;
+@@ -47,3 +46,3 @@ public abstract class FullStructureStartMixin {
+         if (trial || structure.is(BuiltinStructures.STRONGHOLD)) {
+-            ci.setReturnValue(UndergroundArchitecture.plan(start, trial, generator, height, state, templates, seed));
++            ci.setReturnValue(UndergroundArchitecture.plan(ci.getReturnValue(), trial, generator, height, state, templates, seed));
+         }
+diff --git a/src/main/java/dev/richasy/terravista/mixin/FullSurfaceMixin.java b/src/main/java/dev/richasy/terravista/mixin/FullSurfaceMixin.java
+index 61aa9b3..b06ffa7 100644
+--- a/src/main/java/dev/richasy/terravista/mixin/FullSurfaceMixin.java
++++ b/src/main/java/dev/richasy/terravista/mixin/FullSurfaceMixin.java
+@@ -3,5 +3,12 @@ package dev.richasy.terravista.mixin;
+ import dev.richasy.terravista.upstream.world.worldgen.FTFRandomState;
++import dev.richasy.terravista.worldgen.full.UpstreamHydrology;
+ import dev.richasy.terravista.worldgen.full.UpstreamSpawnFinder;
++import java.util.Set;
++import net.minecraft.core.Holder;
++import net.minecraft.world.level.biome.Biome;
+ import net.minecraft.world.level.ChunkPos;
++import net.minecraft.world.level.biome.BiomeManager;
++import net.minecraft.world.level.chunk.ChunkAccess;
+ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
++import net.minecraft.world.level.levelgen.NoiseChunk;
+ import net.minecraft.world.level.levelgen.RandomState;
+@@ -13,2 +20,3 @@ import net.minecraft.SharedConstants;
+ import dev.richasy.terravista.worldgen.full.UpstreamField;
++import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+ import org.spongepowered.asm.mixin.Mixin;
+@@ -16,2 +24,3 @@ import org.spongepowered.asm.mixin.injection.At;
+ import org.spongepowered.asm.mixin.injection.Inject;
++import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+@@ -39,2 +48,10 @@ public abstract class FullSurfaceMixin {
+     }
++
++    @Inject(method = "buildSurface", at = @At("HEAD"))
++    private void terravista$hydrology(ChunkAccess chunk, NoiseChunk noise, RandomState state, BiomeManager biomes,
++                                     Set<Holder<Biome>> possibleBiomes, MaterialRule rule, CallbackInfo callback) {
++        if ((Object) state instanceof FTFRandomState full && full.generatorContext() != null) {
++            UpstreamHydrology.buildSurface(chunk, biomes, full.generatorContext());
++        }
++    }
+ }
+diff --git a/src/main/java/dev/richasy/terravista/mixin/NoiseColumnAccessor.java b/src/main/java/dev/richasy/terravista/mixin/NoiseColumnAccessor.java
+deleted file mode 100644
+index ac50f6f..0000000
+--- a/src/main/java/dev/richasy/terravista/mixin/NoiseColumnAccessor.java
++++ /dev/null
+@@ -1,22 +0,0 @@
+-package dev.richasy.terravista.mixin;
+-
+-import java.util.BitSet;
+-import net.minecraft.world.level.block.state.BlockState;
+-import net.minecraft.world.level.levelgen.NoiseColumn;
+-import org.spongepowered.asm.mixin.Mixin;
+-import org.spongepowered.asm.mixin.gen.Accessor;
+-
+-@Mixin(NoiseColumn.class)
+-public interface NoiseColumnAccessor {
+-    @Accessor("blocks")
+-    BlockState[] terravista$blocks();
+-
+-    @Accessor("fluidUpdates")
+-    BitSet terravista$fluidUpdates();
+-
+-    @Accessor("topIndexY")
+-    int terravista$topIndexY();
+-
+-    @Accessor("topIndexY")
+-    void terravista$setTopIndexY(int topIndexY);
+-}
+diff --git a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/ErodeFeature.java b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/ErodeFeature.java
+index 15b8ce0..50090c4 100644
+--- a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/ErodeFeature.java
++++ b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/ErodeFeature.java
+@@ -183,3 +183,3 @@ public class ErodeFeature extends Feature<Config> {
+         if(top.is(FTFBlockTags.ERODIBLE)) {
+-            BlockState material = getMaterial(config, levels, rand, clusterNoise, warpX, warpZ, generator, cell, pos, surfaceY, top, Blocks.STONE.defaultBlockState());
++            BlockState material = getMaterial(config, levels, rand, clusterNoise, warpX, warpZ, generator, cell, pos, surfaceY, top, generator instanceof NoiseBasedChunkGenerator noiseChunkGenerator ? noiseChunkGenerator.generatorSettings().value().defaultBlock() : Blocks.STONE.defaultBlockState());
+             if (material != top) {
+@@ -405,2 +405,2 @@ public class ErodeFeature extends Feature<Config> {
+     }
+-}
++}
+\ No newline at end of file
+diff --git a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/ore/DynamicOrePlacement.java b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/ore/DynamicOrePlacement.java
+index 9db7a94..3ca86fb 100644
+--- a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/ore/DynamicOrePlacement.java
++++ b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/ore/DynamicOrePlacement.java
+@@ -111,3 +111,3 @@ public final class DynamicOrePlacement {
+ 	private static Optional<Activation> activation(PlacementModifier modifier, PlacementContext context) {
+-		if (!Level.OVERWORLD.equals(context.level().getLevel().dimension())) {
++		if (!Level.OVERWORLD.equals(context.getLevel().getLevel().dimension())) {
+ 			return Optional.empty();
+@@ -122,3 +122,3 @@ public final class DynamicOrePlacement {
+ 		}
+-		Identifier featureId = context.level()
++		Identifier featureId = context.getLevel()
+ 			.registryAccess()
+@@ -126,3 +126,3 @@ public final class DynamicOrePlacement {
+ 			.getKey(topFeature.orElseThrow());
+-		if (featureId == null || !(context.level().getServer() instanceof FTFMinecraftServer owner)) {
++		if (featureId == null || !(context.getLevel().getServer() instanceof FTFMinecraftServer owner)) {
+ 			return Optional.empty();
+@@ -130,6 +130,5 @@ public final class DynamicOrePlacement {
+ 		DynamicOrePlan plan = owner.getDynamicOrePlan();
+-		int minY = context.verticalAnchorContext().minY();
+ 		VerticalFrame currentFrame = new VerticalFrame(
+-			minY,
+-			minY + context.verticalAnchorContext().height() - 1,
++			context.getMinGenY(),
++			context.getMinGenY() + context.getGenDepth() - 1,
+ 			context.generator().getSeaLevel()
+diff --git a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/BlacklistDimensionFilter.java b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/BlacklistDimensionFilter.java
+index 2846ee6..213a37c 100644
+--- a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/BlacklistDimensionFilter.java
++++ b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/BlacklistDimensionFilter.java
+@@ -33,3 +33,3 @@ class BlacklistDimensionFilter implements PlacementFilter {
+ 	public boolean shouldPlace(PlacementContext ctx, RandomSource rand, BlockPos pos) {
+-		WorldGenLevel level = ctx.level();
++		WorldGenLevel level = ctx.getLevel();
+ 		MinecraftServer server = level.getServer();
+diff --git a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/DynamicHeightRangePlacement.java b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/DynamicHeightRangePlacement.java
+index 1c3f025..93ef1b6 100644
+--- a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/DynamicHeightRangePlacement.java
++++ b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/DynamicHeightRangePlacement.java
+@@ -63,4 +63,4 @@ public final class DynamicHeightRangePlacement {
+
+-		int minY = context.verticalAnchorContext().minY();
+-		int maxY = minY + context.verticalAnchorContext().height() - 1;
++		int minY = context.getMinGenY();
++		int maxY = minY + context.getGenDepth() - 1;
+ 		if (minY >= REFERENCE_MIN_Y && maxY <= REFERENCE_MAX_Y) {
+@@ -97,6 +97,6 @@ public final class DynamicHeightRangePlacement {
+ 		VerticalAnchor max = accessor.freeterraforged$getMaxInclusive();
+-		return min.type() == VerticalAnchor.Type.ABOVE_BOTTOM
+-			&& min.offset() == 0
+-			&& max.type() == VerticalAnchor.Type.ABSOLUTE
+-			&& max.offset() == REFERENCE_MAX_Y;
++		return min instanceof VerticalAnchor.AboveBottom aboveBottom
++			&& aboveBottom.offset() == 0
++			&& max instanceof VerticalAnchor.Absolute absolute
++			&& absolute.y() == REFERENCE_MAX_Y;
+ 	}
+@@ -162,6 +162,6 @@ public final class DynamicHeightRangePlacement {
+ 	public static boolean isFtfOverworld(PlacementContext context) {
+-		if (!Level.OVERWORLD.equals(context.level().getLevel().dimension())) {
++		if (!Level.OVERWORLD.equals(context.getLevel().getLevel().dimension())) {
+ 			return false;
+ 		}
+-		return (Object) context.level().getLevel().getChunkSource().randomState() instanceof FTFRandomState state
++		return (Object) context.getLevel().getLevel().getChunkSource().randomState() instanceof FTFRandomState state
+ 			&& state.generatorContext() != null;
+@@ -176,3 +176,3 @@ public final class DynamicHeightRangePlacement {
+ 		return Optional.ofNullable(
+-			context.level()
++			context.getLevel()
+ 				.registryAccess()
+@@ -184,3 +184,3 @@ public final class DynamicHeightRangePlacement {
+ 	private static long extensionSeed(PlacementContext context, Identifier featureId, BlockPos origin, int baseY) {
+-		long seed = context.level().getSeed();
++		long seed = context.getLevel().getSeed();
+ 		seed ^= Mth.getSeed(origin.getX(), baseY, origin.getZ());
+diff --git a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/LegacyCountExtraModifier.java b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/LegacyCountExtraModifier.java
+index 1b2d9ac..35ea68e 100644
+--- a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/LegacyCountExtraModifier.java
++++ b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/LegacyCountExtraModifier.java
+@@ -10,3 +10,2 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
+ import net.minecraft.core.BlockPos;
+-import net.minecraft.util.InclusiveRange;
+ import net.minecraft.util.RandomSource;
+@@ -49,7 +48,2 @@ class LegacyCountExtraModifier implements PlacementModifier {
+ 	}
+-
+-	@Override
+-	public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> range) {
+-		return range;
+-	}
+ }
+diff --git a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/SurfaceFeatureRescue.java b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/SurfaceFeatureRescue.java
+index bed9a4e..b285522 100644
+--- a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/SurfaceFeatureRescue.java
++++ b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/SurfaceFeatureRescue.java
+@@ -43,3 +43,3 @@ public final class SurfaceFeatureRescue {
+ 				feature,
+-				ignored -> SurfacePlacementClassifier.classify(feature, context.level().registryAccess())
++				ignored -> SurfacePlacementClassifier.classify(feature, context.getLevel().registryAccess())
+ 			);
+@@ -139,4 +139,4 @@ public final class SurfaceFeatureRescue {
+
+-			int minY = this.context.verticalAnchorContext().minY();
+-			int maxY = minY + this.context.verticalAnchorContext().height() - 1;
++			int minY = this.context.getMinGenY();
++			int maxY = minY + this.context.getGenDepth() - 1;
+ 			int originY = originalOrigin.getY();
+@@ -217,4 +217,4 @@ public final class SurfaceFeatureRescue {
+ 		private boolean isStillEligible(BlockPos target, BlockPos placement) {
+-			if (!this.pipeline.target().test(this.context.level(), target)
+-				|| !this.pipeline.allowed().test(this.context.level(), placement)) {
++			if (!this.pipeline.target().test(this.context.getLevel(), target)
++				|| !this.pipeline.allowed().test(this.context.getLevel(), placement)) {
+ 				return false;
+@@ -224,3 +224,3 @@ public final class SurfaceFeatureRescue {
+ 					if (!this.context.generator()
+-						.getBiomeGenerationSettings(this.context.level().getBiome(placement))
++						.getBiomeGenerationSettings(this.context.getLevel().getBiome(placement))
+ 						.hasFeature(this.feature)) {
+@@ -230,3 +230,3 @@ public final class SurfaceFeatureRescue {
+ 					&& !filter.predicate()
+-						.test(this.context.level(), placement)) {
++						.test(this.context.getLevel(), placement)) {
+ 					return false;
+diff --git a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/UndergroundFeatureEnclosure.java b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/UndergroundFeatureEnclosure.java
+index 94b420b..04875e7 100644
+--- a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/UndergroundFeatureEnclosure.java
++++ b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/UndergroundFeatureEnclosure.java
+@@ -20,3 +20,3 @@ final class UndergroundFeatureEnclosure {
+ 	static Optional<Guard> create(PlacementContext context) {
+-		Object randomState = context.level().getLevel().getChunkSource().randomState();
++		Object randomState = context.getLevel().getLevel().getChunkSource().randomState();
+ 		if (randomState instanceof FTFRandomState ftfRandomState) {
+diff --git a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/poisson/FastPoissonModifier.java b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/poisson/FastPoissonModifier.java
+index 13fedc0..760bcdd 100644
+--- a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/poisson/FastPoissonModifier.java
++++ b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/feature/placement/poisson/FastPoissonModifier.java
+@@ -14,3 +14,2 @@ import dev.richasy.terravista.upstream.world.worldgen.noise.module.Noises;
+ import net.minecraft.core.BlockPos;
+-import net.minecraft.util.InclusiveRange;
+ import net.minecraft.util.RandomSource;
+@@ -59,4 +58,4 @@ public class FastPoissonModifier implements PlacementModifier {
+ 	public Stream<BlockPos> getPositions(PlacementContext ctx, RandomSource random, BlockPos pos) {
+-		WorldGenLevel level = ctx.level();
+-		ChunkAccess chunk = ctx.level().getChunk(pos);
++		WorldGenLevel level = ctx.getLevel();
++		ChunkAccess chunk = ctx.getLevel().getChunk(pos);
+ 		long levelSeed = level.getSeed();
+@@ -86,7 +85,2 @@ public class FastPoissonModifier implements PlacementModifier {
+
+-	@Override
+-	public InclusiveRange<Integer> modifyXzDomain(InclusiveRange<Integer> range) {
+-		return new InclusiveRange<>(range.minInclusive(), range.maxInclusive() + 15);
+-	}
+-
+ 	private DensityNoise getDensityNoise(int seed, ChunkPos chunkPos, RandomState randomState) {
+diff --git a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/surface/rule/StrataRule.java b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/surface/rule/StrataRule.java
+index 96f2ce8..62d8742 100644
+--- a/src/main/java/dev/richasy/terravista/upstream/world/worldgen/surface/rule/StrataRule.java
++++ b/src/main/java/dev/richasy/terravista/upstream/world/worldgen/surface/rule/StrataRule.java
+@@ -23,2 +23,3 @@ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.state.BlockState;
++import net.minecraft.world.level.levelgen.Heightmap;
+ import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
+@@ -160,4 +161,4 @@ public record StrataRule(Identifier name, Holder<Noise> selector, List<Strata> s
+ 			int localZ = this.surfaceContext.blockZ() & 0xF;
+-			int height = ((FullMaterialContext)(Object)this.surfaceContext)
+-				.terravista$surfaceHeight(localX, localZ);
++			int height = ((FullMaterialContext)(Object)this.surfaceContext).terravista$chunk()
++				.getHeight(Heightmap.Types.WORLD_SURFACE_WG, localX, localZ);
+
+@@ -184,2 +185,2 @@ public record StrataRule(Identifier name, Holder<Noise> selector, List<Strata> s
+ 	}
+-}
++}
+\ No newline at end of file
+diff --git a/src/main/java/dev/richasy/terravista/worldgen/TerrainGraph.java b/src/main/java/dev/richasy/terravista/worldgen/TerrainGraph.java
+index d897507..37fbf88 100644
+--- a/src/main/java/dev/richasy/terravista/worldgen/TerrainGraph.java
++++ b/src/main/java/dev/richasy/terravista/worldgen/TerrainGraph.java
+@@ -110,7 +110,5 @@ public final class TerrainGraph implements DensityFunction {
+                     && gradient.axis() == Direction.Axis.Y
+-                    && gradient.fromCoordinate() instanceof GradientFunction.Coordinate.Absolute from
+-                    && gradient.toCoordinate() instanceof GradientFunction.Coordinate.Absolute to
+-                    && from.coordinate() == 240 && to.coordinate() == 256
++                    && gradient.fromCoordinate() == 240 && gradient.toCoordinate() == 256
+                     && gradient.fromValue() == 1 && gradient.toValue() == 0) {
+-                result = DensityFunctions.gradient(gradient.axis(), gradient.tiling(), 296, 312, 1, 0);
++                result = new GradientFunction(gradient.axis(), gradient.tiling(), 296, 312, 1, 0);
+             } else {
+diff --git a/src/main/java/dev/richasy/terravista/worldgen/full/FullBiomeSource.java b/src/main/java/dev/richasy/terravista/worldgen/full/FullBiomeSource.java
+index f652246..d3c63ca 100644
+--- a/src/main/java/dev/richasy/terravista/worldgen/full/FullBiomeSource.java
++++ b/src/main/java/dev/richasy/terravista/worldgen/full/FullBiomeSource.java
+@@ -17,3 +17,2 @@ import java.util.List;
+ import java.util.Objects;
+-import java.util.function.BiConsumer;
+ import java.util.stream.Stream;
+@@ -30,2 +29,3 @@ import net.minecraft.world.level.biome.Biome;
+ import net.minecraft.world.level.biome.BiomeGenerationSettings;
++import net.minecraft.world.level.biome.BiomeResolver;
+ import net.minecraft.world.level.biome.BiomeSource;
+@@ -34,3 +34,2 @@ import net.minecraft.world.level.biome.Climate;
+ import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
+-import net.minecraft.world.level.biome.NoiseBiomeResolver;
+ import net.minecraft.world.level.block.Block;
+@@ -121,4 +120,4 @@ public final class FullBiomeSource extends BiomeSource {
+     @Override
+-    public NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
+-        NoiseBiomeResolver original = input.createResolver(sampler);
++    public BiomeResolver createResolver(Climate.Sampler sampler) {
++        BiomeResolver original = input.createResolver(sampler);
+         if (!(input instanceof MultiNoiseBiomeSource)
+@@ -137,3 +136,3 @@ public final class FullBiomeSource extends BiomeSource {
+     /** For ranking surface candidates, not resolving biomes in generated chunks. */
+-    NoiseBiomeResolver createSurfaceSurveyResolver(Climate.Sampler sampler) {
++    BiomeResolver createSurfaceSurveyResolver(Climate.Sampler sampler) {
+         if (!(input instanceof MultiNoiseBiomeSource source)
+@@ -148,3 +147,3 @@ public final class FullBiomeSource extends BiomeSource {
+     @Override
+-    public NoiseBiomeResolver createResolverForChunk(Climate.Sampler sampler, int minX, int minY, int minZ,
++    public BiomeResolver createResolverForChunk(Climate.Sampler sampler, int minX, int minY, int minZ,
+                                                 int sizeX, int sizeY, int sizeZ) {
+@@ -165,3 +164,3 @@ public final class FullBiomeSource extends BiomeSource {
+         }
+-        NoiseBiomeResolver fallback = createResolver(sampler);
++        BiomeResolver fallback = createResolver(sampler);
+         return (x, y, z) -> {
+@@ -310,5 +309,5 @@ public final class FullBiomeSource extends BiomeSource {
+     @Override
+-    public void addDebugInfo(BiConsumer<String, String> lines, BlockPos position, Climate.Sampler sampler) {
++    public void addDebugInfo(List<String> lines, BlockPos position, Climate.Sampler sampler) {
+         input.addDebugInfo(lines, position, sampler);
+-        lines.accept("Terra Vista", "upstream terrain, max Y " + (preset.value().world().properties.worldHeight - 1));
++        lines.add("Terra Vista: upstream terrain, max Y " + (preset.value().world().properties.worldHeight - 1));
+     }
+diff --git a/src/main/java/dev/richasy/terravista/worldgen/full/FullMaterialContext.java b/src/main/java/dev/richasy/terravista/worldgen/full/FullMaterialContext.java
+index 3b05d73..3e5c508 100644
+--- a/src/main/java/dev/richasy/terravista/worldgen/full/FullMaterialContext.java
++++ b/src/main/java/dev/richasy/terravista/worldgen/full/FullMaterialContext.java
+@@ -11,4 +11,2 @@ public interface FullMaterialContext {
+     void terravista$setChunk(ChunkAccess chunk);
+-    int terravista$surfaceHeight(int localX, int localZ);
+-    void terravista$setColumnHeight(int height);
+ }
+diff --git a/src/main/java/dev/richasy/terravista/worldgen/full/FullWorldSettings.java b/src/main/java/dev/richasy/terravista/worldgen/full/FullWorldSettings.java
+index 2b513f2..7a3653a 100644
+--- a/src/main/java/dev/richasy/terravista/worldgen/full/FullWorldSettings.java
++++ b/src/main/java/dev/richasy/terravista/worldgen/full/FullWorldSettings.java
+@@ -59,9 +59,2 @@ public final class FullWorldSettings {
+         var rules = material.getAsJsonArray("sequence");
+-        if (!rules.isEmpty() && rules.get(rules.size() - 1).isJsonObject()) {
+-            JsonObject tail = rules.get(rules.size() - 1).getAsJsonObject();
+-            if (tail.has("type") && "minecraft:block".equals(tail.get("type").getAsString())
+-                    && tail.has("result_state") && "minecraft:stone".equals(tail.get("result_state").getAsString())) {
+-                rules.remove(rules.size() - 1);
+-            }
+-        }
+         for (int i = 0; i < rules.size(); i++) {
+diff --git a/src/main/java/dev/richasy/terravista/worldgen/full/LivingStart.java b/src/main/java/dev/richasy/terravista/worldgen/full/LivingStart.java
+index cde3e2c..70d22ab 100644
+--- a/src/main/java/dev/richasy/terravista/worldgen/full/LivingStart.java
++++ b/src/main/java/dev/richasy/terravista/worldgen/full/LivingStart.java
+@@ -20,3 +20,3 @@ import net.minecraft.world.level.ChunkPos;
+ import net.minecraft.world.level.biome.Biome;
+-import net.minecraft.world.level.biome.NoiseBiomeResolver;
++import net.minecraft.world.level.biome.BiomeResolver;
+ import net.minecraft.world.level.chunk.status.ChunkStatus;
+@@ -82,3 +82,3 @@ public final class LivingStart {
+
+-    private static Home survey(ServerLevel level, GeneratorContext c, NoiseBiomeResolver resolver, Site site, BlockPos origin) {
++    private static Home survey(ServerLevel level, GeneratorContext c, BiomeResolver resolver, Site site, BlockPos origin) {
+         int cx=(site.x()&~15)+8, cz=(site.z()&~15)+8;
+@@ -115,3 +115,3 @@ public final class LivingStart {
+
+-    private static void nearby(ServerLevel level, GeneratorContext c, NoiseBiomeResolver resolver, Home home,List<Neighbor> out) {
++    private static void nearby(ServerLevel level, GeneratorContext c, BiomeResolver resolver, Home home,List<Neighbor> out) {
+         var state=level.getChunkSource().getGeneratorState(); var found=new HashSet<ChunkPos>();
+@@ -141,3 +141,3 @@ public final class LivingStart {
+     public static List<BlockPos> residents(StructureStart start) {
+-        if(start==null || start.getPieces().isEmpty())return List.of();
++        if(start==null || !start.isValid())return List.of();
+         var result=new ArrayList<BlockPos>();
+diff --git a/src/main/java/dev/richasy/terravista/worldgen/full/UpstreamGraph.java b/src/main/java/dev/richasy/terravista/worldgen/full/UpstreamGraph.java
+index 1aedd0b..2aaade5 100644
+--- a/src/main/java/dev/richasy/terravista/worldgen/full/UpstreamGraph.java
++++ b/src/main/java/dev/richasy/terravista/worldgen/full/UpstreamGraph.java
+@@ -138,6 +138,4 @@ public final class UpstreamGraph implements DensityFunction {
+                 };
+-            } else if (node instanceof GradientFunction gradient && gradient.axis() == Direction.Axis.Y
+-                    && gradient.fromCoordinate() instanceof GradientFunction.Coordinate.Absolute from
+-                    && gradient.toCoordinate() instanceof GradientFunction.Coordinate.Absolute to) {
+-                if (from.coordinate() == 240 && to.coordinate() == 256
++            } else if (node instanceof GradientFunction gradient && gradient.axis() == Direction.Axis.Y) {
++                if (gradient.fromCoordinate() == 240 && gradient.toCoordinate() == 256
+                         && gradient.fromValue() == 1 && gradient.toValue() == 0) {
+@@ -145,8 +143,8 @@ public final class UpstreamGraph implements DensityFunction {
+                     result = DensityFunctions.constant(1);
+-                } else if (from.coordinate() == -64 && to.coordinate() == -40
++                } else if (gradient.fromCoordinate() == -64 && gradient.toCoordinate() == -40
+                         && gradient.fromValue() == 0 && gradient.toValue() == 1) {
+-                    result = DensityFunctions.gradient(gradient.axis(), gradient.tiling(), minY, minY + 24, 0, 1);
+-                } else if (from.coordinate() == -64 && to.coordinate() == 320
++                    result = new GradientFunction(gradient.axis(), gradient.tiling(), minY, minY + 24, 0, 1);
++                } else if (gradient.fromCoordinate() == -64 && gradient.toCoordinate() == 320
+                         && gradient.fromValue() == 8 && gradient.toValue() == -40) {
+-                    result = DensityFunctions.gradient(gradient.axis(), gradient.tiling(), minY, maxY, minY / -8.0f, maxY / -8.0f);
++                    result = new GradientFunction(gradient.axis(), gradient.tiling(), minY, maxY, minY / -8.0f, maxY / -8.0f);
+                 } else {
+@@ -194,3 +192,3 @@ public final class UpstreamGraph implements DensityFunction {
+             DensityFunction surface = caves.entranceCaveProbability > 0
+-                    ? DensityFunctions.min(sloped, DensityFunctions.linearUpscale(entrances, 4, 8).mul(5)) : sloped;
++                    ? DensityFunctions.min(sloped, DensityFunctions.interpolated(entrances, 4, 8).mul(5)) : sloped;
+             DensityFunction layer = DensityFunctions.noise(noises.getOrThrow(Noises.CAVE_LAYER), 8).square().mul(4);
+@@ -214,3 +212,3 @@ public final class UpstreamGraph implements DensityFunction {
+             DensityFunction terrain = DensityFunctions.rangeChoice(sloped, -1_000_000, caves.cheeseCaveDepthOffset,
+-                    surface, DensityFunctions.linearUpscale(slide, 4, 8)).mul(0.64f).squeeze();
++                    surface, DensityFunctions.interpolated(slide, 4, 8)).mul(0.64f).squeeze();
+             DensityFunction result = DensityFunctions.min(terrain, reference("overworld/caves/noodle"));
+diff --git a/src/main/java/dev/richasy/terravista/worldgen/full/UpstreamHydrology.java b/src/main/java/dev/richasy/terravista/worldgen/full/UpstreamHydrology.java
+index 71c7694..7564aca 100644
+--- a/src/main/java/dev/richasy/terravista/worldgen/full/UpstreamHydrology.java
++++ b/src/main/java/dev/richasy/terravista/worldgen/full/UpstreamHydrology.java
+@@ -2,3 +2,2 @@ package dev.richasy.terravista.worldgen.full;
+
+-import dev.richasy.terravista.mixin.NoiseColumnAccessor;
+ import dev.richasy.terravista.upstream.world.worldgen.GeneratorContext;
+@@ -8,3 +7,2 @@ import dev.richasy.terravista.upstream.world.worldgen.cell.rivermap.river.RiverC
+ import dev.richasy.terravista.upstream.world.worldgen.densityfunction.tile.Tile;
+-import java.util.EnumSet;
+ import java.util.HashMap;
+@@ -12,3 +10,3 @@ import java.util.Map;
+ import net.minecraft.core.BlockPos;
+-import net.minecraft.world.level.biome.BiomeResolver;
++import net.minecraft.world.level.biome.BiomeManager;
+ import net.minecraft.world.level.block.Blocks;
+@@ -17,4 +15,2 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+ import net.minecraft.world.level.chunk.ChunkAccess;
+-import net.minecraft.world.level.levelgen.Heightmap;
+-import net.minecraft.world.level.levelgen.NoiseColumn;
+ import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
+@@ -28,244 +24,3 @@ public final class UpstreamHydrology {
+
+-    public static ChunkState prepare(ChunkAccess chunk, GeneratorContext context) {
+-        return new ChunkState(chunk, context);
+-    }
+-
+-    public static final class ChunkState {
+-        private final GeneratorContext context;
+-        private final int minX;
+-        private final int minZ;
+-        private final int oceanY;
+-        private final boolean fitted;
+-        private final BlockState water = Blocks.WATER.defaultBlockState();
+-        private final BlockState flowing = water.setValue(BlockStateProperties.LEVEL, 1);
+-        private final BlockPos.MutableBlockPos position = new BlockPos.MutableBlockPos();
+-        private final Cell[][] cells = new Cell[18][18];
+-        private final byte[] flow = new byte[256];
+-        private final boolean hasSurfaceWonderWater;
+-        private boolean hasFlow;
+-
+-        private ChunkState(ChunkAccess chunk, GeneratorContext context) {
+-            this.context = context;
+-            this.minX = chunk.getPos().getMinBlockX();
+-            this.minZ = chunk.getPos().getMinBlockZ();
+-            this.oceanY = context.levels.scale(context.levels.water);
+-            this.fitted = context.preset.terrain().general.landscapeVersion == 1
+-                    && context.preset.rivers().lakes.shorelineVersion >= 1;
+-            Map<Long, Tile> tiles = new HashMap<>();
+-            for (int x = 0; x < 18; x++) {
+-                for (int z = 0; z < 18; z++) {
+-                    int bx = minX + x - 1;
+-                    int bz = minZ + z - 1;
+-                    int tx = context.cache.chunkToTile(bx >> 4);
+-                    int tz = context.cache.chunkToTile(bz >> 4);
+-                    long key = (long) tx << 32 | Integer.toUnsignedLong(tz);
+-                    cells[x][z] = tiles.computeIfAbsent(key, ignored -> context.cache.provide(tx, tz)).lookup(bx, bz);
+-                }
+-            }
+-            boolean surfaceWonder = false;
+-            for (int x = 1; x <= 16 && !surfaceWonder; x++) {
+-                for (int z = 1; z <= 16; z++) {
+-                    Cell cell = cells[x][z];
+-                    if (cell.natural != null && Float.isFinite(cell.natural.wonderWaterLevel())
+-                            && cell.natural.wonderKind() != dev.richasy.terravista.terrain.landscape.GeologicalWonders.Kind.KARST_CENOTE
+-                            && !isWater(cell)) {
+-                        surfaceWonder = true;
+-                        break;
+-                    }
+-                }
+-            }
+-            this.hasSurfaceWonderWater = surfaceWonder;
+-        }
+-
+-        public void applyColumn(ChunkAccess chunk, NoiseColumn column, int bx, int bz) {
+-            int x = bx - minX + 1;
+-            int z = bz - minZ + 1;
+-            if (x < 1 || x > 16 || z < 1 || z > 16) return;
+-            Cell cell = cells[x][z];
+-            if (cell.hasFlow) {
+-                flow[((z - 1) << 4) | (x - 1)] = cell.flowAngle;
+-                hasFlow = true;
+-            }
+-            int colMinY = Math.max(chunk.getMinY(), column.minBlockY());
+-            int colMaxY = Math.min(chunk.getMaxY(), column.maxBlockY());
+-            int height = context.levels.scale(cell.height);
+-            if (cell.natural != null && cell.natural.passage() != null && !isWater(cell)
+-                    && cell.natural.waterDistance() >= 8 && height > oceanY + 1) {
+-                dryPassageColumn(column, colMinY, colMaxY, cell, cell.natural.passage(), height);
+-                if (cell.natural.joiningPassage() != null) {
+-                    dryPassageColumn(column, colMinY, colMaxY, cell, cell.natural.joiningPassage(), height);
+-                }
+-            }
+-            if (cell.natural != null && cell.natural.deepPassage() != null && cell.natural.deepPassage().hasRamp()) {
+-                dryDeepPassageColumn(column, colMinY, colMaxY, cell.natural.deepPassage(), height);
+-            }
+-            if (cell.natural != null && Float.isFinite(cell.natural.wonderWaterLevel()) && !isWater(cell)
+-                    && cell.natural.wonderKind() == dev.richasy.terravista.terrain.landscape.GeologicalWonders.Kind.KARST_CENOTE) {
+-                int poolY = Math.min(colMaxY, Math.min(chunk.getMaxY() - 1, (int) Math.floor(cell.natural.wonderWaterLevel())));
+-                int minFill = Math.max(colMinY, Math.max(chunk.getMinY() + 2, poolY - 18));
+-                for (int y = minFill; y <= poolY; y++) {
+-                    if (column.isEmpty(y)) {
+-                        column.setFluid(y, water);
+-                    }
+-                }
+-            }
+-            if (isWater(cell)) {
+-                int top = Math.min(colMaxY, Math.max(oceanY, waterHeight(context, cell)));
+-                if (fitted) height = column.findTopSolidBlockY();
+-                if (top <= height) return;
+-                int lowest = top;
+-                for (int i = 0; i < 4; i++) {
+-                    Cell neighbor = cells[x + DX[i]][z + DZ[i]];
+-                    if (isWater(neighbor)) lowest = Math.min(lowest, Math.max(oceanY, waterHeight(context, neighbor)));
+-                }
+-                boolean transition = lowest < top;
+-                boolean waterfall = top - lowest > 1;
+-                if (transition && waterfall && !fitted) height = (height + lowest) / 2;
+-                NoiseColumnAccessor access = (NoiseColumnAccessor) column;
+-                for (int y = Math.max(colMinY, height + 1); y <= top; y++) {
+-                    boolean solid = false;
+-                    BlockState state = water;
+-                    boolean update = y == top;
+-                    if (y == top && transition && !waterfall) {
+-                        position.set(bx, y, bz);
+-                        state = chunk.getBiome(bx, y, bz).value().coldEnoughToSnow(position, oceanY)
+-                                ? Blocks.ICE.defaultBlockState() : flowing;
+-                        update = false;
+-                    } else if (y < top && waterfall) {
+-                        if (y > lowest) {
+-                            state = flowing;
+-                            update = true;
+-                        } else if (fitted) {
+-                            state = water;
+-                            update = false;
+-                        } else {
+-                            solid = true;
+-                            update = false;
+-                        }
+-                    }
+-                    int idx = y - column.minBlockY();
+-                    if (solid) {
+-                        column.setSolid(y);
+-                        access.terravista$fluidUpdates().clear(idx);
+-                    } else {
+-                        column.setFluid(y, state);
+-                        access.terravista$fluidUpdates().set(idx, update);
+-                    }
+-                }
+-            } else if (fitted && !cell.terrain.isLake() && !cell.terrain.isDeepOcean() && !cell.terrain.isShallowOcean()) {
+-                boolean openMouth = cell.natural != null && (cell.natural.mouthWeight() > 0.05f || cell.natural.passage() != null);
+-                if (!openMouth) {
+-                    int bankTarget = Integer.MIN_VALUE;
+-                    if (cell.riverZone == RiverZone.Banks && cell.riverWaterLevel > 0
+-                            && (cell.natural == null || cell.natural.waterDistance() <= 5.5f)) {
+-                        bankTarget = Math.max(oceanY, waterHeight(context, cell));
+-                    }
+-                    for (int i = 0; i < 4; i++) {
+-                        Cell neighbor = cells[x + DX[i]][z + DZ[i]];
+-                        if (neighbor.terrain.isRiver() && neighbor.riverWaterLevel > 0) {
+-                            bankTarget = Math.max(bankTarget, Math.max(oceanY, waterHeight(context, neighbor)));
+-                        }
+-                    }
+-                    if (bankTarget > Integer.MIN_VALUE) {
+-                        int actualGround = column.findTopSolidBlockY();
+-                        if (bankTarget > actualGround && bankTarget - actualGround <= 3 && actualGround >= chunk.getMinY() + 2
+-                                && !column.isEmpty(actualGround)) {
+-                            int capped = Math.min(colMaxY, bankTarget);
+-                            for (int y = Math.max(colMinY, actualGround + 1); y <= capped; y++) {
+-                                column.setSolid(y);
+-                            }
+-                        }
+-                    }
+-                }
+-            } else if ((cell.terrain.isShallowOcean() || cell.terrain.isDeepOcean()) && height <= oceanY) {
+-                if (oceanY >= colMinY && oceanY <= colMaxY && column.isEmpty(oceanY)) {
+-                    int minFill = Math.max(colMinY, Math.max(chunk.getMinY() + 1, height - 6));
+-                    for (int y = oceanY; y >= minFill; y--) {
+-                        if (!column.isEmpty(y)) break;
+-                        column.setFluid(y, water);
+-                    }
+-                }
+-            } else if (!fitted && height >= oceanY) {
+-                int ceiling = height;
+-                for (int i = 0; i < 4; i++) {
+-                    Cell neighbor = cells[x + DX[i]][z + DZ[i]];
+-                    if (neighbor.terrain.isRiver() || neighbor.terrain.isLake()) {
+-                        ceiling = Math.max(ceiling, waterHeight(context, neighbor));
+-                    }
+-                }
+-                boolean bank = cell.riverZone == RiverZone.Banks || cell.riverZone == RiverZone.ValleyFloor
+-                        || cell.riverZone == RiverZone.ValleyFadeout;
+-                if (bank && height > oceanY) ceiling = Math.max(ceiling, waterHeight(context, cell));
+-                ceiling = Math.min(colMaxY, ceiling);
+-                for (int y = Math.max(colMinY, height + 1); y <= ceiling; y++) {
+-                    column.setSolid(y);
+-                }
+-            }
+-        }
+-
+-        public void finishChunk(ChunkAccess chunk) {
+-            if (hasSurfaceWonderWater) {
+-                Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG));
+-                int[][] wonderWaterGrid = resolveSurfaceWonderWater(chunk, cells, context);
+-                for (int x = 1; x <= 16; x++) {
+-                    for (int z = 1; z <= 16; z++) {
+-                        Cell cell = cells[x][z];
+-                        if (cell.natural != null && Float.isFinite(cell.natural.wonderWaterLevel())
+-                                && cell.natural.wonderKind() != dev.richasy.terravista.terrain.landscape.GeologicalWonders.Kind.KARST_CENOTE
+-                                && !isWater(cell)) {
+-                            fillWonderWater(chunk, position, minX + x - 1, minZ + z - 1, x, z, wonderWaterGrid, cell, water);
+-                        }
+-                    }
+-                }
+-            }
+-            if (hasFlow) {
+-                ((AttachmentTarget) chunk).setAttached(RiverFlowData.TYPE, new RiverFlowData(flow, context.preset.flow()));
+-            }
+-        }
+-    }
+-
+-    private static void dryPassageColumn(NoiseColumn column, int colMinY, int colMaxY, Cell cell,
+-                                         dev.richasy.terravista.terrain.landscape.CaveGallery.Section section, int height) {
+-        float shift = height - cell.natural.rawHeight();
+-        int bottom = Math.max(colMinY, (int) Math.floor(section.floor() + section.lip() * shift) + 1);
+-        int top = Math.min(colMaxY, (int) Math.ceil(section.top(height, shift)) - 1);
+-        for (int y = bottom; y <= top; y++) {
+-            BlockState block = column.getBlock(y);
+-            if (block == NoiseColumn.SOLID || block.is(Blocks.WATER)) {
+-                clearColumnBlock(column, y);
+-            }
+-        }
+-    }
+-
+-    private static void dryDeepPassageColumn(NoiseColumn column, int colMinY, int colMaxY,
+-                                             dev.richasy.terravista.terrain.landscape.CaveGallery.DeepSection section, int height) {
+-        for (var cur = section; cur != null; cur = cur.other()) {
+-            if (!cur.ramp()) continue;
+-            int bottom = Math.max(colMinY, Math.max(column.minBlockY() + 1, (int) Math.floor(cur.floor()) + 1));
+-            int top = Math.min(colMaxY, Math.min(height - 3, (int) Math.ceil(cur.top(height)) - 1));
+-            for (int y = bottom; y <= top; y++) {
+-                BlockState block = column.getBlock(y);
+-                if (block != NoiseColumn.SOLID && block.is(Blocks.WATER)) {
+-                    clearColumnBlock(column, y);
+-                }
+-            }
+-        }
+-    }
+-
+-    private static void clearColumnBlock(NoiseColumn column, int y) {
+-        int idx = y - column.minBlockY();
+-        if (idx < 0 || idx >= column.sizeY()) return;
+-        NoiseColumnAccessor access = (NoiseColumnAccessor) column;
+-        BlockState[] blocks = access.terravista$blocks();
+-        if (blocks[idx] == NoiseColumn.AIR) return;
+-        blocks[idx] = NoiseColumn.AIR;
+-        access.terravista$fluidUpdates().clear(idx);
+-        if (idx == access.terravista$topIndexY()) {
+-            int top = idx - 1;
+-            while (top >= 0 && blocks[top] == NoiseColumn.AIR) top--;
+-            access.terravista$setTopIndexY(top);
+-        }
+-    }
+-
+-    public static void buildSurface(ChunkAccess chunk, BiomeResolver biomes, GeneratorContext context) {
++    public static void buildSurface(ChunkAccess chunk, BiomeManager biomes, GeneratorContext context) {
+         int minX = chunk.getPos().getMinBlockX();
+diff --git a/src/main/java/dev/richasy/terravista/worldgen/full/UpstreamSurfaceRule.java b/src/main/java/dev/richasy/terravista/worldgen/full/UpstreamSurfaceRule.java
+index cc6fbeb..3f93884 100644
+--- a/src/main/java/dev/richasy/terravista/worldgen/full/UpstreamSurfaceRule.java
++++ b/src/main/java/dev/richasy/terravista/worldgen/full/UpstreamSurfaceRule.java
+@@ -30,10 +30,4 @@ public record UpstreamSurfaceRule(MaterialRule input, Holder<Preset> preset) imp
+         RuleEvaluator vanilla = input.compile(context);
+-        var defaultStone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+         boolean natural = preset.value().terrain().general.ecosystemVersion == 1;
+-        if (!preset.value().miscellaneous().strataDecorator && !natural) {
+-            return (x, y, z) -> {
+-                var state = vanilla.tryApply(x, y, z);
+-                return state != null ? state : defaultStone;
+-            };
+-        }
++        if (!preset.value().miscellaneous().strataDecorator && !natural) return vanilla;
+         var owner = (FTFRandomState)(Object)((FullMaterialContext)(Object) context).terravista$randomState();
+@@ -147,6 +141,5 @@ public record UpstreamSurfaceRule(MaterialRule input, Holder<Preset> preset) imp
+                 }
+-                return surface != null ? surface : defaultStone;
++                return surface;
+             }
+-            var fallback = vanillaSurface != null ? vanillaSurface : geology.tryApply(x, y, z);
+-            return fallback != null ? fallback : defaultStone;
++            return vanillaSurface != null ? vanillaSurface : geology.tryApply(x, y, z);
+         };
+diff --git a/src/main/java/dev/richasy/terravista/worldgen/full/WorldSeedContext.java b/src/main/java/dev/richasy/terravista/worldgen/full/WorldSeedContext.java
+index ee8fe44..258d6bb 100644
+--- a/src/main/java/dev/richasy/terravista/worldgen/full/WorldSeedContext.java
++++ b/src/main/java/dev/richasy/terravista/worldgen/full/WorldSeedContext.java
+@@ -6,5 +6,3 @@ import net.minecraft.resources.Identifier;
+ import net.minecraft.util.RandomSource;
+-import net.minecraft.world.level.levelgen.VerticalAnchor;
+ import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
+-import net.minecraft.world.level.levelgen.densityfunction.op.upscale.Upscaler;
+ import net.minecraft.world.level.levelgen.synth.Noise;
+@@ -28,12 +26,2 @@ public record WorldSeedContext(DensityFunction.CompileContext delegate, FTFRando
+     }
+-
+-    @Override
+-    public Upscaler.Cache upscalerCache() {
+-        return delegate.upscalerCache();
+-    }
+-
+-    @Override
+-    public VerticalAnchor.Context verticalAnchors() {
+-        return delegate.verticalAnchors();
+-    }
+ }
+diff --git a/src/main/java/dev/richasy/terravista/worldgen/nature/CaveMouthFeature.java b/src/main/java/dev/richasy/terravista/worldgen/nature/CaveMouthFeature.java
+index 1afb4bd..2a4a171 100644
+--- a/src/main/java/dev/richasy/terravista/worldgen/nature/CaveMouthFeature.java
++++ b/src/main/java/dev/richasy/terravista/worldgen/nature/CaveMouthFeature.java
+@@ -44,3 +44,3 @@ public final class CaveMouthFeature extends Feature<NoneFeatureConfiguration> {
+                     && crossesWalk(landscape,x,y,z,0,4,4)) return false;
+-            if(feature instanceof net.minecraft.world.level.levelgen.feature.LargeSpeleothemFeature large
++            if(feature instanceof net.minecraft.world.level.levelgen.feature.LargeDripstoneFeature large
+                     && crossesWalk(landscape,x,y,z,Math.min(64,large.columnRadius().maxInclusive()+2),
+diff --git a/src/main/java/dev/richasy/terravista/worldgen/structure/UndergroundArchitecture.java b/src/main/java/dev/richasy/terravista/worldgen/structure/UndergroundArchitecture.java
+index e117578..7d205eb 100644
+--- a/src/main/java/dev/richasy/terravista/worldgen/structure/UndergroundArchitecture.java
++++ b/src/main/java/dev/richasy/terravista/worldgen/structure/UndergroundArchitecture.java
+@@ -118,3 +118,3 @@ public final class UndergroundArchitecture {
+         var start = chunk.getStartForStructure(stronghold);
+-        if (start == null || start.getPieces().isEmpty()) return vanilla;
++        if (start == null || !start.isValid()) return vanilla;
+         for (var piece : start.getPieces()) if (piece instanceof HallPiece hall && !hall.trial()) {
+diff --git a/src/main/resources/data/terravista/dimension_type/full_beautiful.json b/src/main/resources/data/terravista/dimension_type/full_beautiful.json
+index ebfe277..fbb16c4 100644
+--- a/src/main/resources/data/terravista/dimension_type/full_beautiful.json
++++ b/src/main/resources/data/terravista/dimension_type/full_beautiful.json
+@@ -44,3 +44,2 @@
+     "minecraft:visual/fog_color": "#c0d8ff",
+-    "minecraft:visual/has_sky_occluder": true,
+     "minecraft:visual/sky_color": "#78a7ff"
+diff --git a/src/main/resources/data/terravista/dimension_type/full_community.json b/src/main/resources/data/terravista/dimension_type/full_community.json
+index a87b682..558ac99 100644
+--- a/src/main/resources/data/terravista/dimension_type/full_community.json
++++ b/src/main/resources/data/terravista/dimension_type/full_community.json
+@@ -44,3 +44,2 @@
+     "minecraft:visual/fog_color": "#c0d8ff",
+-    "minecraft:visual/has_sky_occluder": true,
+     "minecraft:visual/sky_color": "#78a7ff"
+diff --git a/src/main/resources/data/terravista/dimension_type/full_default.json b/src/main/resources/data/terravista/dimension_type/full_default.json
+index cf44b34..b7e84f9 100644
+--- a/src/main/resources/data/terravista/dimension_type/full_default.json
++++ b/src/main/resources/data/terravista/dimension_type/full_default.json
+@@ -44,3 +44,2 @@
+     "minecraft:visual/fog_color": "#c0d8ff",
+-    "minecraft:visual/has_sky_occluder": true,
+     "minecraft:visual/sky_color": "#78a7ff"
+diff --git a/src/main/resources/data/terravista/dimension_type/full_huge_biomes.json b/src/main/resources/data/terravista/dimension_type/full_huge_biomes.json
+index ebfe277..fbb16c4 100644
+--- a/src/main/resources/data/terravista/dimension_type/full_huge_biomes.json
++++ b/src/main/resources/data/terravista/dimension_type/full_huge_biomes.json
+@@ -44,3 +44,2 @@
+     "minecraft:visual/fog_color": "#c0d8ff",
+-    "minecraft:visual/has_sky_occluder": true,
+     "minecraft:visual/sky_color": "#78a7ff"
+diff --git a/src/main/resources/data/terravista/dimension_type/full_legacy.json b/src/main/resources/data/terravista/dimension_type/full_legacy.json
+index ebfe277..fbb16c4 100644
+--- a/src/main/resources/data/terravista/dimension_type/full_legacy.json
++++ b/src/main/resources/data/terravista/dimension_type/full_legacy.json
+@@ -44,3 +44,2 @@
+     "minecraft:visual/fog_color": "#c0d8ff",
+-    "minecraft:visual/has_sky_occluder": true,
+     "minecraft:visual/sky_color": "#78a7ff"
+diff --git a/src/main/resources/data/terravista/dimension_type/full_lite.json b/src/main/resources/data/terravista/dimension_type/full_lite.json
+index ebfe277..fbb16c4 100644
+--- a/src/main/resources/data/terravista/dimension_type/full_lite.json
++++ b/src/main/resources/data/terravista/dimension_type/full_lite.json
+@@ -44,3 +44,2 @@
+     "minecraft:visual/fog_color": "#c0d8ff",
+-    "minecraft:visual/has_sky_occluder": true,
+     "minecraft:visual/sky_color": "#78a7ff"
+diff --git a/src/main/resources/data/terravista/dimension_type/full_modern_rivers.json b/src/main/resources/data/terravista/dimension_type/full_modern_rivers.json
+index 19c6893..3d144f7 100644
+--- a/src/main/resources/data/terravista/dimension_type/full_modern_rivers.json
++++ b/src/main/resources/data/terravista/dimension_type/full_modern_rivers.json
+@@ -44,3 +44,2 @@
+     "minecraft:visual/fog_color": "#c0d8ff",
+-    "minecraft:visual/has_sky_occluder": true,
+     "minecraft:visual/sky_color": "#78a7ff"
+diff --git a/src/main/resources/data/terravista/dimension_type/full_vanillaish.json b/src/main/resources/data/terravista/dimension_type/full_vanillaish.json
+index ebfe277..fbb16c4 100644
+--- a/src/main/resources/data/terravista/dimension_type/full_vanillaish.json
++++ b/src/main/resources/data/terravista/dimension_type/full_vanillaish.json
+@@ -44,3 +44,2 @@
+     "minecraft:visual/fog_color": "#c0d8ff",
+-    "minecraft:visual/has_sky_occluder": true,
+     "minecraft:visual/sky_color": "#78a7ff"
+diff --git a/src/main/resources/data/terravista/dimension_type/perfect_world.json b/src/main/resources/data/terravista/dimension_type/perfect_world.json
+index ebfe277..fbb16c4 100644
+--- a/src/main/resources/data/terravista/dimension_type/perfect_world.json
++++ b/src/main/resources/data/terravista/dimension_type/perfect_world.json
+@@ -44,3 +44,2 @@
+     "minecraft:visual/fog_color": "#c0d8ff",
+-    "minecraft:visual/has_sky_occluder": true,
+     "minecraft:visual/sky_color": "#78a7ff"
+diff --git a/src/main/resources/data/terravista/dimension_type/survival_island.json b/src/main/resources/data/terravista/dimension_type/survival_island.json
+index ebfe277..fbb16c4 100644
+--- a/src/main/resources/data/terravista/dimension_type/survival_island.json
++++ b/src/main/resources/data/terravista/dimension_type/survival_island.json
+@@ -44,3 +44,2 @@
+     "minecraft:visual/fog_color": "#c0d8ff",
+-    "minecraft:visual/has_sky_occluder": true,
+     "minecraft:visual/sky_color": "#78a7ff"
+diff --git a/src/main/resources/data/terravista/worldgen/biome/cold_lake.json b/src/main/resources/data/terravista/worldgen/biome/cold_lake.json
+index 9a6f7c8..aa931fe 100644
+--- a/src/main/resources/data/terravista/worldgen/biome/cold_lake.json
++++ b/src/main/resources/data/terravista/worldgen/biome/cold_lake.json
+@@ -79,12 +79,2 @@
+               "weight": 1
+-            },
+-            {
+-              "type": "minecraft:frostbite",
+-              "count": 4,
+-              "weight": 25
+-            },
+-            {
+-              "type": "minecraft:stray",
+-              "count": 4,
+-              "weight": 95
+             }
+diff --git a/src/main/resources/data/terravista/worldgen/biome/cold_river.json b/src/main/resources/data/terravista/worldgen/biome/cold_river.json
+index 8f171ac..3df67f0 100644
+--- a/src/main/resources/data/terravista/worldgen/biome/cold_river.json
++++ b/src/main/resources/data/terravista/worldgen/biome/cold_river.json
+@@ -79,12 +79,2 @@
+               "weight": 1
+-            },
+-            {
+-              "type": "minecraft:frostbite",
+-              "count": 4,
+-              "weight": 25
+-            },
+-            {
+-              "type": "minecraft:stray",
+-              "count": 4,
+-              "weight": 95
+             }
+diff --git a/src/main/resources/data/terravista/worldgen/biome/glacial_tundra.json b/src/main/resources/data/terravista/worldgen/biome/glacial_tundra.json
+index 7381034..74050a0 100644
+--- a/src/main/resources/data/terravista/worldgen/biome/glacial_tundra.json
++++ b/src/main/resources/data/terravista/worldgen/biome/glacial_tundra.json
+@@ -97,7 +97,2 @@
+               "weight": 80
+-            },
+-            {
+-              "type": "minecraft:frostbite",
+-              "count": 4,
+-              "weight": 10
+             }
+diff --git a/src/main/resources/data/terravista/worldgen/biome/snowy_clearing.json b/src/main/resources/data/terravista/worldgen/biome/snowy_clearing.json
+index ab3fe22..4e4b866 100644
+--- a/src/main/resources/data/terravista/worldgen/biome/snowy_clearing.json
++++ b/src/main/resources/data/terravista/worldgen/biome/snowy_clearing.json
+@@ -88,7 +88,2 @@
+               "weight": 80
+-            },
+-            {
+-              "type": "minecraft:frostbite",
+-              "count": 4,
+-              "weight": 10
+             }
+diff --git a/src/main/resources/data/terravista/worldgen/noise_settings/full_beautiful.json b/src/main/resources/data/terravista/worldgen/noise_settings/full_beautiful.json
+index 63b1b7c..f83c4fa 100644
+--- a/src/main/resources/data/terravista/worldgen/noise_settings/full_beautiful.json
++++ b/src/main/resources/data/terravista/worldgen/noise_settings/full_beautiful.json
+@@ -72,3 +72,3 @@
+       "function": "minecraft:overworld/final_density",
+-      "label": "Final Density"
++      "label": "N"
+     },
+@@ -76,3 +76,3 @@
+       "function": "minecraft:overworld/temperature",
+-      "label": "Temperature"
++      "label": "T"
+     },
+@@ -80,3 +80,3 @@
+       "function": "minecraft:overworld/vegetation",
+-      "label": "Vegetation"
++      "label": "V"
+     },
+@@ -84,3 +84,3 @@
+       "function": "minecraft:overworld/continents",
+-      "label": "Continents"
++      "label": "C"
+     },
+@@ -88,3 +88,3 @@
+       "function": "minecraft:overworld/erosion",
+-      "label": "Erosion"
++      "label": "E"
+     },
+@@ -92,3 +92,3 @@
+       "function": "minecraft:overworld/depth",
+-      "label": "Depth"
++      "label": "D"
+     },
+@@ -96,3 +96,3 @@
+       "function": "minecraft:overworld/ridges",
+-      "label": "Ridges"
++      "label": "W"
+     },
+@@ -118,3 +118,3 @@
+       },
+-      "label": "Peaks/Valleys"
++      "label": "PV"
+     },
+@@ -122,5 +122,6 @@
+       "function": "minecraft:overworld/preliminary_surface_level",
+-      "label": "Prelim Surface"
++      "label": "PS"
+     }
+   ],
++  "default_block": "minecraft:stone",
+   "default_fluid": "minecraft:water",
+diff --git a/src/main/resources/data/terravista/worldgen/noise_settings/full_community.json b/src/main/resources/data/terravista/worldgen/noise_settings/full_community.json
+index 2492df2..d01da1e 100644
+--- a/src/main/resources/data/terravista/worldgen/noise_settings/full_community.json
++++ b/src/main/resources/data/terravista/worldgen/noise_settings/full_community.json
+@@ -72,3 +72,3 @@
+       "function": "minecraft:overworld/final_density",
+-      "label": "Final Density"
++      "label": "N"
+     },
+@@ -76,3 +76,3 @@
+       "function": "minecraft:overworld/temperature",
+-      "label": "Temperature"
++      "label": "T"
+     },
+@@ -80,3 +80,3 @@
+       "function": "minecraft:overworld/vegetation",
+-      "label": "Vegetation"
++      "label": "V"
+     },
+@@ -84,3 +84,3 @@
+       "function": "minecraft:overworld/continents",
+-      "label": "Continents"
++      "label": "C"
+     },
+@@ -88,3 +88,3 @@
+       "function": "minecraft:overworld/erosion",
+-      "label": "Erosion"
++      "label": "E"
+     },
+@@ -92,3 +92,3 @@
+       "function": "minecraft:overworld/depth",
+-      "label": "Depth"
++      "label": "D"
+     },
+@@ -96,3 +96,3 @@
+       "function": "minecraft:overworld/ridges",
+-      "label": "Ridges"
++      "label": "W"
+     },
+@@ -118,3 +118,3 @@
+       },
+-      "label": "Peaks/Valleys"
++      "label": "PV"
+     },
+@@ -122,5 +122,6 @@
+       "function": "minecraft:overworld/preliminary_surface_level",
+-      "label": "Prelim Surface"
++      "label": "PS"
+     }
+   ],
++  "default_block": "minecraft:stone",
+   "default_fluid": "minecraft:water",
+diff --git a/src/main/resources/data/terravista/worldgen/noise_settings/full_default.json b/src/main/resources/data/terravista/worldgen/noise_settings/full_default.json
+index 559934c..c2b621d 100644
+--- a/src/main/resources/data/terravista/worldgen/noise_settings/full_default.json
++++ b/src/main/resources/data/terravista/worldgen/noise_settings/full_default.json
+@@ -72,3 +72,3 @@
+       "function": "minecraft:overworld/final_density",
+-      "label": "Final Density"
++      "label": "N"
+     },
+@@ -76,3 +76,3 @@
+       "function": "minecraft:overworld/temperature",
+-      "label": "Temperature"
++      "label": "T"
+     },
+@@ -80,3 +80,3 @@
+       "function": "minecraft:overworld/vegetation",
+-      "label": "Vegetation"
++      "label": "V"
+     },
+@@ -84,3 +84,3 @@
+       "function": "minecraft:overworld/continents",
+-      "label": "Continents"
++      "label": "C"
+     },
+@@ -88,3 +88,3 @@
+       "function": "minecraft:overworld/erosion",
+-      "label": "Erosion"
++      "label": "E"
+     },
+@@ -92,3 +92,3 @@
+       "function": "minecraft:overworld/depth",
+-      "label": "Depth"
++      "label": "D"
+     },
+@@ -96,3 +96,3 @@
+       "function": "minecraft:overworld/ridges",
+-      "label": "Ridges"
++      "label": "W"
+     },
+@@ -118,3 +118,3 @@
+       },
+-      "label": "Peaks/Valleys"
++      "label": "PV"
+     },
+@@ -122,5 +122,6 @@
+       "function": "minecraft:overworld/preliminary_surface_level",
+-      "label": "Prelim Surface"
++      "label": "PS"
+     }
+   ],
++  "default_block": "minecraft:stone",
+   "default_fluid": "minecraft:water",
+diff --git a/src/main/resources/data/terravista/worldgen/noise_settings/full_huge_biomes.json b/src/main/resources/data/terravista/worldgen/noise_settings/full_huge_biomes.json
+index a707937..080c9f8 100644
+--- a/src/main/resources/data/terravista/worldgen/noise_settings/full_huge_biomes.json
++++ b/src/main/resources/data/terravista/worldgen/noise_settings/full_huge_biomes.json
+@@ -72,3 +72,3 @@
+       "function": "minecraft:overworld/final_density",
+-      "label": "Final Density"
++      "label": "N"
+     },
+@@ -76,3 +76,3 @@
+       "function": "minecraft:overworld/temperature",
+-      "label": "Temperature"
++      "label": "T"
+     },
+@@ -80,3 +80,3 @@
+       "function": "minecraft:overworld/vegetation",
+-      "label": "Vegetation"
++      "label": "V"
+     },
+@@ -84,3 +84,3 @@
+       "function": "minecraft:overworld/continents",
+-      "label": "Continents"
++      "label": "C"
+     },
+@@ -88,3 +88,3 @@
+       "function": "minecraft:overworld/erosion",
+-      "label": "Erosion"
++      "label": "E"
+     },
+@@ -92,3 +92,3 @@
+       "function": "minecraft:overworld/depth",
+-      "label": "Depth"
++      "label": "D"
+     },
+@@ -96,3 +96,3 @@
+       "function": "minecraft:overworld/ridges",
+-      "label": "Ridges"
++      "label": "W"
+     },
+@@ -118,3 +118,3 @@
+       },
+-      "label": "Peaks/Valleys"
++      "label": "PV"
+     },
+@@ -122,5 +122,6 @@
+       "function": "minecraft:overworld/preliminary_surface_level",
+-      "label": "Prelim Surface"
++      "label": "PS"
+     }
+   ],
++  "default_block": "minecraft:stone",
+   "default_fluid": "minecraft:water",
+diff --git a/src/main/resources/data/terravista/worldgen/noise_settings/full_legacy.json b/src/main/resources/data/terravista/worldgen/noise_settings/full_legacy.json
+index 5a526ef..626a1b0 100644
+--- a/src/main/resources/data/terravista/worldgen/noise_settings/full_legacy.json
++++ b/src/main/resources/data/terravista/worldgen/noise_settings/full_legacy.json
+@@ -72,3 +72,3 @@
+       "function": "minecraft:overworld/final_density",
+-      "label": "Final Density"
++      "label": "N"
+     },
+@@ -76,3 +76,3 @@
+       "function": "minecraft:overworld/temperature",
+-      "label": "Temperature"
++      "label": "T"
+     },
+@@ -80,3 +80,3 @@
+       "function": "minecraft:overworld/vegetation",
+-      "label": "Vegetation"
++      "label": "V"
+     },
+@@ -84,3 +84,3 @@
+       "function": "minecraft:overworld/continents",
+-      "label": "Continents"
++      "label": "C"
+     },
+@@ -88,3 +88,3 @@
+       "function": "minecraft:overworld/erosion",
+-      "label": "Erosion"
++      "label": "E"
+     },
+@@ -92,3 +92,3 @@
+       "function": "minecraft:overworld/depth",
+-      "label": "Depth"
++      "label": "D"
+     },
+@@ -96,3 +96,3 @@
+       "function": "minecraft:overworld/ridges",
+-      "label": "Ridges"
++      "label": "W"
+     },
+@@ -118,3 +118,3 @@
+       },
+-      "label": "Peaks/Valleys"
++      "label": "PV"
+     },
+@@ -122,5 +122,6 @@
+       "function": "minecraft:overworld/preliminary_surface_level",
+-      "label": "Prelim Surface"
++      "label": "PS"
+     }
+   ],
++  "default_block": "minecraft:stone",
+   "default_fluid": "minecraft:water",
+diff --git a/src/main/resources/data/terravista/worldgen/noise_settings/full_lite.json b/src/main/resources/data/terravista/worldgen/noise_settings/full_lite.json
+index 083893b..08eac6b 100644
+--- a/src/main/resources/data/terravista/worldgen/noise_settings/full_lite.json
++++ b/src/main/resources/data/terravista/worldgen/noise_settings/full_lite.json
+@@ -72,3 +72,3 @@
+       "function": "minecraft:overworld/final_density",
+-      "label": "Final Density"
++      "label": "N"
+     },
+@@ -76,3 +76,3 @@
+       "function": "minecraft:overworld/temperature",
+-      "label": "Temperature"
++      "label": "T"
+     },
+@@ -80,3 +80,3 @@
+       "function": "minecraft:overworld/vegetation",
+-      "label": "Vegetation"
++      "label": "V"
+     },
+@@ -84,3 +84,3 @@
+       "function": "minecraft:overworld/continents",
+-      "label": "Continents"
++      "label": "C"
+     },
+@@ -88,3 +88,3 @@
+       "function": "minecraft:overworld/erosion",
+-      "label": "Erosion"
++      "label": "E"
+     },
+@@ -92,3 +92,3 @@
+       "function": "minecraft:overworld/depth",
+-      "label": "Depth"
++      "label": "D"
+     },
+@@ -96,3 +96,3 @@
+       "function": "minecraft:overworld/ridges",
+-      "label": "Ridges"
++      "label": "W"
+     },
+@@ -118,3 +118,3 @@
+       },
+-      "label": "Peaks/Valleys"
++      "label": "PV"
+     },
+@@ -122,5 +122,6 @@
+       "function": "minecraft:overworld/preliminary_surface_level",
+-      "label": "Prelim Surface"
++      "label": "PS"
+     }
+   ],
++  "default_block": "minecraft:stone",
+   "default_fluid": "minecraft:water",
+diff --git a/src/main/resources/data/terravista/worldgen/noise_settings/full_modern_rivers.json b/src/main/resources/data/terravista/worldgen/noise_settings/full_modern_rivers.json
+index bbb3b7f..bf170c2 100644
+--- a/src/main/resources/data/terravista/worldgen/noise_settings/full_modern_rivers.json
++++ b/src/main/resources/data/terravista/worldgen/noise_settings/full_modern_rivers.json
+@@ -72,3 +72,3 @@
+       "function": "minecraft:overworld/final_density",
+-      "label": "Final Density"
++      "label": "N"
+     },
+@@ -76,3 +76,3 @@
+       "function": "minecraft:overworld/temperature",
+-      "label": "Temperature"
++      "label": "T"
+     },
+@@ -80,3 +80,3 @@
+       "function": "minecraft:overworld/vegetation",
+-      "label": "Vegetation"
++      "label": "V"
+     },
+@@ -84,3 +84,3 @@
+       "function": "minecraft:overworld/continents",
+-      "label": "Continents"
++      "label": "C"
+     },
+@@ -88,3 +88,3 @@
+       "function": "minecraft:overworld/erosion",
+-      "label": "Erosion"
++      "label": "E"
+     },
+@@ -92,3 +92,3 @@
+       "function": "minecraft:overworld/depth",
+-      "label": "Depth"
++      "label": "D"
+     },
+@@ -96,3 +96,3 @@
+       "function": "minecraft:overworld/ridges",
+-      "label": "Ridges"
++      "label": "W"
+     },
+@@ -118,3 +118,3 @@
+       },
+-      "label": "Peaks/Valleys"
++      "label": "PV"
+     },
+@@ -122,5 +122,6 @@
+       "function": "minecraft:overworld/preliminary_surface_level",
+-      "label": "Prelim Surface"
++      "label": "PS"
+     }
+   ],
++  "default_block": "minecraft:stone",
+   "default_fluid": "minecraft:water",
+diff --git a/src/main/resources/data/terravista/worldgen/noise_settings/full_vanillaish.json b/src/main/resources/data/terravista/worldgen/noise_settings/full_vanillaish.json
+index 28fdb57..8884bdb 100644
+--- a/src/main/resources/data/terravista/worldgen/noise_settings/full_vanillaish.json
++++ b/src/main/resources/data/terravista/worldgen/noise_settings/full_vanillaish.json
+@@ -72,3 +72,3 @@
+       "function": "minecraft:overworld/final_density",
+-      "label": "Final Density"
++      "label": "N"
+     },
+@@ -76,3 +76,3 @@
+       "function": "minecraft:overworld/temperature",
+-      "label": "Temperature"
++      "label": "T"
+     },
+@@ -80,3 +80,3 @@
+       "function": "minecraft:overworld/vegetation",
+-      "label": "Vegetation"
++      "label": "V"
+     },
+@@ -84,3 +84,3 @@
+       "function": "minecraft:overworld/continents",
+-      "label": "Continents"
++      "label": "C"
+     },
+@@ -88,3 +88,3 @@
+       "function": "minecraft:overworld/erosion",
+-      "label": "Erosion"
++      "label": "E"
+     },
+@@ -92,3 +92,3 @@
+       "function": "minecraft:overworld/depth",
+-      "label": "Depth"
++      "label": "D"
+     },
+@@ -96,3 +96,3 @@
+       "function": "minecraft:overworld/ridges",
+-      "label": "Ridges"
++      "label": "W"
+     },
+@@ -118,3 +118,3 @@
+       },
+-      "label": "Peaks/Valleys"
++      "label": "PV"
+     },
+@@ -122,5 +122,6 @@
+       "function": "minecraft:overworld/preliminary_surface_level",
+-      "label": "Prelim Surface"
++      "label": "PS"
+     }
+   ],
++  "default_block": "minecraft:stone",
+   "default_fluid": "minecraft:water",
+diff --git a/src/main/resources/data/terravista/worldgen/noise_settings/grand.json b/src/main/resources/data/terravista/worldgen/noise_settings/grand.json
+index fb2e599..191f5cf 100644
+--- a/src/main/resources/data/terravista/worldgen/noise_settings/grand.json
++++ b/src/main/resources/data/terravista/worldgen/noise_settings/grand.json
+@@ -18,2 +18,3 @@
+   ],
++  "default_block": "minecraft:stone",
+   "default_fluid": "minecraft:water",
+diff --git a/src/main/resources/data/terravista/worldgen/noise_settings/perfect_world.json b/src/main/resources/data/terravista/worldgen/noise_settings/perfect_world.json
+index f2ee770..b695441 100644
+--- a/src/main/resources/data/terravista/worldgen/noise_settings/perfect_world.json
++++ b/src/main/resources/data/terravista/worldgen/noise_settings/perfect_world.json
+@@ -72,3 +72,3 @@
+       "function": "minecraft:overworld/final_density",
+-      "label": "Final Density"
++      "label": "N"
+     },
+@@ -76,3 +76,3 @@
+       "function": "minecraft:overworld/temperature",
+-      "label": "Temperature"
++      "label": "T"
+     },
+@@ -80,3 +80,3 @@
+       "function": "minecraft:overworld/vegetation",
+-      "label": "Vegetation"
++      "label": "V"
+     },
+@@ -84,3 +84,3 @@
+       "function": "minecraft:overworld/continents",
+-      "label": "Continents"
++      "label": "C"
+     },
+@@ -88,3 +88,3 @@
+       "function": "minecraft:overworld/erosion",
+-      "label": "Erosion"
++      "label": "E"
+     },
+@@ -92,3 +92,3 @@
+       "function": "minecraft:overworld/depth",
+-      "label": "Depth"
++      "label": "D"
+     },
+@@ -96,3 +96,3 @@
+       "function": "minecraft:overworld/ridges",
+-      "label": "Ridges"
++      "label": "W"
+     },
+@@ -118,3 +118,3 @@
+       },
+-      "label": "Peaks/Valleys"
++      "label": "PV"
+     },
+@@ -122,5 +122,6 @@
+       "function": "minecraft:overworld/preliminary_surface_level",
+-      "label": "Prelim Surface"
++      "label": "PS"
+     }
+   ],
++  "default_block": "minecraft:stone",
+   "default_fluid": "minecraft:water",
+@@ -1048,93 +1049,2 @@
+                               },
+-                              {
+-                                "type": "minecraft:condition",
+-                                "if_true": {
+-                                  "type": "minecraft:biome",
+-                                  "biome_is": "minecraft:ice_caves"
+-                                },
+-                                "then_run": {
+-                                  "type": "minecraft:sequence",
+-                                  "sequence": [
+-                                    {
+-                                      "type": "minecraft:sequence",
+-                                      "sequence": [
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": -0.5,
+-                                            "min_threshold": -0.6000000238418579,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:calcite"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.20000000298023224,
+-                                            "min_threshold": -0.5,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:packed_ice"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.30000001192092896,
+-                                            "min_threshold": 0.20000000298023224,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:calcite"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.5,
+-                                            "min_threshold": 0.30000001192092896,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:packed_ice"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.699999988079071,
+-                                            "min_threshold": 0.5,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:calcite"
+-                                          }
+-                                        }
+-                                      ]
+-                                    },
+-                                    {
+-                                      "type": "minecraft:block",
+-                                      "result_state": "minecraft:stone"
+-                                    }
+-                                  ]
+-                                }
+-                              },
+                               {
+@@ -1845,93 +1755,2 @@
+                               },
+-                              {
+-                                "type": "minecraft:condition",
+-                                "if_true": {
+-                                  "type": "minecraft:biome",
+-                                  "biome_is": "minecraft:ice_caves"
+-                                },
+-                                "then_run": {
+-                                  "type": "minecraft:sequence",
+-                                  "sequence": [
+-                                    {
+-                                      "type": "minecraft:sequence",
+-                                      "sequence": [
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": -0.5,
+-                                            "min_threshold": -0.6000000238418579,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:calcite"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.20000000298023224,
+-                                            "min_threshold": -0.5,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:packed_ice"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.30000001192092896,
+-                                            "min_threshold": 0.20000000298023224,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:calcite"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.5,
+-                                            "min_threshold": 0.30000001192092896,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:packed_ice"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.699999988079071,
+-                                            "min_threshold": 0.5,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:calcite"
+-                                          }
+-                                        }
+-                                      ]
+-                                    },
+-                                    {
+-                                      "type": "minecraft:block",
+-                                      "result_state": "minecraft:stone"
+-                                    }
+-                                  ]
+-                                }
+-                              },
+                               {
+@@ -2236,84 +2055,2 @@
+             },
+-            {
+-              "type": "minecraft:condition",
+-              "if_true": {
+-                "type": "minecraft:biome",
+-                "biome_is": "minecraft:ice_caves"
+-              },
+-              "then_run": {
+-                "type": "minecraft:sequence",
+-                "sequence": [
+-                  {
+-                    "type": "minecraft:condition",
+-                    "if_true": {
+-                      "type": "minecraft:noise_threshold",
+-                      "is_3d": true,
+-                      "max_threshold": -0.5,
+-                      "min_threshold": -0.6000000238418579,
+-                      "noise": "minecraft:ice_cave_gradient"
+-                    },
+-                    "then_run": {
+-                      "type": "minecraft:block",
+-                      "result_state": "minecraft:calcite"
+-                    }
+-                  },
+-                  {
+-                    "type": "minecraft:condition",
+-                    "if_true": {
+-                      "type": "minecraft:noise_threshold",
+-                      "is_3d": true,
+-                      "max_threshold": 0.20000000298023224,
+-                      "min_threshold": -0.5,
+-                      "noise": "minecraft:ice_cave_gradient"
+-                    },
+-                    "then_run": {
+-                      "type": "minecraft:block",
+-                      "result_state": "minecraft:packed_ice"
+-                    }
+-                  },
+-                  {
+-                    "type": "minecraft:condition",
+-                    "if_true": {
+-                      "type": "minecraft:noise_threshold",
+-                      "is_3d": true,
+-                      "max_threshold": 0.30000001192092896,
+-                      "min_threshold": 0.20000000298023224,
+-                      "noise": "minecraft:ice_cave_gradient"
+-                    },
+-                    "then_run": {
+-                      "type": "minecraft:block",
+-                      "result_state": "minecraft:calcite"
+-                    }
+-                  },
+-                  {
+-                    "type": "minecraft:condition",
+-                    "if_true": {
+-                      "type": "minecraft:noise_threshold",
+-                      "is_3d": true,
+-                      "max_threshold": 0.5,
+-                      "min_threshold": 0.30000001192092896,
+-                      "noise": "minecraft:ice_cave_gradient"
+-                    },
+-                    "then_run": {
+-                      "type": "minecraft:block",
+-                      "result_state": "minecraft:packed_ice"
+-                    }
+-                  },
+-                  {
+-                    "type": "minecraft:condition",
+-                    "if_true": {
+-                      "type": "minecraft:noise_threshold",
+-                      "is_3d": true,
+-                      "max_threshold": 0.699999988079071,
+-                      "min_threshold": 0.5,
+-                      "noise": "minecraft:ice_cave_gradient"
+-                    },
+-                    "then_run": {
+-                      "type": "minecraft:block",
+-                      "result_state": "minecraft:calcite"
+-                    }
+-                  }
+-                ]
+-              }
+-            },
+             {
+diff --git a/src/main/resources/data/terravista/worldgen/noise_settings/standard.json b/src/main/resources/data/terravista/worldgen/noise_settings/standard.json
+index 3896d05..d678987 100644
+--- a/src/main/resources/data/terravista/worldgen/noise_settings/standard.json
++++ b/src/main/resources/data/terravista/worldgen/noise_settings/standard.json
+@@ -18,2 +18,3 @@
+   ],
++  "default_block": "minecraft:stone",
+   "default_fluid": "minecraft:water",
+diff --git a/src/main/resources/data/terravista/worldgen/noise_settings/survival_island.json b/src/main/resources/data/terravista/worldgen/noise_settings/survival_island.json
+index 1c8e3e1..9bca815 100644
+--- a/src/main/resources/data/terravista/worldgen/noise_settings/survival_island.json
++++ b/src/main/resources/data/terravista/worldgen/noise_settings/survival_island.json
+@@ -72,3 +72,3 @@
+       "function": "minecraft:overworld/final_density",
+-      "label": "Final Density"
++      "label": "N"
+     },
+@@ -76,3 +76,3 @@
+       "function": "minecraft:overworld/temperature",
+-      "label": "Temperature"
++      "label": "T"
+     },
+@@ -80,3 +80,3 @@
+       "function": "minecraft:overworld/vegetation",
+-      "label": "Vegetation"
++      "label": "V"
+     },
+@@ -84,3 +84,3 @@
+       "function": "minecraft:overworld/continents",
+-      "label": "Continents"
++      "label": "C"
+     },
+@@ -88,3 +88,3 @@
+       "function": "minecraft:overworld/erosion",
+-      "label": "Erosion"
++      "label": "E"
+     },
+@@ -92,3 +92,3 @@
+       "function": "minecraft:overworld/depth",
+-      "label": "Depth"
++      "label": "D"
+     },
+@@ -96,3 +96,3 @@
+       "function": "minecraft:overworld/ridges",
+-      "label": "Ridges"
++      "label": "W"
+     },
+@@ -118,3 +118,3 @@
+       },
+-      "label": "Peaks/Valleys"
++      "label": "PV"
+     },
+@@ -122,5 +122,6 @@
+       "function": "minecraft:overworld/preliminary_surface_level",
+-      "label": "Prelim Surface"
++      "label": "PS"
+     }
+   ],
++  "default_block": "minecraft:stone",
+   "default_fluid": "minecraft:water",
+@@ -1048,93 +1049,2 @@
+                               },
+-                              {
+-                                "type": "minecraft:condition",
+-                                "if_true": {
+-                                  "type": "minecraft:biome",
+-                                  "biome_is": "minecraft:ice_caves"
+-                                },
+-                                "then_run": {
+-                                  "type": "minecraft:sequence",
+-                                  "sequence": [
+-                                    {
+-                                      "type": "minecraft:sequence",
+-                                      "sequence": [
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": -0.5,
+-                                            "min_threshold": -0.6000000238418579,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:calcite"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.20000000298023224,
+-                                            "min_threshold": -0.5,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:packed_ice"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.30000001192092896,
+-                                            "min_threshold": 0.20000000298023224,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:calcite"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.5,
+-                                            "min_threshold": 0.30000001192092896,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:packed_ice"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.699999988079071,
+-                                            "min_threshold": 0.5,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:calcite"
+-                                          }
+-                                        }
+-                                      ]
+-                                    },
+-                                    {
+-                                      "type": "minecraft:block",
+-                                      "result_state": "minecraft:stone"
+-                                    }
+-                                  ]
+-                                }
+-                              },
+                               {
+@@ -1845,93 +1755,2 @@
+                               },
+-                              {
+-                                "type": "minecraft:condition",
+-                                "if_true": {
+-                                  "type": "minecraft:biome",
+-                                  "biome_is": "minecraft:ice_caves"
+-                                },
+-                                "then_run": {
+-                                  "type": "minecraft:sequence",
+-                                  "sequence": [
+-                                    {
+-                                      "type": "minecraft:sequence",
+-                                      "sequence": [
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": -0.5,
+-                                            "min_threshold": -0.6000000238418579,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:calcite"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.20000000298023224,
+-                                            "min_threshold": -0.5,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:packed_ice"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.30000001192092896,
+-                                            "min_threshold": 0.20000000298023224,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:calcite"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.5,
+-                                            "min_threshold": 0.30000001192092896,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:packed_ice"
+-                                          }
+-                                        },
+-                                        {
+-                                          "type": "minecraft:condition",
+-                                          "if_true": {
+-                                            "type": "minecraft:noise_threshold",
+-                                            "is_3d": true,
+-                                            "max_threshold": 0.699999988079071,
+-                                            "min_threshold": 0.5,
+-                                            "noise": "minecraft:ice_cave_gradient"
+-                                          },
+-                                          "then_run": {
+-                                            "type": "minecraft:block",
+-                                            "result_state": "minecraft:calcite"
+-                                          }
+-                                        }
+-                                      ]
+-                                    },
+-                                    {
+-                                      "type": "minecraft:block",
+-                                      "result_state": "minecraft:stone"
+-                                    }
+-                                  ]
+-                                }
+-                              },
+                               {
+@@ -2236,84 +2055,2 @@
+             },
+-            {
+-              "type": "minecraft:condition",
+-              "if_true": {
+-                "type": "minecraft:biome",
+-                "biome_is": "minecraft:ice_caves"
+-              },
+-              "then_run": {
+-                "type": "minecraft:sequence",
+-                "sequence": [
+-                  {
+-                    "type": "minecraft:condition",
+-                    "if_true": {
+-                      "type": "minecraft:noise_threshold",
+-                      "is_3d": true,
+-                      "max_threshold": -0.5,
+-                      "min_threshold": -0.6000000238418579,
+-                      "noise": "minecraft:ice_cave_gradient"
+-                    },
+-                    "then_run": {
+-                      "type": "minecraft:block",
+-                      "result_state": "minecraft:calcite"
+-                    }
+-                  },
+-                  {
+-                    "type": "minecraft:condition",
+-                    "if_true": {
+-                      "type": "minecraft:noise_threshold",
+-                      "is_3d": true,
+-                      "max_threshold": 0.20000000298023224,
+-                      "min_threshold": -0.5,
+-                      "noise": "minecraft:ice_cave_gradient"
+-                    },
+-                    "then_run": {
+-                      "type": "minecraft:block",
+-                      "result_state": "minecraft:packed_ice"
+-                    }
+-                  },
+-                  {
+-                    "type": "minecraft:condition",
+-                    "if_true": {
+-                      "type": "minecraft:noise_threshold",
+-                      "is_3d": true,
+-                      "max_threshold": 0.30000001192092896,
+-                      "min_threshold": 0.20000000298023224,
+-                      "noise": "minecraft:ice_cave_gradient"
+-                    },
+-                    "then_run": {
+-                      "type": "minecraft:block",
+-                      "result_state": "minecraft:calcite"
+-                    }
+-                  },
+-                  {
+-                    "type": "minecraft:condition",
+-                    "if_true": {
+-                      "type": "minecraft:noise_threshold",
+-                      "is_3d": true,
+-                      "max_threshold": 0.5,
+-                      "min_threshold": 0.30000001192092896,
+-                      "noise": "minecraft:ice_cave_gradient"
+-                    },
+-                    "then_run": {
+-                      "type": "minecraft:block",
+-                      "result_state": "minecraft:packed_ice"
+-                    }
+-                  },
+-                  {
+-                    "type": "minecraft:condition",
+-                    "if_true": {
+-                      "type": "minecraft:noise_threshold",
+-                      "is_3d": true,
+-                      "max_threshold": 0.699999988079071,
+-                      "min_threshold": 0.5,
+-                      "noise": "minecraft:ice_cave_gradient"
+-                    },
+-                    "then_run": {
+-                      "type": "minecraft:block",
+-                      "result_state": "minecraft:calcite"
+-                    }
+-                  }
+-                ]
+-              }
+-            },
+             {
+diff --git a/src/main/resources/terravista.mixins.json b/src/main/resources/terravista.mixins.json
+index 8911de2..52b5352 100644
+--- a/src/main/resources/terravista.mixins.json
++++ b/src/main/resources/terravista.mixins.json
+@@ -18,4 +18,2 @@
+     "FullMaterialSystemMixin",
+-    "NoiseColumnAccessor",
+-    "FullChunkTerrainBuilderMixin",
+     "FullBoatFlowMixin",
+diff --git a/src/client/java/dev/richasy/terravista/mixin/FullPresetEditorMixin.java b/src/client/java/dev/richasy/terravista/mixin/FullPresetEditorMixin.java
+index 8d1a5e9..da33a6e 100644
+--- a/src/client/java/dev/richasy/terravista/mixin/FullPresetEditorMixin.java
++++ b/src/client/java/dev/richasy/terravista/mixin/FullPresetEditorMixin.java
+@@ -4,3 +4,2 @@ import dev.richasy.terravista.client.FullPresetEditorScreen;
+ import dev.richasy.terravista.worldgen.full.FullBiomeSource;
+-import net.fabricmc.loader.api.FabricLoader;
+ import net.minecraft.client.gui.screens.worldselection.PresetEditor;
+@@ -23,7 +22,3 @@ public abstract class FullPresetEditorMixin {
+         if (overworld.generator().getBiomeSource() instanceof FullBiomeSource) {
+-            if (FabricLoader.getInstance().isModLoaded("rodel_ui_runtime")) {
+-                callback.setReturnValue(dev.richasy.terravista.client.rodelui.RodelTerraVistaBridge::createEditorScreen);
+-            } else {
+-                callback.setReturnValue(FullPresetEditorScreen::new);
+-            }
++            callback.setReturnValue(FullPresetEditorScreen::new);
+         }
+diff --git a/src/main/resources/fabric.mod.json b/src/main/resources/fabric.mod.json
+index 988dd8a..1ab1d07 100644
+--- a/src/main/resources/fabric.mod.json
++++ b/src/main/resources/fabric.mod.json
+@@ -12,4 +12,3 @@
+   "entrypoints": {
+-    "main": ["dev.richasy.terravista.TerraVista"],
+-    "client": ["dev.richasy.terravista.client.TerraVistaClient"]
++    "main": ["dev.richasy.terravista.TerraVista"]
+   },

@@ -2,6 +2,8 @@
 *.java text eol=lf
 *.json text eol=lf
 *.gradle text eol=lf
+# A unified diff prefixes tab-indented context with one space.
+*.patch text eol=lf whitespace=-space-before-tab
 *.properties text eol=lf
 *.bat text eol=crlf
 gradlew text eol=lf

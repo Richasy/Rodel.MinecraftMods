@@ -62,12 +62,12 @@ $env:JAVA_HOME = $jdk25
 $gradleNet = @('-Dorg.gradle.internal.http.connectionTimeout=20000', '-Dorg.gradle.internal.http.socketTimeout=20000')
 $rootGradlew = Join-Path $repo 'gradlew.bat'
 
-# 1. Primary MC 26.4 Fabric build (all 9 monorepo mods via unified root Gradle)
+# 1. Primary MC 26.4 Fabric build and the standalone Terra Vista 26.3 target
 Push-Location $repo
 try {
-    $primaryTask = if ($SkipPrimaryTests) { 'stagePrimary264' } else { 'verifyAll' }
-    & $rootGradlew $primaryTask @gradleNet --no-daemon --console=plain
-    if ($LASTEXITCODE -ne 0) { throw 'Primary 26.4 monorepo build failed.' }
+    [string[]]$primaryTasks = if ($SkipPrimaryTests) { 'stagePrimary264', 'stageTerraVista263' } else { 'verifyAll' }
+    & $rootGradlew @primaryTasks @gradleNet --no-daemon --console=plain
+    if ($LASTEXITCODE -ne 0) { throw 'Fabric monorepo build failed.' }
 } finally { Pop-Location }
 
 # 2. Historical & multi-loader targets from launcher-mods/bundled-targets.props
